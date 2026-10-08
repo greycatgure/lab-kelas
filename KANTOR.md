@@ -351,11 +351,11 @@ the building starts by itself, and **Menu biasa** is always one tap away.
 
 *First load* is everything needed before the student can walk on the street.
 It is counted the hard way: file sizes on disk, and the two outside scripts at
-their full size (they are about 180 KB over the wire, 700 KB unpacked).
+their full size (they are about 144 KB over the wire, 684 KB unpacked).
 
 | First load | Size |
 | --- | --- |
-| Three.js r128 and its GLTF loader | 700 KB (measured) |
+| Three.js r128 and its GLTF loader | 684 KB (measured) |
 | The menu page with the office code (allowance) | 200 KB |
 | The avatar: one character file | 270 KB (measured, largest) |
 | The building front: one detailed City Kit building | at most 130 KB |
@@ -405,11 +405,20 @@ Every room is in one of four states:
 | Character files in memory | at most 6 |
 
 For comparison, Agensi Pemasaran's office today is 2,3 MB in one go
-(measured). Its draw calls were last written down as about 270 following the
-avatar (`PLAN.md` task 20, before the market corner and the terrace were
-added) and about 600 with the whole office in view (`GDD.md` section 12).
-Task 3 measures both again, so the limits here are compared with today's
-numbers and not with those notes.
+(measured), and it draws, **measured 9 Oct 2026** in the preview pane at
+529 × 714:
+
+| Agensi Pemasaran's office | Draw calls a frame |
+| --- | --- |
+| Following the avatar | 226 to 254, depending on the room |
+| With the whole office in view | 611 |
+
+So the limit of 350 while following the avatar leaves room above what six
+furnished rooms cost today, and the limit of 150 for the whole view cannot be
+met by drawing furniture: far rooms must be shells in that view.
+
+The two outside scripts were measured the same day: 603.445 and 96.550 bytes
+as files (684 KB together), of which about 144 KB travels over the network.
 
 ---
 
@@ -553,7 +562,7 @@ in the preview.
   **Test:** section 11 has a "Decided" line for each.
   **Done 9 Oct 2026:** all seven as recommended, plus trees and avatar
   pictures.
-- [ ] **3. Budgets as a test.** The limits of section 8.4 as numbers in
+- [x] **3. Budgets as a test.** The limits of section 8.4 as numbers in
   `map.js`, and a test that adds up the files each load needs. Also measure
   Agensi Pemasaran's office as it is today (draw calls following the avatar
   and with the whole office in view) and write both numbers into section 8.4.
