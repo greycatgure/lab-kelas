@@ -171,23 +171,27 @@ loading.
 
 ```
                                    N
-  ┌──────────┬──────────┬──────────┬──────────┬──────────┐
-  │ Lab Tiga │ Lab      │ Studio   │ Ruang    │ Studio   │   full-height
-  │ Engine   │ Analitik │ UMKM     │ Rancang  │ Kode     │   wall on the
-  │          │& Pre-Post│          │          │          │   north and
-  ├─────── ─ ┴ ─ ────── ┴ ─ ────── ┴ ─ ────── ┴ ─ ───────┤   west sides
-  │                      koridor                         │   only
-┌─┴─ ─┬──── ─────┬───────────────────┬──── ─────┬──── ───┤
-│Sayap│ Laci Kas │    Resepsionis    │ Meja     │ Ruang  │
-│Agen-│ Kecil    │  buku tamu        │ Sekre-   │ Usaha  │
-│si   │          │  papan tugas      │ taris    │        │
-│     │          │  papan kemajuan   │          │        │
-└─────┴──────────┴───────┤ pintu ├───┴──────────┴────────┘
-                          to Jalan
+          ┌──────────┬──────────┬──────────┬──────────┬──────────┐
+          │ Lab Tiga │ Lab      │ Studio   │ Ruang    │ Studio   │  full-height
+          │ Engine   │ Analitik │ UMKM     │ Rancang  │ Kode     │  wall on the
+          │          │& Pre-Post│          │          │          │  north and
+  ┌───────┴─── ──────┴─── ──────┴─── ──────┴─── ──────┴─── ──────┤  west sides
+  │                         koridor                              │  only
+  ├───── ─┬──────────┬──────     ──────────┬──────────┬────── ───┤
+  │ Sayap │ Laci Kas     Resepsionis          Meja    │ Ruang    │
+  │ Agensi│ Kecil    │  buku tamu          │ Sekre-   │ Usaha    │
+  │       │          │  papan tugas        │ taris    │          │
+  │       │          │  papan kemajuan     │          │          │
+  └───────┴──────────┴───────┤ pintu ├─────┴──────────┴──────────┘
+                              to Jalan
 ```
 
 - **Size**: rooms are 5 × 5, Resepsionis is 10 × 5, the corridor is 2 deep.
-  The building is 25 wide and 12 deep, plus the wing's hall on the west.
+  The building is 25 wide and 12 deep, plus the wing's hall on the west; the
+  corridor runs on over the wing, so the wing has a door like every room.
+- **Doors**: rooms open onto the corridor, except the two front-office rooms,
+  which open onto reception. Reception itself has a wide opening onto the
+  corridor and the front door to the street.
 - **Who sits where**:
   - *Front office, beside reception*: Laci Kas Kecil and Meja Sekretaris.
     A cashier's window and a secretary's desk are front-office jobs.
@@ -578,11 +582,12 @@ in the preview.
 
 ### B. The building as data (`map.js`)
 
-- [ ] **5. Rooms and doors.** The street, reception, nine rooms and the wing
+- [x] **5. Rooms and doors.** The street, reception, nine rooms and the wing
   hall as rectangles with doors, each room tied to a folder.
   **Test:** no two rooms overlap; every door opens onto the corridor, the
   pavement or reception; every entry in `DAFTAR LAB` has exactly one room and
-  every room has an entry.
+  every room that opens a lab has an entry. One exception, named in the test:
+  the wing, because Agensi Pemasaran is not in the menu yet.
 - [ ] **6. Walking.** The grid, the "may stand here" rule and path-finding,
   moved out of Agensi Pemasaran's page into plain functions.
   **Test:** a way exists from the street start to every door and every thing

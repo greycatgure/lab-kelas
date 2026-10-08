@@ -190,6 +190,101 @@
     equal(b.building - b.first, 750 * 1024, "the whole building counts each file once");
   });
 
+  /* ---- Task 5: rooms and doors (KANTOR.md, section 4) ---------------------- */
+
+  var SCENE_IDS = Object.keys(KantorMap.SCENES);
+  function allRooms() {
+    return [].concat.apply([], SCENE_IDS.map(function (s) { return KantorMap.SCENES[s].rooms; }));
+  }
+  function overlap(a, b) {
+    return Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1e-9 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1e-9;
+  }
+
+  test("map: two scenes, the street and the building", function () {
+    equal(SCENE_IDS, ["jalan", "gedung"], "scenes");
+    equal([KantorMap.SCENES.jalan.hall.id, KantorMap.SCENES.gedung.hall.id], ["trotoar", "koridor"], "their walkways");
+  });
+  test("map: rooms are 5 × 5, Resepsionis is 10 × 5, the corridor is 2 deep, the building 25 wide and 12 deep plus the wing", function () {
+    var g = KantorMap.SCENES.gedung;
+    g.rooms.forEach(function (r) {
+      equal([r.rect[2] - r.rect[0], r.rect[3] - r.rect[1]], r.id === "resepsionis" ? [10, 5] : [5, 5], r.id);
+    });
+    equal(g.hall.rect[3] - g.hall.rect[1], 2, "depth of the corridor");
+    var noWing = g.rooms.filter(function (r) { return !r.wing; });
+    equal([Math.min.apply(null, noWing.map(function (r) { return r.rect[0]; })), Math.max.apply(null, noWing.map(function (r) { return r.rect[2]; })),
+           Math.min.apply(null, noWing.map(function (r) { return r.rect[1]; })), Math.max.apply(null, noWing.map(function (r) { return r.rect[3]; }))],
+          [-12.5, 12.5, -6, 6], "the building without the wing");
+    equal(g.rooms.filter(function (r) { return r.wing; }).map(function (r) { return r.rect; }), [[-17.5, 1, -12.5, 6]], "the wing, on the west");
+  });
+  test("map: room ids are unique, and a rectangle is written west, north, east, south", function () {
+    var ids = [];
+    SCENE_IDS.forEach(function (s) { KantorMap.zones(s).forEach(function (r) {
+      ok(ids.indexOf(r.id) < 0, "two places are called " + r.id);
+      ids.push(r.id);
+      ok(r.rect[0] < r.rect[2] && r.rect[1] < r.rect[3], "rectangle of " + r.id);
+    }); });
+  });
+  test("map: no two rooms overlap, and no room overlaps its scene's walkway", function () {
+    SCENE_IDS.forEach(function (s) {
+      var all = KantorMap.zones(s);
+      for (var i = 0; i < all.length; i++) for (var j = i + 1; j < all.length; j++) {
+        ok(!overlap(all[i].rect, all[j].rect), all[i].id + " overlaps " + all[j].id);
+      }
+    });
+  });
+  test("map: every door is in its room's wall and opens onto the corridor, the pavement or reception", function () {
+    var seen = 0;
+    SCENE_IDS.forEach(function (s) {
+      KantorMap.openings(s).forEach(function (o) {
+        var r = KantorMap.room(o.room), from = o.alongX ? r.rect[0] : r.rect[1], to = o.alongX ? r.rect[2] : r.rect[3], at = o.alongX ? o.x : o.z;
+        ok(at - o.half >= from - 1e-9 && at + o.half <= to + 1e-9, "the door of " + o.room + " is wider than its wall");
+        ok(["koridor", "trotoar", "resepsionis"].indexOf(o.to) >= 0, "the door of " + o.room + " leads to " + o.to);
+        equal(KantorMap.zoneOf(s, o.beyond[0], o.beyond[1]), o.to, "what is behind the door of " + o.room);
+        ok(o.to !== o.room, o.room + " opens onto itself");
+        seen++;
+      });
+    });
+    ok(allRooms().every(function (r) { return r.doors && r.doors.length >= 1; }), "a room without a door");
+    equal(seen, 11, "doors: ten rooms on the corridor or reception, and the kiosk on the pavement");
+  });
+  test("map: every lab of DAFTAR LAB has exactly one room", function () {
+    menuLabs().forEach(function (l) {
+      equal(allRooms().filter(function (r) { return r.lab === l.path; }).length, 1, "rooms for " + l.path);
+    });
+  });
+  test("map: every room that opens a lab is in DAFTAR LAB, except the wing of Agensi Pemasaran (not in the menu yet)", function () {
+    var menu = menuLabs().map(function (l) { return l.path; });
+    var notInMenu = allRooms().filter(function (r) { return r.lab && menu.indexOf(r.lab) < 0; });
+    equal(notInMenu.map(function (r) { return [r.id, r.lab, !!r.wing]; }), [["sayap", "agensi-pemasaran/", true]], "rooms whose lab is not in the menu");
+    allRooms().forEach(function (r) {
+      if (r.lab) ok(fs.existsSync(path.join(ROOT, r.lab, "index.html")), "no lab at " + r.lab);
+    });
+    equal(allRooms().filter(function (r) { return !r.lab; }).map(function (r) { return r.id; }), ["resepsionis"], "rooms that open no lab");
+    equal(allRooms().length, 11, "rooms: nine labs, the wing and reception");
+  });
+  test("map: Hitung Kios is on the street, every other room is in the building", function () {
+    equal(KantorMap.SCENES.jalan.rooms.map(function (r) { return r.id; }), ["hitung-kios"], "on the street");
+    equal(KantorMap.room("hitung-kios").scene, "jalan", "scene of the kiosk");
+    equal(KantorMap.room("kas-kecil").scene, "gedung", "scene of Laci Kas Kecil");
+  });
+  test("map: the street's door leads into the building and the front door leads back; one stands inside to use them", function () {
+    SCENE_IDS.forEach(function (s) {
+      var sc = KantorMap.SCENES[s];
+      equal(sc.exits.length, 1, "exits of " + s);
+      var e = sc.exits[0], other = KantorMap.SCENES[e.to];
+      ok(other && other.exits[0].to === s, s + " leads to " + e.to + ", which does not lead back");
+      ok(KantorMap.zoneOf(s, e.stand[0], e.stand[1]), "the place to stand at the door of " + s + " is outside");
+      ok(KantorMap.zoneOf(s, sc.start[0], sc.start[1]), "the start of " + s + " is outside");
+    });
+    equal(KantorMap.zoneOf("jalan", KantorMap.SCENES.jalan.start[0], KantorMap.SCENES.jalan.start[1]), "trotoar", "students start on the pavement");
+    equal(KantorMap.zoneOf("gedung", KantorMap.SCENES.gedung.exits[0].stand[0], KantorMap.SCENES.gedung.exits[0].stand[1]), "resepsionis", "the front door is in reception");
+  });
+  test("map: zoneOf", function () {
+    equal([KantorMap.zoneOf("gedung", 0, 0), KantorMap.zoneOf("gedung", -10, 3.5), KantorMap.zoneOf("gedung", -15, 3), KantorMap.zoneOf("gedung", -15, -3),
+           KantorMap.zoneOf("jalan", 7, 0), KantorMap.zoneOf("jalan", 0, 3)],
+          ["koridor", "kas-kecil", "sayap", null, "hitung-kios", null], "places");
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;
