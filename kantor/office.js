@@ -283,6 +283,15 @@ var KantorOffice = (function () {
         g.fillStyle = "#CDD1C2"; g.fillRect(w * 0.17, h * (y - 0.03), w * (0.7 - k * 0.11), h * 0.06);
       });
     },
+    // The sign of the cashier's window.
+    kas: function (g, w, h) {
+      g.fillStyle = "#8C5709"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#F2C14E"; g.beginPath(); g.arc(h * 0.5, h * 0.5, h * 0.33, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#8C5709"; g.font = "bold " + h * 0.34 + FONT; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText("Rp", h * 0.5, h * 0.53);
+      g.fillStyle = "#FBFBF7"; g.font = "bold " + h * 0.46 + FONT; g.textAlign = "left";
+      g.fillText("KAS KECIL", h * 0.98, h * 0.54, w - h * 1.12);
+    },
     // The progress board: a heading and one bar per lab.
     kemajuan: function (g, w, h) {
       g.fillStyle = "#FBFBF7"; g.fillRect(0, 0, w, h);

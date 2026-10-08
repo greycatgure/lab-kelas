@@ -1,0 +1,29 @@
+# Kantor Lab Bisnis
+
+Folder ini berisi kantor 3D yang dibuka dari halaman menu (`index.html` di
+folder utama) lewat tombol **Masuk ke Kantor Lab Bisnis**. Rancangannya ada di
+`KANTOR.md`. Lab-lab di folder lain tidak diubah: kantor hanya membukanya.
+
+| Berkas | Isi |
+| --- | --- |
+| `map.js` | Denah gedung sebagai data: ruangan, pintu, perabot, batas ukuran unduhan, dan cara tokoh berjalan. Tidak berisi gambar. |
+| `office.js` | Gambar 3D-nya: memuat model, berjalan, kamera, dan kotak yang muncul di atas gambar. |
+| `tests.js` | Tes. Jalankan `node kantor/tests.js` dari folder utama. |
+| `labs.sha256` | Sidik berkas sembilan lab, supaya ketahuan kalau ada lab yang berubah. Setelah sengaja mengubah lab: `node kantor/tests.js --record-labs`. |
+| `tools/` | Alat bantu untuk yang mengembangkan (membaca ukuran model). Tidak dimuat di HP mahasiswa. |
+| `assets/` | Model 3D yang hanya dipakai kantor ini. Model lain dipakai langsung dari `agensi-pemasaran/assets/`, jadi tidak diunduh dua kali. |
+
+Setelah menambah atau membuang model di `map.js`, jalankan
+`node kantor/tools/sizes.js`, lalu `node kantor/tests.js`.
+
+## Kredit
+
+Semua model 3D dibuat oleh **Kenney** ([kenney.nl](https://www.kenney.nl)) dan
+dilepas dengan lisensi Creative Commons Zero (CC0). Terima kasih, Kenney.
+
+| Paket | Dipakai untuk | Berkas |
+| --- | --- | --- |
+| City Kit (Commercial) | Gedung kantor dan tenda di atas pintunya | `assets/city/` |
+| Platformer Kit | Pohon dan pagar tanaman di jalan | `assets/nature/` |
+| Mini Market | Pagar antrean di Laci Kas Kecil | `assets/market/` |
+| Furniture Kit, Mini Characters, Mini Market, City Kit (Commercial) | Perabot, tokoh, mesin kasir, dan gedung-gedung kecil | dipakai dari `agensi-pemasaran/assets/` (kreditnya ada di `agensi-pemasaran/README.md`) |

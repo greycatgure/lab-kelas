@@ -721,7 +721,7 @@
     var who = KantorMap.persons("gedung").filter(function (p) { return p.zone === "resepsionis"; });
     equal(who.length, 1, "people in reception");
     ok(desks.some(function (d) { return who[0].z < d.rect[2] && who[0].x > d.rect[0] && who[0].x < d.rect[1]; }), "the receptionist is not behind the desk");
-    equal(KantorMap.boards("gedung").map(function (b) { return [b.room, b.picture]; }), [["resepsionis", "tugas"], ["resepsionis", "kemajuan"]], "boards");
+    equal(KantorMap.boards("gedung").filter(function (b) { return b.room === "resepsionis"; }).map(function (b) { return b.picture; }), ["tugas", "kemajuan"], "its boards");
   });
   test("furniture: everything stands inside its own room or the corridor, clear of every door", function () {
     var f = KantorMap.floor("gedung");
@@ -756,6 +756,34 @@
     var l = KantorMap.loads(), b = budget(loadFiles(), diskSize);
     ok(l.reception.indexOf("character-female-c") >= 0 && l.reception.indexOf("bench") >= 0, "reception's load misses the receptionist or the corridor's bench");
     ok(b.reception > 250 * 1024 && b.reception < 500 * 1024, "reception adds " + Math.round(b.reception / 1024) + " KB");
+    ok(!b.problems.length, b.problems.join("; "));
+  });
+
+  /* ---- Task 21: Laci Kas Kecil ----------------------------------------------- */
+
+  test("kas kecil: the till can be walked to from the front door, and one stands behind it", function () {
+    checkStations("kas-kecil", ["laci-kas"]);
+    var t = KantorMap.stations("gedung").filter(function (x) { return x.id === "laci-kas"; })[0];
+    equal([t.lab, t.label], ["kas-kecil/", "Laci kas"], "the lab it opens, and its name");
+    var till = KantorMap.everything("gedung").filter(function (p) { return p.zone === "kas-kecil" && p.model === "cash-register"; })[0];
+    ok(till && t.at[0] > till.rect[0] && t.at[0] < till.rect[1] && t.at[1] > till.rect[2] && t.at[1] < till.rect[3], "the thing to tap is not the till");
+    ok(t.stand[1] < till.rect[2], "the cashier does not stand behind the till");
+  });
+  test("kas kecil: a till, a cabinet and drawers for the cash, a rail for the queue, a desk, and its sign", function () {
+    var names = KantorMap.everything("gedung").filter(function (p) { return p.zone === "kas-kecil"; }).map(function (p) { return p.model; });
+    ["cash-register", "bookcaseClosedWide", "sideTableDrawers", "market/fence", "desk"].forEach(function (m) { ok(names.indexOf(m) >= 0, "no " + m); });
+    equal(KantorMap.boards("gedung").filter(function (b) { return b.room === "kas-kecil"; }).map(function (b) { return b.picture; }), ["kas"], "its sign");
+    ok(OFFICE.indexOf('g.fillText("KAS KECIL"') >= 0, "the sign does not say KAS KECIL");
+  });
+  test("kas kecil: no sealed corners, and the queue has room in front of the till", function () {
+    var got = reachable("gedung")["kas-kecil"], f = KantorMap.floor("gedung"), o = KantorMap.middle(KantorMap.room("kas-kecil").rect);
+    ok(got[0] / got[1] >= 0.95, "only " + Math.round(100 * got[0] / got[1]) + "% of its open floor can be reached");
+    ok(f.free(o[0] - 0.3, o[1] + 0.6) && f.free(o[0] - 0.3, o[1] + 1.0), "no room to queue in front of the till");
+  });
+  test("kas kecil: the room's own files stay under 400 KB, and the fence uses the picture Agensi Pemasaran ships", function () {
+    var b = budget(loadFiles(), diskSize);
+    ok(b.rooms["kas-kecil"] > 50 * 1024 && b.rooms["kas-kecil"] < 400 * 1024, "the room adds " + Math.round(b.rooms["kas-kecil"] / 1024) + " KB");
+    equal(filesOf(["market/fence"]), ["kantor/assets/market/fence.glb", "agensi-pemasaran/assets/Textures/colormap.png"], "files of the fence");
     ok(!b.problems.length, b.problems.join("; "));
   });
 

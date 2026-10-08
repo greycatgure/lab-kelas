@@ -675,7 +675,10 @@ a thing to tap and its files list.
 stay under 400 KB; the lab card names the right lab; and you look at a
 screenshot and say it is recognisable **(needs you)**.
 
-- [ ] **21. Laci Kas Kecil.**
+- [x] **21. Laci Kas Kecil.** Built 9 Oct 2026: the three checks by test
+  pass (no sealed corners, 118 KB of its own files, the till opens
+  `kas-kecil/`). **Whether it is recognisable is still yours to say**, from
+  the preview.
 - [ ] **22. Meja Sekretaris.**
 - [ ] **23. Lab Tiga Engine.**
 - [ ] **24. Lab Analitik & Pre-Post.**

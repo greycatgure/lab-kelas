@@ -44,15 +44,15 @@ var KantorMap = (function () {
      copied: a phone then downloads each file once for both offices. Models
      that only this building uses are in kantor/assets/ and are named in OWN. */
   var SHARED = "agensi-pemasaran/assets/", HERE = "kantor/assets/";
-  var OWN = ["city/building-e", "city/detail-awning-wide", "nature/tree", "nature/hedge"];
+  var OWN = ["city/building-e", "city/detail-awning-wide", "nature/tree", "nature/hedge", "market/fence"];
   function file(model) {
     return (OWN.indexOf(model) >= 0 ? HERE : SHARED) + model + ".glb";
   }
-  /* A kit's picture file is fetched once, too. The City Kit models kept here
-     ask for a picture beside them; they are given the City Kit picture that
-     Agensi Pemasaran already ships (it is the same file). */
+  /* A kit's picture file is fetched once, too. The City Kit and Mini Market
+     models kept here ask for a picture beside them; they are given the
+     pictures that Agensi Pemasaran already ships (they are the same files). */
   function address(url) {
-    return url.replace(HERE + "city/Textures/", SHARED + "city/Textures/");
+    return url.replace(HERE + "city/Textures/", SHARED + "city/Textures/").replace(HERE + "market/Textures/", SHARED + "Textures/");
   }
 
   /* How big every model is: [west, bottom, north, east, top, south] of the
@@ -63,7 +63,11 @@ var KantorMap = (function () {
   var SIZES = /*SIZES*/{
     "bench": [0, 0, -0.2, 0.4, 0.47, 0],
     "benchCushion": [0, 0, -0.2, 0.4, 0.46, 0],
+    "bookcaseClosedWide": [0, 0, -0.25, 0.8, 0.79, 0],
     "books": [0, 0, -0.0945, 0.1504, 0.1039, 0],
+    "cardboardBoxClosed": [0, 0, -0.2125, 0.2125, 0.281, 0],
+    "cash-register": [-0.4, 0, -0.4, 0.45, 0.5949, 0.45],
+    "chairDesk": [0, 0, -0.3143, 0.335, 0.6076, 0],
     "character-female-a": [-0.5494, 0, -0.2919, 0.5494, 0.7755, 0.2076],
     "character-female-c": [-0.3836, 0, -0.2919, 0.3836, 0.7755, 0.2076],
     "city/building-e": [-0.82, 0, -0.5039, 0.82, 0.893, 0.5039],
@@ -78,11 +82,14 @@ var KantorMap = (function () {
     "desk": [-0.01, 0, -0.38, 0.7245, 0.3844, 0.0123],
     "lampRoundFloor": [-0.016, 0, -0.1478, 0.136, 0.86, 0.0278],
     "lampSquareFloor": [0, 0, -0.12, 0.12, 0.86, 0],
+    "laptop": [0, 0, -0.2401, 0.264, 0.1618, 0],
     "loungeSofa": [0, 0, -0.41, 0.98, 0.46, 0],
+    "market/fence": [-0.5, 0, -0.075, 0.075, 0.379, 0.075],
     "nature/hedge": [-0.5, 0, 0.2, 0.5, 0.4, 0.5],
     "nature/tree": [-0.5387, 0, -0.551, 0.5502, 1.9309, 0.5577],
     "pottedPlant": [-0.106, 0, -0.1207, 0.106, 0.654, 0.1207],
     "rugRectangle": [0, 0, -0.92, 1.57, 0.01, 0],
+    "sideTableDrawers": [-0.01, 0, -0.21, 0.5245, 0.3844, 0.0123],
     "tableCoffee": [-0.461, 0, -0.3, 0.2, 0.23, 0.1],
     "trashcan": [-0.1038, 0, -0.1116, 0.1038, 0.4279, 0.1225]
   }/*END-SIZES*/;
@@ -223,8 +230,22 @@ var KantorMap = (function () {
         { id: "sayap", lab: "agensi-pemasaran/", wing: true, name: "Agensi Pemasaran", colour: 0x5C3519, rect: [-17.5, 1, -12.5, 6], floor: 0xCDBE9C,
           doors: [ { side: "n", at: -13.5, width: 1, to: "koridor" } ] },
         // The front office: both rooms open onto reception, not onto the corridor.
+        /* Laci Kas Kecil: the cashier's window. The till in the middle, with the
+           place to stand behind it (north) and a rail for the queue in front of it
+           (south); behind the cashier a cabinet and drawers for the cash; a desk
+           for the receipts on the west wall. Its door (east, z = −0.5) opens onto
+           reception. */
         { id: "kas-kecil", lab: "kas-kecil/", rect: [-12.5, 1, -7.5, 6], floor: 0xDCCBA6,
-          doors: [ { side: "e", at: 3, width: 1, to: "resepsionis" } ] },
+          doors: [ { side: "e", at: 3, width: 1, to: "resepsionis" } ],
+          things: [ ["rugRectangle", -0.25, 0.8, 0, 0, 1.0], ["cash-register", -0.3, -0.4, 0, 0, 1.0],
+                    ["bookcaseClosedWide", -1.5, -2.3, 0, 0, 1.2], ["sideTableDrawers", -0.35, -2.3, 0, 0, 1.4], ["books", -0.35, -2.3, 10, 0.53, 1.8],
+                    ["market/fence", -0.75, 1.55, 0, 0, 1.5], ["market/fence", 0.12, 1.55, 0, 0, 1.5],
+                    ["desk", -2.15, 0.7, 90, 0, 1.25], ["laptop", -2.15, 0.5, 90, TOP, "w0.3"], ["books", -2.15, 0.98, 80, TOP, 1.6],
+                    ["chairDesk", -1.55, 0.7, -90, 0, 1.1],
+                    ["cardboardBoxClosed", 2.1, 1.3, 15, 0, 1.3], ["cardboardBoxClosed", 2.15, 0.85, -10, 0, 1.0], ["pottedPlant", 2.15, 2.15, 0, 0, 1.4],
+                    ["trashcan", -2.2, -0.75, 0, 0, 1.0], ["lampSquareFloor", -2.25, -2.2, 0, 0, 1.4] ],
+          boards: [ { picture: "kas", x: 1.05, z: -2.32, w: 1.5, h: 0.5, base: 0.85 } ],
+          stations: [ { id: "laci-kas", lab: true, at: [-0.3, -0.4], stand: [-0.3, -1.25], label: "Laci kas", height: 0.75 } ] },
         /* Reception, 10 wide. West of the opening onto the corridor: the desk, the
            receptionist behind it and the guest book on it. East of the opening, along
            the same low wall: the two boards. A sofa in the south-east corner. The
