@@ -61,7 +61,11 @@ var KantorMap = (function () {
      and scaled by these numbers, here and in the picture, so that what blocks
      the way in the tests is what stands there on the screen. */
   var SIZES = /*SIZES*/{
+    "bench": [0, 0, -0.2, 0.4, 0.47, 0],
+    "benchCushion": [0, 0, -0.2, 0.4, 0.46, 0],
+    "books": [0, 0, -0.0945, 0.1504, 0.1039, 0],
     "character-female-a": [-0.5494, 0, -0.2919, 0.5494, 0.7755, 0.2076],
+    "character-female-c": [-0.3836, 0, -0.2919, 0.3836, 0.7755, 0.2076],
     "city/building-e": [-0.82, 0, -0.5039, 0.82, 0.893, 0.5039],
     "city/detail-awning-wide": [-0.4, 0, 0.1, 0.4, 0.4, 0.2479],
     "city/low-detail-building-d": [-0.25, 0, -0.25, 0.25, 1.75, 0.25],
@@ -70,8 +74,17 @@ var KantorMap = (function () {
     "city/low-detail-building-k": [-0.25, 0, -0.25, 0.25, 1.55, 0.25],
     "city/low-detail-building-n": [-0.25, 0, -0.25, 0.25, 0.7, 0.25],
     "city/low-detail-building-wide-a": [-0.5, 0, -0.25, 0.5, 1.1, 0.25],
+    "computerScreen": [0, 0, -0.104, 0.3927, 0.2943, 0],
+    "desk": [-0.01, 0, -0.38, 0.7245, 0.3844, 0.0123],
+    "lampRoundFloor": [-0.016, 0, -0.1478, 0.136, 0.86, 0.0278],
+    "lampSquareFloor": [0, 0, -0.12, 0.12, 0.86, 0],
+    "loungeSofa": [0, 0, -0.41, 0.98, 0.46, 0],
     "nature/hedge": [-0.5, 0, 0.2, 0.5, 0.4, 0.5],
-    "nature/tree": [-0.5387, 0, -0.551, 0.5502, 1.9309, 0.5577]
+    "nature/tree": [-0.5387, 0, -0.551, 0.5502, 1.9309, 0.5577],
+    "pottedPlant": [-0.106, 0, -0.1207, 0.106, 0.654, 0.1207],
+    "rugRectangle": [0, 0, -0.92, 1.57, 0.01, 0],
+    "tableCoffee": [-0.461, 0, -0.3, 0.2, 0.23, 0.1],
+    "trashcan": [-0.1038, 0, -0.1116, 0.1038, 0.4279, 0.1225]
   }/*END-SIZES*/;
 
   // Under a tree it is the trunk that is in the way, not the crown: the part of the footprint that blocks.
@@ -143,9 +156,18 @@ var KantorMap = (function () {
                 size: a number is a plain scale; "h0.6" or "w1.2" makes the
                 model that high or that wide
        people   [character, x, z, turn, animation, y]
+       boards   { picture, x, z, w, h, base }: a standing board that faces south,
+                w wide and h high, its lower edge at base; the picture on it is
+                drawn by the page
+       stations things to tap: { id, at, stand, label, height, tap }. at = where
+                it is, stand = where the avatar goes to use it, tap = how wide
+                and deep the place is that takes the tap (1.2 by 1.0 if not given;
+                something tall and flat gets less depth, or it would also catch
+                taps meant for the floor behind it)
      A room's things are measured from the middle of the room; the hall's, and
      a scene's `outside` (where nobody walks), in the scene's own coordinates.
      Every model is placed by the middle of its own footprint. */
+  var TOP = 0.475;        // the top of a desk at size 1.25, for the things that stand on it
   var SCENES = {
     jalan: {
       id: "jalan", name: "Jalan", sky: 0xCDE0EA, ground: 0x9CB886, look: 4.4,
@@ -181,7 +203,11 @@ var KantorMap = (function () {
     },
     gedung: {
       id: "gedung", name: "Gedung", sky: 0xD5D9CE, ground: 0xB9C4AE, look: 3.6,
-      hall: { id: "koridor", rect: [-17.5, -1, 12.5, 1], floor: 0xCFC7B3 },
+      // The corridor's own furniture stands along its walls, between the doors.
+      hall: { id: "koridor", rect: [-17.5, -1, 12.5, 1], floor: 0xCFC7B3,
+              things: [ ["bench", -7.5, -0.74, 180, 0, 1.4], ["pottedPlant", -2.5, -0.72, 0, 0, 1.3], ["bench", 2.5, -0.74, 180, 0, 1.4],
+                        ["pottedPlant", 7.5, -0.72, 0, 0, 1.3], ["trashcan", 4.4, 0.74, 0, 0, 1.0], ["pottedPlant", -16.9, -0.6, 0, 0, 1.5],
+                        ["lampSquareFloor", 12.0, -0.72, 0, 0, 1.4], ["rugRectangle", -2.5, 0, 0, 0, 1.1] ] },
       rooms: [
         { id: "copywriting-seo", lab: "copywriting-seo/", rect: [-12.5, -6, -7.5, -1], floor: 0xCDB9CE,
           doors: [ { side: "s", at: -10, width: 1, to: "koridor" } ] },
@@ -199,8 +225,22 @@ var KantorMap = (function () {
         // The front office: both rooms open onto reception, not onto the corridor.
         { id: "kas-kecil", lab: "kas-kecil/", rect: [-12.5, 1, -7.5, 6], floor: 0xDCCBA6,
           doors: [ { side: "e", at: 3, width: 1, to: "resepsionis" } ] },
+        /* Reception, 10 wide. West of the opening onto the corridor: the desk, the
+           receptionist behind it and the guest book on it. East of the opening, along
+           the same low wall: the two boards. A sofa in the south-east corner. The
+           doors to Laci Kas Kecil (west) and Meja Sekretaris (east) are at z = −0.5. */
         { id: "resepsionis", lab: null, name: "Resepsionis", rect: [-7.5, 1, 2.5, 6], floor: 0xD8D2C0,
-          doors: [ { side: "n", at: -2.5, width: 3, to: "koridor" } ] },
+          doors: [ { side: "n", at: -2.5, width: 3, to: "koridor" } ],
+          things: [ ["rugRectangle", -2.75, -0.35, 0, 0, 1.25], ["desk", -3.2, -1.3, 0, 0, 1.25], ["desk", -2.28, -1.3, 0, 0, 1.25],
+                    ["computerScreen", -3.2, -1.38, 0, TOP, 1.2], ["books", -1.98, -1.25, 15, TOP, 2.2],
+                    ["pottedPlant", -4.55, -2.1, 0, 0, 1.5], ["lampRoundFloor", -1.85, -2.15, 0, 0, 1.2],
+                    ["benchCushion", -4.62, 1.1, 90, 0, 1.4], ["benchCushion", -4.62, 1.66, 90, 0, 1.4],
+                    ["loungeSofa", 4.3, 1.3, -90, 0, 1.3], ["tableCoffee", 3.4, 1.3, 90], ["pottedPlant", 4.5, 2.2, 0, 0, 1.3] ],
+          people: [ ["character-female-c", -3.45, -1.9, 0, "idle"] ],
+          boards: [ { picture: "tugas", x: 2.5, z: -2.3, w: 1.3, h: 0.85, base: 0.5 }, { picture: "kemajuan", x: 4.0, z: -2.3, w: 1.3, h: 0.85, base: 0.5 } ],
+          stations: [ { id: "buku-tamu", at: [-1.98, -1.3], stand: [-1.98, -0.65], label: "Buku tamu", height: 0.62 },
+                      { id: "papan-tugas", at: [2.5, -2.3], stand: [2.5, -1.5], label: "Papan tugas", height: 1.42, tap: [1.4, 0.4] },
+                      { id: "papan-kemajuan", at: [4.0, -2.3], stand: [4.0, -1.5], label: "Papan kemajuan", height: 1.42, tap: [1.4, 0.4] } ] },
         { id: "kesekretariatan", lab: "kesekretariatan/", rect: [2.5, 1, 7.5, 6], floor: 0xE0CDA4,
           doors: [ { side: "w", at: 3, width: 1, to: "resepsionis" } ] },
         { id: "kewirausahaan", lab: "kewirausahaan/", rect: [7.5, 1, 12.5, 6], floor: 0xD9BDB2,
@@ -361,11 +401,35 @@ var KantorMap = (function () {
     });
     return out.sort();
   }
+  // A scene's rooms, each with where its own coordinates start.
+  function withOrigin(sceneId, each) {
+    SCENES[sceneId].rooms.forEach(function (r) { each(r, middle(r.rect)); });
+  }
+  // The standing boards of a scene: { room, picture, x, z, w, h, base }
+  function boards(sceneId) {
+    var out = [];
+    withOrigin(sceneId, function (r, o) {
+      (r.boards || []).forEach(function (b) { out.push({ room: r.id, picture: b.picture, x: b.x + o[0], z: b.z + o[1], w: b.w, h: b.h, base: b.base }); });
+    });
+    return out;
+  }
+  // The things to tap of a scene: { room, id, at, stand, label, height, tap }
+  function stations(sceneId) {
+    var out = [];
+    withOrigin(sceneId, function (r, o) {
+      (r.stations || []).forEach(function (t) {
+        out.push({ room: r.id, id: t.id, lab: t.lab ? r.lab : null, at: [t.at[0] + o[0], t.at[1] + o[1]], stand: [t.stand[0] + o[0], t.stand[1] + o[1]],
+                   label: t.label, height: t.height, tap: t.tap || [1.2, 1.0] });
+      });
+    });
+    return out;
+  }
   /* What is in the avatar's way: furniture that stands on the floor (rugs and
-     things on desks are not in the way), and people who stand. */
+     things on desks are not in the way), boards, and people who stand. */
   function blocksOf(sceneId) {
     var out = [];
     everything(sceneId).forEach(function (p) { if (!p.y && p.height > 0.15) out.push(p.block); });
+    boards(sceneId).forEach(function (b) { out.push([b.x - b.w / 2, b.x + b.w / 2, b.z - 0.06, b.z + 0.06]); });
     persons(sceneId).forEach(function (p) { if (p.clip !== "sit") out.push([p.x - 0.2, p.x + 0.2, p.z - 0.2, p.z + 0.2]); });
     return out;
   }
@@ -484,7 +548,7 @@ var KantorMap = (function () {
   }
 
   var api = { LIMITS: LIMITS, SCRIPTS: SCRIPTS, PAGE: PAGE, OWN: OWN, file: file, address: address, loads: loads,
-              SIZES: SIZES, AVATAR: AVATAR, PERSON: PERSON, SPEED: SPEED, everything: everything, persons: persons, blocks: blocksOf, middle: middle, allModels: allModels,
+              SIZES: SIZES, AVATAR: AVATAR, PERSON: PERSON, SPEED: SPEED, everything: everything, persons: persons, blocks: blocksOf, middle: middle, allModels: allModels, boards: boards, stations: stations, TOP: TOP,
               SCENES: SCENES, scene: scene, zones: zones, room: room, zoneOf: zoneOf, inside: inside, openings: openings,
               RADIUS: RADIUS, CELL: CELL, floor: floor, SOUND: SOUND, walls: walls, WALL: WALL };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

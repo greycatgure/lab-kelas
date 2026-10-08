@@ -42,6 +42,12 @@ var KantorOffice = (function () {
     ".kt-msg{position:absolute; left:0; right:0; top:42%; margin:0; padding:0 24px; text-align:center; font-size:1.05rem; color:#4A5563}" +
     ".kt-side{position:absolute; left:6px; top:6px; z-index:2; display:flex; flex-direction:column; align-items:flex-start; gap:6px}" +
     ".kt-cover{position:absolute; left:0; top:0; right:0; bottom:0; z-index:1; background:#17202B; opacity:0; pointer-events:none; transition:opacity .25s}" +
+    ".kt-sheet{position:absolute; left:8px; right:8px; bottom:8px; z-index:3; max-width:520px; margin:0 auto; padding:14px 16px 16px; background:#FBFBF7; border:1px solid #8E9685; border-radius:10px; box-shadow:0 6px 24px rgba(23,32,43,.25)}" +
+    ".kt-sheet .kt-kick{margin:0 48px 2px 0; font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; color:#4A5563}" +
+    ".kt-sheet h2{margin:0 48px 6px 0; font-size:1.3rem; line-height:1.15}" +
+    ".kt-sheet p{margin:0 0 10px; font-family:Georgia,\"Iowan Old Style\",serif; font-size:.98rem; line-height:1.45; color:#4A5563}" +
+    ".kt-sheet .kt-x{position:absolute; right:4px; top:4px; min-width:44px; min-height:44px; padding:0; border:0; background:none; font:inherit; font-size:1.5rem; line-height:1; color:#17202B; cursor:pointer}" +
+    ".kt-go{display:block; width:100%; min-height:48px; margin-top:4px; padding:8px 14px; font:inherit; font-weight:700; font-size:1.05rem; background:#17202B; color:#fff; border:0; border-radius:6px; cursor:pointer}" +
     ".kt-tags{position:absolute; left:0; top:0; right:0; bottom:0; pointer-events:none; overflow:hidden}" +
     ".kt-tag{position:absolute; transform:translate(-50%,-100%); white-space:nowrap; font-weight:700; font-size:.8rem; line-height:1.2; background:rgba(23,32,43,.86); color:#fff; padding:2px 7px; border-radius:3px}" +
     ".kt-tag.st{background:#2547C8; font-size:.86rem}" +
@@ -101,6 +107,33 @@ var KantorOffice = (function () {
     document.body.appendChild(root);
   }
 
+  /* ---- The pop-up over the picture ----------------------------------------
+     One at a time, at the bottom: a small line, a title, a text, and at most
+     one button. popup(null) puts it away. */
+  var sheet = null;
+  function popup(c) {
+    if (sheet) { view.removeChild(sheet); sheet = null; }
+    if (!c || !view) return;
+    sheet = el("div", "kt-sheet");
+    sheet.setAttribute("role", "region");
+    sheet.setAttribute("aria-label", c.title);
+    var x = el("button", "kt-x", "\u00d7");
+    x.type = "button";
+    x.setAttribute("aria-label", "Tutup");
+    x.onclick = function () { popup(null); };
+    sheet.appendChild(x);
+    if (c.kicker) sheet.appendChild(el("p", "kt-kick", c.kicker));
+    sheet.appendChild(el("h2", "", c.title));
+    if (c.text) sheet.appendChild(el("p", "", c.text));
+    if (c.action) {
+      var go = el("button", "kt-go", c.action.label);
+      go.type = "button";
+      go.onclick = c.action.run;
+      sheet.appendChild(go);
+    }
+    view.appendChild(sheet);
+  }
+
   function setWhole(on) {
     whole = on;
     viewBtn.textContent = whole ? "Ikuti tokoh" : "Lihat seluruh kantor";
@@ -116,7 +149,7 @@ var KantorOffice = (function () {
     if (!root) return;
     stop();
     document.body.removeChild(root);
-    root = null; view = null; msg = null; viewBtn = null; soundBtn = null; cover = null;
+    root = null; view = null; msg = null; viewBtn = null; soundBtn = null; cover = null; sheet = null;
     document.documentElement.className = document.documentElement.className.replace(/ ?\bkt-on\b/g, "");
     if (opts && opts.tutup) opts.tutup(reason);
   }
@@ -237,6 +270,30 @@ var KantorOffice = (function () {
       g.fillStyle = "#F2C14E"; g.fillRect(0, h * 0.86, w, h * 0.14);
       g.fillStyle = "#FBFBF7"; g.font = "bold " + h * 0.56 + FONT; g.textAlign = "center"; g.textBaseline = "middle";
       g.fillText("KANTOR LAB BISNIS", w / 2, h * 0.46);
+    },
+    // The task board: a heading and a list with boxes to tick.
+    tugas: function (g, w, h) {
+      g.fillStyle = "#FBFBF7"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#17202B"; g.fillRect(0, 0, w, h * 0.24);
+      g.fillStyle = "#F2C14E"; g.font = "bold " + h * 0.15 + FONT; g.textBaseline = "middle";
+      g.fillText("TUGAS MINGGU INI", w * 0.05, h * 0.125);
+      [0.36, 0.54, 0.72, 0.9].forEach(function (y, k) {
+        g.strokeStyle = "#17202B"; g.lineWidth = h * 0.014; g.strokeRect(w * 0.06, h * (y - 0.045), h * 0.09, h * 0.09);
+        if (k === 0) { g.strokeStyle = "#1B6B4A"; g.lineWidth = h * 0.03; g.beginPath(); g.moveTo(w * 0.07, h * y); g.lineTo(w * 0.09, h * (y + 0.035)); g.lineTo(w * 0.125, h * (y - 0.05)); g.stroke(); }
+        g.fillStyle = "#CDD1C2"; g.fillRect(w * 0.17, h * (y - 0.03), w * (0.7 - k * 0.11), h * 0.06);
+      });
+    },
+    // The progress board: a heading and one bar per lab.
+    kemajuan: function (g, w, h) {
+      g.fillStyle = "#FBFBF7"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#17202B"; g.fillRect(0, 0, w, h * 0.24);
+      g.fillStyle = "#F2C14E"; g.font = "bold " + h * 0.15 + FONT; g.textBaseline = "middle";
+      g.fillText("KEMAJUANKU", w * 0.05, h * 0.125);
+      [["#7B2D7A", 0.8], ["#1B6B4A", 0.45], ["#B4700E", 0.6], ["#8C3A2B", 0.2]].forEach(function (b, k) {
+        var y = 0.36 + k * 0.18;
+        g.fillStyle = "#E6E9DC"; g.fillRect(w * 0.06, h * (y - 0.04), w * 0.88, h * 0.08);
+        g.fillStyle = b[0]; g.fillRect(w * 0.06, h * (y - 0.04), w * 0.88 * b[1], h * 0.08);
+      });
     }
   };
   function picture(kind, w, h) {
@@ -331,7 +388,7 @@ var KantorOffice = (function () {
 
   function build(id) {
     var sc = M.SCENES[id], f = M.floor(id, []);
-    var st = { id: id, group: new THREE.Group(), floor: f, taps: [], labels: [], pins: [], tags: el("div", "kt-tags"), furnished: false };
+    var st = { id: id, group: new THREE.Group(), floor: f, taps: [], labels: [], pins: [], people: [], tags: el("div", "kt-tags"), furnished: false };
 
     // The ground, the floors of the hall and the rooms, and the scene's flat shapes: one mesh.
     var rects = [[f.west - 40, f.north - 40, f.east + 40, f.south + 40, sc.ground]], zones = M.zones(id), solid = [];
@@ -377,6 +434,11 @@ var KantorOffice = (function () {
       tapBox(st, 1.5, e.height + 0.5, 0.9, e.at[0], e.at[1], { exit: e });
       pin(st, e.at[0], e.height + 0.35, e.at[1], e.label, M.zoneOf(id, e.stand[0], e.stand[1]));
     });
+    // The things to tap in the rooms.
+    M.stations(id).forEach(function (t) {
+      tapBox(st, t.tap[0], t.height + 0.3, t.tap[1], t.at[0], t.at[1], { station: t });
+      pin(st, t.at[0], t.height + 0.2, t.at[1], t.label, t.room);
+    });
     // The rooms' names.
     sc.rooms.forEach(function (r) {
       var mid = M.middle(r.rect), outerNorth = r.walls !== false && M.zoneOf(id, mid[0], r.rect[1] - 0.5) === null;
@@ -402,6 +464,31 @@ var KantorOffice = (function () {
   function furnish(st) {
     if (st.furnished || !modelsOf(st.id).every(function (m) { return lib[m]; })) return;
     M.everything(st.id).forEach(function (p) { st.group.add(piece(p)); });
+    // Standing boards: a dark frame on two legs, with a picture on its south face.
+    var solid = [];
+    M.boards(st.id).forEach(function (b) {
+      solid.push([b.x - b.w / 2 - 0.04, b.x + b.w / 2 + 0.04, b.base - 0.04, b.base + b.h + 0.04, b.z - 0.04, b.z + 0.02, 0x2B3440]);
+      [-1, 1].forEach(function (end) { solid.push([b.x + end * b.w * 0.38 - 0.03, b.x + end * b.w * 0.38 + 0.03, 0, b.base, b.z - 0.03, b.z + 0.01, 0x2B3440]); });
+      var m = picture(b.picture, b.w, b.h);
+      m.position.set(b.x, b.base + b.h / 2, b.z + 0.026);
+      st.group.add(m);
+    });
+    if (solid.length) st.group.add(boxes(solid));
+    // People. 0 degrees faces south, toward the camera.
+    M.persons(st.id).forEach(function (p) {
+      var c = character(p.model);
+      c.group.position.set(p.x, p.y, p.z);
+      c.group.rotation.y = p.turn * Math.PI / 180;
+      c.play(p.clip);
+      c.fidget = p.clip !== "sit";
+      st.group.add(c.group);
+      st.people.push(c);
+      if (c.fidget) {
+        var sh = shadow();
+        sh.position.x = p.x; sh.position.z = p.z;
+        st.group.add(sh);
+      }
+    });
     st.floor = M.floor(st.id);
     st.furnished = true;
     // Furniture may have landed where the avatar stands: it steps aside.
@@ -425,6 +512,7 @@ var KantorOffice = (function () {
 
   // Show a scene, with the avatar at (x, z).
   function enter(id, x, z) {
+    popup(null);
     if (now) { stage.remove(now.group); view.removeChild(now.tags); }
     now = built[id] || (built[id] = build(id));
     stage.add(now.group);
@@ -486,6 +574,15 @@ var KantorOffice = (function () {
     avatar.group.rotation.y = Math.atan2(x - p.x, z - p.z);
   }
 
+  /* A thing to tap was reached. Reception's three open their own pop-ups in
+     later tasks (the guest book, the task board, the progress board); for now
+     each says that it is coming. */
+  function use(t) {
+    avatar.play("interact-right");
+    setTimeout(function () { if (avatar && !path.length) avatar.play("idle"); }, 900);
+    popup({ kicker: nameOf(M.room(t.room)), title: t.label, text: "Bagian ini segera dibuka." });
+  }
+
   var ray = null, point = null;
   function tap(e) {
     if (!avatar || !now || busy) return;
@@ -495,9 +592,12 @@ var KantorOffice = (function () {
     ray.setFromCamera(point, camera);
     var hit = ray.intersectObjects(now.taps.concat([now.ground]))[0];
     if (!hit) return;
-    var exit = hit.object.userData && hit.object.userData.exit;
+    var exit = hit.object.userData && hit.object.userData.exit, station = hit.object.userData && hit.object.userData.station;
     if (whole) setWhole(false);
-    if (exit) {
+    popup(null);
+    if (station) {
+      walkTo(station.stand[0], station.stand[1], function () { face(station.at[0], station.at[1]); use(station); });
+    } else if (exit) {
       // The other scene's models are asked for now, while the avatar is still walking to the door.
       if (!built[exit.to] || !built[exit.to].furnished) fetchScene(exit.to);
       walkTo(exit.stand[0], exit.stand[1], function () { face(exit.at[0], exit.at[1]); go(exit); });
@@ -508,7 +608,7 @@ var KantorOffice = (function () {
 
   /* ---- The camera: follow the avatar, or show the whole scene ------------- */
 
-  var focus = null, dist = 0, DIR = null, lastW = 0, lastH = 0;
+  var focus = null, dist = 0, DIR = null, lastW = 0, lastH = 0, inset = 0;
 
   function resize() {
     var w = view.clientWidth, h = view.clientHeight;
@@ -534,6 +634,14 @@ var KantorOffice = (function () {
     dist += (wantDist - dist) * k;
     camera.position.copy(focus).addScaledVector(DIR, dist);
     camera.lookAt(focus);
+    // When a pop-up covers the lower part of the picture, the view is shifted
+    // so that the avatar stays visible above it.
+    var insetWant = sheet && lastH ? Math.min(0.5, sheet.offsetHeight / lastH) / 2 : 0;
+    inset += (insetWant - inset) * Math.min(1, dt * 4);
+    if (lastW) {
+      if (inset > 0.004) camera.setViewOffset(lastW, lastH, 0, lastH * inset, lastW, lastH);
+      else if (camera.view) camera.clearViewOffset();
+    }
     camera.updateMatrixWorld();
   }
   // The labels: the names of the other rooms, and what can be tapped where the
@@ -551,6 +659,19 @@ var KantorOffice = (function () {
       }
       l.el.style.display = show ? "" : "none";
     });
+  }
+
+  // Now and then, someone standing still nods or waves a hand.
+  var fidgetIn = 3;
+  function fidget(dt) {
+    fidgetIn -= dt;
+    if (fidgetIn > 0) return;
+    fidgetIn = 3 + Math.random() * 3;
+    var standing = now.people.filter(function (c) { return c.fidget; });
+    if (!standing.length) return;
+    var c = standing[Math.floor(Math.random() * standing.length)];
+    c.play(Math.random() < 0.5 ? "emote-yes" : "interact-right");
+    setTimeout(function () { c.play("idle"); }, 1400);
   }
 
   /* ---- Every frame --------------------------------------------------------- */
@@ -593,6 +714,8 @@ var KantorOffice = (function () {
 
     avatar.mixer.update(dt);
     avatarShadow.position.x = avatar.group.position.x; avatarShadow.position.z = avatar.group.position.z;
+    now.people.forEach(function (c) { c.mixer.update(dt); });
+    fidget(dt);
     now.pins.forEach(function (pn, k) {
       pn.position.y = pn.userData.base + Math.sin(t / 320 + k) * 0.045;
       pn.rotation.y = t / 700;
@@ -631,7 +754,7 @@ var KantorOffice = (function () {
     DIR = new THREE.Vector3(7.5, 6.9, 7.5).normalize();
     ray = new THREE.Raycaster();
     point = new THREE.Vector2();
-    lastW = 0; lastH = 0; built = {}; now = null;
+    lastW = 0; lastH = 0; inset = 0; built = {}; now = null;
     renderer.domElement.addEventListener("click", tap);
 
     var s = M.SCENES.jalan;
@@ -682,6 +805,8 @@ var KantorOffice = (function () {
       out.x = avatar.group.position.x; out.z = avatar.group.position.z;
       out.walking = path.length > 0;
       out.busy = busy; out.furnished = now.furnished;
+      out.popup = sheet ? { title: sheet.querySelector("h2").textContent, text: [].map.call(sheet.querySelectorAll("p"), function (n) { return n.textContent; }),
+                            button: sheet.querySelector(".kt-go") ? sheet.querySelector(".kt-go").textContent : null } : null;
       out.calls = renderer.info.render.calls;
       out.triangles = renderer.info.render.triangles;
       out.free = now.floor.free;

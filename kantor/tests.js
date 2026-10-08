@@ -308,11 +308,11 @@
 
   test("walk: the avatar's size and the size of a square", function () {
     equal([KantorMap.RADIUS, KantorMap.CELL], [0.2, 0.2], "radius, square");
-    var f = KantorMap.floor("gedung");
+    var f = KantorMap.floor("gedung", []);
     equal([f.west, f.north, f.east, f.south, f.cols, f.rows], [-17.5, -6, 12.5, 6, 150, 60], "the building as squares");
   });
   test("walk: one may stand in a room, in the corridor and in a door opening, not in a wall or outside", function () {
-    var f = KantorMap.floor("gedung");
+    var f = KantorMap.floor("gedung", []);
     equal([f.free(0, 0), f.free(-10, 3.5), f.free(-10, -1), f.free(-7.5, 3), f.free(-2.5, 1)], [true, true, true, true, true],
           "corridor, Laci Kas Kecil, the door of Lab Tiga Engine, the door from Laci Kas Kecil to reception, reception's opening");
     equal([f.free(-7.5, -3), f.free(-9, -1), f.free(-7.5, 4.5), f.free(-15, -3), f.free(-10, 5.9), f.free(20, 0)], [false, false, false, false, false, false],
@@ -329,26 +329,25 @@
   });
   test("walk: from the front door there is a way into every room, to both sides of every door, and back", function () {
     var s = KantorMap.SCENES.gedung, f = KantorMap.floor("gedung"), door = s.exits[0].stand, targets = [];
-    s.rooms.forEach(function (r) { targets.push([r.id, middle(r.rect)]); });
     KantorMap.openings("gedung").forEach(function (o) {
       targets.push(["outside the door of " + o.room, o.beyond]);
       targets.push(["inside the door of " + o.room, [2 * o.x - o.beyond[0], 2 * o.z - o.beyond[1]]]);
     });
-    equal(targets.length, 10 + 2 * 10, "places to reach");
+    equal(targets.length, 2 * 10, "places to reach");
     targets.forEach(function (t) {
       equal(wrongWay(f, door, f.route(door[0], door[1], t[1][0], t[1][1]), t[1]), "", "to " + t[0]);
       equal(wrongWay(f, t[1], f.route(t[1][0], t[1][1], door[0], door[1]), door), "", "back from " + t[0]);
     });
   });
   test("walk: no way through a wall without a door", function () {
-    var f = KantorMap.floor("gedung"), from = [-10, 3.5], to = [-10, 0];     // Laci Kas Kecil, and the corridor right behind its north wall
+    var f = KantorMap.floor("gedung", []), from = [-10, 3.5], to = [-10, 0];     // Laci Kas Kecil, and the corridor right behind its north wall
     var way = f.route(from[0], from[1], to[0], to[1]);
     equal(wrongWay(f, from, way, to), "", "the way round");
     ok(wayLength(from, way) > 10, "3.5 apart through the wall, but the way round is " + wayLength(from, way).toFixed(1));
     ok(way.some(function (p) { return KantorMap.zoneOf("gedung", p[0], p[1]) === "resepsionis"; }), "the way does not go through reception");
   });
   test("walk: a spot inside a wall, or outside, leads to the nearest place one can reach", function () {
-    var f = KantorMap.floor("gedung"), from = KantorMap.SCENES.gedung.exits[0].stand;
+    var f = KantorMap.floor("gedung", []), from = KantorMap.SCENES.gedung.exits[0].stand;
     [[[-7.5, -3], 0.4], [[2.5, -3.2], 0.4], [[-15, -3], 2.4], [[0, 9], 3.4], [[40, 40], 60]].forEach(function (c) {
       var way = f.route(from[0], from[1], c[0][0], c[0][1]);
       equal(wrongWay(f, from, way, c[0], c[1]), "", "to " + JSON.stringify(c[0]));
@@ -359,7 +358,7 @@
   });
   test("walk: furniture is in the way, and a place it seals off is not reached", function () {
     var from = [0, 0], to = [8, 0];
-    var open = KantorMap.floor("gedung"), table = KantorMap.floor("gedung", [[3.5, 4.5, -0.5, 0.5]]), barrier = KantorMap.floor("gedung", [[3.9, 4.1, -1, 1]]);
+    var open = KantorMap.floor("gedung", []), table = KantorMap.floor("gedung", [[3.5, 4.5, -0.5, 0.5]]), barrier = KantorMap.floor("gedung", [[3.9, 4.1, -1, 1]]);
     equal(open.route(0, 0, 8, 0), [[8, 0]], "an empty corridor: straight there");
     var round = table.route(0, 0, 8, 0);
     equal(wrongWay(table, from, round, to), "", "round a table");
@@ -385,7 +384,7 @@
     ok(f.free(4.4, -0.1) && open === 1, "one open square in the middle of the furniture, found " + open);
     equal(f.route(4.4, -0.1, 0, 0), [], "walled in");
     equal(f.route(100, 100, 0, 0), [], "a start far outside the map");
-    equal(wayLength([0, 0], KantorMap.floor("gedung").route(0, 0, 0, 0)), 0, "already there: nowhere to walk");
+    equal(wayLength([0, 0], KantorMap.floor("gedung", []).route(0, 0, 0, 0)), 0, "already there: nowhere to walk");
   });
   test("walk: the longest walk from the front door is to Studio Kode, about 17 units", function () {
     var s = KantorMap.SCENES.gedung, f = KantorMap.floor("gedung"), door = s.exits[0].stand, walks = {}, longest = ["", 0];
@@ -666,6 +665,98 @@
       var lab = menu.filter(function (l) { return l.path === r.lab; })[0];
       ok(lab ? /^#[0-9A-Fa-f]{6}$/.test(lab.c) && lab.nm : r.name && (r.colour !== undefined || r.id === "resepsionis"), "no name or colour for " + r.id);
     });
+  });
+
+  /* ---- Task 16: reception --------------------------------------------------- */
+
+  // How much of each place can be reached on foot from the front door: { id: [squares reached, squares open] }
+  function reachable(sceneId) {
+    var s = KantorMap.SCENES[sceneId], f = KantorMap.floor(sceneId), start = f.nearest(s.start[0], s.start[1]);
+    var seen = new Uint8Array(f.cols * f.rows), queue = [start], head = 0, out = {};
+    seen[start] = 1;
+    while (head < queue.length) {
+      var c = queue[head++], ci = c % f.cols, cj = (c - ci) / f.cols;
+      for (var dj = -1; dj <= 1; dj++) for (var di = -1; di <= 1; di++) {
+        var ni = ci + di, nj = cj + dj, n = nj * f.cols + ni;
+        if ((!di && !dj) || ni < 0 || nj < 0 || ni >= f.cols || nj >= f.rows || !f.open[n] || seen[n]) continue;
+        if (di && dj && (!f.open[cj * f.cols + ni] || !f.open[nj * f.cols + ci])) continue;
+        seen[n] = 1;
+        queue.push(n);
+      }
+    }
+    for (var k = 0; k < f.open.length; k++) {
+      if (!f.open[k]) continue;
+      var id = KantorMap.zoneOf(sceneId, f.x(k % f.cols), f.z(Math.floor(k / f.cols)));
+      out[id] = out[id] || [0, 0];
+      out[id][1]++;
+      if (seen[k]) out[id][0]++;
+    }
+    return out;
+  }
+  // Checks a room's things to tap: each can be walked to from the front door, and one stands next to it.
+  function checkStations(roomId, ids) {
+    var s = KantorMap.SCENES.gedung, f = KantorMap.floor("gedung"), door = s.exits[0].stand, r = KantorMap.room(roomId);
+    var list = KantorMap.stations("gedung").filter(function (t) { return t.room === roomId; });
+    equal(list.map(function (t) { return t.id; }), ids, "things to tap in " + roomId);
+    list.forEach(function (t) {
+      ok(KantorMap.inside(r.rect, t.at[0], t.at[1]) && KantorMap.inside(r.rect, t.stand[0], t.stand[1], KantorMap.RADIUS), t.id + " is not in its room");
+      ok(f.free(t.stand[0], t.stand[1]), "something stands where one uses " + t.id);
+      equal(wrongWay(f, door, f.route(door[0], door[1], t.stand[0], t.stand[1]), t.stand), "", "the way to " + t.id);
+      var d = Math.sqrt(Math.pow(t.at[0] - t.stand[0], 2) + Math.pow(t.at[1] - t.stand[1], 2));
+      ok(d > 0.4 && d < 1.2, t.id + ": one stands " + d.toFixed(2) + " away from it");
+      ok(t.label && t.height > 0.2, t.id + " has no label or height");
+    });
+  }
+
+  test("reception: the guest book, the task board and the progress board can each be walked to from the front door", function () {
+    checkStations("resepsionis", ["buku-tamu", "papan-tugas", "papan-kemajuan"]);
+    equal(KantorMap.stations("gedung").filter(function (t) { return t.room === "resepsionis"; }).map(function (t) { return t.label; }),
+          ["Buku tamu", "Papan tugas", "Papan kemajuan"], "their names");
+  });
+  test("reception: a desk with the guest book on it, a receptionist behind it, a sofa, two boards", function () {
+    var all = KantorMap.everything("gedung").filter(function (p) { return p.zone === "resepsionis"; }), names = all.map(function (p) { return p.model; });
+    ["desk", "books", "loungeSofa"].forEach(function (m) { ok(names.indexOf(m) >= 0, "no " + m + " in reception"); });
+    var book = all.filter(function (p) { return p.model === "books"; })[0], desks = all.filter(function (p) { return p.model === "desk"; });
+    ok(desks.some(function (d) { return book.x > d.rect[0] && book.x < d.rect[1] && book.z > d.rect[2] && book.z < d.rect[3] && Math.abs(book.y - d.height) < 0.02; }), "the guest book is not on a desk");
+    var who = KantorMap.persons("gedung").filter(function (p) { return p.zone === "resepsionis"; });
+    equal(who.length, 1, "people in reception");
+    ok(desks.some(function (d) { return who[0].z < d.rect[2] && who[0].x > d.rect[0] && who[0].x < d.rect[1]; }), "the receptionist is not behind the desk");
+    equal(KantorMap.boards("gedung").map(function (b) { return [b.room, b.picture]; }), [["resepsionis", "tugas"], ["resepsionis", "kemajuan"]], "boards");
+  });
+  test("furniture: everything stands inside its own room or the corridor, clear of every door", function () {
+    var f = KantorMap.floor("gedung");
+    KantorMap.everything("gedung").forEach(function (p) {
+      if (p.zone === null) return;
+      var r = KantorMap.room(p.zone).rect;
+      ok(p.rect[0] >= r[0] - 0.02 && p.rect[1] <= r[2] + 0.02 && p.rect[2] >= r[1] - 0.02 && p.rect[3] <= r[3] + 0.02, p.model + " sticks out of " + p.zone + ": " + JSON.stringify(p.rect.map(function (v) { return Math.round(v * 100) / 100; })));
+    });
+    KantorMap.openings("gedung").forEach(function (o) {
+      [o.beyond, [o.x, o.z], [2 * o.x - o.beyond[0], 2 * o.z - o.beyond[1]]].forEach(function (p) { ok(f.free(p[0], p[1]), "something stands in the door of " + o.room); });
+    });
+  });
+  test("furniture: no sealed corners: from the front door one reaches at least 95% of the open floor of every room and of the corridor", function () {
+    var got = reachable("gedung");
+    KantorMap.zones("gedung").forEach(function (z) {
+      var r = got[z.id];
+      ok(r && r[1] > 100, "no open floor in " + z.id);
+      ok(r[0] / r[1] >= 0.95, z.id + ": only " + Math.round(100 * r[0] / r[1]) + "% of its open floor can be reached");
+    });
+    var street = reachable("jalan");
+    KantorMap.zones("jalan").forEach(function (z) { ok(street[z.id][0] / street[z.id][1] >= 0.95, z.id + " on the street: sealed corners"); });
+  });
+  test("furniture: it leaves most of the floor free (at least 60% of every room, 80% of the corridor)", function () {
+    var withIt = reachable("gedung"), f0 = KantorMap.floor("gedung", []), empty = {};
+    for (var k = 0; k < f0.open.length; k++) if (f0.open[k]) { var id = KantorMap.zoneOf("gedung", f0.x(k % f0.cols), f0.z(Math.floor(k / f0.cols))); empty[id] = (empty[id] || 0) + 1; }
+    KantorMap.zones("gedung").forEach(function (z) {
+      var share = withIt[z.id][1] / empty[z.id];
+      ok(share >= (z.id === "koridor" ? 0.8 : 0.6), z.id + ": furniture leaves " + Math.round(100 * share) + "% of the floor");
+    });
+  });
+  test("reception: with the corridor's furniture it adds less than 500 KB to the street's load", function () {
+    var l = KantorMap.loads(), b = budget(loadFiles(), diskSize);
+    ok(l.reception.indexOf("character-female-c") >= 0 && l.reception.indexOf("bench") >= 0, "reception's load misses the receptionist or the corridor's bench");
+    ok(b.reception > 250 * 1024 && b.reception < 500 * 1024, "reception adds " + Math.round(b.reception / 1024) + " KB");
+    ok(!b.problems.length, b.problems.join("; "));
   });
 
   /* ---- Report ------------------------------------------------------------ */

@@ -646,7 +646,7 @@ in the preview.
 
 ### E. Resepsionis
 
-- [ ] **16. The room.** The desk and receptionist, a sofa, the three objects
+- [x] **16. The room.** The desk and receptionist, a sofa, the three objects
   to tap (buku tamu, papan tugas, papan kemajuan), the corridor.
   **Test:** all three reachable; reception stays under 500 KB.
 - [ ] **17. Buku tamu.** Nama, NPM, kelas, avatar; kept on the device; filled
