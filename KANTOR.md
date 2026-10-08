@@ -543,7 +543,7 @@ in the preview.
 
 ### A. Groundwork
 
-- [ ] **1. Test runner and "labs unchanged".** `kantor/tests.js` in the style
+- [x] **1. Test runner and "labs unchanged".** `kantor/tests.js` in the style
   of Agensi Pemasaran's, and `kantor/labs.sha256` with a checksum of each of
   the nine labs' `index.html`.
   **Test:** the test passes now; changing one byte of any lab makes it fail
