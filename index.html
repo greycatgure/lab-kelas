@@ -232,7 +232,8 @@ var LABS = [
    pun berkas kantor yang diunduh sebelum mahasiswa menekan tombolnya.
    Pilihan terakhir diingat di perangkat: kalau terakhir kali mahasiswa
    masuk ke kantor, kantor langsung dibuka; tombol "Menu biasa" di dalam
-   kantor mengembalikannya ke halaman ini.
+   kantor mengembalikannya ke halaman ini. Kalau kantor gagal dimuat,
+   halaman kembali menjadi menu biasa dan tidak mencoba sendiri lagi.
    ======================================================================= */
 (function () {
   var KUNCI = "kantor-lab-bisnis";
@@ -264,7 +265,7 @@ var LABS = [
   // alasan: "menu" (mahasiswa memilih Menu biasa), "gagal" (tidak bisa dimuat), "lambat" (HP terlalu berat)
   function tutup(alasan) {
     sibuk = false;
-    if (alasan !== "gagal") ingat("tidak");
+    ingat("tidak");
     pesan.textContent = PESAN[alasan] || PESAN.awal;
   }
   function masuk() {
@@ -273,9 +274,10 @@ var LABS = [
     pesan.textContent = PESAN.muat;
     var siap = window.KantorOffice ? Promise.resolve() : muat(BERKAS[0]).then(function () { return muat(BERKAS[1]); });
     siap.then(function () {
-      ingat("ya");
       pesan.textContent = PESAN.awal;
       return window.KantorOffice.start({ labs: LABS, tutup: tutup });
+    }).then(function (jalan) {
+      if (jalan) ingat("ya");          // diingat hanya kalau kantornya benar-benar terbuka
     }).catch(function () { tutup("gagal"); });
   }
   tombol.onclick = masuk;

@@ -9,8 +9,8 @@
        labs    the DAFTAR LAB list of the menu page
        tutup   called when the office closes: "menu" (the student chose
                Menu biasa), "gagal" (it could not be loaded)
-       returns a promise: fulfilled when the student can walk, rejected when
-       the office could not be loaded (it has then closed itself) */
+       returns a promise of true when the student can walk, of false when the
+       office closed before that (it has then told tutup why) */
 var KantorOffice = (function () {
   "use strict";
 
@@ -84,13 +84,85 @@ var KantorOffice = (function () {
     if (opts && opts.tutup) opts.tutup(reason);
   }
 
-  function start(options) {
-    if (root) return Promise.resolve();
-    opts = options || {};
-    open();
-    msg.textContent = "Kantor sedang dibangun.";
-    return Promise.resolve();
+  /* ---- Loading -----------------------------------------------------------
+     Two outside scripts (Three.js and its GLTF loader, each with an integrity
+     check), then model files. Every model is kept in one store, by its
+     address: a file that was asked for once is never asked for again, whichever
+     scene or room wants it. */
+
+  var store = {}, lib = {}, loader = null;
+
+  function script(url, sri) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = url;
+      s.integrity = sri;
+      s.crossOrigin = "anonymous";
+      s.onload = resolve;
+      s.onerror = function () { reject(new Error("script")); };
+      document.head.appendChild(s);
+      setTimeout(function () { reject(new Error("script")); }, 25000);
+    });
+  }
+  function scripts() {
+    var three = window.THREE ? Promise.resolve() : script(M.SCRIPTS[0].url, M.SCRIPTS[0].sri);
+    return three.then(function () {
+      return window.THREE && THREE.GLTFLoader ? null : script(M.SCRIPTS[1].url, M.SCRIPTS[1].sri);
+    }).then(function () {
+      if (!window.THREE || !THREE.GLTFLoader) throw new Error("three");
+    });
+  }
+  // One model, by name. The promise is kept, so a second call asks for nothing.
+  function model(name) {
+    var url = M.file(name);
+    if (!store[url]) {
+      store[url] = new Promise(function (resolve, reject) {
+        if (!loader) {
+          var manager = new THREE.LoadingManager();
+          if (M.address) manager.setURLModifier(M.address);
+          loader = new THREE.GLTFLoader(manager);
+        }
+        loader.load(url, function (gltf) { lib[name] = gltf; resolve(gltf); }, undefined, function () { reject(new Error(name)); });
+      });
+      // A file that did not arrive may be asked for again later.
+      store[url].catch(function () { delete store[url]; });
+    }
+    return store[url];
+  }
+  // Several models. progress(done, total) is called as the files arrive.
+  function models(names, progress) {
+    var done = 0;
+    return Promise.all(names.map(function (name) {
+      return model(name).then(function () { done++; if (progress) progress(done, names.length); });
+    }));
   }
 
-  return { start: start, close: close, isOpen: function () { return !!root; } };
+  function start(options) {
+    if (root) return Promise.resolve(true);
+    opts = options || {};
+    open();
+    var mine = root, first = M.loads().first, total = M.SCRIPTS.length + first.length;
+    function line(done) { if (root === mine) msg.textContent = "Memuat kantor\u2026 " + done + " dari " + total; }
+    line(0);
+    return scripts().then(function () {
+      line(M.SCRIPTS.length);
+      return models(first, function (done) { line(M.SCRIPTS.length + done); });
+    }).then(function () {
+      if (root !== mine) return false;            // closed while loading
+      msg.textContent = "Kantor sedang dibangun.";
+      return true;
+    }, function () {
+      if (root === mine) close("gagal");
+      return false;
+    });
+  }
+
+  var api = { start: start, close: close, isOpen: function () { return !!root; } };
+  // For checks by script, on a developer's own machine only.
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+    window.kantorOffice = function () {
+      return { open: !!root, message: msg ? msg.textContent : null, stored: Object.keys(store), loaded: Object.keys(lib), models: models };
+    };
+  }
+  return api;
 })();

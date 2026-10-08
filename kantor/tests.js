@@ -459,6 +459,27 @@
     equal(["index.html"].concat(JSON.parse(m[1])), KantorMap.PAGE, "files");
   });
 
+  /* ---- Task 10: loading -----------------------------------------------------
+     What only a browser can show (a wrong address, a wrong integrity value) is
+     checked in the browser; here, what can be read from the files. */
+
+  var OFFICE = text("kantor/office.js");
+
+  test("loading: the office takes its two outside addresses from map.js and from nowhere else", function () {
+    ok(!/https?:\/\//.test(OFFICE), "office.js names a web address itself");
+    ok(!/https?:\/\//.test(MENU.replace(/<meta[^>]*>/g, "")), "the menu page names a web address");
+    equal((text("kantor/map.js").match(/https:\/\/[^"]+/g) || []).length, 2, "web addresses in map.js");
+  });
+  test("loading: an outside script is loaded with its integrity value, and models go through one store", function () {
+    ok(/s\.integrity = sri;/.test(OFFICE) && /s\.crossOrigin = "anonymous";/.test(OFFICE), "integrity or crossOrigin is not set on the script");
+    equal((OFFICE.match(/loader\.load\(/g) || []).length, 1, "places where a model file is asked for");
+    ok(/if \(!store\[url\]\)/.test(OFFICE), "the store is not asked first");
+  });
+  test("loading: the hook for checks by script exists on a developer's machine only", function () {
+    ok(/if \(\/\^\(localhost\|127\\\.0\\\.0\\\.1\)\$\/\.test\(location\.hostname\)\) \{\s*window\.kantorOffice =/.test(OFFICE), "window.kantorOffice is set without asking where the page runs");
+    equal((OFFICE.match(/window\.kantorOffice\b/g) || []).length, 1, "places where window.kantorOffice is set");
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;

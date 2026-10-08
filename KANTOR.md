@@ -611,7 +611,7 @@ in the preview.
   the remembered choice, **Menu biasa**.
   **Test:** in the browser, with the office never started, the list of labs
   is the same as today's and no request for Three.js or a model is made.
-- [ ] **10. Loading.** Three.js and its loader with integrity checks, one
+- [x] **10. Loading.** Three.js and its loader with integrity checks, one
   store of models by address, a progress line.
   **Test:** with a wrong address the menu stays usable and says the office
   could not be loaded; with a wrong integrity value the same.
