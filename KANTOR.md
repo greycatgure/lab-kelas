@@ -1,0 +1,762 @@
+# Kantor Lab Bisnis — Design Document
+
+Status: design only, no code yet. Stage 1 of turning the whole `lab-kelas`
+repo into one 3D office.
+
+This document is written in English for the people building it. Every name a
+student will see on screen is given in Bahasa Indonesia and should be used
+exactly as written here. Sizes marked "measured" were read from the files in
+this repo on 8 Oct 2026; everything else is an estimate to be checked while
+building.
+
+---
+
+## 1. Summary
+
+**Kantor Lab Bisnis** is one small office building in 3D. A student arrives on
+the street outside, walks in, signs the guest book at reception, sees this
+week's tasks and their own progress, and walks to a room. Each existing lab in
+the repo has its own room. Walking into a room opens that lab, exactly as it
+is today.
+
+It is built the same way as the 3D office of Agensi Pemasaran (see
+`agensi-pemasaran/GDD.md` section 3): Three.js, Kenney's CC0 models, a camera
+that follows a tap-to-walk avatar, low walls between rooms, things that pop up
+over the picture.
+
+### Stage 1, and only stage 1
+
+| In stage 1 | Not in stage 1 |
+| --- | --- |
+| The street, the reception, one room per lab, the Agensi Pemasaran wing | Any change to the nine existing labs |
+| Walking into a room opens the existing lab, unchanged | Tasks or scoring inside the rooms themselves |
+| A guest book (name, NPM, class) kept on the student's device | Accounts, passwords, a class server |
+| This week's tasks, written by the lecturer in one block of the menu page | The lecturer seeing every student's progress |
+| The student's own progress, read from what each lab already saves | Other students' avatars in the building |
+| The current `index.html` menu, unchanged, whenever 3D is off | Merging Agensi Pemasaran's office into this map |
+
+### Fixed constraints
+
+| Constraint | Consequence |
+| --- | --- |
+| The nine labs stay byte-for-byte as they are | A test compares their files with recorded checksums (task 1) |
+| With 3D off, the current menu is the page | The menu is what the page *is*; the office is added on top, on request |
+| First load under 3 MB | The street is the only thing loaded first; budget in section 8 |
+| A room's models load only when the student walks near | Rooms are empty shells until then (section 8) |
+| Phones first, including iPhones | Everything from `CLAUDE.md` still applies; sounds must be WAV, not OGG |
+| Sounds from Kenney Interface Sounds | Section 9 |
+
+---
+
+## 2. What we learned from Agensi Pemasaran's office
+
+These are the parts worth carrying over, and the mistakes not to repeat.
+
+**Carry over**
+
+- **One map, low walls.** Only the north and west outer walls are full height;
+  every other wall is low, or it hides the room behind it from the camera.
+- **Rooms of 5 × 5 units, corridors 2 units deep**, a person 0.8 units tall,
+  furniture placed by the middle of its footprint with a size like `"h0.6"`.
+- **Path-finding on a grid of 0.2 units**: breadth-first search, then
+  straightening, and going to the nearest reachable square when the tapped
+  spot is walled in.
+- **Game view.** The picture fills the screen; cards, lists and messages pop up
+  over it; a bar at the bottom says what to do next.
+- **Fallbacks.** 3D starts off under reduced motion, turns itself off below 18
+  frames a second, and the page works without it when Three.js or a model
+  cannot be loaded.
+- **Tests that read the page and the folders**: every model named exists,
+  nothing unused is shipped, totals stay under a limit.
+
+**Do not repeat**
+
+- **Furniture sealed off half a room** (Aula Pasar) and taps there did
+  nothing. Here, every room's layout is checked by a test before anyone looks
+  at it (section 10, `map.js`).
+- **Buildings outside loomed over the walls.** Anything outside is small and
+  well back, or in a scene of its own.
+- **Everything was loaded at once**: 77 models, 2,3 MB (measured). That is
+  fine for six rooms and wrong for a whole building.
+- **Characters are the heavy part**: 210–270 KB each (measured), against
+  5–40 KB for most furniture. People are budgeted like gold.
+- **OGG sounds do not play on older iPhones.** The four sounds in use were
+  converted to WAV with a one-off helper that is not in the repo. Here the
+  conversion becomes a repeatable step (task 4).
+- **A tab in the background does not draw.** Checks by script must run with
+  the page in front.
+
+---
+
+## 3. The labs today
+
+All ten folders, as the menu page lists them (Agensi Pemasaran is not in the
+menu yet). The last two columns were read from each lab's code: where it saves
+on the device, and what progress can be read from that save without touching
+the lab.
+
+| Folder | Lab | Mata kuliah · kelas | Saves under | Progress that can be read |
+| --- | --- | --- | --- | --- |
+| `copywriting-seo/` | Lab Tiga Engine | Copywriting dan SEO · 5BDB | `labtigaengine.v1` | missions with a score, out of 10; XP; badges |
+| `analitik-prepost/` | Lab Analitik & Pre-Post | Copywriting dan SEO · 5BDB | `labanalitik.v1` | step reached, out of 4 |
+| `pemasaran-digital/` | Studio UMKM | Pemasaran Digital · 3NF | `studioumkm.v1` | mission reached, out of 10; finished or not (shape differs from the others; to be read in task 18) |
+| `perancangan-web/` | Ruang Rancang | Perancangan Web · 5NB | `ruangrancang.v1` | missions with a score, out of 8; XP; badges |
+| `perancangan-web-lanjutan/` | Studio Kode | Perancangan Web · 5NB | `studiokode.v1` | challenges with a score, out of 7; XP; badges |
+| `kesekretariatan/` | Meja Sekretaris | Kesekretariatan 2 · D3 Administrasi Bisnis | `mejasekretaris.v1` | tasks with a score, out of 7; XP; badges |
+| `kas-kecil/` | Laci Kas Kecil | Kesekretariatan 2 · D3 Administrasi Bisnis | `laciKasKecil.v2` | stage of the week (mulai … selesai, or dipecat); Surat Peringatan count |
+| `kewirausahaan/` | Ruang Usaha | Manajemen dan Kewirausahaan · D3 Teknik Komputer | `ruangusaha.v1` | missions with a score, out of 10; XP; badges |
+| `hitung-kios/` | Hitung Kios | Manajemen dan Kewirausahaan · D3 Teknik Komputer | `hitungKios.v1` | rounds with stars, out of 6; total stars out of 18 |
+| `agensi-pemasaran/` | Agensi Pemasaran | Pemasaran Digital | its own data layer | week reached, out of 8 (from its own page, not from here) |
+
+Other facts that shape the design:
+
+- **None of the nine labs links back to the menu.** Opened as a page of its
+  own, the only way back is the browser's Back button.
+- **Most labs ask for nama and NPM themselves** and keep them in their own
+  save. Reception can read them to fill in the guest book, but must not write
+  into a lab's save.
+- **No lab uses a canvas or 3D.** They are ordinary scrolling pages of
+  50–120 KB, with some fixed bars, so they sit well inside a frame.
+- **Five labs share one save shape** (`xp`, `badges`, `m` with a score per
+  mission): Lab Tiga Engine, Ruang Rancang, Studio Kode, Meja Sekretaris and
+  Ruang Usaha. One reader covers all five; the other four need one each.
+
+---
+
+## 4. The building
+
+### 4.1 Two scenes
+
+1. **Jalan** (the street). Where the student starts. It is its own scene, so
+   the building can have a proper front without hiding anything, and so that
+   very little has to load first.
+2. **Gedung** (inside). One map, like Agensi Pemasaran's office, reached by
+   walking through the front door.
+
+Walking through the door fades from one scene to the other. While the student
+walks along the street to the door, the reception's models are already
+loading.
+
+### 4.2 Jalan
+
+```
+        (small buildings in the distance, City Kit low-detail)
+
+   ┌───────────┐   ┌───────────────────────┐   ┌──────────┐
+   │ neighbour │   │   KANTOR LAB BISNIS   │   │ neighbour│
+   │           │   │        [pintu]        │   │          │
+   └───────────┘   └───────────┬───────────┘   └──────────┘
+   ░░░░░░░░░░░░░ trotoar ░░░░░░│░░░░░░░ [ KIOS: Hitung Kios ] ░░░░
+   ═══════════════════════ jalan ══ (mobil parkir) ═══════════════
+              ●  student starts here, on the pavement
+```
+
+- **The building** is one detailed City Kit Commercial building of at most
+  130 KB, with a sign drawn by the page: **KANTOR LAB BISNIS**. Its door is
+  the thing to tap.
+- **Neighbours and distance**: City Kit low-detail buildings (5–26 KB each,
+  measured), small and well back.
+- **The road and pavement** are flat shapes drawn by the page. None of the
+  kits in `models/` has road pieces.
+- **Cars** come from the Car Kit: one parked car, later a second that drives
+  past. Cars are heavy, 163–261 KB each (measured), so they load *after* the
+  student can already walk (section 8).
+- **The kiosk** on the pavement is the room of **Hitung Kios** (section 5).
+  It is the first lab a new student sees.
+- **Trees and a hedge** from the Platformer Kit stand on the pavement's far
+  ends (decided 9 Oct 2026, section 11).
+- **Not walkable**: the road. The avatar stays on the pavement.
+
+### 4.3 Gedung
+
+```
+                                   N
+  ┌──────────┬──────────┬──────────┬──────────┬──────────┐
+  │ Lab Tiga │ Lab      │ Studio   │ Ruang    │ Studio   │   full-height
+  │ Engine   │ Analitik │ UMKM     │ Rancang  │ Kode     │   wall on the
+  │          │& Pre-Post│          │          │          │   north and
+  ├─────── ─ ┴ ─ ────── ┴ ─ ────── ┴ ─ ────── ┴ ─ ───────┤   west sides
+  │                      koridor                         │   only
+┌─┴─ ─┬──── ─────┬───────────────────┬──── ─────┬──── ───┤
+│Sayap│ Laci Kas │    Resepsionis    │ Meja     │ Ruang  │
+│Agen-│ Kecil    │  buku tamu        │ Sekre-   │ Usaha  │
+│si   │          │  papan tugas      │ taris    │        │
+│     │          │  papan kemajuan   │          │        │
+└─────┴──────────┴───────┤ pintu ├───┴──────────┴────────┘
+                          to Jalan
+```
+
+- **Size**: rooms are 5 × 5, Resepsionis is 10 × 5, the corridor is 2 deep.
+  The building is 25 wide and 12 deep, plus the wing's hall on the west.
+- **Who sits where**:
+  - *Front office, beside reception*: Laci Kas Kecil and Meja Sekretaris.
+    A cashier's window and a secretary's desk are front-office jobs.
+  - *North-west, next to the Agensi wing*: the three marketing and writing
+    labs (Lab Tiga Engine, Lab Analitik & Pre-Post, Studio UMKM).
+  - *North-east*: the two web labs (Ruang Rancang, Studio Kode).
+  - *South-east*: Ruang Usaha, nearest the street kiosk of the same course.
+- **Walls**: full height on the north and west outer sides; low everywhere
+  else; the south side toward the camera is open, with the front door in it.
+- **Doors** are openings in the low walls, each in the colour its lab has in
+  the menu (`c` in `DAFTAR LAB`), with the lab's name above it.
+- **Longest walk**: from the front door to Lab Tiga Engine, about 15 units,
+  7 seconds. Nobody has to walk: the task board and the progress board both
+  have a **Ke sana** button, and the menu is one tap away.
+
+### 4.4 Lihat seluruh kantor
+
+A button zooms out to show the whole building, as in Agensi Pemasaran. Here
+it is also a **progress map**: every room shows its name and the student's
+progress in it ("4 dari 10"). Far rooms are drawn as plain shells in this
+view, never with their furniture (section 8).
+
+---
+
+## 5. One room per lab
+
+Each room uses the lab's own name on its door. "Thing to tap" is the marked
+object the avatar walks to, as in Agensi Pemasaran. Furniture is from the
+Furniture Kit unless another kit is named; pictures on walls are drawn by the
+page, with no image files.
+
+| Lab (folder) | Room | What it looks like | Thing to tap |
+| --- | --- | --- | --- |
+| **Hitung Kios** (`hitung-kios/`) | A kiosk on the pavement outside | Mini Market till, bread stand and drinks fridge; Food Kit goods on the counter; City Kit awning and parasol; the Mini Market employee as the seller. A price board with "BEP?" | kios |
+| **Laci Kas Kecil** (`kas-kecil/`) | Cashier's window beside reception | The Mini Market till as the cash desk, a cabinet as the safe, a low Mini Market fence as a queue rail, one colleague waiting with a slip. A sign "KAS KECIL" | laci kas |
+| **Meja Sekretaris** (`kesekretariatan/`) | Secretary's office beside reception | A desk with laptop and books, closed bookcases as filing cabinets, a wall calendar and a travel map, a copier made from boxes | meja sekretaris |
+| **Lab Tiga Engine** (`copywriting-seo/`) | Writers' room | Three big screens on the north wall, labelled Search, Answer and Generative; one long table with laptops; bookcases | meja tulis |
+| **Lab Analitik & Pre-Post** (`analitik-prepost/`) | Data room | Two wall charts, "Sebelum" and "Sesudah"; two desks with double screens; a whiteboard | papan data |
+| **Studio UMKM** (`pemasaran-digital/`) | Small photo studio with a meeting corner | A camera on a tripod (from boxes, as in Agensi), a backdrop, a product table with Food Kit items, a content calendar on the wall, the UMKM partner at a small table | meja mitra |
+| **Ruang Rancang** (`perancangan-web/`) | Design studio | A big table, wireframes pinned to the wall, a board of sticky notes, one screen | meja rancang |
+| **Studio Kode** (`perancangan-web-lanjutan/`) | Coding room | Two rows of desks with screens and keyboards; a test bench showing a narrow "360" phone and a wide "1280" screen | meja kode |
+| **Ruang Usaha** (`kewirausahaan/`) | Start-up corner | A Business Model Canvas on the wall, a round table with stools, a laptop, cardboard boxes of stock | meja usaha |
+| **Agensi Pemasaran** (`agensi-pemasaran/`) | Its own wing (section 7) | In this map only the wing's hall: the Kopi Senja sign, a counter, and the wing's door | pintu sayap |
+
+**People.** Each character file is 210–270 KB, so:
+
+- the avatar, the receptionist and the kiosk seller each have their own file;
+- every other room borrows from a **pool of three colleagues**. When a room
+  comes into view, a free colleague is placed in it; when the room is far
+  again, the colleague goes back to the pool. Six character files serve the
+  whole building.
+
+---
+
+## 6. Resepsionis
+
+Reception is the hub. Three things live there, each opened by tapping its
+object, and each a pop-up over the picture.
+
+### 6.1 Buku tamu (the login)
+
+There are no accounts in any lab today, so "login" is a guest book.
+
+- **Asked once**: nama, NPM, kelas (chosen from the classes in the menu), and
+  one of six avatars. Only the chosen avatar's file is ever downloaded.
+- **Kept on the device only**, under its own key. Nothing is sent anywhere in
+  stage 1.
+- **Filled in for the student when possible**: if any lab on this device
+  already holds a nama and NPM, the guest book starts with those.
+- **Never written into a lab.** Each lab keeps asking for the name itself,
+  as now.
+- **Can be skipped** ("Nanti saja"): the building works without it; the
+  boards then show every class.
+
+### 6.2 Papan tugas (this week's tasks)
+
+- **Written by the lecturer** in one block of the root `index.html`, next to
+  `DAFTAR LAB` and in the same style, so it is edited the same way the menu
+  is today:
+
+  ```
+  kelas  : "5BDB"
+  mulai  : "2026-10-12"     sampai : "2026-10-18"
+  lab    : "copywriting-seo/"
+  teks   : "Selesaikan Misi 4 dan 5. Kumpulkan lewat Export jawaban."
+  ```
+
+- **Shown** for the student's class and today's date: a short list, each with
+  the lab's name, the text, the last day, a **Ke sana** button that walks the
+  avatar to that room, and a tick the student sets themselves.
+- **Ticks are kept on the device.** Stage 1 does not try to work out from a
+  lab's save whether a task is done.
+- **Also on the menu page**: with 3D off, the same list appears above the
+  cards, so the task board does not depend on 3D.
+
+### 6.3 Papan kemajuan (the student's own progress)
+
+- **One row per lab** of the student's class (all labs if no class is
+  chosen): the lab's name, a bar, and one line such as "6 dari 10 misi ·
+  320 XP · 3 lencana", or "Belum mulai".
+- **Read from each lab's own save** (section 3), by one small reader per save
+  shape. A reader never changes anything, and answers "belum bisa dibaca"
+  when a save is missing, damaged or of a newer version.
+- **This device only.** A student who works on two phones sees two different
+  boards, exactly as with the labs today. The board says so.
+- **Ke sana** on every row.
+
+---
+
+## 7. Opening a lab
+
+### 7.1 The nine labs
+
+1. The avatar walks into a room (through its door, or sent by **Ke sana**).
+2. A **lab card** pops up over the picture: the lab's name, its line from the
+   menu, the student's progress in it, and one button, **Buka lab**.
+3. **Buka lab** opens the lab, unchanged, in a frame that covers the screen
+   below a 44 px strip: **← Kantor** on the left, the lab's name in the
+   middle, **Buka di halaman sendiri** on the right.
+4. While a lab is open the office stops drawing and its sound is silent.
+5. **← Kantor**, or the phone's Back button, closes the frame. The avatar is
+   where it was, the progress board is read again, and a sound plays if the
+   progress went up.
+
+Why a frame and not a plain link: the labs have no way back to the menu, and
+loading the building again after every lab would cost time and data. Because
+the frame is on the same site, the lab reads and writes its own save exactly
+as before.
+
+**Buka di halaman sendiri** opens the lab as an ordinary page, for the case
+where something does not work inside the frame on some phone.
+
+### 7.2 Agensi Pemasaran, its own wing
+
+Agensi Pemasaran is a full-screen 3D game with its own office, so it is not
+put in a frame: two 3D pictures at once is too much for a weak phone.
+
+- In this map the wing is a hall on the west side with the Kopi Senja sign
+  and one door.
+- Walking through that door shows the lab card, and **Buka lab** goes to
+  `agensi-pemasaran/` as a page of its own.
+- The models the two offices share are loaded from the same addresses, so
+  whatever the building has already downloaded is not downloaded again in the
+  wing.
+- Coming back is the phone's Back button. A **← Kantor Lab Bisnis** link
+  inside Agensi Pemasaran would be better, but it changes that lab, so it is
+  a separate task that needs your go-ahead (task 37).
+
+---
+
+## 8. Loading: little first, the rest on the way
+
+### 8.1 Nothing 3D until asked
+
+The root page opens as today's menu, at once. At the top is one new card,
+**Masuk ke Kantor Lab Bisnis**. Until the student taps it, not one byte of
+Three.js or of any model is downloaded. The choice is remembered: next time
+the building starts by itself, and **Menu biasa** is always one tap away.
+
+### 8.2 What "first load" means, and its budget
+
+*First load* is everything needed before the student can walk on the street.
+It is counted the hard way: file sizes on disk, and the two outside scripts at
+their full size (they are about 180 KB over the wire, 700 KB unpacked).
+
+| First load | Size |
+| --- | --- |
+| Three.js r128 and its GLTF loader | 700 KB (measured) |
+| The menu page with the office code (allowance) | 200 KB |
+| The avatar: one character file | 270 KB (measured, largest) |
+| The building front: one detailed City Kit building | at most 130 KB |
+| Six low-detail buildings, an awning, the City Kit texture | 85 KB |
+| A tree and a hedge, the Platformer Kit texture | 60 KB (measured) |
+| The kiosk without its seller: till, bread stand, fridge, parasol, four Food Kit items, textures | 160 KB |
+| First sounds | 60 KB |
+| **Total** | **about 1,7 MB** |
+
+Arriving a moment later, without holding anything up: one parked car and the
+Car Kit texture (180 KB) and the kiosk's seller (210 KB). That makes about
+2,1 MB on the street, against the limit of **3 MB**.
+
+### 8.3 Rooms wake up when the student comes near
+
+Every room is in one of four states:
+
+| State | What is drawn | When |
+| --- | --- | --- |
+| **Shell** | Floor in the room's colour, low walls, the door, the name | Always, from the moment the map exists. Costs no download. |
+| **Waking** | The shell, with "Memuat…" under the name | The avatar is within 8 units of the door, or the room is the target of a **Ke sana** |
+| **Awake** | Furniture, pictures, a colleague from the pool | Its models have arrived |
+| **Resting** | The shell again; the furniture is kept in memory, not drawn | The avatar is more than 14 units away |
+
+- **A room's lab never waits for its models.** Walking into a shell shows the
+  lab card just the same. Models are decoration; the lab is the point.
+- **If a model cannot be loaded**, the room stays a shell and nothing else
+  breaks.
+- **Shared furniture is fetched once.** A desk downloaded for reception is
+  the same file in every other room.
+- **Reception** starts loading when the student starts walking to the front
+  door.
+- **The student's own rooms first.** Once reception is awake and the
+  connection is idle, the rooms of the student's class are fetched quietly,
+  one at a time.
+
+### 8.4 Budgets, all checked by tests
+
+| Budget | Limit |
+| --- | --- |
+| First load (section 8.2) | under 3 MB |
+| Reception, on top of the first load | under 500 KB |
+| Any one room, files not already loaded by the street or reception | under 400 KB |
+| The whole building, every room visited | under 6 MB |
+| All sounds | under 150 KB |
+| Things drawn per frame while following the avatar | at most 350 draw calls (measured in the browser) |
+| Character files in memory | at most 6 |
+
+For comparison, Agensi Pemasaran's office today is 2,3 MB in one go
+(measured). Its draw calls were last written down as about 270 following the
+avatar (`PLAN.md` task 20, before the market corner and the terrace were
+added) and about 600 with the whole office in view (`GDD.md` section 12).
+Task 3 measures both again, so the limits here are compared with today's
+numbers and not with those notes.
+
+---
+
+## 9. Sounds
+
+All from Kenney Interface Sounds (CC0), converted from OGG to small WAV files
+(22 kHz, mono), because older iPhones cannot play OGG.
+
+| When | Sound (Kenney file) | Already in Agensi Pemasaran |
+| --- | --- | --- |
+| Any button | `click_003` | yes |
+| A pop-up appears (lab card, task board, progress board) | `maximize_006` | yes |
+| A task is ticked; progress went up after a lab | `confirmation_001` | yes |
+| The guest book is signed | `confirmation_004` | yes |
+| A lab opens | `open_001` | new |
+| Back to the office | `close_001` | new |
+| Walking through the front door | `switch_002` | new |
+| Something is refused or cannot load | `error_004` | new |
+
+- **One switch for the whole building.** **Suara: nyala / mati** uses the
+  same remembered setting as Agensi Pemasaran, so a student who turns sound
+  off in one is not surprised in the other.
+- **Silent until the first touch**, as phones require, and silent while a lab
+  is open.
+- **The conversion becomes a kept tool** (task 4). The picks above are by
+  name only: nobody has listened to the four new ones yet.
+
+---
+
+## 10. Files and code
+
+```
+index.html            the menu, as today, plus: the card that starts the
+                      office, the PAPAN TUGAS block, and a small starter
+kantor/
+  map.js              the building as data, and everything that can be worked
+                      out without a screen: rooms, doors, furniture, which
+                      files each room needs, path-finding, which rooms should
+                      be awake, the progress readers. Runs in Node.
+  office.js           the picture: Three.js, loading, walking, pop-ups, sounds
+  tests.js            node kantor/tests.js
+  labs.sha256         checksums of the nine labs' files
+  assets/             models and sounds that only the building uses
+  tools/sounds.html   turns chosen OGG files into WAV, repeatably
+KANTOR.md             this document
+```
+
+- **`map.js` holds no drawing code**, for the same reason `engine.js` holds
+  none: so that tests can run in Node. Room layouts, reachability and
+  download budgets are all checked there, before any room is looked at.
+- **Models already in `agensi-pemasaran/assets/` are used from there**, not
+  copied. The addresses are then the same in both offices, so a phone
+  downloads each file once.
+- **Outside scripts**: Three.js and its GLTF loader, the same two files with
+  the same integrity checks as Agensi Pemasaran, loaded only after the
+  student asks for the office.
+- **`CLAUDE.md` needs one more exception**, for the root page, in the same
+  words as the one for `agensi-pemasaran/` (task 45).
+
+---
+
+## 11. Decisions
+
+**Decided (9 Oct 2026): D1 to D7 all as recommended**, and yes to both of the
+smaller ones. The table keeps the other way for the record.
+
+| # | Decision | Decided (9 Oct 2026) | The other way, not taken |
+| --- | --- | --- | --- |
+| D1 | Where the office lives | In the root `index.html`, started by a card; the menu stays the page | A page of its own, `kantor/`, linked from the menu |
+| D2 | What walking into a room does | Shows a lab card with one button, **Buka lab** | Opens the lab at once. Closer to the brief's wording, but the student never sees the room, and a mis-tap opens a lab |
+| D3 | How a lab opens | In a frame with **← Kantor** | As a page of its own; back is the phone's Back button |
+| D4 | The street | A scene of its own | Part of one big map, with the building's front cut away |
+| D5 | Shared models | Used in place from `agensi-pemasaran/assets/` | Moved to one shared folder; cleaner, but it means changing Agensi Pemasaran |
+| D6 | The login | A guest book kept on the device | A class code and a Google Sheet, as in Agensi Pemasaran; that is a later stage |
+| D7 | The task board | A block in `index.html` that the lecturer edits | Read from a Google Sheet; a later stage |
+
+Two smaller ones:
+
+- **Trees and hedges. Decided (9 Oct 2026): yes.** The street gets a tree and
+  a hedge from the Platformer Kit in `models/` (41 KB and 8 KB, with a
+  texture of 11 KB, measured). They count toward the first load
+  (section 8.2).
+- **Choosing an avatar. Decided (9 Oct 2026): yes** to six small preview
+  pictures (about 2 KB each, from the kit) in the guest book.
+
+---
+
+## 12. Risks
+
+| Risk | What is done about it |
+| --- | --- |
+| A lab misbehaves inside a frame on some phone (scrolling, the keyboard, Copy semua teks, Export) | Every lab is tried in the frame on a real iPhone and a real Android phone (task 33); **Buka di halaman sendiri** is always there |
+| The progress readers break when a lab's save changes | Each reader checks the save's version and answers "belum bisa dibaca"; fixtures in tests; the checksum test says which lab changed |
+| Mobile data | Nothing 3D loads until asked; 3 MB limit; rooms on approach; the menu always works |
+| Forty phones with sound on | One mute switch, remembered; silent until first touch |
+| Weak phones | Shells for far rooms, 350 draw calls, the same slow-phone switch-off as Agensi Pemasaran, back to the menu with a message |
+| Students think the board shows their whole record | The board says "di perangkat ini" on its first line |
+| The building delays a student who only wants one lab | The menu is the page; the office is a choice |
+
+---
+
+## 13. Build plan
+
+A checklist in order. Each task is sized to be finished and tested in one
+session, and is done only when its **Test** passes. Unless a test says
+otherwise it is checked with `node kantor/tests.js`. Tasks marked
+**(needs you)** need your decision, your phones or your go-ahead.
+
+### Slice 1 (first milestone)
+
+**Tasks 1, 3, 5, 6, 9, 10, 11, 12, 15, 16, 21, 30 and 31**, built first, in
+that order, one at a time, each with its test and its own commit.
+
+Together they give the thinnest walk through the whole idea: the menu with
+its card, the street, the front door, reception, one furnished room (**Laci
+Kas Kecil**) and its lab opening in the frame and closing again.
+
+What Slice 1 leaves for later, so nobody is surprised by it:
+
+- The other eight rooms and the wing hall are there as shells only (task 5):
+  floor, low walls, door and name. Their furniture is tasks 22 to 28 and 35.
+- Reception's three objects stand in the room (task 16), but the guest book,
+  the task board and the progress board behind them are tasks 17, 19 and 20.
+- The lab card shows no progress yet (task 18), and rooms have no colleague
+  (task 29).
+- No cars, no kiosk, no sounds: tasks 13, 14 and 42.
+- All models are loaded per scene, not yet per room (task 38).
+
+Slice 1 is done when all thirteen tasks are ticked and the walk above works
+in the preview.
+
+### A. Groundwork
+
+- [ ] **1. Test runner and "labs unchanged".** `kantor/tests.js` in the style
+  of Agensi Pemasaran's, and `kantor/labs.sha256` with a checksum of each of
+  the nine labs' `index.html`.
+  **Test:** the test passes now; changing one byte of any lab makes it fail
+  and name the lab.
+- [x] **2. Decisions (needs you).** Go through D1–D7 in section 11 and write
+  the answers into this document.
+  **Test:** section 11 has a "Decided" line for each.
+  **Done 9 Oct 2026:** all seven as recommended, plus trees and avatar
+  pictures.
+- [ ] **3. Budgets as a test.** The limits of section 8.4 as numbers in
+  `map.js`, and a test that adds up the files each load needs. Also measure
+  Agensi Pemasaran's office as it is today (draw calls following the avatar
+  and with the whole office in view) and write both numbers into section 8.4.
+  **Test:** passes with the empty lists; fails when a 4 MB file is added to
+  the first load; section 8.4 shows the two measured numbers with their date.
+- [ ] **4. Sound tool.** `kantor/tools/sounds.html`: pick OGG files from
+  `models/`, get WAV files (22 kHz, mono, silence trimmed) into
+  `kantor/assets/sounds/`.
+  **Test:** converting `click_003`, `confirmation_001`, `confirmation_004`
+  and `maximize_006` gives files of the same sizes as the four in
+  `agensi-pemasaran/assets/sounds/` (358, 12.826, 21.628 and 16.796 bytes),
+  which were made from those same four.
+
+### B. The building as data (`map.js`)
+
+- [ ] **5. Rooms and doors.** The street, reception, nine rooms and the wing
+  hall as rectangles with doors, each room tied to a folder.
+  **Test:** no two rooms overlap; every door opens onto the corridor, the
+  pavement or reception; every entry in `DAFTAR LAB` has exactly one room and
+  every room has an entry.
+- [ ] **6. Walking.** The grid, the "may stand here" rule and path-finding,
+  moved out of Agensi Pemasaran's page into plain functions.
+  **Test:** a way exists from the street start to every door and every thing
+  to tap; a spot inside a wall leads to the nearest reachable square; a
+  walled-in start gives no way, without an error.
+- [ ] **7. Furniture format and the "no sealed corners" check.** The
+  `[model, x, z, turn, y, size]` lists, with footprints from a table of model
+  sizes read from the GLB files.
+  **Test:** in every room at least 95% of open squares can be reached from
+  its door; the test names the room and prints its grid when not.
+- [ ] **8. Which rooms are awake.** A function from the avatar's position to
+  the state of every room (section 8.3).
+  **Test:** at the front door only reception is waking; in the middle of the
+  corridor the rooms within 8 units are; a room 14 units away is resting.
+
+### C. The menu page and the switch
+
+- [ ] **9. The card.** **Masuk ke Kantor Lab Bisnis** at the top of the menu,
+  the remembered choice, **Menu biasa**.
+  **Test:** in the browser, with the office never started, the list of labs
+  is the same as today's and no request for Three.js or a model is made.
+- [ ] **10. Loading.** Three.js and its loader with integrity checks, one
+  store of models by address, a progress line.
+  **Test:** with a wrong address the menu stays usable and says the office
+  could not be loaded; with a wrong integrity value the same.
+- [ ] **11. The frame of the office.** Full-screen picture, a top strip (the
+  student's name and class), and the buttons Menu biasa, Suara, Lihat seluruh
+  kantor.
+  **Test:** at 360 px wide every button is at least 44 px tall and nothing
+  scrolls.
+
+### D. Jalan
+
+- [ ] **12. The street.** Pavement and road as flat shapes, the building with
+  its sign and door, small buildings behind, the avatar, tap to walk.
+  **Test:** the avatar walks to the door and cannot step onto the road; the
+  first load adds up to under 3 MB; draw calls under 350.
+- [ ] **13. Cars, after the fact.** One parked car, and later one that drives
+  past, both loaded after the first frame.
+  **Test:** with the network slowed, the student can walk before any car has
+  arrived; the street's total stays under 3 MB.
+- [ ] **14. The kiosk: Hitung Kios.** Till, bread stand, fridge, goods,
+  awning, the seller, a "BEP?" board, the thing to tap.
+  **Test:** reachable; under its room budget; the lab card shows Hitung Kios.
+- [ ] **15. Through the door.** The fade from Jalan to Gedung; reception
+  begins loading when the student first heads for the door.
+  **Test:** the avatar arrives just inside the front door; with reception's
+  models blocked, a shell is shown and walking still works.
+
+### E. Resepsionis
+
+- [ ] **16. The room.** The desk and receptionist, a sofa, the three objects
+  to tap (buku tamu, papan tugas, papan kemajuan), the corridor.
+  **Test:** all three reachable; reception stays under 500 KB.
+- [ ] **17. Buku tamu.** Nama, NPM, kelas, avatar; kept on the device; filled
+  in from a lab's save when one has a name; "Nanti saja".
+  **Test:** a reload remembers; an empty name is refused with a plain
+  message; no network request carries the name or NPM; no lab's save changes
+  (checked by comparing every save before and after).
+- [ ] **18. Progress readers.** One reader per save shape (section 3), in
+  `map.js`.
+  **Test:** for each lab, three saved examples (new, half-way, finished) give
+  the expected line; a damaged save and a save of another version give
+  "belum bisa dibaca"; no reader changes its input.
+- [ ] **19. Papan kemajuan.** The pop-up with one row per lab and **Ke sana**.
+  **Test:** in the browser, with the examples of task 18 placed on the
+  device, the rows match; **Ke sana** walks the avatar to the right door.
+- [ ] **20. Papan tugas.** The `PAPAN TUGAS` block in `index.html`, the
+  pop-up, ticks on the device, and the same list on the menu page.
+  **Test:** only tasks of the student's class and of today's week are shown;
+  a tick survives a reload; with 3D off the menu shows the same tasks.
+
+### F. The rooms
+
+One task per room. Each lays out the room from section 5 and gives it a sign,
+a thing to tap and its files list.
+**Test for each:** the "no sealed corners" check passes; the room's own files
+stay under 400 KB; the lab card names the right lab; and you look at a
+screenshot and say it is recognisable **(needs you)**.
+
+- [ ] **21. Laci Kas Kecil.**
+- [ ] **22. Meja Sekretaris.**
+- [ ] **23. Lab Tiga Engine.**
+- [ ] **24. Lab Analitik & Pre-Post.**
+- [ ] **25. Studio UMKM.**
+- [ ] **26. Ruang Rancang.**
+- [ ] **27. Studio Kode.**
+- [ ] **28. Ruang Usaha.**
+- [ ] **29. The pool of colleagues.** Three figures lent to whichever rooms
+  are awake.
+  **Test:** walking the whole building never loads more than six character
+  files; every awake room except the kiosk and reception has one colleague,
+  and no colleague is in two rooms.
+
+### G. Opening a lab
+
+- [ ] **30. The lab card.** Name, the menu's line, progress, **Buka lab**,
+  taken from `DAFTAR LAB` so there is one source.
+  **Test:** each of the ten rooms shows the title and line the menu shows.
+- [ ] **31. The frame.** The lab in a frame under the **← Kantor** strip; the
+  office paused; the phone's Back button closes it.
+  **Test:** for each of the nine labs: it opens, shows the progress already
+  on the device, and closing puts the avatar back where it was. The
+  "labs unchanged" test still passes.
+- [ ] **32. Coming back.** The progress board is read again on return, with a
+  sound when something went up.
+  **Test:** a save changed by script while the lab is open shows on the board
+  after closing.
+- [ ] **33. Labs in the frame on real phones (needs you).** All nine, on an
+  iPhone and an Android phone: scrolling, typing, Copy semua teks, Export.
+  **Test:** a table of nine labs by two phones, every cell "baik" or a note.
+- [ ] **34. The way out, and a way straight in.** **Buka di halaman
+  sendiri**, and an address that opens the office with one lab's card showing.
+  **Test:** both work for a lab picked at random; old bookmarks to a lab's own
+  page work as before.
+
+### H. Sayap Agensi Pemasaran
+
+- [ ] **35. The wing's hall.** The Kopi Senja sign, the counter, the door,
+  the lab card.
+  **Test:** **Buka lab** goes to `agensi-pemasaran/`; Back returns to the
+  hall with the avatar at the wing's door.
+- [ ] **36. Shared files.** Models both offices use are loaded from
+  `agensi-pemasaran/assets/`.
+  **Test:** no file exists in both `kantor/assets/` and
+  `agensi-pemasaran/assets/`; after walking the building, opening the wing
+  downloads only the files the building did not already have (checked in the
+  browser's network list).
+- [ ] **37. A link back (needs your go-ahead).** **← Kantor Lab Bisnis**
+  inside Agensi Pemasaran. This changes that lab.
+  **Test:** Agensi Pemasaran's own 95 tests still pass; the link returns to
+  the wing's hall.
+
+### I. Loading and limits
+
+- [ ] **38. Shells, waking, resting.** Section 8.3 in the picture.
+  **Test:** on the street no room's file has been requested; walking to one
+  room requests only that room's files; draw calls stay under 350 while
+  walking the whole corridor; a blocked model leaves a shell and a working
+  lab card.
+- [ ] **39. The student's rooms first.** Quiet loading of the class's rooms
+  once reception is awake.
+  **Test:** after ten idle seconds in reception as a 5BDB student, that
+  class's rooms are awake and no other room's files were requested.
+- [ ] **40. Slow phones and lost connections.** The switch-off below 18
+  frames a second, back to the menu with a message; "Coba lagi" for models.
+  **Test:** at 10 frames a second the menu appears with the message and the
+  choice is remembered; turning the network off mid-walk breaks nothing.
+- [ ] **41. Lihat seluruh kantor.** The zoomed-out view with shells, names
+  and progress on every room.
+  **Test:** the numbers equal the progress board's; draw calls under 150 in
+  this view.
+
+### J. Sounds
+
+- [ ] **42. Sounds.** The eight of section 9, the shared mute switch.
+  **Test:** each event plays its sound once (counted by script); all sound
+  files together are under 150 KB; muting in the office mutes Agensi
+  Pemasaran and the other way round.
+- [ ] **43. Listen (needs you).** On a phone, with sound on.
+  **Test:** you say each of the eight suits its moment, or name a
+  replacement.
+
+### K. Words, phones, publishing
+
+- [ ] **44. Wording pass.** Every word on screen in one table, as in
+  `agensi-pemasaran/GDD.md` section 11; plain Bahasa Indonesia; the same word
+  for the same thing here, in the menu and in Agensi Pemasaran.
+  **Test:** one term per thing; room names equal the labs' names in the menu.
+- [ ] **45. Rules and credits.** The exception for the root page in
+  `CLAUDE.md`; a credit table for every Kenney kit in the root `README.md`.
+  **Test:** `CLAUDE.md` names the root page; the README names each kit used
+  and where its files are.
+- [ ] **46. Real phones (needs you).** The whole walk on a low-end Android
+  phone and an older iPhone, on mobile data.
+  **Test:** walking on the street within 8 seconds of tapping the card; at
+  least 30 frames a second on the street and in reception; the menu is usable
+  the moment the page opens.
+- [ ] **47. One class, one week (needs you).** A real class uses the building
+  for a week's tasks.
+  **Test:** a short list of what confused them, and for each a change here or
+  a reason to leave it.
+- [ ] **48. Publish (needs your go-ahead).** Commit and push, with
+  `kantor/assets/`.
+  **Test:** on the public site, a phone that has never been there sees the
+  menu at once, can enter the building, and can open and close a lab.
