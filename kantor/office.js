@@ -49,6 +49,11 @@ var KantorOffice = (function () {
     ".kt-sheet p.kt-small{font-family:inherit; font-size:.88rem; color:#17202B}" +
     ".kt-sheet .kt-x{position:absolute; right:4px; top:4px; min-width:44px; min-height:44px; padding:0; border:0; background:none; font:inherit; font-size:1.5rem; line-height:1; color:#17202B; cursor:pointer}" +
     ".kt-go{display:block; width:100%; min-height:48px; margin-top:4px; padding:8px 14px; font:inherit; font-weight:700; font-size:1.05rem; background:#17202B; color:#fff; border:0; border-radius:6px; cursor:pointer}" +
+    ".kt-lab{position:absolute; left:0; top:0; right:0; bottom:0; z-index:10; display:flex; flex-direction:column; background:#F1F2EC}" +
+    ".kt-labbar{flex:none; display:flex; align-items:center; gap:12px; height:44px; padding:0 12px 0 0; background:#17202B; color:#E7EAE2}" +
+    ".kt-labbar .kt-btn{height:44px; min-width:96px; border:0; border-radius:0; background:#F2C14E; font-weight:700}" +
+    ".kt-labbar b{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:1rem}" +
+    ".kt-lab iframe{flex:1; min-height:0; width:100%; border:0; background:#fff}" +
     ".kt-tags{position:absolute; left:0; top:0; right:0; bottom:0; pointer-events:none; overflow:hidden}" +
     ".kt-tag{position:absolute; transform:translate(-50%,-100%); white-space:nowrap; font-weight:700; font-size:.8rem; line-height:1.2; background:rgba(23,32,43,.86); color:#fff; padding:2px 7px; border-radius:3px}" +
     ".kt-tag.st{background:#2547C8; font-size:.86rem}" +
@@ -150,6 +155,8 @@ var KantorOffice = (function () {
 
   function close(reason) {
     if (!root) return;
+    closeLab();
+    window.removeEventListener("popstate", wentBack);
     stop();
     document.body.removeChild(root);
     root = null; view = null; msg = null; viewBtn = null; soundBtn = null; cover = null; sheet = null;
@@ -599,9 +606,45 @@ var KantorOffice = (function () {
              small: lab.soon ? "Segera" : lab.meta ? plain(lab.meta) : "",
              action: lab.soon ? null : { label: "Buka lab", run: function () { openLab(room, lab); } } };
   }
+  /* ---- A lab, opened ---------------------------------------------------------
+     The lab's own page, unchanged, in a frame that covers the office, under a
+     strip of 44 px with the way back. The frame is on the same site, so the
+     lab reads and saves its progress on the device exactly as it does when it
+     is opened from the menu. While a lab is open the office draws nothing.
+     The phone's Back button closes the lab, like the button on the strip. */
+  var labEl = null, paused = false;
+
   function openLab(room, lab) {
-    location.href = lab.path;
+    if (labEl || !root) return;
+    labEl = el("div", "kt-lab");
+    var bar = el("div", "kt-labbar"), back = button("\u2190 Kantor", function () { closeLab(); });
+    bar.appendChild(back);
+    bar.appendChild(el("b", "", plain(lab.nm)));
+    var frame = document.createElement("iframe");
+    frame.title = plain(lab.nm);
+    frame.src = lab.path;
+    labEl.appendChild(bar);
+    labEl.appendChild(frame);
+    root.appendChild(labEl);
+    paused = true;
+    // One step of history for the lab, so that Back leads to the office and not away from the page.
+    try { history.pushState({ kantorLab: lab.path }, ""); } catch (e) { /* no history: the strip still works */ }
+    back.focus();
   }
+  // byHistory: the student went Back, so the step of history is already gone.
+  function closeLab(byHistory) {
+    if (!labEl) return;
+    labEl.parentNode.removeChild(labEl);
+    labEl = null;
+    paused = false;
+    prev = performance.now();
+    if (!byHistory) {
+      try { if (history.state && history.state.kantorLab) history.back(); } catch (e) { /* nothing to undo */ }
+    }
+    var go = sheet && sheet.querySelector(".kt-go");
+    if (go) go.focus();
+  }
+  function wentBack() { closeLab(true); }
   // The avatar has come into another room, or out into the hall.
   function entered(id) {
     var room = M.room(id), card = room && room.lab ? labCard(room) : null;
@@ -719,7 +762,7 @@ var KantorOffice = (function () {
     requestAnimationFrame(tick);
     var dt = Math.min(0.05, Math.max(0, (t - prev) / 1000));
     prev = t;
-    if (document.hidden) return;
+    if (document.hidden || paused) return;
     frame(dt, t);
   }
   // One frame: dt seconds have passed, t is the time in milliseconds.
@@ -814,6 +857,7 @@ var KantorOffice = (function () {
     if (root) return Promise.resolve(true);
     opts = options || {};
     open();
+    window.addEventListener("popstate", wentBack);
     var mine = root, first = M.loads().first, total = M.SCRIPTS.length + first.length;
     function line(done) { if (root === mine) msg.textContent = "Memuat kantor… " + done + " dari " + total; }
     line(0);
@@ -841,7 +885,8 @@ var KantorOffice = (function () {
       out.scene = now.id; out.zone = zone; out.whole = whole;
       out.x = avatar.group.position.x; out.z = avatar.group.position.z;
       out.walking = path.length > 0;
-      out.busy = busy; out.furnished = now.furnished;
+      out.busy = busy; out.furnished = now.furnished; out.paused = paused;
+      out.lab = labEl ? { name: labEl.querySelector("b").textContent, src: labEl.querySelector("iframe").getAttribute("src") } : null;
       out.popup = sheet ? { room: sheetFor, title: sheet.querySelector("h2").textContent, text: [].map.call(sheet.querySelectorAll("p"), function (n) { return n.textContent; }),
                             button: sheet.querySelector(".kt-go") ? sheet.querySelector(".kt-go").textContent : null } : null;
       out.calls = renderer.info.render.calls;
@@ -854,7 +899,7 @@ var KantorOffice = (function () {
       };
       // Play some frames now, without waiting for the screen (a hidden tab draws nothing by itself).
       out.step = function (frames, dt) {
-        for (var i = 0; i < frames && running; i++) { prev += (dt || 0.05) * 1000; frame(dt || 0.05, prev); }
+        for (var i = 0; i < frames && running && !paused; i++) { prev += (dt || 0.05) * 1000; frame(dt || 0.05, prev); }
         return debug();
       };
       // What a straight line from a point hits first: [x, y, z], or null.

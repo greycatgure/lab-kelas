@@ -822,6 +822,24 @@
     });
   });
 
+  /* ---- Task 31: a lab in the frame -------------------------------------------- */
+
+  test("frame: the lab's own page is opened as it is, under a strip with the way back", function () {
+    ok(/frame\.src = lab\.path;/.test(OFFICE), "the frame does not open the lab's own address");
+    ok(OFFICE.indexOf('button("\\u2190 Kantor"') >= 0, "no button ← Kantor");
+    ok(/\.kt-labbar\{[^}]*height:44px/.test(OFFICE), "the strip is not 44 px");
+    ok(!/sandbox/.test(code("kantor/office.js")), "the frame is sandboxed: the lab could not read its saved progress");
+    ok(!/postMessage|contentWindow|contentDocument/.test(code("kantor/office.js")), "the office reaches into the lab");
+  });
+  test("frame: the office stands still while a lab is open, and Back closes the lab", function () {
+    ok(/if \(document\.hidden \|\| paused\) return;/.test(OFFICE), "the office keeps drawing behind an open lab");
+    ok(/history\.pushState\(\{ kantorLab: lab\.path \}, ""\)/.test(OFFICE) && /addEventListener\("popstate", wentBack\)/.test(OFFICE), "Back is not handled");
+    ok(/removeEventListener\("popstate", wentBack\)/.test(OFFICE), "the office keeps listening after it has closed");
+  });
+  test("frame: after all this, the nine labs are still unchanged", function () {
+    equal(changedLabs(read), [], "changed labs");
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;

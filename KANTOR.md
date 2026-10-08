@@ -561,6 +561,23 @@ What Slice 1 leaves for later, so nobody is surprised by it:
 Slice 1 is done when all thirteen tasks are ticked and the walk above works
 in the preview.
 
+**Built 9 Oct 2026.** All thirteen are ticked. Tried in the preview pane at
+375 × 812, with the frames played by script:
+
+| What | Result |
+| --- | --- |
+| Tests (`node kantor/tests.js`) | 71 pass |
+| First load, by file size | 1,25 MB in 19 files (limit 3 MB) |
+| Reception and corridor, on top of that | 343 KB (limit 500 KB) |
+| Laci Kas Kecil, on top of that | 118 KB (limit 400 KB) |
+| Draw calls on the street | 22 at most (limit 350) |
+| Draw calls in the building, following the avatar | 81 at most (limit 350) |
+| Draw calls with the whole office in view | 103 (limit 150) |
+| Lab cards | all nine lab rooms show the menu's name and text |
+| Labs in the frame | all nine open, read the progress saved on the device, and close by **← Kantor** and by Back with the avatar where it was |
+
+Not tried yet: a real phone (tasks 33 and 46), and how fast it draws there.
+
 ### A. Groundwork
 
 - [x] **1. Test runner and "labs unchanged".** `kantor/tests.js` in the style
@@ -699,7 +716,7 @@ screenshot and say it is recognisable **(needs you)**.
   **Test:** each of the nine lab rooms shows the title and line the menu
   shows. (The wing is not in the menu; its card is task 35. Progress on the
   card waits for the readers of task 18.)
-- [ ] **31. The frame.** The lab in a frame under the **← Kantor** strip; the
+- [x] **31. The frame.** The lab in a frame under the **← Kantor** strip; the
   office paused; the phone's Back button closes it.
   **Test:** for each of the nine labs: it opens, shows the progress already
   on the device, and closing puts the avatar back where it was. The
