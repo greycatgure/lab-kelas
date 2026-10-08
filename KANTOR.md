@@ -203,9 +203,11 @@ loading.
   else; the south side toward the camera is open, with the front door in it.
 - **Doors** are openings in the low walls, each in the colour its lab has in
   the menu (`c` in `DAFTAR LAB`), with the lab's name above it.
-- **Longest walk**: from the front door to Lab Tiga Engine, about 15 units,
-  7 seconds. Nobody has to walk: the task board and the progress board both
-  have a **Ke sana** button, and the menu is one tap away.
+- **Longest walk**: from the front door to Studio Kode, about 17 units, a
+  little over 7 seconds (worked out by the walking test; the first sketch of
+  this document said 15 units to Lab Tiga Engine, which is in fact 12).
+  Nobody has to walk: the task board and the progress board both have a
+  **Ke sana** button, and the menu is one tap away.
 
 ### 4.4 Lihat seluruh kantor
 
@@ -588,7 +590,7 @@ in the preview.
   pavement or reception; every entry in `DAFTAR LAB` has exactly one room and
   every room that opens a lab has an entry. One exception, named in the test:
   the wing, because Agensi Pemasaran is not in the menu yet.
-- [ ] **6. Walking.** The grid, the "may stand here" rule and path-finding,
+- [x] **6. Walking.** The grid, the "may stand here" rule and path-finding,
   moved out of Agensi Pemasaran's page into plain functions.
   **Test:** a way exists from the street start to every door and every thing
   to tap; a spot inside a wall leads to the nearest reachable square; a

@@ -285,6 +285,121 @@
           ["koridor", "kas-kecil", "sayap", null, "hitung-kios", null], "places");
   });
 
+  /* ---- Task 6: walking ----------------------------------------------------- */
+
+  // Walks a way and says what is wrong with it, or "" when it is fine.
+  function wrongWay(f, from, way, to, within) {
+    if (!way.length) return "no way";
+    var at = from;
+    for (var i = 0; i < way.length; i++) {
+      if (!f.free(way[i][0], way[i][1])) return "point " + i + " is not a place to stand";
+      if (!f.clear(at[0], at[1], way[i][0], way[i][1])) return "the walk to point " + i + " goes through something";
+      at = way[i];
+    }
+    var d = Math.sqrt((at[0] - to[0]) * (at[0] - to[0]) + (at[1] - to[1]) * (at[1] - to[1]));
+    return d <= (within || 0.001) ? "" : "it ends " + d.toFixed(2) + " from the place asked for";
+  }
+  function wayLength(from, way) {
+    var sum = 0, at = from;
+    way.forEach(function (p) { sum += Math.sqrt((p[0] - at[0]) * (p[0] - at[0]) + (p[1] - at[1]) * (p[1] - at[1])); at = p; });
+    return sum;
+  }
+  function middle(rect) { return [(rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2]; }
+
+  test("walk: the avatar's size and the size of a square", function () {
+    equal([KantorMap.RADIUS, KantorMap.CELL], [0.2, 0.2], "radius, square");
+    var f = KantorMap.floor("gedung");
+    equal([f.west, f.north, f.east, f.south, f.cols, f.rows], [-17.5, -6, 12.5, 6, 150, 60], "the building as squares");
+  });
+  test("walk: one may stand in a room, in the corridor and in a door opening, not in a wall or outside", function () {
+    var f = KantorMap.floor("gedung");
+    equal([f.free(0, 0), f.free(-10, 3.5), f.free(-10, -1), f.free(-7.5, 3), f.free(-2.5, 1)], [true, true, true, true, true],
+          "corridor, Laci Kas Kecil, the door of Lab Tiga Engine, the door from Laci Kas Kecil to reception, reception's opening");
+    equal([f.free(-7.5, -3), f.free(-9, -1), f.free(-7.5, 4.5), f.free(-15, -3), f.free(-10, 5.9), f.free(20, 0)], [false, false, false, false, false, false],
+          "a wall between rooms, a wall beside a door, the wall south of a door, outside, too near the edge, far away");
+  });
+  test("walk: from the street's start there is a way to the building's door and into the kiosk; nobody can stand on the road", function () {
+    var s = KantorMap.SCENES.jalan, f = KantorMap.floor("jalan");
+    equal(wrongWay(f, s.start, f.route(s.start[0], s.start[1], s.exits[0].stand[0], s.exits[0].stand[1]), s.exits[0].stand), "", "to the door");
+    var kiosk = middle(KantorMap.room("hitung-kios").rect);
+    equal(wrongWay(f, s.start, f.route(s.start[0], s.start[1], kiosk[0], kiosk[1]), kiosk), "", "into the kiosk");
+    for (var x = -9; x <= 9; x += 0.25) for (var z = 1.5; z <= 6; z += 0.25) ok(!f.free(x, z), "one can stand on the road at " + x + ", " + z);
+    var way = f.route(s.start[0], s.start[1], 0, 4);
+    ok(way.length && way[way.length - 1][1] <= 1.3 + 1e-9, "a tap on the road leads onto the road: " + JSON.stringify(way));
+  });
+  test("walk: from the front door there is a way into every room, to both sides of every door, and back", function () {
+    var s = KantorMap.SCENES.gedung, f = KantorMap.floor("gedung"), door = s.exits[0].stand, targets = [];
+    s.rooms.forEach(function (r) { targets.push([r.id, middle(r.rect)]); });
+    KantorMap.openings("gedung").forEach(function (o) {
+      targets.push(["outside the door of " + o.room, o.beyond]);
+      targets.push(["inside the door of " + o.room, [2 * o.x - o.beyond[0], 2 * o.z - o.beyond[1]]]);
+    });
+    equal(targets.length, 10 + 2 * 10, "places to reach");
+    targets.forEach(function (t) {
+      equal(wrongWay(f, door, f.route(door[0], door[1], t[1][0], t[1][1]), t[1]), "", "to " + t[0]);
+      equal(wrongWay(f, t[1], f.route(t[1][0], t[1][1], door[0], door[1]), door), "", "back from " + t[0]);
+    });
+  });
+  test("walk: no way through a wall without a door", function () {
+    var f = KantorMap.floor("gedung"), from = [-10, 3.5], to = [-10, 0];     // Laci Kas Kecil, and the corridor right behind its north wall
+    var way = f.route(from[0], from[1], to[0], to[1]);
+    equal(wrongWay(f, from, way, to), "", "the way round");
+    ok(wayLength(from, way) > 10, "3.5 apart through the wall, but the way round is " + wayLength(from, way).toFixed(1));
+    ok(way.some(function (p) { return KantorMap.zoneOf("gedung", p[0], p[1]) === "resepsionis"; }), "the way does not go through reception");
+  });
+  test("walk: a spot inside a wall, or outside, leads to the nearest place one can reach", function () {
+    var f = KantorMap.floor("gedung"), from = KantorMap.SCENES.gedung.exits[0].stand;
+    [[[-7.5, -3], 0.4], [[2.5, -3.2], 0.4], [[-15, -3], 2.4], [[0, 9], 3.4], [[40, 40], 60]].forEach(function (c) {
+      var way = f.route(from[0], from[1], c[0][0], c[0][1]);
+      equal(wrongWay(f, from, way, c[0], c[1]), "", "to " + JSON.stringify(c[0]));
+    });
+    // Nearest means nearest: a spot in the wall between two rooms ends beside that wall, not across the building.
+    var way = f.route(from[0], from[1], -7.5, -3), end = way[way.length - 1];
+    ok(Math.abs(end[0] + 7.5) < 0.35 && Math.abs(end[1] + 3) < 0.2, "ends at " + JSON.stringify(end));
+  });
+  test("walk: furniture is in the way, and a place it seals off is not reached", function () {
+    var from = [0, 0], to = [8, 0];
+    var open = KantorMap.floor("gedung"), table = KantorMap.floor("gedung", [[3.5, 4.5, -0.5, 0.5]]), barrier = KantorMap.floor("gedung", [[3.9, 4.1, -1, 1]]);
+    equal(open.route(0, 0, 8, 0), [[8, 0]], "an empty corridor: straight there");
+    var round = table.route(0, 0, 8, 0);
+    equal(wrongWay(table, from, round, to), "", "round a table");
+    ok(round.length > 1 && !table.free(4, 0) && wayLength(from, round) > 8, "the way round a table is longer: " + JSON.stringify(round));
+    // With the corridor shut, the nearest place to (8, 0) that can still be reached is a corner of Meja Sekretaris.
+    var stopped = barrier.route(0, 0, 8, 0), end = stopped[stopped.length - 1];
+    equal(wrongWay(barrier, from, stopped, to, 1.6), "", "a barrier across the corridor");
+    equal(KantorMap.zoneOf("gedung", end[0], end[1]), "kesekretariatan", "where that way ends");
+    // A cupboard in a doorway: the way to the room behind it ends in front of the door.
+    var shut = KantorMap.floor("gedung", [[-10.5, -9.5, -1.15, -0.85]]), way = shut.route(0, 0, -10, -2), last = way[way.length - 1];
+    equal(wrongWay(shut, from, way, [-10, -2], 1.6), "", "a cupboard in the doorway of Lab Tiga Engine");
+    ok(KantorMap.zoneOf("gedung", last[0], last[1]) === "koridor" && Math.abs(last[0] + 10) < 0.6, "it ends at " + JSON.stringify(last));
+    for (var x = -12.3; x < -7.6; x += 0.2) for (var z = -5.8; z < -1.3; z += 0.2) {
+      var w = shut.route(0, 0, x, z), e = w[w.length - 1];
+      ok(KantorMap.zoneOf("gedung", e[0], e[1]) !== "copywriting-seo", "the shut room was entered, at " + JSON.stringify(e));
+    }
+  });
+  test("walk: a walled-in start gives no way, without an error", function () {
+    // Furniture on all four sides of one square in the corridor.
+    var f = KantorMap.floor("gedung", [[3.95, 4.05, -0.6, 0.4], [4.75, 4.85, -0.6, 0.4], [3.95, 4.85, -0.55, -0.45], [3.95, 4.85, 0.25, 0.35]]);
+    var open = 0;
+    for (var x = 3.8; x < 5.0; x += 0.2) for (var z = -0.7; z < 0.5; z += 0.2) if (f.free(x, z)) open++;
+    ok(f.free(4.4, -0.1) && open === 1, "one open square in the middle of the furniture, found " + open);
+    equal(f.route(4.4, -0.1, 0, 0), [], "walled in");
+    equal(f.route(100, 100, 0, 0), [], "a start far outside the map");
+    equal(wayLength([0, 0], KantorMap.floor("gedung").route(0, 0, 0, 0)), 0, "already there: nowhere to walk");
+  });
+  test("walk: the longest walk from the front door is to Studio Kode, about 17 units", function () {
+    var s = KantorMap.SCENES.gedung, f = KantorMap.floor("gedung"), door = s.exits[0].stand, walks = {}, longest = ["", 0];
+    s.rooms.forEach(function (r) {
+      var o = KantorMap.openings("gedung").filter(function (x) { return x.room === r.id; })[0];
+      var inside1 = [2 * o.x - o.beyond[0], 2 * o.z - o.beyond[1]];
+      walks[r.id] = wayLength(door, f.route(door[0], door[1], inside1[0], inside1[1]));
+      if (walks[r.id] > longest[1]) longest = [r.id, walks[r.id]];
+    });
+    equal(longest[0], "perancangan-web-lanjutan", "the longest walk");
+    ok(longest[1] > 16.5 && longest[1] < 17.5, "its length: " + longest[1].toFixed(1));
+    ok(walks["kas-kecil"] < 6.5, "Laci Kas Kecil is next to reception: " + walks["kas-kecil"].toFixed(1));
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;

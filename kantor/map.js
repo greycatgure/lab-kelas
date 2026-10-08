@@ -74,7 +74,7 @@ var KantorMap = (function () {
                      │Engine  │Analitik│UMKM    │Rancang │Kode    │
              ┌───────┴── ─────┴── ─────┴── ─────┴── ─────┴── ─────┤  −1
              │                     koridor                        │
-             ├───── ─┬────────┬─────    ────────┬────────┬───── ──┤   1
+             ├───── ─┬────────┬─────    ────────┬────────┬─ ──────┤   1
              │Sayap  │Laci Kas   Resepsionis      Meja   │Ruang   │
              │Agensi │Kecil   │                 │Sekre-  │Usaha   │
              └───────┴────────┴──── pintu ──────┴─taris──┴────────┘   6
@@ -126,7 +126,7 @@ var KantorMap = (function () {
         { id: "kesekretariatan", lab: "kesekretariatan/", rect: [2.5, 1, 7.5, 6], floor: 0xE0CDA4,
           doors: [ { side: "w", at: 3, width: 1, to: "resepsionis" } ] },
         { id: "kewirausahaan", lab: "kewirausahaan/", rect: [7.5, 1, 12.5, 6], floor: 0xD9BDB2,
-          doors: [ { side: "n", at: 11.5, width: 1, to: "koridor" } ] }
+          doors: [ { side: "n", at: 8.5, width: 1, to: "koridor" } ] }
       ],
       start: [-2.5, 5.55],
       exits: [ { id: "pintu", at: [-2.5, 6], stand: [-2.5, 5.55], to: "jalan" } ]
@@ -171,8 +171,122 @@ var KantorMap = (function () {
     return out;
   }
 
+  /* ---- Walking -------------------------------------------------------------
+     The rules are those of Agensi Pemasaran's office, as plain functions.
+
+     The avatar is a circle of RADIUS. It may stand inside a room or the hall,
+     that far from the walls, or in a door opening; never on furniture.
+     floor(scene, blocks) cuts a scene into squares of CELL; a square is open
+     when the avatar may stand on its middle. blocks are the rectangles that
+     furniture takes up: [west, east, north, south].
+
+     A way is the shortest chain of open squares (a breadth-first search),
+     then straightened: every point the avatar can walk to in a straight line
+     from an earlier one is dropped. */
+  var RADIUS = 0.2, CELL = 0.2;
+
+  function floor(sceneId, blocks) {
+    var all = zones(sceneId), gaps = openings(sceneId);
+    blocks = blocks || [];
+    var west = Infinity, north = Infinity, east = -Infinity, south = -Infinity;
+    all.forEach(function (r) {
+      west = Math.min(west, r.rect[0]); north = Math.min(north, r.rect[1]);
+      east = Math.max(east, r.rect[2]); south = Math.max(south, r.rect[3]);
+    });
+    var cols = Math.round((east - west) / CELL), rows = Math.round((south - north) / CELL);
+
+    function free(x, z) {
+      var ok = false, i;
+      for (i = 0; i < all.length && !ok; i++) ok = inside(all[i].rect, x, z, RADIUS);
+      for (i = 0; i < gaps.length && !ok; i++) {
+        var g = gaps[i], along = g.alongX ? x - g.x : z - g.z, across = g.alongX ? z - g.z : x - g.x;
+        ok = Math.abs(along) <= g.half - RADIUS && Math.abs(across) <= RADIUS + 0.05;
+      }
+      if (!ok) return false;
+      for (i = 0; i < blocks.length; i++) {
+        var b = blocks[i];
+        if (x > b[0] - RADIUS && x < b[1] + RADIUS && z > b[2] - RADIUS && z < b[3] + RADIUS) return false;
+      }
+      return true;
+    }
+    function cx(i) { return west + (i + 0.5) * CELL; }
+    function cz(j) { return north + (j + 0.5) * CELL; }
+    var open = new Uint8Array(cols * rows);
+    for (var j = 0; j < rows; j++) for (var i = 0; i < cols; i++) open[j * cols + i] = free(cx(i), cz(j)) ? 1 : 0;
+
+    // The open square nearest to a point (within 4 units), or −1.
+    function nearest(x, z) {
+      var i0 = Math.max(0, Math.min(cols - 1, Math.floor((x - west) / CELL))), j0 = Math.max(0, Math.min(rows - 1, Math.floor((z - north) / CELL)));
+      var best = -1, bestD = Infinity;
+      for (var ring = 0; ring < 20 && best < 0; ring++) {
+        for (var j = j0 - ring; j <= j0 + ring; j++) for (var i = i0 - ring; i <= i0 + ring; i++) {
+          if (i < 0 || j < 0 || i >= cols || j >= rows || !open[j * cols + i]) continue;
+          var d = (cx(i) - x) * (cx(i) - x) + (cz(j) - z) * (cz(j) - z);
+          if (d < bestD) { bestD = d; best = j * cols + i; }
+        }
+      }
+      return bestD <= 16 ? best : -1;
+    }
+    // May the avatar walk from one point to the other in a straight line?
+    function clear(x0, z0, x1, z1) {
+      var d = Math.sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0)), n = Math.ceil(d / 0.08);
+      for (var k = 1; k < n; k++) if (!free(x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n)) return false;
+      return true;
+    }
+    /* The points to walk through from (fromX, fromZ) to (x, z). When that spot
+       cannot be reached (it is in a wall, on furniture, outside), the way ends
+       at the reachable place nearest to it. No way at all: an empty list. */
+    function route(fromX, fromZ, x, z) {
+      x = Math.max(west + RADIUS + 0.02, Math.min(east - RADIUS - 0.02, x));
+      z = Math.max(north + RADIUS + 0.02, Math.min(south - RADIUS - 0.02, z));
+      var start = nearest(fromX, fromZ), goal = nearest(x, z);
+      if (start < 0) return [];
+      var from = new Int32Array(cols * rows).fill(-1), queue = [start], head = 0;
+      from[start] = start;
+      while (head < queue.length && (goal < 0 || from[goal] < 0)) {
+        var c = queue[head++], ci = c % cols, cj = (c - ci) / cols;
+        for (var dj = -1; dj <= 1; dj++) for (var di = -1; di <= 1; di++) {
+          var ni = ci + di, nj = cj + dj, n = nj * cols + ni;
+          if ((!di && !dj) || ni < 0 || nj < 0 || ni >= cols || nj >= rows || !open[n] || from[n] >= 0) continue;
+          if (di && dj && (!open[cj * cols + ni] || !open[nj * cols + ci])) continue;   // no cutting corners
+          from[n] = c;
+          queue.push(n);
+        }
+      }
+      var reached = goal >= 0 && from[goal] >= 0;
+      if (!reached) {
+        var best = start, bestD = Infinity;
+        queue.forEach(function (k) {
+          var dd = (cx(k % cols) - x) * (cx(k % cols) - x) + (cz(Math.floor(k / cols)) - z) * (cz(Math.floor(k / cols)) - z);
+          if (dd < bestD) { bestD = dd; best = k; }
+        });
+        if (best === start) return [];
+        goal = best;
+      }
+      var cells = [];
+      for (var at = goal; at !== start; at = from[at]) cells.push(at);
+      cells.reverse();
+      var points = cells.map(function (k) { return [cx(k % cols), cz(Math.floor(k / cols))]; });
+      if (reached && free(x, z)) points.push([x, z]);
+      // Straighten.
+      var out = [], hx = fromX, hz = fromZ, k = 0;
+      while (k < points.length) {
+        var far = k;
+        for (var m = points.length - 1; m > k; m--) if (clear(hx, hz, points[m][0], points[m][1])) { far = m; break; }
+        out.push(points[far]);
+        hx = points[far][0]; hz = points[far][1];
+        k = far + 1;
+      }
+      return out;
+    }
+
+    return { west: west, north: north, east: east, south: south, cols: cols, rows: rows, open: open,
+             x: cx, z: cz, free: free, nearest: nearest, clear: clear, route: route };
+  }
+
   var api = { LIMITS: LIMITS, SCRIPTS: SCRIPTS, PAGE: PAGE, OWN: OWN, file: file, loads: loads,
-              SCENES: SCENES, scene: scene, zones: zones, room: room, zoneOf: zoneOf, inside: inside, openings: openings };
+              SCENES: SCENES, scene: scene, zones: zones, room: room, zoneOf: zoneOf, inside: inside, openings: openings,
+              RADIUS: RADIUS, CELL: CELL, floor: floor };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   return api;
 })();
