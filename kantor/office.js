@@ -20,7 +20,7 @@ var KantorOffice = (function () {
 
   var M = window.KantorMap;
   var opts = null, root = null, view = null, msg = null;
-  var whole = false, viewBtn = null, soundBtn = null;
+  var whole = false, viewBtn = null, soundBtn = null, cover = null;
 
   /* ---- The page around the picture --------------------------------------- */
 
@@ -41,6 +41,7 @@ var KantorOffice = (function () {
     ".kt-view canvas{display:block; width:100%; height:100%; touch-action:manipulation; cursor:pointer}" +
     ".kt-msg{position:absolute; left:0; right:0; top:42%; margin:0; padding:0 24px; text-align:center; font-size:1.05rem; color:#4A5563}" +
     ".kt-side{position:absolute; left:6px; top:6px; z-index:2; display:flex; flex-direction:column; align-items:flex-start; gap:6px}" +
+    ".kt-cover{position:absolute; left:0; top:0; right:0; bottom:0; z-index:1; background:#17202B; opacity:0; pointer-events:none; transition:opacity .25s}" +
     ".kt-tags{position:absolute; left:0; top:0; right:0; bottom:0; pointer-events:none; overflow:hidden}" +
     ".kt-tag{position:absolute; transform:translate(-50%,-100%); white-space:nowrap; font-weight:700; font-size:.8rem; line-height:1.2; background:rgba(23,32,43,.86); color:#fff; padding:2px 7px; border-radius:3px}" +
     ".kt-tag.st{background:#2547C8; font-size:.86rem}" +
@@ -90,6 +91,8 @@ var KantorOffice = (function () {
     side.appendChild(viewBtn);
     side.appendChild(soundBtn);
     view.appendChild(side);
+    cover = el("div", "kt-cover");
+    view.appendChild(cover);
     root.appendChild(top);
     root.appendChild(view);
     // The menu page is put away while the office is open, so that nothing behind
@@ -113,7 +116,7 @@ var KantorOffice = (function () {
     if (!root) return;
     stop();
     document.body.removeChild(root);
-    root = null; view = null; msg = null; viewBtn = null; soundBtn = null;
+    root = null; view = null; msg = null; viewBtn = null; soundBtn = null; cover = null;
     document.documentElement.className = document.documentElement.className.replace(/ ?\bkt-on\b/g, "");
     if (opts && opts.tutup) opts.tutup(reason);
   }
@@ -193,6 +196,27 @@ var KantorOffice = (function () {
     return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   }
 
+  // Boxes, all in one mesh: [west, east, bottom, top, north, south, colour].
+  function boxes(list) {
+    var pos = [], col = [], nor = [], idx = [], base = 0;
+    list.forEach(function (b) {
+      var g = new THREE.BoxGeometry(b[1] - b[0], b[3] - b[2], b[5] - b[4]);
+      g.translate((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2);
+      var p = g.attributes.position.array, n = g.attributes.normal.array, ix = g.index.array, c = new THREE.Color(b[6]), i;
+      for (i = 0; i < p.length; i++) { pos.push(p[i]); nor.push(n[i]); }
+      for (i = 0; i < p.length / 3; i++) col.push(c.r, c.g, c.b);
+      for (i = 0; i < ix.length; i++) idx.push(ix[i] + base);
+      base += p.length / 3;
+      g.dispose();
+    });
+    var out = new THREE.BufferGeometry();
+    out.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    out.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+    out.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    out.setIndex(idx);
+    return new THREE.Mesh(out, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  }
+
   // A copy of a model, put down as map.js worked out (p is one item of M.everything).
   function piece(p) {
     var inner = lib[p.model].scene.clone();
@@ -255,8 +279,13 @@ var KantorOffice = (function () {
 
   /* ---- A scene -------------------------------------------------------------
      Each of the two scenes of map.js is built once and kept:
-       { id, group, floor, ground, taps, labels, pins, tags }
-     floor is M.floor(id): where one may stand, and the way from here to there. */
+       { id, group, floor, ground, taps, labels, pins, tags, furnished }
+     floor is M.floor(id): where one may stand, and the way from here to there.
+
+     A scene is first built as a shell, which needs no file at all: floors,
+     walls, doors and names. Its furniture is put in when every model it needs
+     has arrived; until then (or for good, when they cannot be loaded) the
+     shell is what the student sees and walks in, with nothing in the way. */
 
   var renderer = null, camera = null, stage = null, built = {}, now = null;
   var avatar = null, avatarShadow = null, marker = null;
@@ -267,10 +296,20 @@ var KantorOffice = (function () {
     t.innerHTML = html;
     return t.value;
   }
-  function nameOf(room) {
+  function labOf(room) {
     var labs = (opts && opts.labs) || [];
-    for (var i = 0; i < labs.length; i++) if (labs[i].path === room.lab) return plain(labs[i].nm);
-    return room.name || room.id;
+    for (var i = 0; i < labs.length; i++) if (labs[i].path === room.lab) return labs[i];
+    return null;
+  }
+  function nameOf(room) {
+    var lab = labOf(room);
+    return lab ? plain(lab.nm) : room.name || room.id;
+  }
+  // The colour of a room's door: its lab's colour in the menu.
+  function colourOf(room) {
+    var lab = labOf(room);
+    if (lab && /^#[0-9A-Fa-f]{6}$/.test(lab.c)) return parseInt(lab.c.slice(1), 16);
+    return room.colour === undefined ? 0x4A5563 : room.colour;
   }
   function tapBox(st, w, h, d, x, z, data) {
     var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ visible: false }));
@@ -291,13 +330,34 @@ var KantorOffice = (function () {
   }
 
   function build(id) {
-    var sc = M.SCENES[id], f = M.floor(id);
-    var st = { id: id, group: new THREE.Group(), floor: f, taps: [], labels: [], pins: [], tags: el("div", "kt-tags") };
+    var sc = M.SCENES[id], f = M.floor(id, []);
+    var st = { id: id, group: new THREE.Group(), floor: f, taps: [], labels: [], pins: [], tags: el("div", "kt-tags"), furnished: false };
 
     // The ground, the floors of the hall and the rooms, and the scene's flat shapes: one mesh.
-    var rects = [[f.west - 40, f.north - 40, f.east + 40, f.south + 40, sc.ground]], zones = M.zones(id);
+    var rects = [[f.west - 40, f.north - 40, f.east + 40, f.south + 40, sc.ground]], zones = M.zones(id), solid = [];
     zones.forEach(function (z) { rects.push(z.rect.concat([z.floor])); });
     (sc.flats || []).forEach(function (r) { rects.push(r); });
+    // Walls, as map.js works them out from the rooms.
+    var W = M.WALL, t = W.thick / 2;
+    M.walls(id).forEach(function (w) {
+      solid.push([w.x0 - t, w.x1 + t, 0, w.high ? W.high : W.low, w.z0 - t, w.z1 + t, w.high ? 0xEFEBE0 : 0xDCD6C7]);
+    });
+    // Doors: a threshold and two posts in the colour of the room's lab.
+    M.openings(id).forEach(function (o) {
+      var r = M.room(o.room), c = colourOf(r);
+      rects.push(o.alongX ? [o.x - o.half, o.z - 0.13, o.x + o.half, o.z + 0.13, c] : [o.x - 0.13, o.z - o.half, o.x + 0.13, o.z + o.half, c]);
+      if (r.walls === false) return;
+      [-1, 1].forEach(function (end) {
+        var px = o.alongX ? o.x + end * (o.half + 0.02) : o.x, pz = o.alongX ? o.z : o.z + end * (o.half + 0.02);
+        solid.push([px - 0.09, px + 0.09, 0, 0.82, pz - 0.09, pz + 0.09, c]);
+      });
+    });
+    // The front door, in the open south side: a mat and two posts.
+    if (id === "gedung") sc.exits.forEach(function (e) {
+      rects.push([e.at[0] - 1, e.at[1] - 0.75, e.at[0] + 1, e.at[1] - 0.08, 0x59616E]);
+      [-1, 1].forEach(function (end) { solid.push([e.at[0] + end * 1.08 - 0.09, e.at[0] + end * 1.08 + 0.09, 0, 1.25, e.at[1] - 0.17, e.at[1] + 0.01, 0x17202B]); });
+    });
+    if (solid.length) st.group.add(boxes(solid));
     st.group.add(flats(rects, function (k) { return k === 0 ? -0.03 : k <= zones.length ? 0 : 0.004 + (k - zones.length) * 0.002; }));
     // What a tap on the floor hits.
     st.ground = new THREE.Mesh(new THREE.PlaneGeometry(f.east - f.west + 16, f.south - f.north + 16), new THREE.MeshBasicMaterial({ visible: false }));
@@ -305,7 +365,6 @@ var KantorOffice = (function () {
     st.ground.position.set((f.west + f.east) / 2, 0, (f.north + f.south) / 2);
     st.group.add(st.ground);
 
-    M.everything(id).forEach(function (p) { if (lib[p.model]) st.group.add(piece(p)); });
     (sc.signs || []).forEach(function (g) {
       var m = picture(g[0], g[4], g[5]);
       m.position.set(g[1], g[2], g[3]);
@@ -329,7 +388,39 @@ var KantorOffice = (function () {
       l.el.style.display = "none";
       st.tags.appendChild(l.el);
     });
+    furnish(st);
     return st;
+  }
+
+  // Every model a scene's furniture and people need.
+  function modelsOf(id) {
+    var out = [];
+    M.everything(id).concat(M.persons(id)).forEach(function (p) { if (out.indexOf(p.model) < 0) out.push(p.model); });
+    return out;
+  }
+  // Put a scene's furniture in, once all of it is here. Until then it stays a shell.
+  function furnish(st) {
+    if (st.furnished || !modelsOf(st.id).every(function (m) { return lib[m]; })) return;
+    M.everything(st.id).forEach(function (p) { st.group.add(piece(p)); });
+    st.floor = M.floor(st.id);
+    st.furnished = true;
+    // Furniture may have landed where the avatar stands: it steps aside.
+    if (now === st && avatar) {
+      var p = avatar.group.position;
+      if (!st.floor.free(p.x, p.z)) {
+        var k = st.floor.nearest(p.x, p.z);
+        if (k >= 0) put(st.floor.x(k % st.floor.cols), st.floor.z(Math.floor(k / st.floor.cols)));
+      }
+    }
+  }
+  /* Ask for a scene's models, in the background. When they have all arrived
+     the scene is furnished; when one cannot be loaded it stays a shell, and
+     heading for the door again tries again. */
+  function fetchScene(id) {
+    return models(modelsOf(id)).then(function () {
+      if (built[id]) furnish(built[id]);
+      return true;
+    }, function () { return false; });
   }
 
   // Show a scene, with the avatar at (x, z).
@@ -339,6 +430,7 @@ var KantorOffice = (function () {
     stage.add(now.group);
     view.insertBefore(now.tags, renderer.domElement.nextSibling);
     stage.background = new THREE.Color(M.SCENES[id].sky);
+    if (!now.furnished) fetchScene(id);
     put(x, z);
     zone = M.zoneOf(id, x, z);
     focus.set(x, 0.4, z);
@@ -347,7 +439,24 @@ var KantorOffice = (function () {
 
   /* ---- Walking ------------------------------------------------------------- */
 
-  var path = [], after = null, stuck = 0, zone = null;
+  var path = [], after = null, stuck = 0, zone = null, busy = false;
+
+  /* Through a door to the other scene: the picture goes dark for a moment,
+     and the avatar stands just inside the other door, its back to it. */
+  function go(exit) {
+    if (busy) return;
+    busy = true;
+    cover.style.opacity = "1";
+    var mine = root;
+    setTimeout(function () {
+      busy = false;
+      if (root !== mine || !renderer) return;
+      var back = M.SCENES[exit.to].exits.filter(function (e) { return e.to === now.id; })[0];
+      enter(exit.to, back.stand[0], back.stand[1]);
+      avatar.group.rotation.y = Math.atan2(back.stand[0] - back.at[0], back.stand[1] - back.at[1]);
+      cover.style.opacity = "0";
+    }, 280);
+  }
 
   function walkTo(x, z, then) {
     var p = avatar.group.position;
@@ -379,7 +488,7 @@ var KantorOffice = (function () {
 
   var ray = null, point = null;
   function tap(e) {
-    if (!avatar || !now) return;
+    if (!avatar || !now || busy) return;
     var rect = renderer.domElement.getBoundingClientRect();
     point.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     point.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -389,7 +498,9 @@ var KantorOffice = (function () {
     var exit = hit.object.userData && hit.object.userData.exit;
     if (whole) setWhole(false);
     if (exit) {
-      walkTo(exit.stand[0], exit.stand[1], function () { face(exit.at[0], exit.at[1]); });
+      // The other scene's models are asked for now, while the avatar is still walking to the door.
+      if (!built[exit.to] || !built[exit.to].furnished) fetchScene(exit.to);
+      walkTo(exit.stand[0], exit.stand[1], function () { face(exit.at[0], exit.at[1]); go(exit); });
     } else {
       walkTo(hit.point.x, hit.point.z, null);
     }
@@ -536,7 +647,7 @@ var KantorOffice = (function () {
     renderer.domElement.removeEventListener("click", tap);
     renderer.dispose();
     if (renderer.forceContextLoss) renderer.forceContextLoss();
-    renderer = null; camera = null; stage = null; avatar = null; now = null; built = {}; path = []; after = null;
+    renderer = null; camera = null; stage = null; avatar = null; now = null; built = {}; path = []; after = null; busy = false;
   }
 
   function start(options) {
@@ -570,6 +681,7 @@ var KantorOffice = (function () {
       out.scene = now.id; out.zone = zone; out.whole = whole;
       out.x = avatar.group.position.x; out.z = avatar.group.position.z;
       out.walking = path.length > 0;
+      out.busy = busy; out.furnished = now.furnished;
       out.calls = renderer.info.render.calls;
       out.triangles = renderer.info.render.triangles;
       out.free = now.floor.free;

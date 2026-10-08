@@ -588,6 +588,86 @@
     ok(b.first > 1024 * 1024 && b.first < 1.6 * 1024 * 1024, "the first load is " + Math.round(b.first / 1024) + " KB");
   });
 
+  /* ---- Task 15: through the door; the building as shells -------------------- */
+
+  function onWall(w, x, z) {
+    return x >= Math.min(w.x0, w.x1) - 1e-9 && x <= Math.max(w.x0, w.x1) + 1e-9 && z >= Math.min(w.z0, w.z1) - 1e-9 && z <= Math.max(w.z0, w.z1) + 1e-9;
+  }
+  function inOpening(sceneId, x, z) {
+    return KantorMap.openings(sceneId).some(function (o) {
+      return o.alongX ? Math.abs(z - o.z) < 1e-9 && Math.abs(x - o.x) <= o.half + 1e-9 : Math.abs(x - o.x) < 1e-9 && Math.abs(z - o.z) <= o.half + 1e-9;
+    });
+  }
+
+  test("walls: every wall is a straight piece on the edge of a room or of the corridor", function () {
+    var w = KantorMap.walls("gedung");
+    ok(w.length > 20 && w.length < 40, w.length + " pieces of wall");
+    w.forEach(function (p) {
+      ok(p.x0 === p.x1 || p.z0 === p.z1, "a wall that is not straight: " + JSON.stringify(p));
+      ok(p.x1 >= p.x0 && p.z1 >= p.z0 && (p.x1 > p.x0 || p.z1 > p.z0), "a wall written backwards, or without length: " + JSON.stringify(p));
+      // Every bit of it lies on the edge of some room or of the corridor.
+      for (var t = 0.02; t < 1; t += 0.04) {
+        var x = p.x0 + (p.x1 - p.x0) * t, z = p.z0 + (p.z1 - p.z0) * t;
+        ok(KantorMap.zones("gedung").some(function (r) {
+          return p.x0 === p.x1 ? (x === r.rect[0] || x === r.rect[2]) && z >= r.rect[1] && z <= r.rect[3]
+                               : (z === r.rect[1] || z === r.rect[3]) && x >= r.rect[0] && x <= r.rect[2];
+        }), "a wall that is on no edge: " + JSON.stringify(p));
+      }
+    });
+  });
+  test("walls: only outer walls on the north and west are full height, and the south side has none", function () {
+    var w = KantorMap.walls("gedung"), high = w.filter(function (p) { return p.high; });
+    high.forEach(function (p) {
+      var mx = (p.x0 + p.x1) / 2, mz = (p.z0 + p.z1) / 2, alongX = p.z0 === p.z1;
+      ok(KantorMap.zoneOf("gedung", alongX ? mx : mx - 0.5, alongX ? mz - 0.5 : mz) === null, "a full-height wall with a room behind it: " + JSON.stringify(p));
+    });
+    // The north side of the five north rooms, their west end, the corridor's bit over the wing, and the west side of corridor and wing.
+    equal(high.map(function (p) { return [p.x0, p.z0, p.x1, p.z1]; }).sort(), [[-12.5, -6, -12.5, -1], [-12.5, -6, 12.5, -6], [-17.5, -1, -12.5, -1], [-17.5, -1, -17.5, 6]].sort(), "full-height walls");
+    ok(!w.some(function (p) { return p.z0 === 6 && p.z1 === 6; }), "a wall on the south side, toward the camera");
+    ok(w.some(function (p) { return !p.high && p.x0 === 12.5 && p.x1 === 12.5; }), "no low wall on the east side");
+  });
+  test("walls: a door is a gap, and there is a wall or a door everywhere between two places", function () {
+    var w = KantorMap.walls("gedung"), s = KantorMap.SCENES.gedung;
+    KantorMap.openings("gedung").forEach(function (o) {
+      for (var a = -o.half + 0.05; a < o.half; a += 0.1) {
+        var x = o.alongX ? o.x + a : o.x, z = o.alongX ? o.z : o.z + a;
+        ok(!w.some(function (p) { return onWall(p, x, z); }), "a wall in the door of " + o.room);
+      }
+    });
+    // Walk round every room: each point of its edge is wall, door, or the open south side.
+    s.rooms.forEach(function (r) {
+      for (var t = 0.03; t < 5; t += 0.1) {
+        [[r.rect[0] + t * (r.rect[2] - r.rect[0]) / 5, r.rect[1]], [r.rect[0] + t * (r.rect[2] - r.rect[0]) / 5, r.rect[3]], [r.rect[0], r.rect[1] + t], [r.rect[2], r.rect[1] + t]].forEach(function (p) {
+          var wall = w.some(function (q) { return onWall(q, p[0], p[1]); }), door = inOpening("gedung", p[0], p[1]), openSouth = p[1] === 6;
+          equal([wall, door, openSouth].filter(Boolean).length, 1, "the edge of " + r.id + " at " + p[0].toFixed(2) + ", " + p[1].toFixed(2) + " (wall " + wall + ", door " + door + ")");
+        });
+      }
+    });
+  });
+  test("walls: nobody can stand in a wall, and the street has none", function () {
+    var f = KantorMap.floor("gedung", []);
+    KantorMap.walls("gedung").forEach(function (p) {
+      for (var t = 0.1; t < 1; t += 0.2) ok(!f.free(p.x0 + (p.x1 - p.x0) * t, p.z0 + (p.z1 - p.z0) * t), "one can stand in the wall " + JSON.stringify(p));
+    });
+    equal(KantorMap.walls("jalan"), [], "walls on the street");
+    equal([KantorMap.WALL.high, KantorMap.WALL.low], [1.29, 0.39], "heights");
+  });
+  test("door: the two doors lead to each other, and each arrives inside, facing in", function () {
+    var j = KantorMap.SCENES.jalan.exits[0], g = KantorMap.SCENES.gedung.exits[0];
+    equal([j.to, g.to, j.label, g.label], ["gedung", "jalan", "Masuk", "Ke jalan"], "where they lead and what they are called");
+    equal(KantorMap.zoneOf("gedung", g.stand[0], g.stand[1]), "resepsionis", "coming in, the avatar stands in reception");
+    ok(g.at[1] - g.stand[1] > 0.3 && g.at[1] - g.stand[1] < 0.6 && g.at[0] === g.stand[0], "just inside the front door");
+    ok(KantorMap.floor("gedung").free(g.stand[0], g.stand[1]) && KantorMap.floor("jalan").free(j.stand[0], j.stand[1]), "something stands where one arrives");
+    equal(KantorMap.SCENES.gedung.start, g.stand, "the building is entered at its front door");
+  });
+  test("door: every room and the wing have a name and a colour for their door", function () {
+    var menu = menuLabs();
+    KantorMap.SCENES.gedung.rooms.concat(KantorMap.SCENES.jalan.rooms).forEach(function (r) {
+      var lab = menu.filter(function (l) { return l.path === r.lab; })[0];
+      ok(lab ? /^#[0-9A-Fa-f]{6}$/.test(lab.c) && lab.nm : r.name && (r.colour !== undefined || r.id === "resepsionis"), "no name or colour for " + r.id);
+    });
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;

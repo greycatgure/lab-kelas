@@ -133,6 +133,7 @@ var KantorMap = (function () {
        doors  openings in its walls: side n, s, e or w; at = the middle of the
               opening, along that side; width; to = what is on the other side
        floor  the colour of its floor
+       name, colour   only for a room that is not in DAFTAR LAB
      hall is the walkway all rooms of a scene hang on: the pavement, the
      corridor. exits lead to the other scene: at = the door, stand = where the
      avatar stands to use it, and where it arrives when it comes the other way.
@@ -148,7 +149,7 @@ var KantorMap = (function () {
   var SCENES = {
     jalan: {
       id: "jalan", name: "Jalan", sky: 0xCDE0EA, ground: 0x9CB886, look: 4.4,
-      hall: { id: "trotoar", rect: [-9, -1.5, 5, 1.5], floor: 0xC9C5BA,
+      hall: { id: "trotoar", rect: [-9, -1.5, 5, 1.5], floor: 0xC9C5BA, walls: false,
               things: [ ["nature/tree", -8.2, -0.75, 0, 0, "h2.5"], ["nature/hedge", -6.9, -1.25, 0, 0, "w1.1"], ["nature/hedge", -5.8, -1.25, 0, 0, "w1.1"],
                         ["nature/hedge", 2.3, -1.25, 0, 0, "w1.1"], ["nature/hedge", 3.4, -1.25, 0, 0, "w1.1"] ] },
       rooms: [
@@ -193,12 +194,12 @@ var KantorMap = (function () {
         { id: "perancangan-web-lanjutan", lab: "perancangan-web-lanjutan/", rect: [7.5, -6, 12.5, -1], floor: 0xA9BEC4,
           doors: [ { side: "s", at: 10, width: 1, to: "koridor" } ] },
         // The wing of Agensi Pemasaran: in this map only its hall. It is not in DAFTAR LAB yet.
-        { id: "sayap", lab: "agensi-pemasaran/", wing: true, rect: [-17.5, 1, -12.5, 6], floor: 0xCDBE9C,
+        { id: "sayap", lab: "agensi-pemasaran/", wing: true, name: "Agensi Pemasaran", colour: 0x5C3519, rect: [-17.5, 1, -12.5, 6], floor: 0xCDBE9C,
           doors: [ { side: "n", at: -13.5, width: 1, to: "koridor" } ] },
         // The front office: both rooms open onto reception, not onto the corridor.
         { id: "kas-kecil", lab: "kas-kecil/", rect: [-12.5, 1, -7.5, 6], floor: 0xDCCBA6,
           doors: [ { side: "e", at: 3, width: 1, to: "resepsionis" } ] },
-        { id: "resepsionis", lab: null, rect: [-7.5, 1, 2.5, 6], floor: 0xD8D2C0,
+        { id: "resepsionis", lab: null, name: "Resepsionis", rect: [-7.5, 1, 2.5, 6], floor: 0xD8D2C0,
           doors: [ { side: "n", at: -2.5, width: 3, to: "koridor" } ] },
         { id: "kesekretariatan", lab: "kesekretariatan/", rect: [2.5, 1, 7.5, 6], floor: 0xE0CDA4,
           doors: [ { side: "w", at: 3, width: 1, to: "resepsionis" } ] },
@@ -248,6 +249,67 @@ var KantorMap = (function () {
     });
     return out;
   }
+
+  /* ---- Walls ---------------------------------------------------------------
+     Worked out from the rooms, so that a wall can never disagree with them:
+       { x0, z0, x1, z1, high }   a straight piece, west to east or north to south
+     Only an outer wall on the north or west side is full height; every other
+     wall is low, or it would hide the room behind it from the camera. The
+     south side of the building, toward the camera, has no wall at all. Doors
+     are gaps. A room with walls: false (the kiosk on the street) has none. */
+  function walls(sceneId) {
+    var s = SCENES[sceneId], gaps = openings(sceneId), pieces = [];
+    function nothing(x, z) { return zoneOf(sceneId, x, z) === null; }
+    // One side of a rectangle, cut into pieces of 1: kind(x, z) says what the piece is ("high", "low" or null).
+    function side(alongX, at, from, to, kind) {
+      for (var a = from; a < to - 1e-9; a += 1) {
+        var b = Math.min(a + 1, to), mid = (a + b) / 2, k = alongX ? kind(mid, at) : kind(at, mid);
+        if (!k) continue;
+        // Take the doors out of this piece.
+        var parts = [[a, b]];
+        gaps.forEach(function (g) {
+          if (g.alongX !== alongX || Math.abs((alongX ? g.z : g.x) - at) > 1e-9) return;
+          var c = alongX ? g.x : g.z, next = [];
+          parts.forEach(function (q) {
+            if (c + g.half <= q[0] || c - g.half >= q[1]) { next.push(q); return; }
+            if (q[0] < c - g.half) next.push([q[0], c - g.half]);
+            if (q[1] > c + g.half) next.push([c + g.half, q[1]]);
+          });
+          parts = next;
+        });
+        parts.forEach(function (q) {
+          pieces.push(alongX ? { x0: q[0], z0: at, x1: q[1], z1: at, high: k === "high" } : { x0: at, z0: q[0], x1: at, z1: q[1], high: k === "high" });
+        });
+      }
+    }
+    zones(sceneId).forEach(function (r) {
+      if (r.walls === false) return;
+      var x0 = r.rect[0], z0 = r.rect[1], x1 = r.rect[2], z1 = r.rect[3], hall = r === s.hall;
+      // North: full height when it is an outer wall. A room draws it; the hall only where no room is beyond.
+      side(true, z0, x0, x1, function (x, z) { return nothing(x, z - 0.5) ? "high" : hall ? null : "low"; });
+      // West: the same.
+      side(false, x0, z0, z1, function (x, z) { return nothing(x - 0.5, z) ? "high" : hall ? null : "low"; });
+      // South: open when it is the outer side; low toward the hall. (A room south of the hall draws its own north side.)
+      side(true, z1, x0, x1, function (x, z) { return nothing(x, z + 0.5) || hall ? null : "low"; });
+      // East: low when it is the outer side. (Between two rooms, the eastern one draws its west side.)
+      side(false, x1, z0, z1, function (x, z) { return nothing(x + 0.5, z) ? "low" : null; });
+    });
+    // Join pieces that continue each other, along each line.
+    pieces.sort(function (p, q) {
+      var px = p.z0 === p.z1, qx = q.z0 === q.z1;
+      if (px !== qx) return px ? -1 : 1;
+      return px ? (p.z0 - q.z0) || (p.x0 - q.x0) : (p.x0 - q.x0) || (p.z0 - q.z0);
+    });
+    var out = [];
+    pieces.forEach(function (p) {
+      var last = out[out.length - 1];
+      if (last && last.high === p.high && (last.z0 === last.z1) === (p.z0 === p.z1) &&
+          Math.abs(last.x1 - p.x0) < 1e-9 && Math.abs(last.z1 - p.z0) < 1e-9) { last.x1 = p.x1; last.z1 = p.z1; }
+      else out.push(p);
+    });
+    return out;
+  }
+  var WALL = { high: 1.29, low: 0.39, thick: 0.1 };      // as tall as the wall model of Agensi Pemasaran's office, and its low walls
 
   /* ---- Furniture -----------------------------------------------------------
      everything(scene) lists what stands in a scene, each thing worked out:
@@ -424,7 +486,7 @@ var KantorMap = (function () {
   var api = { LIMITS: LIMITS, SCRIPTS: SCRIPTS, PAGE: PAGE, OWN: OWN, file: file, address: address, loads: loads,
               SIZES: SIZES, AVATAR: AVATAR, PERSON: PERSON, SPEED: SPEED, everything: everything, persons: persons, blocks: blocksOf, middle: middle, allModels: allModels,
               SCENES: SCENES, scene: scene, zones: zones, room: room, zoneOf: zoneOf, inside: inside, openings: openings,
-              RADIUS: RADIUS, CELL: CELL, floor: floor, SOUND: SOUND };
+              RADIUS: RADIUS, CELL: CELL, floor: floor, SOUND: SOUND, walls: walls, WALL: WALL };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   return api;
 })();

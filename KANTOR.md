@@ -639,7 +639,7 @@ in the preview.
 - [ ] **14. The kiosk: Hitung Kios.** Till, bread stand, fridge, goods,
   awning, the seller, a "BEP?" board, the thing to tap.
   **Test:** reachable; under its room budget; the lab card shows Hitung Kios.
-- [ ] **15. Through the door.** The fade from Jalan to Gedung; reception
+- [x] **15. Through the door.** The fade from Jalan to Gedung; reception
   begins loading when the student first heads for the door.
   **Test:** the avatar arrives just inside the front door; with reception's
   models blocked, a shell is shown and walking still works.
