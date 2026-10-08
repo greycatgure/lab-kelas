@@ -400,6 +400,65 @@
     ok(walks["kas-kecil"] < 6.5, "Laci Kas Kecil is next to reception: " + walks["kas-kecil"].toFixed(1));
   });
 
+  /* ---- Task 9: the menu page and its card ----------------------------------
+     The page's own scripts are run here with a pretend page around them: what
+     they draw into #labs, and which files they ask for. */
+
+  // storage: what the device remembers. Gives { labs: the HTML drawn, asked: files asked for, click(): press the button, pesan }.
+  function runMenu(html, storage) {
+    var scripts = [], re = /<script(\s[^>]*)?>([\s\S]*?)<\/script>/g, m;
+    while ((m = re.exec(html))) scripts.push(m[2]);
+    var nodes = {}, asked = [];
+    function node(id) { return nodes[id] || (nodes[id] = { id: id, innerHTML: "", textContent: "", style: {} }); }
+    var context = {
+      document: { getElementById: node,
+                  createElement: function (tag) { return { tagName: tag.toUpperCase() }; },
+                  head: { appendChild: function (n) { asked.push(n.src || n.href || n.tagName); } } },
+      localStorage: { getItem: function (k) { return storage.hasOwnProperty(k) ? storage[k] : null; }, setItem: function (k, v) { storage[k] = String(v); } },
+      Promise: Promise, console: console
+    };
+    context.window = context;
+    vm.runInNewContext(scripts.join("\n;\n"), context);
+    return { labs: node("labs").innerHTML, asked: asked, pesan: function () { return node("kantor-pesan").textContent; },
+             click: function () { node("kantor-masuk").onclick(); } };
+  }
+  var MENU = text("index.html");
+
+  test("menu: the page still draws one card per lab, in the order of DAFTAR LAB, each a link to its folder", function () {
+    var page = runMenu(MENU, {}), labs = menuLabs();
+    var links = page.labs.match(/<a class="lab"[^>]*href="[^"]*"/g) || [];
+    equal(links.map(function (l) { return /href="([^"]*)"/.exec(l)[1]; }), labs.map(function (l) { return l.path; }), "links");
+    equal((page.labs.match(/<h2>[^<]*<\/h2>/g) || []).map(function (h) { return h.slice(4, -5); }), labs.map(function (l) { return l.nm; }), "names");
+    equal((page.labs.match(/Buka lab &rarr;/g) || []).length, labs.length, "Buka lab");
+  });
+  test("menu: the card is above the list and has the button Masuk ke Kantor Lab Bisnis", function () {
+    var card = MENU.indexOf('id="kantor-masuk"'), list = MENU.indexOf('<div id="labs">');
+    ok(card > 0 && card < list, "the button is not above the list");
+    ok(/<button type="button" id="kantor-masuk">Masuk ke Kantor Lab Bisnis<\/button>/.test(MENU), "the button's text");
+  });
+  test("menu: with the office never started, the page asks for no file at all", function () {
+    equal(runMenu(MENU, {}).asked, [], "files asked for");
+    equal(runMenu(MENU, { "kantor-lab-bisnis": "tidak" }).asked, [], "after Menu biasa was chosen");
+    ok(!/<script[^>]*\ssrc=/.test(MENU) && !/<link\s/.test(MENU) && !/<img\s/.test(MENU) && !/@import|url\(/.test(MENU), "the page loads a file by itself");
+    ["three", ".glb", "cdnjs", "jsdelivr", "GLTF"].forEach(function (w) { ok(MENU.indexOf(w) < 0, "the menu page names " + w); });
+  });
+  test("menu: pressing the button asks for kantor/map.js first, and nothing else before it has arrived", function () {
+    var page = runMenu(MENU, {});
+    page.click();
+    equal(page.asked, ["kantor/map.js"], "files asked for");
+    equal(page.pesan(), "Memuat kantor…", "what the card says meanwhile");
+    page.click();
+    equal(page.asked, ["kantor/map.js"], "a second press while loading");
+  });
+  test("menu: the choice is remembered: after the office was entered, the page starts it by itself", function () {
+    equal(runMenu(MENU, { "kantor-lab-bisnis": "ya" }).asked, ["kantor/map.js"], "files asked for");
+  });
+  test("menu: the files the page asks for are the office's files in the budget", function () {
+    var m = /var BERKAS = (\[[^\]]*\]);/.exec(MENU);
+    ok(m, "BERKAS was not found in index.html");
+    equal(["index.html"].concat(JSON.parse(m[1])), KantorMap.PAGE, "files");
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;

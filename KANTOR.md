@@ -607,7 +607,7 @@ in the preview.
 
 ### C. The menu page and the switch
 
-- [ ] **9. The card.** **Masuk ke Kantor Lab Bisnis** at the top of the menu,
+- [x] **9. The card.** **Masuk ke Kantor Lab Bisnis** at the top of the menu,
   the remembered choice, **Menu biasa**.
   **Test:** in the browser, with the office never started, the list of labs
   is the same as today's and no request for Three.js or a model is made.

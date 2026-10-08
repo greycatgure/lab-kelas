@@ -43,6 +43,13 @@ main{max-width:880px; margin:0 auto; padding:30px 22px 70px}
 .soon{opacity:.55; border-left-color:var(--rule); cursor:default}
 .soon .open{color:var(--ink-soft)}
 
+.kantor{background:var(--ink); color:#E7EAE2; border-radius:4px; padding:18px 19px 16px; margin:0 0 28px}
+.kantor h2{font-size:1.45rem; margin:0 0 6px}
+.kantor p{color:#C9D0C6; font-size:.96rem; margin:0 0 13px}
+.kantor button{font-family:var(--sans); font-size:1.05rem; font-weight:700; min-height:48px; padding:10px 18px; border:0; border-radius:4px; background:#F2C14E; color:var(--ink); cursor:pointer}
+.kantor button:focus{outline-color:#fff}
+.kantor .kecil{font-family:var(--sans); font-size:.9rem; margin:11px 0 0}
+
 .note{background:#E6E9DC; border-radius:4px; padding:16px 20px; font-size:.95rem; margin:30px 0 14px}
 .note h3{margin:0 0 6px; font-size:1.05rem}
 .note ul{margin:6px 0 0; padding-left:20px}
@@ -64,6 +71,13 @@ footer p{max-width:62ch}
 </div></header>
 
 <main>
+  <section class="kantor" aria-labelledby="kantor-judul">
+    <h2 id="kantor-judul">Kantor Lab Bisnis</h2>
+    <p>Semua lab di bawah juga bisa dibuka dari kantor 3D. Kamu mulai di jalan depan gedung, masuk lewat pintu, lalu berjalan ke ruangan lab.</p>
+    <button type="button" id="kantor-masuk">Masuk ke Kantor Lab Bisnis</button>
+    <p class="kecil" id="kantor-pesan" role="status">Perlu internet saat pertama dibuka. Menu di bawah tetap bisa dipakai.</p>
+  </section>
+
   <div id="labs"></div>
 
   <div class="note">
@@ -210,6 +224,62 @@ var LABS = [
   }
   if (open) out += "</div>";
   document.getElementById("labs").innerHTML = out;
+})();
+
+/* =======================================================================
+   KANTOR LAB BISNIS (rancangannya ada di KANTOR.md)
+   Kantor 3D adalah tambahan. Halaman ini tetap menu biasa: tidak ada satu
+   pun berkas kantor yang diunduh sebelum mahasiswa menekan tombolnya.
+   Pilihan terakhir diingat di perangkat: kalau terakhir kali mahasiswa
+   masuk ke kantor, kantor langsung dibuka; tombol "Menu biasa" di dalam
+   kantor mengembalikannya ke halaman ini.
+   ======================================================================= */
+(function () {
+  var KUNCI = "kantor-lab-bisnis";
+  var BERKAS = ["kantor/map.js", "kantor/office.js"];
+  var PESAN = {
+    awal: "Perlu internet saat pertama dibuka. Menu di bawah tetap bisa dipakai.",
+    muat: "Memuat kantor\u2026",
+    gagal: "Kantor 3D tidak bisa dimuat. Periksa internetmu, lalu coba lagi. Menu di bawah tetap bisa dipakai.",
+    lambat: "Kantor 3D terlalu berat untuk HP ini, jadi dimatikan. Pakai menu di bawah."
+  };
+  var tombol = document.getElementById("kantor-masuk"), pesan = document.getElementById("kantor-pesan"), sibuk = false;
+
+  function ingat(nilai) {
+    try {
+      if (nilai === undefined) return localStorage.getItem(KUNCI);
+      localStorage.setItem(KUNCI, nilai);
+    } catch (e) {}
+    return null;
+  }
+  function muat(src) {
+    return new Promise(function (jadi, gagal) {
+      var s = document.createElement("script");
+      s.src = src;
+      s.onload = jadi;
+      s.onerror = function () { gagal(new Error(src)); };
+      document.head.appendChild(s);
+    });
+  }
+  // alasan: "menu" (mahasiswa memilih Menu biasa), "gagal" (tidak bisa dimuat), "lambat" (HP terlalu berat)
+  function tutup(alasan) {
+    sibuk = false;
+    if (alasan !== "gagal") ingat("tidak");
+    pesan.textContent = PESAN[alasan] || PESAN.awal;
+  }
+  function masuk() {
+    if (sibuk) return;
+    sibuk = true;
+    pesan.textContent = PESAN.muat;
+    var siap = window.KantorOffice ? Promise.resolve() : muat(BERKAS[0]).then(function () { return muat(BERKAS[1]); });
+    siap.then(function () {
+      ingat("ya");
+      pesan.textContent = PESAN.awal;
+      return window.KantorOffice.start({ labs: LABS, tutup: tutup });
+    }).catch(function () { tutup("gagal"); });
+  }
+  tombol.onclick = masuk;
+  if (ingat() === "ya") masuk();
 })();
 </script>
 </body>

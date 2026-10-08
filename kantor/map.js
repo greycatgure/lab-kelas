@@ -33,7 +33,7 @@ var KantorMap = (function () {
       sri: "sha384-fljlqkjWlmSFjkESkQvm77heIZpoWmXEOzlCA7kOpGUH+95Zk0yGfQieWM2q136E", bytes: 96550 }
   ];
   // The page's own files that the office needs, from the root of the repo.
-  var PAGE = ["index.html", "kantor/map.js"];
+  var PAGE = ["index.html", "kantor/map.js", "kantor/office.js"];
 
   /* ---- Where files are ---------------------------------------------------
      Models that Agensi Pemasaran already ships are used from its folder, not
