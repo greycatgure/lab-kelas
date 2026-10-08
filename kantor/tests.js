@@ -480,6 +480,21 @@
     equal((OFFICE.match(/window\.kantorOffice\b/g) || []).length, 1, "places where window.kantorOffice is set");
   });
 
+  /* ---- Task 11: the frame of the office ------------------------------------- */
+
+  test("frame: the buttons Menu biasa, Lihat seluruh kantor and Suara, and the strip with the visitor's name", function () {
+    ['button("Menu biasa"', 'button("Lihat seluruh kantor"', '"Suara: mati" : "Suara: nyala"', '"Ikuti tokoh" : "Lihat seluruh kantor"', 'el("div", "kt-top")'].forEach(function (w) {
+      ok(OFFICE.indexOf(w) >= 0, "not found in office.js: " + w);
+    });
+    ok(/\.kt-btn\{[^}]*min-height:44px/.test(OFFICE), "a button may be lower than 44 px");
+  });
+  test("frame: the sound switch is the one Agensi Pemasaran remembers", function () {
+    var agensi = text("agensi-pemasaran/index.html");
+    ok(agensi.indexOf('var KEY_SOUND = "' + KantorMap.SOUND.key + '";') >= 0, "another key than Agensi Pemasaran");
+    ok(agensi.indexOf('localStorage.getItem(KEY_SOUND) === "' + KantorMap.SOUND.off + '"') >= 0, "another word for off");
+    ok(agensi.indexOf('muted() ? "' + KantorMap.SOUND.on + '" : "' + KantorMap.SOUND.off + '"') >= 0, "another word for on");
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;

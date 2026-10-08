@@ -615,7 +615,7 @@ in the preview.
   store of models by address, a progress line.
   **Test:** with a wrong address the menu stays usable and says the office
   could not be loaded; with a wrong integrity value the same.
-- [ ] **11. The frame of the office.** Full-screen picture, a top strip (the
+- [x] **11. The frame of the office.** Full-screen picture, a top strip (the
   student's name and class), and the buttons Menu biasa, Suara, Lihat seluruh
   kantor.
   **Test:** at 360 px wide every button is at least 44 px tall and nothing

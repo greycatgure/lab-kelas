@@ -15,7 +15,8 @@ var KantorOffice = (function () {
   "use strict";
 
   var M = window.KantorMap;
-  var opts = null, root = null, view = null, msg = null, hidden = [];
+  var opts = null, root = null, view = null, msg = null;
+  var whole = false, viewBtn = null, soundBtn = null;
 
   /* ---- The page around the picture --------------------------------------- */
 
@@ -23,6 +24,8 @@ var KantorOffice = (function () {
     ".kt{position:fixed; left:0; top:0; right:0; bottom:0; z-index:50; display:flex; flex-direction:column; background:#D5D9CE; color:#17202B;" +
     " font-family:\"Arial Narrow\",\"Helvetica Neue Condensed\",\"Liberation Sans Narrow\",system-ui,sans-serif; font-size:16px; line-height:1.3}" +
     ".kt *{box-sizing:border-box}" +
+    ".kt-on,.kt-on body{overflow:hidden; height:100%}" +
+    ".kt-on body>*:not(.kt){display:none !important}" +
     ".kt-top{flex:none; display:flex; align-items:center; gap:10px; min-height:56px; padding:6px 8px 6px 14px; background:#17202B; color:#E7EAE2}" +
     ".kt-who{flex:1; min-width:0}" +
     ".kt-who b,.kt-who span{display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}" +
@@ -31,7 +34,8 @@ var KantorOffice = (function () {
     ".kt-btn{flex:none; min-height:44px; padding:6px 12px; font:inherit; font-size:.92rem; background:rgba(251,251,247,.94); color:#17202B; border:1px solid #8E9685; border-radius:5px; cursor:pointer}" +
     ".kt-btn:focus{outline:2px solid #F2C14E; outline-offset:2px}" +
     ".kt-view{flex:1; min-height:0; position:relative; overflow:hidden}" +
-    ".kt-msg{position:absolute; left:0; right:0; top:42%; margin:0; padding:0 24px; text-align:center; font-size:1.05rem; color:#4A5563}";
+    ".kt-msg{position:absolute; left:0; right:0; top:42%; margin:0; padding:0 24px; text-align:center; font-size:1.05rem; color:#4A5563}" +
+    ".kt-side{position:absolute; left:6px; top:6px; z-index:2; display:flex; flex-direction:column; align-items:flex-start; gap:6px}";
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -65,22 +69,42 @@ var KantorOffice = (function () {
     msg = el("p", "kt-msg");
     msg.setAttribute("role", "status");
     view.appendChild(msg);
+    // Over the picture, on the left: the whole office or the avatar, and the sound.
+    var side = el("div", "kt-side");
+    whole = false;
+    viewBtn = button("Lihat seluruh kantor", function () { setWhole(!whole); });
+    soundBtn = button("", function () {
+      try { localStorage.setItem(M.SOUND.key, muted() ? M.SOUND.on : M.SOUND.off); } catch (e) { /* private mode */ }
+      showSound();
+    });
+    showSound();
+    side.appendChild(viewBtn);
+    side.appendChild(soundBtn);
+    view.appendChild(side);
     root.appendChild(top);
     root.appendChild(view);
-    // The menu page stays where it is, but out of the way: no scrolling, and not read out.
-    hidden = [].slice.call(document.body.children).filter(function (n) { return n.tagName !== "SCRIPT" && !n.hasAttribute("aria-hidden"); });
-    hidden.forEach(function (n) { n.setAttribute("aria-hidden", "true"); });
-    document.documentElement.style.overflow = "hidden";
+    // The menu page is put away while the office is open, so that nothing behind
+    // the picture can scroll or be read out. It comes back as it was.
+    document.documentElement.className += " kt-on";
     document.body.appendChild(root);
   }
+
+  function setWhole(on) {
+    whole = on;
+    viewBtn.textContent = whole ? "Ikuti tokoh" : "Lihat seluruh kantor";
+  }
+  /* The sound setting is the one Agensi Pemasaran remembers: a student who
+     turned sound off there finds it off here, and the other way round. */
+  function muted() {
+    try { return localStorage.getItem(M.SOUND.key) === M.SOUND.off; } catch (e) { return false; }
+  }
+  function showSound() { soundBtn.textContent = muted() ? "Suara: mati" : "Suara: nyala"; }
 
   function close(reason) {
     if (!root) return;
     document.body.removeChild(root);
-    root = null; view = null; msg = null;
-    hidden.forEach(function (n) { n.removeAttribute("aria-hidden"); });
-    hidden = [];
-    document.documentElement.style.overflow = "";
+    root = null; view = null; msg = null; viewBtn = null; soundBtn = null;
+    document.documentElement.className = document.documentElement.className.replace(/ ?\bkt-on\b/g, "");
     if (opts && opts.tutup) opts.tutup(reason);
   }
 

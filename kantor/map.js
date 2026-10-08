@@ -35,6 +35,10 @@ var KantorMap = (function () {
   // The page's own files that the office needs, from the root of the repo.
   var PAGE = ["index.html", "kantor/map.js", "kantor/office.js"];
 
+  /* What the device remembers about sound. It is Agensi Pemasaran's own
+     setting, so that one switch serves both offices (KANTOR.md, section 9). */
+  var SOUND = { key: "agensi-pemasaran-suara", off: "mati", on: "nyala" };
+
   /* ---- Where files are ---------------------------------------------------
      Models that Agensi Pemasaran already ships are used from its folder, not
      copied: a phone then downloads each file once for both offices. Models
@@ -286,7 +290,7 @@ var KantorMap = (function () {
 
   var api = { LIMITS: LIMITS, SCRIPTS: SCRIPTS, PAGE: PAGE, OWN: OWN, file: file, loads: loads,
               SCENES: SCENES, scene: scene, zones: zones, room: room, zoneOf: zoneOf, inside: inside, openings: openings,
-              RADIUS: RADIUS, CELL: CELL, floor: floor };
+              RADIUS: RADIUS, CELL: CELL, floor: floor, SOUND: SOUND };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   return api;
 })();
