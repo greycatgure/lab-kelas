@@ -133,6 +133,7 @@ var KantorOffice = (function () {
     sheet.appendChild(el("h2", "", c.title));
     if (c.text) sheet.appendChild(el("p", "", c.text));
     if (c.small) sheet.appendChild(el("p", "kt-small", c.small));
+    if (c.note) sheet.appendChild(el("p", "kt-small", c.note));
     if (c.action) {
       var go = el("button", "kt-go", c.action.label);
       go.type = "button";
@@ -157,6 +158,7 @@ var KantorOffice = (function () {
     if (!root) return;
     closeLab();
     window.removeEventListener("popstate", wentBack);
+    window.removeEventListener("pageshow", shownAgain);
     stop();
     document.body.removeChild(root);
     root = null; view = null; msg = null; viewBtn = null; soundBtn = null; cover = null; sheet = null;
@@ -280,6 +282,14 @@ var KantorOffice = (function () {
       g.fillStyle = "#F2C14E"; g.fillRect(0, h * 0.86, w, h * 0.14);
       g.fillStyle = "#FBFBF7"; g.font = "bold " + h * 0.56 + FONT; g.textAlign = "center"; g.textBaseline = "middle";
       g.fillText("KANTOR LAB BISNIS", w / 2, h * 0.46);
+    },
+    // The sign of Kopi Senja, the client in Agensi Pemasaran: drawn as that game draws it in its own lobby.
+    kopi: function (g, w, h) {
+      g.fillStyle = "#5C3519"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#F2C14E"; g.beginPath(); g.arc(h * 0.5, h * 0.62, h * 0.26, Math.PI, 0); g.fill();
+      g.fillRect(h * 0.16, h * 0.64, h * 0.68, h * 0.06);
+      g.fillStyle = "#FBF3DE"; g.font = "bold " + h * 0.42 + FONT; g.textBaseline = "middle";
+      g.fillText("KOPI SENJA", h * 1.0, h * 0.54, w - h * 1.12);
     },
     // The task board: a heading and a list with boxes to tick.
     tugas: function (g, w, h) {
@@ -433,6 +443,8 @@ var KantorOffice = (function () {
       rects.push([e.at[0] - 1, e.at[1] - 0.75, e.at[0] + 1, e.at[1] - 0.08, 0x59616E]);
       [-1, 1].forEach(function (end) { solid.push([e.at[0] + end * 1.08 - 0.09, e.at[0] + end * 1.08 + 0.09, 0, 1.25, e.at[1] - 0.17, e.at[1] + 0.01, 0x17202B]); });
     });
+    // The few things made of plain boxes (the wing's door).
+    M.shapes(id).forEach(function (b) { solid.push(b); });
     if (solid.length) st.group.add(boxes(solid));
     st.group.add(flats(rects, function (k) { return k === 0 ? -0.03 : k <= zones.length ? 0 : 0.004 + (k - zones.length) * 0.002; }));
     // What a tap on the floor hits.
@@ -441,7 +453,7 @@ var KantorOffice = (function () {
     st.ground.position.set((f.west + f.east) / 2, 0, (f.north + f.south) / 2);
     st.group.add(st.ground);
 
-    (sc.signs || []).forEach(function (g) {
+    M.signs(id).forEach(function (g) {
       var m = picture(g[0], g[4], g[5]);
       m.position.set(g[1], g[2], g[3]);
       m.rotation.y = g[6] * Math.PI / 180;
@@ -456,7 +468,7 @@ var KantorOffice = (function () {
     // The things to tap in the rooms.
     M.stations(id).forEach(function (t) {
       tapBox(st, t.tap[0], t.height + 0.3, t.tap[1], t.at[0], t.at[1], { station: t });
-      pin(st, t.at[0], t.height + 0.2, t.at[1], t.label, t.room);
+      pin(st, t.at[0], t.pin, t.at[1], t.label, t.room);
     });
     // The rooms' names.
     sc.rooms.forEach(function (r) {
@@ -600,10 +612,12 @@ var KantorOffice = (function () {
      from DAFTAR LAB in the menu page, so the menu and the office cannot
      disagree. */
   function labCard(room) {
-    var lab = labOf(room);
+    // The wing's words are in map.js for as long as Agensi Pemasaran is not in the menu.
+    var lab = labOf(room) || room.card;
     if (!lab) return null;
     return { room: room.id, kicker: plain(lab.mk + (lab.kelas ? " \u00b7 " + lab.kelas : "")), title: plain(lab.nm), text: plain(lab.desc),
              small: lab.soon ? "Segera" : lab.meta ? plain(lab.meta) : "",
+             note: room.wing && !lab.soon ? "Dibuka di halaman sendiri. Untuk kembali ke kantor, tekan tombol Kembali di HP." : "",
              action: lab.soon ? null : { label: "Buka lab", run: function () { openLab(room, lab); } } };
   }
   /* ---- A lab, opened ---------------------------------------------------------
@@ -616,6 +630,7 @@ var KantorOffice = (function () {
 
   function openLab(room, lab) {
     if (labEl || !root) return;
+    if (room.wing) { leaveFor(room); return; }
     labEl = el("div", "kt-lab");
     var bar = el("div", "kt-labbar"), back = button("\u2190 Kantor", function () { closeLab(); });
     bar.appendChild(back);
@@ -645,6 +660,42 @@ var KantorOffice = (function () {
     if (go) go.focus();
   }
   function wentBack() { closeLab(true); }
+  /* ---- Leaving for the wing, and coming back ---------------------------------
+     Agensi Pemasaran is a full-screen game with an office of its own, so it is
+     not put in a frame: it opens as its own page, and the phone's Back button
+     leads back here. When the browser has kept this page as it was, nothing
+     needs doing. When it loads the page anew, a note left behind for this tab
+     says where the student was, and the office starts there: in the wing's
+     hall, at the door, with the card showing. The note is used once. */
+  function leaveFor(room) {
+    try { sessionStorage.setItem(M.BACK.key, JSON.stringify({ room: room.id, at: Date.now() })); } catch (e) { /* private mode: Back then starts on the street */ }
+    location.href = room.lab;
+  }
+  function comeBack() {
+    var note = null;
+    try {
+      var raw = sessionStorage.getItem(M.BACK.key);
+      sessionStorage.removeItem(M.BACK.key);        // used once, whatever it says
+      note = JSON.parse(raw);
+    } catch (e) { note = null; }
+    if (!note || !(Date.now() - note.at < M.BACK.hours * 3600000)) return;
+    var room = M.room(note.room);
+    var t = room && M.stations(room.scene).filter(function (x) { return x.room === room.id; })[0];
+    if (!t) return;
+    enter(room.scene, t.stand[0], t.stand[1]);
+    face(t.at[0], t.at[1]);
+    entered(zone);
+  }
+  // The browser shows this page again after Back, just as it was left.
+  function shownAgain(e) {
+    if (!e.persisted || !root) return;
+    var lost = false;
+    try { lost = !!renderer && renderer.getContext().isContextLost(); } catch (x) { lost = true; }
+    if (lost) { location.reload(); return; }       // the picture did not survive: start anew, and the note says where
+    try { sessionStorage.removeItem(M.BACK.key); } catch (x) { /* nothing to take away */ }
+    prev = performance.now();
+  }
+
   // The avatar has come into another room, or out into the hall.
   function entered(id) {
     var room = M.room(id), card = room && room.lab ? labCard(room) : null;
@@ -858,6 +909,7 @@ var KantorOffice = (function () {
     opts = options || {};
     open();
     window.addEventListener("popstate", wentBack);
+    window.addEventListener("pageshow", shownAgain);
     var mine = root, first = M.loads().first, total = M.SCRIPTS.length + first.length;
     function line(done) { if (root === mine) msg.textContent = "Memuat kantor… " + done + " dari " + total; }
     line(0);
@@ -867,6 +919,7 @@ var KantorOffice = (function () {
     }).then(function () {
       if (root !== mine) return false;            // closed while loading
       init();
+      comeBack();
       msg.textContent = "";
       return true;
     }).catch(function () {

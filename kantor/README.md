@@ -26,4 +26,4 @@ dilepas dengan lisensi Creative Commons Zero (CC0). Terima kasih, Kenney.
 | City Kit (Commercial) | Gedung kantor dan tenda di atas pintunya | `assets/city/` |
 | Platformer Kit | Pohon dan pagar tanaman di jalan | `assets/nature/` |
 | Mini Market | Pagar antrean di Laci Kas Kecil | `assets/market/` |
-| Furniture Kit, Mini Characters, Mini Market, City Kit (Commercial) | Perabot, tokoh, mesin kasir, dan gedung-gedung kecil | dipakai dari `agensi-pemasaran/assets/` (kreditnya ada di `agensi-pemasaran/README.md`) |
+| Furniture Kit, Mini Characters, Mini Market, Food Kit, City Kit (Commercial) | Perabot, tokoh, mesin kasir, kopi dan roti di meja kopi, dan gedung-gedung kecil | dipakai dari `agensi-pemasaran/assets/` (kreditnya ada di `agensi-pemasaran/README.md`) |

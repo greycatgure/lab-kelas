@@ -39,6 +39,11 @@ var KantorMap = (function () {
      setting, so that one switch serves both offices (KANTOR.md, section 9). */
   var SOUND = { key: "agensi-pemasaran-suara", off: "mati", on: "nyala" };
 
+  /* The note left for this tab when the student goes to a lab that opens as
+     its own page (the wing of Agensi Pemasaran): where they were, so that Back
+     brings them there. It is used once, and not when it is older than `hours`. */
+  var BACK = { key: "kantor-lab-bisnis-kembali", hours: 6 };
+
   /* ---- Where files are ---------------------------------------------------
      Models that Agensi Pemasaran already ships are used from its folder, not
      copied: a phone then downloads each file once for both offices. Models
@@ -80,16 +85,26 @@ var KantorMap = (function () {
     "city/low-detail-building-wide-a": [-0.5, 0, -0.25, 0.5, 1.1, 0.25],
     "computerScreen": [0, 0, -0.104, 0.3927, 0.2943, 0],
     "desk": [-0.01, 0, -0.38, 0.7245, 0.3844, 0.0123],
+    "display-bread": [-0.35, 0, -0.3, 0.35, 0.5, 0.3],
+    "food/croissant": [-0.173, 0, -0.2388, 0.173, 0.1936, 0.2388],
+    "food/cup-coffee": [-0.1081, 0, -0.1644, 0.1081, 0.14, 0.1223],
+    "food/plate": [-0.4459, 0, -0.4459, 0.4459, 0.09, 0.4459],
+    "kitchenBar": [0, 0, -0.21, 0.43, 0.42, 0],
+    "kitchenCoffeeMachine": [0, 0, -0.2402, 0.1895, 0.1775, 0],
     "lampRoundFloor": [-0.016, 0, -0.1478, 0.136, 0.86, 0.0278],
     "lampSquareFloor": [0, 0, -0.12, 0.12, 0.86, 0],
     "laptop": [0, 0, -0.2401, 0.264, 0.1618, 0],
+    "loungeChair": [0, 0, -0.41, 0.49, 0.46, 0],
     "loungeSofa": [0, 0, -0.41, 0.98, 0.46, 0],
     "market/fence": [-0.5, 0, -0.075, 0.075, 0.379, 0.075],
     "nature/hedge": [-0.5, 0, 0.2, 0.5, 0.4, 0.5],
     "nature/tree": [-0.5387, 0, -0.551, 0.5502, 1.9309, 0.5577],
     "pottedPlant": [-0.106, 0, -0.1207, 0.106, 0.654, 0.1207],
+    "rugDoormat": [0, 0, -0.237, 0.4293, 0.01, 0],
     "rugRectangle": [0, 0, -0.92, 1.57, 0.01, 0],
+    "rugRound": [0, 0, -0.92, 0.92, 0.01, 0],
     "sideTableDrawers": [-0.01, 0, -0.21, 0.5245, 0.3844, 0.0123],
+    "stoolBar": [0, 0, -0.2299, 0.2654, 0.435, 0],
     "tableCoffee": [-0.461, 0, -0.3, 0.2, 0.23, 0.1],
     "trashcan": [-0.1038, 0, -0.1116, 0.1038, 0.4279, 0.1225]
   }/*END-SIZES*/;
@@ -163,11 +178,17 @@ var KantorMap = (function () {
                 size: a number is a plain scale; "h0.6" or "w1.2" makes the
                 model that high or that wide
        people   [character, x, z, turn, animation, y]
+       signs    [picture, x, y, z, width, height, turn]: a flat picture drawn by
+                the page, hung on a wall (a scene has such a list too)
+       shapes   [west, east, bottom, top, north, south, colour]: plain boxes drawn
+                by the page, for the few things no kit has a model for
        boards   { picture, x, z, w, h, base }: a standing board that faces south,
                 w wide and h high, its lower edge at base; the picture on it is
                 drawn by the page
-       stations things to tap: { id, at, stand, label, height, tap }. at = where
-                it is, stand = where the avatar goes to use it, tap = how wide
+       stations things to tap: { id, at, stand, label, height, pin, tap }. at =
+                where it is, stand = where the avatar goes to use it, height = how
+                tall it is, pin = how high its marker floats (just above it, if
+                not given), tap = how wide
                 and deep the place is that takes the tap (1.2 by 1.0 if not given;
                 something tall and flat gets less depth, or it would also catch
                 taps meant for the floor behind it)
@@ -226,9 +247,33 @@ var KantorMap = (function () {
           doors: [ { side: "s", at: 5, width: 1, to: "koridor" } ] },
         { id: "perancangan-web-lanjutan", lab: "perancangan-web-lanjutan/", rect: [7.5, -6, 12.5, -1], floor: 0xA9BEC4,
           doors: [ { side: "s", at: 10, width: 1, to: "koridor" } ] },
-        // The wing of Agensi Pemasaran: in this map only its hall. It is not in DAFTAR LAB yet.
+        /* The wing of Agensi Pemasaran: in this map only its hall. On the outer
+           west wall is the wing's door, with the sign of the game's client, Kopi
+           Senja, above it; that door is the thing to tap. Along the north wall a
+           coffee counter with stools; a bread stand; two chairs by a low table.
+           The hall's own door (north, x = 1.5) opens onto the corridor.
+
+           Agensi Pemasaran is not in DAFTAR LAB yet, so the words of its card are
+           written here, in `card`, taken from the game's own page. When it joins
+           the menu, the menu's entry is used and `card` must go (a test says so). */
         { id: "sayap", lab: "agensi-pemasaran/", wing: true, name: "Agensi Pemasaran", colour: 0x5C3519, rect: [-17.5, 1, -12.5, 6], floor: 0xCDBE9C,
-          doors: [ { side: "n", at: -13.5, width: 1, to: "koridor" } ] },
+          doors: [ { side: "n", at: -13.5, width: 1, to: "koridor" } ],
+          card: { nm: "Agensi Pemasaran", mk: "Pemasaran Digital", kelas: "",
+                  desc: "Simulasi kelas: timmu menjadi agensi pemasaran digital untuk Kopi Senja selama 8 minggu. Semua tim berebut pasar yang sama.",
+                  meta: "8 minggu \u00b7 lima keputusan tiap minggu \u00b7 dimainkan per tim" },
+          things: [ ["kitchenBar", -1.85, -2.22, 0, 0, 1.4], ["kitchenBar", -1.25, -2.22, 0, 0, 1.4], ["kitchenBar", -0.65, -2.22, 0, 0, 1.4],
+                    ["kitchenCoffeeMachine", -1.85, -2.22, 0, 0.59], ["food/cup-coffee", -1.3, -2.15, 30, 0.59, "h0.11"],
+                    ["food/plate", -0.65, -2.2, 0, 0.59, "w0.26"], ["food/croissant", -0.65, -2.2, 30, 0.61, "w0.2"],
+                    ["stoolBar", -1.55, -1.7, 0, 0, 1.2], ["stoolBar", -0.95, -1.7, 0, 0, 1.2],
+                    ["rugDoormat", -1.9, 0, 90, 0, 1.7], ["display-bread", -2.1, 1.75, 90, 0, 1.0],
+                    ["rugRound", 1.3, 1.3, 0, 0, 1.6], ["tableCoffee", 1.15, 1.3, 90], ["food/cup-coffee", 1.15, 1.2, 40, 0.23, "h0.11"],
+                    ["loungeChair", 1.95, 0.9, -90, 0, 1.1], ["loungeChair", 1.95, 1.7, -90, 0, 1.1], ["pottedPlant", 2.15, 2.25, 0, 0, 1.3] ],
+          // The wing's door on the west wall: a frame, the door itself, its window and its knob.
+          shapes: [ [-2.455, -2.425, 0, 1.1, -0.5, 0.5, 0xF2C14E], [-2.44, -2.4, 0, 1.03, -0.42, 0.42, 0x5C3519],
+                    [-2.4, -2.392, 0.6, 0.9, -0.22, 0.22, 0xFBF3DE], [-2.4, -2.37, 0.47, 0.54, 0.27, 0.34, 0xF2C14E] ],
+          signs: [ ["kopi", -2.42, 1.42, 0, 1.9, 0.56, 90] ],
+          // The tap takes the whole door and the sign; the marker floats in front of the door, below the sign.
+          stations: [ { id: "pintu-sayap", lab: true, at: [-2.36, 0], stand: [-1.75, 0], label: "Pintu Agensi", height: 1.5, pin: 0.74, tap: [0.6, 1.2] } ] },
         // The front office: both rooms open onto reception, not onto the corridor.
         /* Laci Kas Kecil: the cashier's window. The till in the middle, with the
            place to stand behind it (north) and a rail for the queue in front of it
@@ -434,13 +479,29 @@ var KantorMap = (function () {
     });
     return out;
   }
-  // The things to tap of a scene: { room, id, at, stand, label, height, tap }
+  // The pictures on the walls of a scene, the scene's own and its rooms': [picture, x, y, z, width, height, turn]
+  function signs(sceneId) {
+    var out = (SCENES[sceneId].signs || []).slice();
+    withOrigin(sceneId, function (r, o) {
+      (r.signs || []).forEach(function (g) { out.push([g[0], g[1] + o[0], g[2], g[3] + o[1], g[4], g[5], g[6]]); });
+    });
+    return out;
+  }
+  // The plain boxes of a scene's rooms: [west, east, bottom, top, north, south, colour]
+  function shapes(sceneId) {
+    var out = [];
+    withOrigin(sceneId, function (r, o) {
+      (r.shapes || []).forEach(function (b) { out.push([b[0] + o[0], b[1] + o[0], b[2], b[3], b[4] + o[1], b[5] + o[1], b[6]]); });
+    });
+    return out;
+  }
+  // The things to tap of a scene: { room, id, at, stand, label, height, pin, tap }
   function stations(sceneId) {
     var out = [];
     withOrigin(sceneId, function (r, o) {
       (r.stations || []).forEach(function (t) {
         out.push({ room: r.id, id: t.id, lab: t.lab ? r.lab : null, at: [t.at[0] + o[0], t.at[1] + o[1]], stand: [t.stand[0] + o[0], t.stand[1] + o[1]],
-                   label: t.label, height: t.height, tap: t.tap || [1.2, 1.0] });
+                   label: t.label, height: t.height, pin: t.pin === undefined ? t.height + 0.2 : t.pin, tap: t.tap || [1.2, 1.0] });
       });
     });
     return out;
@@ -571,7 +632,7 @@ var KantorMap = (function () {
   var api = { LIMITS: LIMITS, SCRIPTS: SCRIPTS, PAGE: PAGE, OWN: OWN, file: file, address: address, loads: loads,
               SIZES: SIZES, AVATAR: AVATAR, PERSON: PERSON, SPEED: SPEED, everything: everything, persons: persons, blocks: blocksOf, middle: middle, allModels: allModels, boards: boards, stations: stations, TOP: TOP,
               SCENES: SCENES, scene: scene, zones: zones, room: room, zoneOf: zoneOf, inside: inside, openings: openings,
-              RADIUS: RADIUS, CELL: CELL, floor: floor, SOUND: SOUND, walls: walls, WALL: WALL };
+              RADIUS: RADIUS, CELL: CELL, floor: floor, SOUND: SOUND, walls: walls, WALL: WALL, signs: signs, shapes: shapes, BACK: BACK };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   return api;
 })();

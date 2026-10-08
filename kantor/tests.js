@@ -255,7 +255,9 @@
   test("map: every room that opens a lab is in DAFTAR LAB, except the wing of Agensi Pemasaran (not in the menu yet)", function () {
     var menu = menuLabs().map(function (l) { return l.path; });
     var notInMenu = allRooms().filter(function (r) { return r.lab && menu.indexOf(r.lab) < 0; });
+    // When Agensi Pemasaran joins the menu this fails, on purpose: take `card` out of the wing in map.js then, so the menu is the one source.
     equal(notInMenu.map(function (r) { return [r.id, r.lab, !!r.wing]; }), [["sayap", "agensi-pemasaran/", true]], "rooms whose lab is not in the menu");
+    equal(allRooms().filter(function (r) { return r.card; }).map(function (r) { return r.id; }), notInMenu.map(function (r) { return r.id; }), "rooms that carry their own card text");
     allRooms().forEach(function (r) {
       if (r.lab) ok(fs.existsSync(path.join(ROOT, r.lab, "index.html")), "no lab at " + r.lab);
     });
@@ -798,7 +800,9 @@
   }
 
   test("lab card: the labs' names and texts are written in DAFTAR LAB and nowhere in the office's code", function () {
-    var office = code("kantor/office.js"), map = code("kantor/map.js");
+    // The one exception is the card of the wing: Agensi Pemasaran is not in the menu yet, so its words are in map.js.
+    var office = code("kantor/office.js"), map = code("kantor/map.js").replace(/card: \{[^}]*\},/, "");
+    ok(map.length < code("kantor/map.js").length, "the wing's card was not found in map.js");
     menuLabs().forEach(function (l) {
       [decoded(l.nm), l.nm, l.desc.slice(0, 40), l.mk].forEach(function (words) {
         ok(office.indexOf(words) < 0, "office.js has its own copy of: " + words);
@@ -838,6 +842,47 @@
   });
   test("frame: after all this, the nine labs are still unchanged", function () {
     equal(changedLabs(read), [], "changed labs");
+  });
+
+  /* ---- Task 35: the wing of Agensi Pemasaran --------------------------------- */
+
+  test("wing: its door can be walked to from the front door, and it opens Agensi Pemasaran", function () {
+    checkStations("sayap", ["pintu-sayap"]);
+    var t = KantorMap.stations("gedung").filter(function (x) { return x.id === "pintu-sayap"; })[0], r = KantorMap.room("sayap");
+    equal([t.lab, t.label], ["agensi-pemasaran/", "Pintu Agensi"], "the lab it opens, and its name");
+    ok(Math.abs(t.at[0] - r.rect[0]) < 0.15 && t.stand[0] > t.at[0], "the door is not on the hall's west wall, with the place to stand in front of it");
+    ok(KantorMap.walls("gedung").some(function (w) { return w.high && w.x0 === r.rect[0] && w.x1 === r.rect[0] && w.z0 <= t.at[1] && w.z1 >= t.at[1]; }), "the wall behind the door is not full height");
+  });
+  test("wing: the hall has the Kopi Senja sign above the door, the door itself, and a counter", function () {
+    var r = KantorMap.room("sayap"), t = KantorMap.stations("gedung").filter(function (x) { return x.id === "pintu-sayap"; })[0];
+    var sign = KantorMap.signs("gedung").filter(function (g) { return g[0] === "kopi"; })[0];
+    ok(sign && Math.abs(sign[1] - t.at[0]) < 0.1 && Math.abs(sign[3] - t.at[1]) < 0.1 && sign[6] === 90, "no Kopi Senja sign over the door, facing into the hall");
+    var door = KantorMap.shapes("gedung").filter(function (b) { return b[4] <= t.at[1] && b[5] >= t.at[1] && b[3] > 1; });
+    ok(door.length >= 2 && door.every(function (b) { return b[0] > r.rect[0] && b[1] < r.rect[0] + 0.2 && b[3] < sign[2] - sign[5] / 2 + 0.05; }), "no door on the wall under the sign");
+    ok(/kopi: function[\s\S]{0,700}g\.fillText\("KOPI SENJA"/.test(OFFICE), "the sign does not say KOPI SENJA");
+    var names = KantorMap.everything("gedung").filter(function (p) { return p.zone === "sayap"; }).map(function (p) { return p.model; });
+    ok(names.filter(function (m) { return m === "kitchenBar"; }).length >= 2 && names.indexOf("kitchenCoffeeMachine") >= 0, "no counter with a coffee machine");
+  });
+  test("wing: its card says what the game's own page says, in the menu's shape", function () {
+    var c = KantorMap.room("sayap").card, agensi = text("agensi-pemasaran/index.html");
+    equal(Object.keys(c).sort(), ["desc", "kelas", "meta", "mk", "nm"], "what the card holds");
+    ok(agensi.indexOf("<title>" + c.nm + " — " + c.mk + "</title>") >= 0, "the game's page is not called " + c.nm + " — " + c.mk);
+    var said = /<meta name="description" content="([^"]*)">/.exec(agensi)[1];
+    ok(c.desc.indexOf(said) === 0, "the card does not start with the game's own description: " + said);
+    ok(fs.existsSync(path.join(ROOT, KantorMap.room("sayap").lab, "index.html")), "the page it opens does not exist");
+  });
+  test("wing: Agensi Pemasaran opens as its own page, not in the frame, and a note says where to come back to", function () {
+    ok(/if \(room\.wing\) \{ leaveFor\(room\); return; \}/.test(OFFICE), "the wing is opened like the other labs");
+    ok(/sessionStorage\.setItem\(M\.BACK\.key,[\s\S]{0,160}location\.href = room\.lab;/.test(OFFICE), "no note is left before leaving, or the page is not opened");
+    ok(/sessionStorage\.removeItem\(M\.BACK\.key\)/.test(OFFICE), "the note is never taken away");
+    equal([KantorMap.BACK.key, KantorMap.BACK.hours], ["kantor-lab-bisnis-kembali", 6], "the note");
+    ok(!/localStorage\.setItem\(M\.BACK/.test(OFFICE), "the note outlives the tab");
+  });
+  test("wing: no sealed corners, and the hall's own files stay under 400 KB", function () {
+    var got = reachable("gedung").sayap, b = budget(loadFiles(), diskSize);
+    ok(got[0] / got[1] >= 0.95, "only " + Math.round(100 * got[0] / got[1]) + "% of its open floor can be reached");
+    ok(b.rooms.sayap > 50 * 1024 && b.rooms.sayap < 400 * 1024, "the hall adds " + Math.round(b.rooms.sayap / 1024) + " KB");
+    ok(!b.problems.length, b.problems.join("; "));
   });
 
   /* ---- Report ------------------------------------------------------------ */

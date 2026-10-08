@@ -338,9 +338,18 @@ put in a frame: two 3D pictures at once is too much for a weak phone.
 - The models the two offices share are loaded from the same addresses, so
   whatever the building has already downloaded is not downloaded again in the
   wing.
-- Coming back is the phone's Back button. A **← Kantor Lab Bisnis** link
-  inside Agensi Pemasaran would be better, but it changes that lab, so it is
-  a separate task that needs your go-ahead (task 37).
+- Coming back is the phone's Back button, and the card says so. The office
+  then opens again where the student left it: in the wing's hall, at the
+  door, with the card showing. When the browser loads the page anew instead
+  of keeping it, a note kept for that tab (used once, ignored after six
+  hours) tells the office where to start.
+- The card's words are written in `kantor/map.js`, taken from the game's own
+  page, because Agensi Pemasaran is not in `DAFTAR LAB` yet. When it joins the
+  menu, the menu's entry is used and the copy in `map.js` must go; a test
+  fails on purpose to say so.
+- A **← Kantor Lab Bisnis** link inside Agensi Pemasaran would be better than
+  the Back button, but it changes that lab, so it is a separate task that
+  needs your go-ahead (task 37).
 
 ---
 
@@ -735,10 +744,17 @@ screenshot and say it is recognisable **(needs you)**.
 
 ### H. Sayap Agensi Pemasaran
 
-- [ ] **35. The wing's hall.** The Kopi Senja sign, the counter, the door,
+- [x] **35. The wing's hall.** The Kopi Senja sign, the counter, the door,
   the lab card.
   **Test:** **Buka lab** goes to `agensi-pemasaran/`; Back returns to the
   hall with the avatar at the wing's door.
+  **Done 9 Oct 2026.** Tried in the preview: the page becomes
+  `agensi-pemasaran/` (its own page, no frame), and Back brings the office
+  up in the hall with the avatar at the door and the card showing. The hall
+  adds 139 KB of its own files (limit 400 KB). With the hall furnished the
+  whole-office view draws 139 things a frame, against the limit of 150: the
+  next furnished room will pass it unless far rooms are drawn as shells in
+  that view (task 41).
 - [ ] **36. Shared files.** Models both offices use are loaded from
   `agensi-pemasaran/assets/`.
   **Test:** no file exists in both `kantor/assets/` and
