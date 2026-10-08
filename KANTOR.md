@@ -371,6 +371,11 @@ their full size (they are about 144 KB over the wire, 684 KB unpacked).
 | First sounds | 60 KB |
 | **Total** | **about 1,7 MB** |
 
+**Measured for Slice 1 (9 Oct 2026)**, with the street as built in task 12
+and no kiosk, car or sound yet: **1,25 MB in 19 files** by file size (the
+test adds them up), and the same number seen in the browser's network list.
+About 0,84 MB of it travels when the scripts come compressed.
+
 Arriving a moment later, without holding anything up: one parked car and the
 Car Kit texture (180 KB) and the kiosk's seller (210 KB). That makes about
 2,1 MB on the street, against the limit of **3 MB**.
@@ -623,7 +628,7 @@ in the preview.
 
 ### D. Jalan
 
-- [ ] **12. The street.** Pavement and road as flat shapes, the building with
+- [x] **12. The street.** Pavement and road as flat shapes, the building with
   its sign and door, small buildings behind, the avatar, tap to walk.
   **Test:** the avatar walks to the door and cannot step onto the road; the
   first load adds up to under 3 MB; draw calls under 350.

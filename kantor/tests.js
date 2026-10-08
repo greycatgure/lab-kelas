@@ -495,6 +495,99 @@
     ok(agensi.indexOf('muted() ? "' + KantorMap.SOUND.on + '" : "' + KantorMap.SOUND.off + '"') >= 0, "another word for on");
   });
 
+  /* ---- Task 12: the street --------------------------------------------------- */
+
+  function filesUnder(dir) {
+    var out = [];
+    (function walk(d) {
+      fs.readdirSync(path.join(ROOT, d)).forEach(function (f) {
+        if (f === ".DS_Store") return;
+        if (fs.statSync(path.join(ROOT, d, f)).isDirectory()) walk(d + "/" + f); else out.push(d + "/" + f);
+      });
+    })(dir);
+    return out.sort();
+  }
+
+  test("models: the table of sizes in map.js is what the model files say, for exactly the models in use", function () {
+    equal(KantorMap.SIZES, require("./tools/sizes.js").sizes(), "SIZES (run: node kantor/tools/sizes.js)");
+  });
+  test("models: kantor/assets holds the building's own models and their pictures, all in use, and nothing else", function () {
+    var needed = [];
+    KantorMap.OWN.forEach(function (m) { filesOf([m]).forEach(function (f) { if (f.indexOf("kantor/assets/") === 0 && needed.indexOf(f) < 0) needed.push(f); }); });
+    equal(filesUnder("kantor/assets"), needed.sort(), "files in kantor/assets");
+    KantorMap.OWN.forEach(function (m) { ok(KantorMap.allModels().indexOf(m) >= 0, "kept in kantor/assets but used nowhere: " + m); });
+  });
+  test("models: no file is kept twice, here and in Agensi Pemasaran's folder", function () {
+    var theirs = filesUnder("agensi-pemasaran/assets").map(function (f) { return f.slice("agensi-pemasaran/assets/".length); });
+    filesUnder("kantor/assets").forEach(function (f) {
+      ok(theirs.indexOf(f.slice("kantor/assets/".length)) < 0, "kept in both folders: " + f.slice("kantor/assets/".length));
+    });
+    KantorMap.allModels().forEach(function (m) {
+      if (KantorMap.OWN.indexOf(m) < 0) ok(fs.existsSync(path.join(ROOT, "agensi-pemasaran/assets", m + ".glb")), "not in Agensi Pemasaran's folder, and not named in OWN: " + m);
+    });
+  });
+  test("models: the City Kit models kept here use the City Kit picture Agensi Pemasaran ships; the tree has its own", function () {
+    equal(KantorMap.address("kantor/assets/city/Textures/colormap.png"), "agensi-pemasaran/assets/city/Textures/colormap.png", "the City Kit picture");
+    equal(KantorMap.address("kantor/assets/nature/Textures/colormap.png"), "kantor/assets/nature/Textures/colormap.png", "the Platformer Kit picture");
+    equal(KantorMap.address("agensi-pemasaran/assets/desk.glb"), "agensi-pemasaran/assets/desk.glb", "any other file");
+    equal(filesOf(["city/building-e"]), ["kantor/assets/city/building-e.glb", "agensi-pemasaran/assets/city/Textures/colormap.png"], "files of the office building");
+  });
+  test("models: a thing is placed by the middle of its footprint, scaled by number, height or width, and turned", function () {
+    var s = KantorMap.SIZES["city/low-detail-building-wide-a"];                  // 1 wide, 1.1 high, 0.5 deep
+    equal([s[3] - s[0], s[4] - s[1], s[5] - s[2]], [1, 1.1, 0.5], "the model");
+    var M = KantorMap, saved = M.SCENES.jalan.outside;
+    try {
+      M.SCENES.jalan.outside = [["city/low-detail-building-wide-a", 2, 3, 0, 0, 2], ["city/low-detail-building-wide-a", 2, 3, 90, 0, "h2.2"],
+                                ["city/low-detail-building-wide-a", 0, 0, 0, 1, "w3"]];
+      var e = M.everything("jalan").slice(0, 3);
+      equal([e[0].scale, e[0].height, e[0].rect], [2, 2.2, [1, 3, 2.5, 3.5]], "a plain scale");
+      equal([e[1].scale, e[1].height], [2, 2.2], "made 2.2 high");
+      equal(e[1].rect.map(function (v) { return Math.round(v * 1000) / 1000; }), [1.5, 2.5, 2, 4], "turned a quarter: wide becomes deep");
+      equal([e[2].scale, e[2].rect, e[2].y], [3, [-1.5, 1.5, -0.75, 0.75], 1], "made 3 wide, 1 above the floor");
+      equal(e[0].lift, [0, 0, 0], "this model is already on its middle");
+    } finally { M.SCENES.jalan.outside = saved; }
+    var hedge = M.everything("jalan").filter(function (x) { return x.model === "nature/hedge"; })[0];
+    equal(hedge.lift, [0, 0, 0.35], "a hedge is not on its middle in the file, so it is moved");
+  });
+  test("street: furniture on the floor is in the way; things overhead are not, and under a tree only the trunk is", function () {
+    var all = KantorMap.everything("jalan"), b = KantorMap.blocks("jalan");
+    var onFloor = all.filter(function (p) { return !p.y && p.height > 0.15; });
+    equal(b.length, onFloor.length, "blocks");
+    ok(all.some(function (p) { return p.model === "city/detail-awning-wide" && p.y > 1; }), "the awning is not overhead");
+    var tree = all.filter(function (p) { return p.model === "nature/tree" && p.zone === "trotoar"; })[0];
+    ok(tree.block[1] - tree.block[0] < 0.4 && tree.rect[1] - tree.rect[0] > 1.2, "the tree blocks " + (tree.block[1] - tree.block[0]).toFixed(2) + " of its " + (tree.rect[1] - tree.rect[0]).toFixed(2));
+  });
+  test("street: the buildings stand where nobody walks, and the pavement's own things leave the door and the start free", function () {
+    var s = KantorMap.SCENES.jalan, f = KantorMap.floor("jalan");
+    KantorMap.everything("jalan").forEach(function (p) {
+      if (p.zone !== null || p.y) return;
+      KantorMap.zones("jalan").forEach(function (z) {
+        ok(!overlap([p.block[0], p.block[2], p.block[1], p.block[3]], z.rect), p.model + " stands on " + z.id);
+      });
+    });
+    ok(f.free(s.start[0], s.start[1]), "something stands on the start");
+    ok(f.free(s.exits[0].stand[0], s.exits[0].stand[1]), "something stands in front of the door");
+    // Of the squares that are open on an empty pavement, how many are still open with the trees and hedges?
+    function count(a) { var n = 0; for (var i = 0; i < a.length; i++) n += a[i]; return n; }
+    var share = count(f.open) / count(KantorMap.floor("jalan", []).open);
+    ok(share > 0.85 && share < 1, Math.round(100 * share) + "% of the pavement is left free by its furniture");
+  });
+  test("street: the office building is wide enough for its sign and its door is in front of it", function () {
+    var s = KantorMap.SCENES.jalan, b = KantorMap.everything("jalan").filter(function (p) { return p.model === "city/building-e"; })[0], sign = s.signs[0], door = s.exits[0];
+    ok(b && b.height > 3 && b.height < 4.2, "the building is " + (b && b.height.toFixed(1)) + " high next to a person of " + KantorMap.PERSON);
+    ok(door.at[0] > b.rect[0] + 0.5 && door.at[0] < b.rect[1] - 0.5, "the door is beside the building");
+    ok(Math.abs(b.rect[3] - s.hall.rect[1]) < 0.3, "the building's front is " + (s.hall.rect[1] - b.rect[3]).toFixed(2) + " behind the pavement");
+    ok(sign[1] - sign[4] / 2 > b.rect[0] && sign[1] + sign[4] / 2 < b.rect[1] && Math.abs(sign[3] - b.rect[3]) < 0.3, "the sign is not on the building's front");
+    ok(sign[2] + sign[5] / 2 < b.height, "the sign is higher than the building");
+  });
+  test("street: the first load is the page, the scripts, the avatar and the street's models, well under 3 MB", function () {
+    var l = KantorMap.loads();
+    equal(l.first.slice().sort(), ["character-female-a", "city/building-e", "city/detail-awning-wide", "city/low-detail-building-d", "city/low-detail-building-e",
+          "city/low-detail-building-f", "city/low-detail-building-k", "city/low-detail-building-n", "city/low-detail-building-wide-a", "nature/hedge", "nature/tree"], "models of the first load");
+    var b = budget(loadFiles(), diskSize);
+    ok(b.first > 1024 * 1024 && b.first < 1.6 * 1024 * 1024, "the first load is " + Math.round(b.first / 1024) + " KB");
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;

@@ -44,16 +44,58 @@ var KantorMap = (function () {
      copied: a phone then downloads each file once for both offices. Models
      that only this building uses are in kantor/assets/ and are named in OWN. */
   var SHARED = "agensi-pemasaran/assets/", HERE = "kantor/assets/";
-  var OWN = [];
+  var OWN = ["city/building-e", "city/detail-awning-wide", "nature/tree", "nature/hedge"];
   function file(model) {
     return (OWN.indexOf(model) >= 0 ? HERE : SHARED) + model + ".glb";
   }
+  /* A kit's picture file is fetched once, too. The City Kit models kept here
+     ask for a picture beside them; they are given the City Kit picture that
+     Agensi Pemasaran already ships (it is the same file). */
+  function address(url) {
+    return url.replace(HERE + "city/Textures/", SHARED + "city/Textures/");
+  }
+
+  /* How big every model is: [west, bottom, north, east, top, south] of the
+     box around it, as the file has it. Written by `node kantor/tools/sizes.js`
+     from the model files; tests.js checks it against them. Models are placed
+     and scaled by these numbers, here and in the picture, so that what blocks
+     the way in the tests is what stands there on the screen. */
+  var SIZES = /*SIZES*/{
+    "character-female-a": [-0.5494, 0, -0.2919, 0.5494, 0.7755, 0.2076],
+    "city/building-e": [-0.82, 0, -0.5039, 0.82, 0.893, 0.5039],
+    "city/detail-awning-wide": [-0.4, 0, 0.1, 0.4, 0.4, 0.2479],
+    "city/low-detail-building-d": [-0.25, 0, -0.25, 0.25, 1.75, 0.25],
+    "city/low-detail-building-e": [-0.25, 0, -0.25, 0.25, 1.8, 0.25],
+    "city/low-detail-building-f": [-0.25, 0, -0.25, 0.25, 2, 0.25],
+    "city/low-detail-building-k": [-0.25, 0, -0.25, 0.25, 1.55, 0.25],
+    "city/low-detail-building-n": [-0.25, 0, -0.25, 0.25, 0.7, 0.25],
+    "city/low-detail-building-wide-a": [-0.5, 0, -0.25, 0.5, 1.1, 0.25],
+    "nature/hedge": [-0.5, 0, 0.2, 0.5, 0.4, 0.5],
+    "nature/tree": [-0.5387, 0, -0.551, 0.5502, 1.9309, 0.5577]
+  }/*END-SIZES*/;
+
+  // Under a tree it is the trunk that is in the way, not the crown: the part of the footprint that blocks.
+  var SLIM = { "nature/tree": 0.2 };
+
+  var AVATAR = "character-female-a";     // until the guest book lets the student choose (task 17)
+  var PERSON = 0.8, SPEED = 2.3;         // how tall a person is, and how fast the avatar walks
 
   /* ---- What each load needs ----------------------------------------------
      Model names per load. tests.js turns them into files (a model and the
      picture it uses) and adds them up against LIMITS. */
   function loads() {
-    return { first: [], later: [], reception: [], rooms: {}, sounds: [] };
+    function unique(list) { return list.filter(function (m, i) { return list.indexOf(m) === i; }); }
+    function of(sceneId, wanted) {
+      return everything(sceneId).concat(persons(sceneId)).filter(function (p) { return wanted(p.zone); }).map(function (p) { return p.model; });
+    }
+    var out = { first: unique([AVATAR].concat(everything("jalan").map(function (p) { return p.model; }))),
+                later: unique(persons("jalan").map(function (p) { return p.model; })),
+                reception: unique(of("gedung", function (z) { return z === null || z === "koridor" || z === "resepsionis"; })),
+                rooms: {}, sounds: [] };
+    SCENES.gedung.rooms.forEach(function (r) {
+      if (r.id !== "resepsionis") out.rooms[r.id] = unique(of("gedung", function (z) { return z === r.id; }));
+    });
+    return out;
   }
 
   /* ---- The two scenes (KANTOR.md, section 4) -----------------------------
@@ -93,20 +135,51 @@ var KantorMap = (function () {
        floor  the colour of its floor
      hall is the walkway all rooms of a scene hang on: the pavement, the
      corridor. exits lead to the other scene: at = the door, stand = where the
-     avatar stands to use it, and where it arrives when it comes the other way. */
+     avatar stands to use it, and where it arrives when it comes the other way.
+
+     Furniture is written as in Agensi Pemasaran's office:
+       things   [model, x, z, turn in degrees, y, size]
+                size: a number is a plain scale; "h0.6" or "w1.2" makes the
+                model that high or that wide
+       people   [character, x, z, turn, animation, y]
+     A room's things are measured from the middle of the room; the hall's, and
+     a scene's `outside` (where nobody walks), in the scene's own coordinates.
+     Every model is placed by the middle of its own footprint. */
   var SCENES = {
     jalan: {
-      id: "jalan", name: "Jalan",
-      hall: { id: "trotoar", rect: [-9, -1.5, 5, 1.5], floor: 0xC9C5BA },
+      id: "jalan", name: "Jalan", sky: 0xCDE0EA, ground: 0x9CB886, look: 4.4,
+      hall: { id: "trotoar", rect: [-9, -1.5, 5, 1.5], floor: 0xC9C5BA,
+              things: [ ["nature/tree", -8.2, -0.75, 0, 0, "h2.5"], ["nature/hedge", -6.9, -1.25, 0, 0, "w1.1"], ["nature/hedge", -5.8, -1.25, 0, 0, "w1.1"],
+                        ["nature/hedge", 2.3, -1.25, 0, 0, "w1.1"], ["nature/hedge", 3.4, -1.25, 0, 0, "w1.1"] ] },
       rooms: [
-        { id: "hitung-kios", lab: "hitung-kios/", rect: [5, -1.5, 9, 1.5], floor: 0xD9C7A8, walls: false,
+        { id: "hitung-kios", lab: "hitung-kios/", rect: [5, -1.5, 9, 1.5], floor: 0xD9C7A8, walls: false, tag: [7, 0.9, -1.3],
           doors: [ { side: "w", at: 0, width: 3, to: "trotoar" } ] }
       ],
+      // Where nobody walks: the office building (its door is 1 east of its middle,
+      // so it stands at −3 to have the door at −2) with an awning over the door, a
+      // neighbour on each side, small buildings behind the kiosk and far away, a tree.
+      outside: [ ["city/building-e", -3, -3.7, 0, 0, "w6.6"], ["city/detail-awning-wide", -2, -1.77, 0, 1.2, "w1.5"],
+                 ["city/low-detail-building-wide-a", -8.7, -3.4, 0, 0, "w3.6"], ["city/low-detail-building-k", 1.3, -3.3, 0, 0, "h3.4"],
+                 ["city/low-detail-building-n", 3.2, -3.2, 0, 0, "h1.9"], ["city/low-detail-building-e", 6.2, -3.4, 0, 0, "h3.9"],
+                 ["city/low-detail-building-wide-a", 8.4, -3.3, 0, 0, "w2.6"],
+                 ["city/low-detail-building-d", -5.2, -9.5, 0, 0, "h5.0"], ["city/low-detail-building-f", 1.4, -9.8, 0, 0, "h5.6"],
+                 ["city/low-detail-building-e", -12.4, -5.0, 0, 0, "h4.2"], ["city/low-detail-building-f", 11.4, -4.6, 0, 0, "h4.6"],
+                 ["nature/tree", 10.0, -0.6, 0, 0, "h2.7"] ],
+      // Flat shapes drawn by the page: [west, north, east, south, colour]. The road, its kerb and its middle line.
+      flats: [ [-30, 1.5, 30, 6.3, 0x565B63], [-30, 1.5, 30, 1.66, 0xE9E5D8], [-30, 6.14, 30, 6.3, 0xE9E5D8],
+               [-13.2, 3.82, -11.6, 3.98, 0xEDEAE0], [-10.0, 3.82, -8.4, 3.98, 0xEDEAE0], [-6.8, 3.82, -5.2, 3.98, 0xEDEAE0], [-3.6, 3.82, -2.0, 3.98, 0xEDEAE0],
+               [-0.4, 3.82, 1.2, 3.98, 0xEDEAE0], [2.8, 3.82, 4.4, 3.98, 0xEDEAE0], [6.0, 3.82, 7.6, 3.98, 0xEDEAE0], [9.2, 3.82, 10.8, 3.98, 0xEDEAE0],
+               [12.4, 3.82, 14.0, 3.98, 0xEDEAE0],
+               [-30, -1.5, -9, 1.5, 0xC9C5BA], [9, -1.5, 30, 1.5, 0xC9C5BA] ],
+      // Pictures drawn by the page: [picture, x, y, z, width, height, turn]
+      // The building's sign, along the top of its tall part, above the upper window
+      // (the wall is 0.24 behind the building's front edge; the sign hangs just in front of it).
+      signs: [ ["kantor", -1.45, 3.17, -1.8, 3.0, 0.5, 0] ],
       start: [1.5, 0.5],
-      exits: [ { id: "pintu", at: [-2, -1.5], stand: [-2, -1.05], to: "gedung" } ]
+      exits: [ { id: "pintu", at: [-2, -1.5], stand: [-2, -1.05], to: "gedung", label: "Masuk", height: 0.95 } ]
     },
     gedung: {
-      id: "gedung", name: "Gedung",
+      id: "gedung", name: "Gedung", sky: 0xD5D9CE, ground: 0xB9C4AE, look: 3.6,
       hall: { id: "koridor", rect: [-17.5, -1, 12.5, 1], floor: 0xCFC7B3 },
       rooms: [
         { id: "copywriting-seo", lab: "copywriting-seo/", rect: [-12.5, -6, -7.5, -1], floor: 0xCDB9CE,
@@ -132,8 +205,9 @@ var KantorMap = (function () {
         { id: "kewirausahaan", lab: "kewirausahaan/", rect: [7.5, 1, 12.5, 6], floor: 0xD9BDB2,
           doors: [ { side: "n", at: 8.5, width: 1, to: "koridor" } ] }
       ],
+      outside: [], flats: [], signs: [],
       start: [-2.5, 5.55],
-      exits: [ { id: "pintu", at: [-2.5, 6], stand: [-2.5, 5.55], to: "jalan" } ]
+      exits: [ { id: "pintu", at: [-2.5, 6], stand: [-2.5, 5.55], to: "jalan", label: "Ke jalan", height: 0.3 } ]
     }
   };
 
@@ -175,6 +249,65 @@ var KantorMap = (function () {
     return out;
   }
 
+  /* ---- Furniture -----------------------------------------------------------
+     everything(scene) lists what stands in a scene, each thing worked out:
+       { zone, model, x, y, z, turn, scale, height, rect, block, lift: [x, y, z] }
+     rect is the rectangle it covers and block the rectangle it blocks, both
+     [west, east, north, south]. lift is what to take off the model's own
+     coordinates so that it stands on the floor on the middle of its footprint. */
+  function middle(rect) { return [(rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2]; }
+  function placed(t, origin, zone) {
+    var b = SIZES[t[0]];
+    if (!b) throw new Error("no size for the model " + t[0] + ": run node kantor/tools/sizes.js");
+    var w = b[3] - b[0], h = b[4] - b[1], d = b[5] - b[2], size = t[5], scale = 1;
+    if (typeof size === "number") scale = size;
+    else if (typeof size === "string") scale = Number(size.slice(1)) / (size.charAt(0) === "h" ? h : Math.max(w, d));
+    var turn = t[3] || 0, c = Math.abs(Math.cos(turn * Math.PI / 180)), sn = Math.abs(Math.sin(turn * Math.PI / 180));
+    var hw = (w * c + d * sn) / 2 * scale, hd = (w * sn + d * c) / 2 * scale, x = t[1] + origin[0], z = t[2] + origin[1];
+    var k = SLIM[t[0]] || 1;
+    return { zone: zone, model: t[0], x: x, y: t[4] || 0, z: z, turn: turn, scale: scale, height: h * scale,
+             rect: [x - hw, x + hw, z - hd, z + hd], block: [x - hw * k, x + hw * k, z - hd * k, z + hd * k],
+             lift: [(b[0] + b[3]) / 2, b[1], (b[2] + b[5]) / 2] };
+  }
+  function everything(sceneId) {
+    var s = SCENES[sceneId], out = [];
+    (s.outside || []).forEach(function (t) { out.push(placed(t, [0, 0], null)); });
+    zones(sceneId).forEach(function (r) {
+      var o = r === s.hall ? [0, 0] : middle(r.rect);
+      (r.things || []).forEach(function (t) { out.push(placed(t, o, r.id)); });
+    });
+    return out;
+  }
+  // The people of a scene: { zone, model, x, y, z, turn, clip }
+  function persons(sceneId) {
+    var s = SCENES[sceneId], out = [];
+    zones(sceneId).forEach(function (r) {
+      var o = r === s.hall ? [0, 0] : middle(r.rect);
+      (r.people || []).forEach(function (p) {
+        out.push({ zone: r.id, model: p[0], x: p[1] + o[0], z: p[2] + o[1], turn: p[3] || 0, clip: p[4] || "idle", y: p[5] || 0 });
+      });
+    });
+    return out;
+  }
+  // The name of every model the building uses, each once (this needs no sizes).
+  function allModels() {
+    var out = [AVATAR];
+    Object.keys(SCENES).forEach(function (id) {
+      var lists = [SCENES[id].outside || []];
+      zones(id).forEach(function (r) { lists.push(r.things || [], r.people || []); });
+      lists.forEach(function (l) { l.forEach(function (t) { if (out.indexOf(t[0]) < 0) out.push(t[0]); }); });
+    });
+    return out.sort();
+  }
+  /* What is in the avatar's way: furniture that stands on the floor (rugs and
+     things on desks are not in the way), and people who stand. */
+  function blocksOf(sceneId) {
+    var out = [];
+    everything(sceneId).forEach(function (p) { if (!p.y && p.height > 0.15) out.push(p.block); });
+    persons(sceneId).forEach(function (p) { if (p.clip !== "sit") out.push([p.x - 0.2, p.x + 0.2, p.z - 0.2, p.z + 0.2]); });
+    return out;
+  }
+
   /* ---- Walking -------------------------------------------------------------
      The rules are those of Agensi Pemasaran's office, as plain functions.
 
@@ -189,9 +322,9 @@ var KantorMap = (function () {
      from an earlier one is dropped. */
   var RADIUS = 0.2, CELL = 0.2;
 
-  function floor(sceneId, blocks) {
+  function floor(sceneId, inTheWay) {
     var all = zones(sceneId), gaps = openings(sceneId);
-    blocks = blocks || [];
+    var blocks = inTheWay || blocksOf(sceneId);       // the scene's own furniture, unless other rectangles are given
     var west = Infinity, north = Infinity, east = -Infinity, south = -Infinity;
     all.forEach(function (r) {
       west = Math.min(west, r.rect[0]); north = Math.min(north, r.rect[1]);
@@ -288,7 +421,8 @@ var KantorMap = (function () {
              x: cx, z: cz, free: free, nearest: nearest, clear: clear, route: route };
   }
 
-  var api = { LIMITS: LIMITS, SCRIPTS: SCRIPTS, PAGE: PAGE, OWN: OWN, file: file, loads: loads,
+  var api = { LIMITS: LIMITS, SCRIPTS: SCRIPTS, PAGE: PAGE, OWN: OWN, file: file, address: address, loads: loads,
+              SIZES: SIZES, AVATAR: AVATAR, PERSON: PERSON, SPEED: SPEED, everything: everything, persons: persons, blocks: blocksOf, middle: middle, allModels: allModels,
               SCENES: SCENES, scene: scene, zones: zones, room: room, zoneOf: zoneOf, inside: inside, openings: openings,
               RADIUS: RADIUS, CELL: CELL, floor: floor, SOUND: SOUND };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

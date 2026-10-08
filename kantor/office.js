@@ -10,7 +10,11 @@
        tutup   called when the office closes: "menu" (the student chose
                Menu biasa), "gagal" (it could not be loaded)
        returns a promise of true when the student can walk, of false when the
-       office closed before that (it has then told tutup why) */
+       office closed before that (it has then told tutup why)
+
+   The drawing follows Agensi Pemasaran's office (agensi-pemasaran/index.html):
+   the same camera, the same way of walking, the same models. What differs is
+   that the map comes from kantor/map.js and that there are two scenes. */
 var KantorOffice = (function () {
   "use strict";
 
@@ -34,8 +38,13 @@ var KantorOffice = (function () {
     ".kt-btn{flex:none; min-height:44px; padding:6px 12px; font:inherit; font-size:.92rem; background:rgba(251,251,247,.94); color:#17202B; border:1px solid #8E9685; border-radius:5px; cursor:pointer}" +
     ".kt-btn:focus{outline:2px solid #F2C14E; outline-offset:2px}" +
     ".kt-view{flex:1; min-height:0; position:relative; overflow:hidden}" +
+    ".kt-view canvas{display:block; width:100%; height:100%; touch-action:manipulation; cursor:pointer}" +
     ".kt-msg{position:absolute; left:0; right:0; top:42%; margin:0; padding:0 24px; text-align:center; font-size:1.05rem; color:#4A5563}" +
-    ".kt-side{position:absolute; left:6px; top:6px; z-index:2; display:flex; flex-direction:column; align-items:flex-start; gap:6px}";
+    ".kt-side{position:absolute; left:6px; top:6px; z-index:2; display:flex; flex-direction:column; align-items:flex-start; gap:6px}" +
+    ".kt-tags{position:absolute; left:0; top:0; right:0; bottom:0; pointer-events:none; overflow:hidden}" +
+    ".kt-tag{position:absolute; transform:translate(-50%,-100%); white-space:nowrap; font-weight:700; font-size:.8rem; line-height:1.2; background:rgba(23,32,43,.86); color:#fff; padding:2px 7px; border-radius:3px}" +
+    ".kt-tag.st{background:#2547C8; font-size:.86rem}" +
+    ".kt-tag.room{background:rgba(251,251,247,.92); color:#17202B; border:1px solid #8E9685}";
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -102,6 +111,7 @@ var KantorOffice = (function () {
 
   function close(reason) {
     if (!root) return;
+    stop();
     document.body.removeChild(root);
     root = null; view = null; msg = null; viewBtn = null; soundBtn = null;
     document.documentElement.className = document.documentElement.className.replace(/ ?\bkt-on\b/g, "");
@@ -142,8 +152,9 @@ var KantorOffice = (function () {
     if (!store[url]) {
       store[url] = new Promise(function (resolve, reject) {
         if (!loader) {
+          THREE.Cache.enabled = true;          // a kit's picture file, used by many models, is asked for once
           var manager = new THREE.LoadingManager();
-          if (M.address) manager.setURLModifier(M.address);
+          manager.setURLModifier(M.address);
           loader = new THREE.GLTFLoader(manager);
         }
         loader.load(url, function (gltf) { lib[name] = gltf; resolve(gltf); }, undefined, function () { reject(new Error(name)); });
@@ -161,21 +172,389 @@ var KantorOffice = (function () {
     }));
   }
 
+  /* ---- Making things ------------------------------------------------------ */
+
+  /* Flat rectangles, all in one mesh (one thing to draw however many there
+     are): [west, north, east, south, colour]. heightOf(k) says how high
+     rectangle k lies. */
+  function flats(list, heightOf) {
+    var pos = [], col = [], nor = [], idx = [];
+    list.forEach(function (r, k) {
+      var c = new THREE.Color(r[4]), y = heightOf(k);
+      pos.push(r[0], y, r[1], r[0], y, r[3], r[2], y, r[3], r[2], y, r[1]);
+      for (var i = 0; i < 4; i++) { col.push(c.r, c.g, c.b); nor.push(0, 1, 0); }
+      idx.push(k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3);
+    });
+    var g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  }
+
+  // A copy of a model, put down as map.js worked out (p is one item of M.everything).
+  function piece(p) {
+    var inner = lib[p.model].scene.clone();
+    inner.position.set(-p.lift[0], -p.lift[1], -p.lift[2]);
+    var g = new THREE.Group();
+    g.add(inner);
+    g.scale.setScalar(p.scale);
+    g.rotation.y = p.turn * Math.PI / 180;
+    g.position.set(p.x, p.y, p.z);
+    return g;
+  }
+
+  /* Pictures for walls, drawn on a small canvas in the page (no image file). */
+  var FONT = "px \"Arial Narrow\", Arial, sans-serif";
+  var PICTURES = {
+    kantor: function (g, w, h) {
+      g.fillStyle = "#17202B"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#F2C14E"; g.fillRect(0, h * 0.86, w, h * 0.14);
+      g.fillStyle = "#FBFBF7"; g.font = "bold " + h * 0.56 + FONT; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText("KANTOR LAB BISNIS", w / 2, h * 0.46);
+    }
+  };
+  function picture(kind, w, h) {
+    var c = document.createElement("canvas");
+    c.width = 512; c.height = Math.round(512 * h / w);
+    PICTURES[kind](c.getContext("2d"), c.width, c.height);
+    var tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+  }
+  // A soft round shadow, so that people look as if they stand on the floor.
+  function shadow() {
+    var m = new THREE.Mesh(new THREE.CircleGeometry(0.2, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.16, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = 0.03;
+    return m;
+  }
+  function character(name) {
+    var gltf = lib[name], inner = gltf.scene, height = 0;
+    inner.traverse(function (o) {
+      if (o.isMesh) {
+        o.frustumCulled = false;
+        o.geometry.computeBoundingBox();
+        height = Math.max(height, o.geometry.boundingBox.max.y - Math.min(0, o.geometry.boundingBox.min.y));
+      }
+    });
+    var g = new THREE.Group();
+    g.add(inner);
+    g.scale.setScalar(M.PERSON / (height || 1));
+    var mixer = new THREE.AnimationMixer(inner), clips = {};
+    gltf.animations.forEach(function (c) { clips[c.name] = mixer.clipAction(c); });
+    return { group: g, mixer: mixer, clips: clips, now: null,
+      play: function (clip) {
+        if (this.now === clip || !clips[clip]) return;
+        if (this.now) clips[this.now].fadeOut(0.18);
+        clips[clip].reset().fadeIn(0.18).play();
+        this.now = clip;
+      } };
+  }
+
+  /* ---- A scene -------------------------------------------------------------
+     Each of the two scenes of map.js is built once and kept:
+       { id, group, floor, ground, taps, labels, pins, tags }
+     floor is M.floor(id): where one may stand, and the way from here to there. */
+
+  var renderer = null, camera = null, stage = null, built = {}, now = null;
+  var avatar = null, avatarShadow = null, marker = null;
+
+  // A lab's name as the menu shows it (the menu writes "&amp;" for "&").
+  function plain(html) {
+    var t = document.createElement("textarea");
+    t.innerHTML = html;
+    return t.value;
+  }
+  function nameOf(room) {
+    var labs = (opts && opts.labs) || [];
+    for (var i = 0; i < labs.length; i++) if (labs[i].path === room.lab) return plain(labs[i].nm);
+    return room.name || room.id;
+  }
+  function tapBox(st, w, h, d, x, z, data) {
+    var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ visible: false }));
+    m.position.set(x, h / 2, z);
+    m.userData = data;
+    st.group.add(m);
+    st.taps.push(m);
+  }
+  // A small blue marker that floats over something to tap, and its label.
+  function pin(st, x, y, z, text, zone) {
+    var p = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.18, 4), new THREE.MeshLambertMaterial({ color: 0x2547C8 }));
+    p.rotation.x = Math.PI;
+    p.position.set(x, y, z);
+    p.userData.base = y;
+    st.group.add(p);
+    st.pins.push(p);
+    st.labels.push({ text: text, cls: " st", at: new THREE.Vector3(x, y + 0.22, z), zone: zone });
+  }
+
+  function build(id) {
+    var sc = M.SCENES[id], f = M.floor(id);
+    var st = { id: id, group: new THREE.Group(), floor: f, taps: [], labels: [], pins: [], tags: el("div", "kt-tags") };
+
+    // The ground, the floors of the hall and the rooms, and the scene's flat shapes: one mesh.
+    var rects = [[f.west - 40, f.north - 40, f.east + 40, f.south + 40, sc.ground]], zones = M.zones(id);
+    zones.forEach(function (z) { rects.push(z.rect.concat([z.floor])); });
+    (sc.flats || []).forEach(function (r) { rects.push(r); });
+    st.group.add(flats(rects, function (k) { return k === 0 ? -0.03 : k <= zones.length ? 0 : 0.004 + (k - zones.length) * 0.002; }));
+    // What a tap on the floor hits.
+    st.ground = new THREE.Mesh(new THREE.PlaneGeometry(f.east - f.west + 16, f.south - f.north + 16), new THREE.MeshBasicMaterial({ visible: false }));
+    st.ground.rotation.x = -Math.PI / 2;
+    st.ground.position.set((f.west + f.east) / 2, 0, (f.north + f.south) / 2);
+    st.group.add(st.ground);
+
+    M.everything(id).forEach(function (p) { if (lib[p.model]) st.group.add(piece(p)); });
+    (sc.signs || []).forEach(function (g) {
+      var m = picture(g[0], g[4], g[5]);
+      m.position.set(g[1], g[2], g[3]);
+      m.rotation.y = g[6] * Math.PI / 180;
+      st.group.add(m);
+    });
+
+    // The doors to the other scene.
+    sc.exits.forEach(function (e) {
+      tapBox(st, 1.5, e.height + 0.5, 0.9, e.at[0], e.at[1], { exit: e });
+      pin(st, e.at[0], e.height + 0.35, e.at[1], e.label, M.zoneOf(id, e.stand[0], e.stand[1]));
+    });
+    // The rooms' names.
+    sc.rooms.forEach(function (r) {
+      var mid = M.middle(r.rect), outerNorth = r.walls !== false && M.zoneOf(id, mid[0], r.rect[1] - 0.5) === null;
+      var at = r.tag || (outerNorth ? [mid[0], 1.42, r.rect[1]] : [mid[0], 0, r.rect[3] + 0.15]);
+      st.labels.push({ text: nameOf(r), cls: " room", room: r.id, at: new THREE.Vector3(at[0], at[1], at[2]) });
+    });
+    st.labels.forEach(function (l) {
+      l.el = el("div", "kt-tag" + l.cls, l.text);
+      l.el.style.display = "none";
+      st.tags.appendChild(l.el);
+    });
+    return st;
+  }
+
+  // Show a scene, with the avatar at (x, z).
+  function enter(id, x, z) {
+    if (now) { stage.remove(now.group); view.removeChild(now.tags); }
+    now = built[id] || (built[id] = build(id));
+    stage.add(now.group);
+    view.insertBefore(now.tags, renderer.domElement.nextSibling);
+    stage.background = new THREE.Color(M.SCENES[id].sky);
+    put(x, z);
+    zone = M.zoneOf(id, x, z);
+    focus.set(x, 0.4, z);
+    dist = 0;
+  }
+
+  /* ---- Walking ------------------------------------------------------------- */
+
+  var path = [], after = null, stuck = 0, zone = null;
+
+  function walkTo(x, z, then) {
+    var p = avatar.group.position;
+    path = now.floor.route(p.x, p.z, x, z);
+    after = then || null;
+    stuck = 0;
+    if (!path.length) { arrive(); return; }
+    var end = path[path.length - 1];
+    marker.position.x = end[0]; marker.position.z = end[1];
+    marker.visible = !then;
+    avatar.play("walk");
+  }
+  function arrive() {
+    var then = after;
+    path = []; after = null; marker.visible = false;
+    avatar.play("idle");
+    if (then) then();
+  }
+  // Put the avatar somewhere at once, without walking.
+  function put(x, z) {
+    path = []; after = null; marker.visible = false;
+    avatar.play("idle");
+    avatar.group.position.set(x, 0, z);
+  }
+  function face(x, z) {
+    var p = avatar.group.position;
+    avatar.group.rotation.y = Math.atan2(x - p.x, z - p.z);
+  }
+
+  var ray = null, point = null;
+  function tap(e) {
+    if (!avatar || !now) return;
+    var rect = renderer.domElement.getBoundingClientRect();
+    point.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    point.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    ray.setFromCamera(point, camera);
+    var hit = ray.intersectObjects(now.taps.concat([now.ground]))[0];
+    if (!hit) return;
+    var exit = hit.object.userData && hit.object.userData.exit;
+    if (whole) setWhole(false);
+    if (exit) {
+      walkTo(exit.stand[0], exit.stand[1], function () { face(exit.at[0], exit.at[1]); });
+    } else {
+      walkTo(hit.point.x, hit.point.z, null);
+    }
+  }
+
+  /* ---- The camera: follow the avatar, or show the whole scene ------------- */
+
+  var focus = null, dist = 0, DIR = null, lastW = 0, lastH = 0;
+
+  function resize() {
+    var w = view.clientWidth, h = view.clientHeight;
+    if (!w || !h || (w === lastW && h === lastH)) return;
+    lastW = w; lastH = h;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  function aim(dt) {
+    var vfov = camera.fov * Math.PI / 180, f = now.floor;
+    // How far back the camera must be to show a ball of this radius.
+    function back(radius) {
+      var half = Math.min(vfov / 2, Math.atan(Math.tan(vfov / 2) * camera.aspect));
+      return radius / Math.sin(half);
+    }
+    var w = f.east - f.west, d = f.south - f.north;
+    var wantDist = whole ? back(Math.sqrt(w * w + d * d) / 2 * 0.97) : back(M.SCENES[now.id].look);
+    var want = whole ? new THREE.Vector3((f.west + f.east) / 2, 0.3, (f.north + f.south) / 2 + 0.3)
+                     : new THREE.Vector3(avatar.group.position.x, 0.4, avatar.group.position.z);
+    var k = dist ? Math.min(1, dt * 4) : 1;        // at once when a scene has just been entered
+    focus.lerp(want, k);
+    dist += (wantDist - dist) * k;
+    camera.position.copy(focus).addScaledVector(DIR, dist);
+    camera.lookAt(focus);
+    camera.updateMatrixWorld();
+  }
+  // The labels: the names of the other rooms, and what can be tapped where the
+  // avatar is. With the whole scene in view: every room's name.
+  function place() {
+    var w = view.clientWidth, h = view.clientHeight, v = new THREE.Vector3();
+    now.labels.forEach(function (l) {
+      var show = whole ? !!l.room : (l.room ? l.room !== zone : l.zone === zone);
+      if (show) {
+        v.copy(l.at).project(camera);
+        var x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h;
+        show = v.z < 1 && x > -20 && x < w + 20 && y > 16 && y < h && !(y < 118 && x < 190);      // not on top of the buttons
+        // A label just past the edge is pulled back in, not cut off.
+        if (show) { l.el.style.left = Math.max(48, Math.min(w - 48, x)).toFixed(1) + "px"; l.el.style.top = y.toFixed(1) + "px"; }
+      }
+      l.el.style.display = show ? "" : "none";
+    });
+  }
+
+  /* ---- Every frame --------------------------------------------------------- */
+
+  var running = false, prev = 0;
+
+  function tick(t) {
+    if (!running) return;
+    requestAnimationFrame(tick);
+    var dt = Math.min(0.05, Math.max(0, (t - prev) / 1000));
+    prev = t;
+    if (document.hidden) return;
+    frame(dt, t);
+  }
+  // One frame: dt seconds have passed, t is the time in milliseconds.
+  function frame(dt, t) {
+    resize();
+
+    if (path.length) {
+      var p = avatar.group.position, to = path[0], dx = to[0] - p.x, dz = to[1] - p.z;
+      var d = Math.sqrt(dx * dx + dz * dz), move = M.SPEED * dt, free = now.floor.free;
+      if (d <= move || d < 0.001) {
+        p.x = to[0]; p.z = to[1];
+        path.shift();
+        stuck = 0;
+      } else {
+        var nx = p.x + dx / d * move, nz = p.z + dz / d * move;
+        // Slide along furniture and walls instead of walking through them.
+        if (free(nx, nz)) { p.x = nx; p.z = nz; stuck = 0; }
+        else if (free(nx, p.z) && Math.abs(dx) > 0.02) { p.x = nx; stuck++; }
+        else if (free(p.x, nz) && Math.abs(dz) > 0.02) { p.z = nz; stuck++; }
+        else stuck += 5;
+        avatar.group.rotation.y = Math.atan2(dx, dz);
+        if (stuck > 90) { path.shift(); stuck = 0; }     // cannot get closer to this point
+      }
+      zone = M.zoneOf(now.id, p.x, p.z) || zone;
+      if (!path.length) arrive();
+      if (!running) return;                               // arriving somewhere closed the office
+    }
+
+    avatar.mixer.update(dt);
+    avatarShadow.position.x = avatar.group.position.x; avatarShadow.position.z = avatar.group.position.z;
+    now.pins.forEach(function (pn, k) {
+      pn.position.y = pn.userData.base + Math.sin(t / 320 + k) * 0.045;
+      pn.rotation.y = t / 700;
+    });
+    aim(dt);
+    place();
+    renderer.render(stage, camera);
+  }
+
+  /* ---- Start and stop ------------------------------------------------------ */
+
+  function init() {
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    view.insertBefore(renderer.domElement, view.firstChild);
+
+    stage = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(30, 1, 0.5, 300);
+    stage.add(new THREE.HemisphereLight(0xffffff, 0x9A9486, 0.62));
+    var sun = new THREE.DirectionalLight(0xffffff, 0.42);
+    sun.position.set(3, 8, 5);
+    stage.add(sun);
+
+    avatar = character(M.AVATAR);
+    stage.add(avatar.group);
+    avatarShadow = shadow();
+    stage.add(avatarShadow);
+    marker = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.16, 20), new THREE.MeshBasicMaterial({ color: 0x17202B }));
+    marker.rotation.x = -Math.PI / 2;
+    marker.position.y = 0.035;
+    marker.visible = false;
+    stage.add(marker);
+
+    focus = new THREE.Vector3();
+    DIR = new THREE.Vector3(7.5, 6.9, 7.5).normalize();
+    ray = new THREE.Raycaster();
+    point = new THREE.Vector2();
+    lastW = 0; lastH = 0; built = {}; now = null;
+    renderer.domElement.addEventListener("click", tap);
+
+    var s = M.SCENES.jalan;
+    enter("jalan", s.start[0], s.start[1]);
+    running = true;
+    prev = performance.now();
+    requestAnimationFrame(tick);
+  }
+
+  function stop() {
+    running = false;
+    if (!renderer) return;
+    renderer.domElement.removeEventListener("click", tap);
+    renderer.dispose();
+    if (renderer.forceContextLoss) renderer.forceContextLoss();
+    renderer = null; camera = null; stage = null; avatar = null; now = null; built = {}; path = []; after = null;
+  }
+
   function start(options) {
     if (root) return Promise.resolve(true);
     opts = options || {};
     open();
     var mine = root, first = M.loads().first, total = M.SCRIPTS.length + first.length;
-    function line(done) { if (root === mine) msg.textContent = "Memuat kantor\u2026 " + done + " dari " + total; }
+    function line(done) { if (root === mine) msg.textContent = "Memuat kantor… " + done + " dari " + total; }
     line(0);
     return scripts().then(function () {
       line(M.SCRIPTS.length);
       return models(first, function (done) { line(M.SCRIPTS.length + done); });
     }).then(function () {
       if (root !== mine) return false;            // closed while loading
-      msg.textContent = "Kantor sedang dibangun.";
+      init();
+      msg.textContent = "";
       return true;
-    }, function () {
+    }).catch(function () {
       if (root === mine) close("gagal");
       return false;
     });
@@ -184,8 +563,34 @@ var KantorOffice = (function () {
   var api = { start: start, close: close, isOpen: function () { return !!root; } };
   // For checks by script, on a developer's own machine only.
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
-    window.kantorOffice = function () {
-      return { open: !!root, message: msg ? msg.textContent : null, stored: Object.keys(store), loaded: Object.keys(lib), models: models };
+    window.kantorOffice = function debug() {
+      var out = { open: !!root, message: msg ? msg.textContent : null, stored: Object.keys(store), loaded: Object.keys(lib), models: models };
+      if (!renderer || !avatar || !now) return out;
+      var rect = renderer.domElement.getBoundingClientRect();
+      out.scene = now.id; out.zone = zone; out.whole = whole;
+      out.x = avatar.group.position.x; out.z = avatar.group.position.z;
+      out.walking = path.length > 0;
+      out.calls = renderer.info.render.calls;
+      out.triangles = renderer.info.render.triangles;
+      out.free = now.floor.free;
+      // Where a point of the floor is on the screen.
+      out.onScreen = function (x, z, y) {
+        var v = new THREE.Vector3(x, y || 0, z).project(camera);
+        return [rect.left + (v.x + 1) / 2 * rect.width, rect.top + (1 - v.y) / 2 * rect.height];
+      };
+      // Play some frames now, without waiting for the screen (a hidden tab draws nothing by itself).
+      out.step = function (frames, dt) {
+        for (var i = 0; i < frames && running; i++) { prev += (dt || 0.05) * 1000; frame(dt || 0.05, prev); }
+        return debug();
+      };
+      // What a straight line from a point hits first: [x, y, z], or null.
+      out.hit = function (from, dir) {
+        var h = new THREE.Raycaster(new THREE.Vector3(from[0], from[1], from[2]), new THREE.Vector3(dir[0], dir[1], dir[2]).normalize())
+          .intersectObjects(now.group.children.filter(function (o) { return o !== now.ground && now.taps.indexOf(o) < 0; }), true)[0];
+        return h ? [h.point.x, h.point.y, h.point.z].map(function (v) { return Math.round(v * 1000) / 1000; }) : null;
+      };
+      out.labels = now.labels.filter(function (l) { return l.el.style.display !== "none"; }).map(function (l) { return l.text; });
+      return out;
     };
   }
   return api;
