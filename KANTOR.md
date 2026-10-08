@@ -694,9 +694,11 @@ screenshot and say it is recognisable **(needs you)**.
 
 ### G. Opening a lab
 
-- [ ] **30. The lab card.** Name, the menu's line, progress, **Buka lab**,
+- [x] **30. The lab card.** Name, the menu's line, progress, **Buka lab**,
   taken from `DAFTAR LAB` so there is one source.
-  **Test:** each of the ten rooms shows the title and line the menu shows.
+  **Test:** each of the nine lab rooms shows the title and line the menu
+  shows. (The wing is not in the menu; its card is task 35. Progress on the
+  card waits for the readers of task 18.)
 - [ ] **31. The frame.** The lab in a frame under the **← Kantor** strip; the
   office paused; the phone's Back button closes it.
   **Test:** for each of the nine labs: it opens, shows the progress already

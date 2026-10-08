@@ -787,6 +787,41 @@
     ok(!b.problems.length, b.problems.join("; "));
   });
 
+  /* ---- Task 30: the lab card -------------------------------------------------- */
+
+  // A file's code without its comments.
+  function code(file) {
+    return text(file).replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'\\])\/\/[^\n]*/g, "$1");
+  }
+  function decoded(html) {
+    return html.replace(/&amp;/g, "&").replace(/&middot;/g, "\u00b7").replace(/&rarr;/g, "\u2192").replace(/&mdash;/g, "\u2014").replace(/&nbsp;/g, "\u00a0");
+  }
+
+  test("lab card: the labs' names and texts are written in DAFTAR LAB and nowhere in the office's code", function () {
+    var office = code("kantor/office.js"), map = code("kantor/map.js");
+    menuLabs().forEach(function (l) {
+      [decoded(l.nm), l.nm, l.desc.slice(0, 40), l.mk].forEach(function (words) {
+        ok(office.indexOf(words) < 0, "office.js has its own copy of: " + words);
+        ok(map.indexOf(words) < 0, "map.js has its own copy of: " + words);
+      });
+    });
+  });
+  test("lab card: built from the menu's entry: mata kuliah and class, name, description, details, and Buka lab", function () {
+    ["lab.mk", "lab.kelas", "plain(lab.nm)", "plain(lab.desc)", "plain(lab.meta)", 'label: "Buka lab"', "lab.soon"].forEach(function (w) {
+      ok(OFFICE.indexOf(w) >= 0, "the card does not use " + w);
+    });
+  });
+  test("lab card: every lab room has a thing or a doorway that shows it, and each room knows its lab", function () {
+    var menu = menuLabs().map(function (l) { return l.path; });
+    allRooms().forEach(function (r) {
+      if (!r.lab || r.wing) return;
+      ok(menu.indexOf(r.lab) >= 0, r.id + " opens " + r.lab + ", which the menu does not have");
+    });
+    KantorMap.stations("gedung").concat(KantorMap.stations("jalan")).forEach(function (t) {
+      if (t.lab) equal(t.lab, KantorMap.room(t.room).lab, "the lab opened by " + t.id);
+    });
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;

@@ -46,6 +46,7 @@ var KantorOffice = (function () {
     ".kt-sheet .kt-kick{margin:0 48px 2px 0; font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; color:#4A5563}" +
     ".kt-sheet h2{margin:0 48px 6px 0; font-size:1.3rem; line-height:1.15}" +
     ".kt-sheet p{margin:0 0 10px; font-family:Georgia,\"Iowan Old Style\",serif; font-size:.98rem; line-height:1.45; color:#4A5563}" +
+    ".kt-sheet p.kt-small{font-family:inherit; font-size:.88rem; color:#17202B}" +
     ".kt-sheet .kt-x{position:absolute; right:4px; top:4px; min-width:44px; min-height:44px; padding:0; border:0; background:none; font:inherit; font-size:1.5rem; line-height:1; color:#17202B; cursor:pointer}" +
     ".kt-go{display:block; width:100%; min-height:48px; margin-top:4px; padding:8px 14px; font:inherit; font-weight:700; font-size:1.05rem; background:#17202B; color:#fff; border:0; border-radius:6px; cursor:pointer}" +
     ".kt-tags{position:absolute; left:0; top:0; right:0; bottom:0; pointer-events:none; overflow:hidden}" +
@@ -108,11 +109,12 @@ var KantorOffice = (function () {
   }
 
   /* ---- The pop-up over the picture ----------------------------------------
-     One at a time, at the bottom: a small line, a title, a text, and at most
-     one button. popup(null) puts it away. */
-  var sheet = null;
+     One at a time, at the bottom: a small line, a title, a text, a line of
+     details, and at most one button. popup(null) puts it away. */
+  var sheet = null, sheetFor = null;
   function popup(c) {
     if (sheet) { view.removeChild(sheet); sheet = null; }
+    sheetFor = c ? c.room || null : null;
     if (!c || !view) return;
     sheet = el("div", "kt-sheet");
     sheet.setAttribute("role", "region");
@@ -125,6 +127,7 @@ var KantorOffice = (function () {
     if (c.kicker) sheet.appendChild(el("p", "kt-kick", c.kicker));
     sheet.appendChild(el("h2", "", c.title));
     if (c.text) sheet.appendChild(el("p", "", c.text));
+    if (c.small) sheet.appendChild(el("p", "kt-small", c.small));
     if (c.action) {
       var go = el("button", "kt-go", c.action.label);
       go.type = "button";
@@ -583,13 +586,37 @@ var KantorOffice = (function () {
     avatar.group.rotation.y = Math.atan2(x - p.x, z - p.z);
   }
 
-  /* A thing to tap was reached. Reception's three open their own pop-ups in
-     later tasks (the guest book, the task board, the progress board); for now
-     each says that it is coming. */
+  /* ---- The lab card ---------------------------------------------------------
+     Walking into a lab's room, or tapping the room's thing to tap, shows the
+     lab's card: what the menu says about it (mata kuliah and class, name,
+     description, details), and the button Buka lab. Every word of it comes
+     from DAFTAR LAB in the menu page, so the menu and the office cannot
+     disagree. */
+  function labCard(room) {
+    var lab = labOf(room);
+    if (!lab) return null;
+    return { room: room.id, kicker: plain(lab.mk + (lab.kelas ? " \u00b7 " + lab.kelas : "")), title: plain(lab.nm), text: plain(lab.desc),
+             small: lab.soon ? "Segera" : lab.meta ? plain(lab.meta) : "",
+             action: lab.soon ? null : { label: "Buka lab", run: function () { openLab(room, lab); } } };
+  }
+  function openLab(room, lab) {
+    location.href = lab.path;
+  }
+  // The avatar has come into another room, or out into the hall.
+  function entered(id) {
+    var room = M.room(id), card = room && room.lab ? labCard(room) : null;
+    if (card) popup(card);
+    else if (sheetFor) popup(null);          // the card of the room just left
+  }
+
+  /* A thing to tap was reached. A lab room's opens the lab's card. Reception's
+     three open their own pop-ups in later tasks (the guest book, the task
+     board, the progress board); for now each says that it is coming. */
   function use(t) {
     avatar.play("interact-right");
     setTimeout(function () { if (avatar && !path.length) avatar.play("idle"); }, 900);
-    popup({ kicker: nameOf(M.room(t.room)), title: t.label, text: "Bagian ini segera dibuka." });
+    var card = t.lab ? labCard(M.room(t.room)) : null;
+    popup(card || { kicker: nameOf(M.room(t.room)), title: t.label, text: "Bagian ini segera dibuka." });
   }
 
   var ray = null, point = null;
@@ -716,7 +743,8 @@ var KantorOffice = (function () {
         avatar.group.rotation.y = Math.atan2(dx, dz);
         if (stuck > 90) { path.shift(); stuck = 0; }     // cannot get closer to this point
       }
-      zone = M.zoneOf(now.id, p.x, p.z) || zone;
+      var here = M.zoneOf(now.id, p.x, p.z) || zone;
+      if (here !== zone) { zone = here; entered(zone); }
       if (!path.length) arrive();
       if (!running) return;                               // arriving somewhere closed the office
     }
@@ -814,7 +842,7 @@ var KantorOffice = (function () {
       out.x = avatar.group.position.x; out.z = avatar.group.position.z;
       out.walking = path.length > 0;
       out.busy = busy; out.furnished = now.furnished;
-      out.popup = sheet ? { title: sheet.querySelector("h2").textContent, text: [].map.call(sheet.querySelectorAll("p"), function (n) { return n.textContent; }),
+      out.popup = sheet ? { room: sheetFor, title: sheet.querySelector("h2").textContent, text: [].map.call(sheet.querySelectorAll("p"), function (n) { return n.textContent; }),
                             button: sheet.querySelector(".kt-go") ? sheet.querySelector(".kt-go").textContent : null } : null;
       out.calls = renderer.info.render.calls;
       out.triangles = renderer.info.render.triangles;
