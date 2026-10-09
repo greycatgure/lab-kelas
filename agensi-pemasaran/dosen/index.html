@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halaman Dosen — Agensi Pemasaran</title>
+<meta name="robots" content="noindex">
+<style>
+:root{
+  --paper:#F1F2EC; --card:#FBFBF7; --ink:#17202B; --ink-soft:#4A5563; --rule:#CDD1C2;
+  --c:#2547C8; --c-soft:#E3E8FA; --good:#1B6B4A; --bad:#A32A1B; --warn:#F6E9DC; --note:#E6E9DC;
+  --sans:"Arial Narrow","Helvetica Neue Condensed","Liberation Sans Narrow",system-ui,sans-serif;
+  --serif:Georgia,"Iowan Old Style","Palatino Linotype",serif;
+  --mono:ui-monospace,"SFMono-Regular","Consolas","Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0; padding:0}
+body{background:var(--paper); color:var(--ink); font-family:var(--serif); font-size:17px; line-height:1.5; -webkit-text-size-adjust:100%; overflow-x:hidden}
+h1,h2,h3,button,label,th,.u-sans{font-family:var(--sans); letter-spacing:-.01em}
+h1,h2,h3{font-weight:700; line-height:1.15; margin:0}
+p{margin:0 0 .7em}
+:focus-visible{outline:3px solid var(--ink); outline-offset:2px}
+header{background:var(--ink); color:#E7EAE2; padding:14px 16px}
+header .in{max-width:1100px; margin:0 auto; display:flex; flex-wrap:wrap; gap:4px 16px; align-items:baseline}
+header h1{font-size:1.35rem}
+header .sub{font-family:var(--mono); font-size:.72rem; color:#9AA69B}
+main{max-width:1100px; margin:0 auto; padding:16px 14px 60px}
+.panel{background:var(--card); border:1px solid var(--rule); border-radius:5px; padding:14px 16px; margin-bottom:14px}
+.panel h2{font-size:1.2rem; margin-bottom:8px}
+.alert{background:var(--warn); border-left:5px solid var(--bad); border-radius:4px; padding:10px 13px; margin-bottom:12px; font-family:var(--sans)}
+.info{background:var(--note); border-radius:4px; padding:10px 13px; margin-bottom:12px; font-size:.95rem}
+.kartu{border-left:5px solid var(--c)}
+.lbl{font-family:var(--mono); font-size:.7rem; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft)}
+button{font-size:1rem; cursor:pointer; color:inherit}
+.btn{min-height:48px; padding:11px 18px; border-radius:5px; border:2px solid var(--ink); background:var(--ink); color:#fff; font-weight:700; font-size:1.05rem}
+.btn.ghost{background:transparent; color:var(--ink)}
+.btn.danger{background:transparent; color:var(--bad); border-color:var(--bad)}
+.btn.small{min-height:44px; padding:8px 12px; font-size:.92rem; font-weight:400; border-width:1px}
+.btn:disabled{opacity:.5}
+.row{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+.field{margin-bottom:12px}
+.field label{display:block; font-weight:700; margin-bottom:4px}
+.field input,.field textarea,.field select{width:100%; max-width:420px; font:inherit; font-family:var(--sans); font-size:1.05rem; padding:11px 12px; min-height:48px; border:2px solid #8E9685; border-radius:5px; background:#fff; color:var(--ink)}
+.field textarea{min-height:190px}
+.tip{font-size:.86rem; color:var(--ink-soft); margin-top:3px}
+.head{display:flex; flex-wrap:wrap; gap:8px 20px; align-items:baseline; margin-bottom:12px}
+.head h2{font-size:1.7rem}
+.head .st{font-family:var(--sans); font-size:1.05rem}
+.badge{display:inline-block; font-family:var(--mono); font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; padding:2px 8px; border-radius:3px; background:var(--good); color:#fff; vertical-align:middle}
+.badge.no{background:#8E9685} .badge.bad{background:var(--bad)}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse; width:100%; font-family:var(--sans); font-size:1rem}
+th,td{padding:8px 9px; border-bottom:1px solid var(--rule); text-align:right; white-space:nowrap}
+th{font-size:.76rem; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-soft); vertical-align:bottom}
+th:first-child,td:first-child{text-align:left}
+td.l,th.l{text-align:left}
+td.wrapcell{white-space:normal; min-width:150px}
+.pos{color:var(--good); font-weight:700} .neg{color:var(--bad); font-weight:700}
+.chips{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 10px}
+.chip{background:var(--card); border:2px solid var(--rule); border-radius:22px; padding:8px 14px; min-height:44px; font-family:var(--sans)}
+.chip[aria-pressed=true]{border-color:var(--c); background:var(--c-soft); font-weight:700}
+.link{background:none; border:0; padding:10px 2px; min-height:44px; text-decoration:underline; font-family:var(--sans); color:var(--ink-soft)}
+textarea.copy{width:100%; height:170px; font-family:var(--mono); font-size:.78rem; margin-top:10px}
+.loading{font-family:var(--sans); color:var(--ink-soft); padding:30px 0}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>Halaman Dosen — Agensi Pemasaran</h1>
+  <div class="sub">membuat kelas &middot; menutup dan membuka minggu &middot; melihat hasil</div>
+</div></header>
+<main id="app"><p class="loading">Memuat…</p></main>
+
+<script>
+/* The lecturer page (PLAN.md tasks 45–48). It only talks to the class server;
+   all rules are in server.js. The kode dosen is kept for this browser tab only. */
+(function () {
+  "use strict";
+
+  /* The address of the class server: the same one as in ../index.html. */
+  var SERVER_URL = "";
+  var REFRESH_MS = 10000;
+
+  // For testing on this computer only: node dev-server.js, then open ?api=1
+  if (!SERVER_URL && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]api=1/.test(location.search)) SERVER_URL = "/api";
+
+  var app = document.getElementById("app");
+  var A = { kodeDosen: "", classes: null, kode: "", view: null, notice: "", busy: false, week: 0, seen: "",
+            form: { kode: "", teams: "" } };
+  try { A.kodeDosen = sessionStorage.getItem("agensi-dosen") || ""; } catch (e) { /* private mode */ }
+
+  /* ---- Helpers ---------------------------------------------------------- */
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function dots(x) { return String(Math.abs(Math.round(x))).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+  function rp(x) { return (x < 0 ? "−" : "") + "Rp" + dots(x); }
+  function dec(x, n) { return x.toFixed(n).replace(".", ","); }
+  function signed(x) { return '<span class="' + (x < 0 ? "neg" : "pos") + '">' + rp(x) + "</span>"; }
+
+  function post(action, params) {
+    params = params || {};
+    params.kodeDosen = A.kodeDosen;
+    return fetch(SERVER_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+                               body: JSON.stringify({ action: action, params: params }) })
+      .then(function (r) { if (!r.ok) throw new Error("http"); return r.json(); })
+      .then(null, function () { throw new Error("Server tidak bisa dihubungi. Periksa internet, lalu coba lagi."); })
+      .then(function (out) {
+        if (out && out.ok) return out.data;
+        throw new Error(out && out.error ? out.error : "Ada yang tidak beres. Coba lagi.");
+      });
+  }
+  function fail(e) {
+    A.busy = false;
+    A.notice = e.message;
+    render();
+  }
+  function run(action, params) {
+    A.busy = true; A.notice = "";
+    render();
+    return post(action, params).then(function (data) { A.busy = false; return data; });
+  }
+
+  /* ---- Screens ---------------------------------------------------------- */
+
+  function notice() {
+    return A.notice ? '<div class="alert" role="alert">' + esc(A.notice) + "</div>" : "";
+  }
+
+  function renderLogin() {
+    app.innerHTML = '<div class="panel" style="max-width:520px"><h2>Masuk sebagai dosen</h2>' + notice() +
+      (SERVER_URL ? "" : '<div class="alert">Alamat server belum diisi. Isi <b>SERVER_URL</b> di berkas ini dan di halaman mahasiswa (lihat README).</div>') +
+      '<form id="login"><div class="field"><label for="kd">Kode dosen</label>' +
+      '<input id="kd" type="password" autocomplete="off"><div class="tip">Kode ini dicetak saat <b>setup()</b> dijalankan di Apps Script. Jangan dibagikan kepada mahasiswa.</div></div>' +
+      '<button class="btn" type="submit"' + (A.busy || !SERVER_URL ? " disabled" : "") + ">Masuk</button></form></div>";
+    document.getElementById("login").onsubmit = function (e) {
+      e.preventDefault();
+      A.kodeDosen = document.getElementById("kd").value.trim();
+      loadClasses();
+    };
+  }
+
+  function loadClasses() {
+    return run("classes").then(function (list) {
+      try { sessionStorage.setItem("agensi-dosen", A.kodeDosen); } catch (e) { /* private mode */ }
+      A.classes = list;
+      render();
+    }).catch(function (e) {
+      A.kodeDosen = ""; A.classes = null;
+      try { sessionStorage.removeItem("agensi-dosen"); } catch (x) { /* private mode */ }
+      fail(e);
+    });
+  }
+
+  function renderHome() {
+    var h = notice() + '<div class="panel"><h2>Kelas</h2>';
+    if (!A.classes.length) h += "<p>Belum ada kelas.</p>";
+    else {
+      h += '<div class="wrap"><table><tr><th>Kode kelas</th><th>Tim</th><th>Minggu</th><th class="l">Status</th><th></th></tr>' +
+        A.classes.map(function (c) {
+          return "<tr><td><b>" + esc(c.kode) + "</b></td><td>" + c.jumlahTim + "</td><td>" + c.minggu + '</td><td class="l">' + statusWord(c.status) +
+            '</td><td><button class="btn small" data-act="open" data-arg="' + esc(c.kode) + '">Buka</button></td></tr>';
+        }).join("") + "</table></div>";
+    }
+    h += '</div><div class="panel"><h2>Buat kelas baru</h2><form id="create">' +
+      '<div class="field"><label for="ck">Kode kelas</label><input id="ck" autocomplete="off" autocapitalize="characters" maxlength="12" value="' + esc(A.form.kode) + '">' +
+      '<div class="tip">4 sampai 12 huruf atau angka, diawali huruf. Contoh: BDB5A. Mahasiswa memakai kode ini untuk masuk.</div></div>' +
+      '<div class="field"><label for="ct">Nama tim, satu baris satu tim</label><textarea id="ct">' + esc(A.form.teams) + "</textarea>" +
+      '<div class="tip">4 sampai 8 tim. Mahasiswa mengetik nama tim ini saat masuk, jadi buat pendek dan mudah.</div></div>' +
+      '<button class="btn" type="submit"' + (A.busy ? " disabled" : "") + '>Buat kelas dan buka minggu 1</button></form></div>' +
+      '<p><button class="link" data-act="logout">Keluar</button></p>';
+    app.innerHTML = h;
+    document.getElementById("create").onsubmit = function (e) {
+      e.preventDefault();
+      A.form = { kode: document.getElementById("ck").value, teams: document.getElementById("ct").value };
+      run("createClass", { kode: A.form.kode, teams: A.form.teams.split("\n") }).then(function (view) {
+        A.form = { kode: "", teams: "" };
+        show(view);
+      }).catch(fail);
+    };
+  }
+
+  function statusWord(s) {
+    return s === "buka" ? "Minggu sedang berjalan" : s === "tutup" ? "Minggu sudah ditutup" : "Permainan selesai";
+  }
+  function show(view) {
+    A.view = view; A.kode = view.kelas.kode; A.week = 0; A.seen = JSON.stringify(view);
+    render();
+  }
+
+  function weeksDone(v) {
+    return v.teams.reduce(function (m, t) { return Math.max(m, t.hasil.length ? t.hasil[t.hasil.length - 1].minggu : 0); }, 0);
+  }
+
+  function renderClass() {
+    var v = A.view, k = v.kelas, done = weeksDone(v);
+    var open = v.teams.filter(function (t) { return !t.locked; });
+    var h = '<p><button class="link" data-act="home">&larr; Semua kelas</button></p>' + notice() +
+      '<div class="head"><h2>Kelas ' + esc(k.kode) + '</h2><div class="st">Minggu <b>' + k.minggu + "</b> dari " + k.mingguTotal +
+      " &middot; " + statusWord(k.status) + "</div></div>";
+
+    if (v.kartu) {
+      h += '<div class="panel kartu"><div class="lbl">Kartu kejadian minggu ' + k.minggu + "</div><h3>" + esc(v.kartu.name) + "</h3><p style=\"margin:0\">" +
+        esc(v.kartu.story) + " <b class=\"u-sans\">" + esc(v.kartu.hint) + "</b></p></div>";
+    }
+
+    h += '<div class="panel"><div class="row">';
+    if (k.status === "buka") {
+      h += '<button class="btn" data-act="close"' + (A.busy ? " disabled" : "") + ">Tutup minggu " + k.minggu + "</button>" +
+        '<span class="u-sans">' + (v.teams.length - open.length) + " dari " + v.teams.length + " tim sudah mengunci.</span>";
+    } else if (k.status === "tutup") {
+      h += '<button class="btn" data-act="next"' + (A.busy ? " disabled" : "") + ">Buka minggu " + (k.minggu + 1) + "</button>" +
+        '<button class="btn small danger" data-act="reopen">Buka lagi minggu ' + k.minggu + " (hasilnya dihapus)</button>";
+    } else {
+      h += '<span class="u-sans"><b>Permainan selesai.</b> Hasil akhir ada di tabel di bawah.</span>' +
+        '<button class="btn small danger" data-act="reopen">Buka lagi minggu ' + k.minggu + " (hasilnya dihapus)</button>";
+    }
+    h += "</div></div>";
+
+    h += '<div class="panel"><h2>Tim</h2><div class="wrap"><table><tr><th>Tim</th><th class="l">Anggota</th><th class="l">Keputusan minggu ' + k.minggu +
+      "</th><th>Budget</th><th>Kepuasan klien</th><th>Total profit</th>" + (k.status === "selesai" ? '<th class="l">Hasil akhir</th>' : "") + "</tr>";
+    v.teams.slice().sort(function (a, b) { return b.totalProfit - a.totalProfit; }).forEach(function (t) {
+      var d = t.keputusan;
+      h += "<tr><td><b>" + esc(t.nama) + "</b>" + (t.cut ? ' <span class="badge bad">kontrak diputus</span>' : "") + "</td>" +
+        '<td class="l wrapcell">' + (t.anggota.length ? esc(t.anggota.join(", ")) : '<span class="tip">belum ada yang masuk</span>') + "</td>" +
+        '<td class="l wrapcell">' + (k.status !== "buka" ? (t.locked ? '<span class="badge">dikunci</span>' : '<span class="badge no">tidak dikunci</span>') :
+          t.locked ? '<span class="badge">dikunci</span> oleh ' + esc(t.lockedBy) + ' <button class="link" data-act="unlock" data-arg="' + esc(t.nama) + '">Buka kunci</button>'
+                   : '<span class="badge no">belum dikunci</span>') +
+          (d ? '<div class="tip">' + [d.offer, d.research, d.angle, d.segment].map(function (x) { return esc(x || "–"); }).join(" &middot; ") +
+               (d.spendSet ? "<br>Media sosial " + rp(d.spend.sosial) + " &middot; Search " + rp(d.spend.search) + " &middot; Influencer lokal " + rp(d.spend.influencer) : "") + "</div>" : "") +
+        "</td><td>" + rp(t.budget) + "</td><td>" + t.kepuasan + "</td><td>" + signed(t.totalProfit) + "</td>" +
+        (k.status === "selesai" && t.akhir ? '<td class="l"><b>' + t.akhir.rank + ". " + esc(t.akhir.resultName) + "</b></td>" : "") + "</tr>";
+    });
+    h += "</table></div></div>";
+
+    if (done) {
+      var w = A.week && A.week <= done ? A.week : done;
+      h += '<div class="panel"><h2>Hasil per minggu</h2><div class="chips">';
+      for (var i = 1; i <= done; i++) h += '<button class="chip" data-act="week" data-arg="' + i + '" aria-pressed="' + (i === w) + '">Minggu ' + i + "</button>";
+      h += '</div><p class="u-sans">Kartu: <b>' + esc(k.cards[w - 1]) + '</b></p><div class="wrap"><table><tr><th>Tim</th><th class="l">Segmen</th><th>Reach</th><th>Klik</th><th>Konversi</th>' +
+        "<th>Pendapatan</th><th>Biaya pemasaran</th><th>CAC</th><th>ROAS</th><th>Profit</th><th>Kepuasan klien</th></tr>";
+      v.teams.forEach(function (t) {
+        var r = t.hasil.filter(function (x) { return x.minggu === w; })[0];
+        if (!r) return;
+        h += "<tr><td><b>" + esc(t.nama) + '</b></td><td class="l">' + (r.locked ? esc(r.segment) : '<span class="badge no">tidak dikunci</span>') + "</td><td>" +
+          dots(r.reach) + "</td><td>" + dots(r.clicks) + "</td><td>" + dots(r.conversions) + "</td><td>" + rp(r.revenue) + "</td><td>" + rp(r.cost) + "</td><td>" +
+          (r.cac === null ? "–" : rp(r.cac)) + "</td><td>" + (r.roas === null ? "–" : dec(r.roas, 2)) + "</td><td>" + signed(r.profit) + "</td><td>" + r.kepuasanAfter + "</td></tr>";
+      });
+      h += '</table></div><p style="margin:12px 0 0"><button class="btn small ghost" data-act="copy">Copy semua teks</button></p><div id="copybox"></div></div>';
+    }
+
+    h += '<p><button class="link" data-act="delete" style="color:var(--bad)">Hapus kelas ini</button></p>';
+    app.innerHTML = h;
+  }
+
+  function allText() {
+    var v = A.view, lines = ["Agensi Pemasaran — kelas " + v.kelas.kode, ""], done = weeksDone(v);
+    for (var w = 1; w <= done; w++) {
+      lines.push("MINGGU " + w + " — kartu: " + v.kelas.cards[w - 1]);
+      v.teams.forEach(function (t) {
+        var r = t.hasil.filter(function (x) { return x.minggu === w; })[0];
+        if (!r) return;
+        lines.push("  " + t.nama + ": " + (r.locked ? r.segment : "tidak dikunci") + ", Reach " + dots(r.reach) + ", Klik " + dots(r.clicks) +
+          ", Konversi " + dots(r.conversions) + ", Pendapatan " + rp(r.revenue) + ", Biaya pemasaran " + rp(r.cost) +
+          ", CAC " + (r.cac === null ? "-" : rp(r.cac)) + ", ROAS " + (r.roas === null ? "-" : dec(r.roas, 2)) + ", Profit " + rp(r.profit) +
+          ", Kepuasan klien " + r.kepuasanAfter);
+      });
+      lines.push("");
+    }
+    lines.push("PERINGKAT");
+    v.teams.slice().sort(function (a, b) { return b.totalProfit - a.totalProfit; }).forEach(function (t, i) {
+      lines.push("  " + (t.akhir ? t.akhir.rank : i + 1) + ". " + t.nama + " (" + t.anggota.join(", ") + ") — total profit " + rp(t.totalProfit) +
+        ", Kepuasan klien " + t.kepuasan + (t.akhir ? ", " + t.akhir.resultName : ""));
+    });
+    return lines.join("\n");
+  }
+
+  function render() {
+    if (!A.kodeDosen || !A.classes) renderLogin();
+    else if (A.view) renderClass();
+    else renderHome();
+  }
+
+  /* ---- Actions ---------------------------------------------------------- */
+
+  function act(action, extra) {
+    var p = { kode: A.kode };
+    Object.keys(extra || {}).forEach(function (k) { p[k] = extra[k]; });
+    return run(action, p).then(show).catch(fail);
+  }
+
+  var ACTIONS = {
+    open: function (kode) { A.kode = kode; act("view"); },
+    home: function () { A.view = null; A.kode = ""; A.notice = ""; loadClasses(); },
+    logout: function () {
+      A.kodeDosen = ""; A.classes = null; A.view = null;
+      try { sessionStorage.removeItem("agensi-dosen"); } catch (e) { /* private mode */ }
+      render();
+    },
+    week: function (n) { A.week = Number(n); render(); },
+    close: function () {
+      var k = A.view.kelas, open = A.view.teams.filter(function (t) { return !t.locked; });
+      var text = "Tutup minggu " + k.minggu + " untuk kelas " + k.kode + "?";
+      if (open.length) {
+        text += "\n\n" + open.length + " tim belum mengunci: " + open.map(function (t) { return t.nama; }).join(", ") +
+                ".\nTim yang belum mengunci tidak beriklan minggu ini dan Kepuasan klien-nya turun 15.";
+      }
+      if (confirm(text)) act("closeWeek");
+    },
+    next: function () { act("openWeek"); },
+    reopen: function () {
+      var k = A.view.kelas;
+      if (confirm("Buka lagi minggu " + k.minggu + "?\n\nHasil minggu " + k.minggu + " dihapus. Keputusan tim tetap ada dan bisa diubah. Tutup lagi kalau sudah.")) act("reopenWeek");
+    },
+    unlock: function (tim) { act("unlockTeam", { tim: tim }); },
+    copy: function () {
+      var text = allText(), box = document.getElementById("copybox");
+      box.innerHTML = '<p class="tip" id="copynote">Menyalin…</p><textarea class="copy" readonly></textarea>';
+      var ta = box.querySelector("textarea"), note = document.getElementById("copynote");
+      ta.value = text;
+      function manual() { ta.focus(); ta.select(); note.textContent = "Teks sudah dipilih. Tekan Copy (Ctrl+C atau Cmd+C)."; }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { note.textContent = "Teks sudah disalin."; }, manual);
+      } else manual();
+    },
+    "delete": function () {
+      var kode = A.view.kelas.kode;
+      var typed = prompt("Menghapus kelas " + kode + " menghapus semua tim, keputusan dan hasilnya. Ini tidak bisa dibatalkan.\n\nKetik kode kelas untuk menghapus:");
+      if (typed === null) return;
+      if (typed.trim().toUpperCase() !== kode) { A.notice = "Kode tidak sama. Kelas tidak dihapus."; render(); return; }
+      run("deleteClass", { kode: kode }).then(function () { A.view = null; A.kode = ""; return loadClasses(); }).catch(fail);
+    }
+  };
+
+  app.addEventListener("click", function (e) {
+    var el = e.target.closest ? e.target.closest("[data-act]") : null;
+    if (!el || el.disabled) return;
+    var fn = ACTIONS[el.getAttribute("data-act")];
+    if (fn) fn(el.getAttribute("data-arg"));
+  });
+
+  // While a class is on screen, look again every few seconds to see who has locked.
+  setInterval(function () {
+    if (document.hidden || !A.view || A.busy || document.getElementById("copybox") && document.getElementById("copybox").innerHTML) return;
+    post("view", { kode: A.kode }).then(function (view) {
+      var seen = JSON.stringify(view);
+      if (seen !== A.seen && A.view && !A.busy) { A.view = view; A.seen = seen; render(); }
+    }, function () { /* try again next time */ });
+  }, REFRESH_MS);
+
+  if (A.kodeDosen && SERVER_URL) loadClasses(); else render();
+})();
+</script>
+</body>
+</html>

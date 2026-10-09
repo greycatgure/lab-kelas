@@ -1,0 +1,2620 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agensi Pemasaran — Pemasaran Digital</title>
+<meta name="description" content="Simulasi kelas: timmu menjadi agensi pemasaran digital untuk Kopi Senja selama 8 minggu.">
+<style>
+:root{
+  --paper:#F1F2EC; --card:#FBFBF7; --ink:#17202B; --ink-soft:#4A5563; --rule:#CDD1C2;
+  --c:#2547C8; --c-soft:#E3E8FA; --good:#1B6B4A; --bad:#A32A1B; --warn:#F6E9DC; --note:#E6E9DC;
+  --sans:"Arial Narrow","Helvetica Neue Condensed","Liberation Sans Narrow",system-ui,sans-serif;
+  --serif:Georgia,"Iowan Old Style","Palatino Linotype",serif;
+  --mono:ui-monospace,"SFMono-Regular","Consolas","Liberation Mono",monospace;
+  --nav-h:64px;
+}
+*{box-sizing:border-box}
+html,body{margin:0; padding:0}
+body{background:var(--paper); color:var(--ink); font-family:var(--serif); font-size:17px; line-height:1.5; -webkit-text-size-adjust:100%; overflow-x:hidden}
+h1,h2,h3,button,.u-sans{font-family:var(--sans); letter-spacing:-.01em}
+h1,h2,h3{font-weight:700; line-height:1.15; margin:0}
+p{margin:0 0 .7em}
+button{font-size:1rem; color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--ink); outline-offset:2px}
+
+/* ---- Top bar ---- */
+.top{position:sticky; top:0; z-index:10; background:var(--ink); color:#E7EAE2; padding:8px 14px 9px; padding-top:calc(8px + env(safe-area-inset-top))}
+.top .who{font-family:var(--mono); font-size:.68rem; color:#9AA69B; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.stats{display:flex; gap:6px; margin-top:4px}
+.stat{flex:1 1 0; min-width:0}
+.stat .l{font-family:var(--sans); font-size:.72rem; color:#9AA69B; white-space:nowrap}
+.stat .v{font-family:var(--sans); font-weight:700; font-size:1.08rem; white-space:nowrap}
+.stat.mid{flex:1.5 1 0}
+
+/* ---- Main ---- */
+main{max-width:620px; margin:0 auto; padding:16px 14px calc(var(--nav-h) + 28px + env(safe-area-inset-bottom))}
+.room-head{margin:0 0 12px}
+.room-head .tag{font-family:var(--mono); font-size:.7rem; text-transform:uppercase; letter-spacing:.06em; color:var(--c)}
+.room-head h1{font-size:1.7rem}
+h2{font-size:1.2rem; margin:18px 0 4px}
+.help{color:var(--ink-soft); font-size:.95rem; margin:0 0 10px}
+.panel{background:var(--card); border:1px solid var(--rule); border-radius:5px; padding:13px 15px; margin-bottom:12px}
+.quote{border-left:5px solid var(--ink); font-style:italic}
+.quote .by{display:block; font-style:normal; font-family:var(--sans); font-size:.85rem; color:var(--ink-soft); margin-top:4px}
+.kartu{border-left:5px solid var(--c)}
+.kartu .lbl,.lbl{font-family:var(--mono); font-size:.7rem; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft)}
+.kartu h3{font-size:1.2rem; margin:3px 0 3px}
+.kartu .hint{font-family:var(--sans); font-weight:700; margin:0}
+.alert{background:var(--warn); border-left:5px solid var(--bad); border-radius:4px; padding:10px 13px; margin-bottom:12px; font-family:var(--sans)}
+.info{background:var(--note); border-radius:4px; padding:10px 13px; margin-bottom:12px; font-size:.95rem}
+.demo{border:2px dashed #8E9685; border-radius:5px; padding:11px 13px; margin:14px 0; font-size:.92rem}
+.demo b{font-family:var(--sans)}
+
+.meter{height:14px; background:#DADDCF; border-radius:7px; overflow:hidden; margin:6px 0 4px}
+.meter i{display:block; height:100%; background:var(--good); border-radius:7px}
+.meter.low i{background:var(--bad)}
+.meter-line{display:flex; justify-content:space-between; font-family:var(--sans); font-size:.9rem}
+
+/* ---- Choices ---- */
+.choices{display:grid; gap:9px}
+.choice{display:block; width:100%; text-align:left; background:var(--card); border:2px solid var(--rule); border-radius:5px; padding:11px 13px; min-height:56px}
+.choice b{display:block; font-family:var(--sans); font-size:1.1rem}
+.choice span{display:block; font-family:var(--serif); font-size:.92rem; color:var(--ink-soft); line-height:1.35}
+.choice .cost{float:right; font-family:var(--sans); font-weight:700; font-size:.98rem; margin-left:8px}
+.choice[aria-pressed=true]{border-color:var(--c); background:var(--c-soft); box-shadow:inset 5px 0 0 var(--c)}
+.choice:disabled{opacity:.6; cursor:default}
+.chips{display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 10px}
+.chip{background:var(--card); border:2px solid var(--rule); border-radius:22px; padding:9px 14px; min-height:44px; font-family:var(--sans)}
+.chip[aria-pressed=true]{border-color:var(--c); background:var(--c-soft); font-weight:700}
+.btn{display:block; width:100%; min-height:50px; padding:12px 16px; border-radius:5px; border:2px solid var(--ink); background:var(--ink); color:#fff; font-family:var(--sans); font-weight:700; font-size:1.08rem}
+.btn.ghost{background:transparent; color:var(--ink)}
+.btn:disabled{opacity:.5}
+.btn + .btn{margin-top:9px}
+.link{background:none; border:0; padding:12px 4px; min-height:44px; text-decoration:underline; font-family:var(--sans); color:var(--ink-soft)}
+
+/* ---- Budget steppers ---- */
+.step-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding:11px 0; border-bottom:1px solid var(--rule)}
+.step-row:last-of-type{border-bottom:0}
+.step-row .nm{flex:1 1 100%; min-width:0}
+.step-row .nm b{font-family:var(--sans); font-size:1.05rem; margin-right:6px}
+.step-row .nm span{font-size:.85rem; color:var(--ink-soft)}
+.step-row .amt{flex:1 1 auto; font-family:var(--sans); font-weight:700; font-size:1.2rem; white-space:nowrap; text-align:center}
+.step{width:48px; height:48px; flex:0 0 48px; border-radius:50%; border:2px solid var(--ink); background:var(--card); font-family:var(--sans); font-size:1.5rem; font-weight:700; line-height:1}
+.step:disabled{opacity:.3}
+.left{display:flex; justify-content:space-between; align-items:baseline; font-family:var(--sans); margin-top:10px}
+.left b{font-size:1.3rem}
+
+/* ---- Summary and tables ---- */
+.sum{list-style:none; margin:0; padding:0}
+.sum li{display:flex; gap:10px; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--rule); font-family:var(--sans)}
+.sum li:last-child{border-bottom:0}
+.sum .k{color:var(--ink-soft)}
+.sum .v{font-weight:700; text-align:right}
+.sum .v.none{font-weight:400; color:var(--bad)}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse; width:100%; font-family:var(--sans); font-size:.98rem}
+th,td{padding:7px 8px; border-bottom:1px solid var(--rule); text-align:right}
+th{font-size:.74rem; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-soft)}
+th:first-child,td:first-child{text-align:left}
+tr.me td{font-weight:700; background:var(--c-soft)}
+table.tight{font-size:.9rem}
+table.tight th,table.tight td{padding:6px 4px}
+table.tight th{font-size:.68rem; letter-spacing:0}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+
+/* ---- Funnel ---- */
+.funnel .bar{margin:9px 0}
+.funnel .bar .t{display:flex; justify-content:space-between; font-family:var(--sans)}
+.funnel .bar .t b{font-size:1.1rem}
+.funnel .bar .b{height:16px; background:#DADDCF; border-radius:3px; overflow:hidden; margin-top:2px}
+.funnel .bar .b i{display:block; height:100%; background:var(--c); min-width:2px}
+.three{display:grid; gap:9px}
+.num{background:var(--card); border:1px solid var(--rule); border-radius:5px; padding:11px 13px}
+.num .n{font-family:var(--sans); font-weight:700; font-size:1.45rem; line-height:1.1}
+.num .s{font-size:.93rem; color:var(--ink-soft); margin:2px 0 0}
+.big-result{text-align:center; padding:20px 14px}
+.big-result h2{font-size:1.6rem; margin:6px 0}
+textarea{width:100%; height:170px; font-family:var(--mono); font-size:.78rem; margin-top:10px}
+details{margin-bottom:8px}
+summary{font-family:var(--sans); font-weight:700; padding:10px 0; min-height:44px; cursor:pointer}
+.report ul{margin:4px 0 8px; padding-left:20px}
+.report li{margin-bottom:2px}
+
+/* ---- Bottom list of rooms and decisions ---- */
+nav{position:fixed; left:0; right:0; bottom:0; z-index:10; background:var(--card); border-top:1px solid #8E9685; padding-bottom:env(safe-area-inset-bottom)}
+nav .in{display:flex; max-width:620px; margin:0 auto}
+nav button{flex:1 1 0; min-width:0; height:var(--nav-h); background:none; border:0; border-top:4px solid transparent; padding:5px 2px 6px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-family:var(--sans); font-size:.8rem; color:var(--ink-soft)}
+nav button[aria-current=page]{border-top-color:var(--c); color:var(--ink); font-weight:700; background:var(--c-soft)}
+nav .dot{width:24px; height:24px; border-radius:50%; border:2px solid #8E9685; display:flex; align-items:center; justify-content:center; font-size:.78rem; font-weight:700; line-height:1}
+nav .dot.done{background:var(--good); border-color:var(--good); color:#fff}
+nav .dot.plain{border-style:dashed}
+
+/* ---- The 3D office ---- */
+.office{position:relative; height:36vh; min-height:200px; max-height:330px; background:#E9EAE2; border-bottom:1px solid var(--rule); overflow:hidden}
+.office canvas{display:block; width:100%; height:100%; touch-action:manipulation; cursor:pointer}
+.office .msg{position:absolute; left:0; right:0; top:44%; text-align:center; font-family:var(--sans); color:var(--ink-soft)}
+.office .off,.office .view{position:absolute; top:6px; min-height:44px; padding:6px 11px; font-family:var(--sans); font-size:.85rem; background:rgba(251,251,247,.92); border:1px solid #8E9685; border-radius:5px}
+.office .off{right:6px}
+.office .view{left:6px}
+.office .how{position:absolute; left:6px; top:106px; min-height:44px; padding:6px 11px; font-family:var(--sans); font-size:.85rem; background:rgba(251,251,247,.92); border:1px solid #8E9685; border-radius:5px}
+.office .snd{position:absolute; left:6px; top:56px; min-height:44px; padding:6px 11px; font-family:var(--sans); font-size:.85rem; background:rgba(251,251,247,.92); border:1px solid #8E9685; border-radius:5px}
+.tag3d{position:absolute; transform:translate(-50%,-100%); pointer-events:none; white-space:nowrap; font-family:var(--sans); font-weight:700; font-size:.8rem; line-height:1.2; background:rgba(23,32,43,.86); color:#fff; padding:2px 7px; border-radius:3px}
+.tag3d.st{background:var(--c); font-size:.86rem}
+.tag3d.room{background:rgba(251,251,247,.92); color:var(--ink); border:1px solid #8E9685}
+
+/* ---- Game view: the office fills the screen, everything else pops up over it ---- */
+#app.game{position:fixed; left:0; top:0; right:0; bottom:0; display:flex; flex-direction:column}
+#app.game .top{position:static; flex:0 0 auto}
+#app.game nav{position:static; flex:0 0 auto}
+#stage{flex:1 1 auto; position:relative; min-height:0; overflow:hidden; background:#D5D9CE}
+#app.game .office{position:absolute; left:0; top:0; right:0; bottom:0; height:auto; min-height:0; max-height:none; border:0}
+.sheet{position:absolute; left:0; right:0; bottom:0; max-height:76%; overflow-y:auto; -webkit-overflow-scrolling:touch; z-index:4;
+  background:var(--paper); border-radius:16px 16px 0 0; box-shadow:0 -8px 26px rgba(23,32,43,.3); padding:0 14px 20px}
+.sheet-head{position:sticky; top:0; z-index:2; background:var(--paper); display:flex; justify-content:space-between; align-items:flex-start; gap:10px; padding:12px 0 6px}
+.sheet-head .room-head{margin:0}
+.sheet-head .room-head h1{font-size:1.45rem}
+.close{flex:0 0 auto; min-width:44px; min-height:44px; padding:6px 12px; border-radius:22px; border:1px solid #8E9685; background:var(--card); font-family:var(--sans); font-size:.95rem}
+.quest{position:absolute; left:10px; right:10px; bottom:10px; z-index:3; display:flex; gap:10px; align-items:center;
+  background:rgba(251,251,247,.97); border:1px solid #8E9685; border-radius:12px; padding:9px 10px 9px 13px; box-shadow:0 4px 16px rgba(23,32,43,.22)}
+.quest .txt{flex:1 1 auto; min-width:0; font-family:var(--sans); font-size:1rem; line-height:1.25}
+.quest .txt .lbl{display:block; color:var(--c)}
+.quest .txt small{display:block; font-size:.84rem; color:var(--ink-soft); margin-top:2px}
+.quest .btn{flex:0 0 auto; width:auto; min-height:46px; padding:8px 16px; font-size:1rem}
+.toast{position:absolute; left:10px; right:10px; top:60px; z-index:3; margin:0; box-shadow:0 4px 16px rgba(23,32,43,.22)}
+.modal{position:absolute; left:0; top:0; right:0; bottom:0; z-index:6; background:rgba(23,32,43,.5); display:flex; align-items:center; justify-content:center; padding:16px}
+.modal .panel{max-width:420px; width:100%; margin:0; box-shadow:0 10px 30px rgba(23,32,43,.35)}
+.tips{margin:0 0 14px; padding-left:20px}
+.tips li{margin-bottom:6px}
+.tag3d.say{background:#fff; color:var(--ink); border:1px solid #8E9685; border-radius:12px; padding:7px 10px; width:200px; white-space:normal; font-weight:400; font-size:.86rem; line-height:1.3; text-align:left}
+.tag3d.say::after{content:""; position:absolute; left:50%; bottom:-7px; margin-left:-6px; border:6px solid transparent; border-top-color:#fff; border-bottom:0}
+
+/* ---- Join ---- */
+.join{max-width:460px; margin:0 auto; padding:26px 16px 40px}
+.join h1{font-size:2.1rem}
+.join .sub{font-family:var(--mono); font-size:.74rem; color:var(--ink-soft); margin:4px 0 16px}
+.field{margin-bottom:13px}
+.field label{display:block; font-family:var(--sans); font-weight:700; margin-bottom:4px}
+.field input{width:100%; font:inherit; font-family:var(--sans); font-size:1.1rem; padding:12px 12px; min-height:50px; border:2px solid #8E9685; border-radius:5px; background:#fff; color:var(--ink)}
+.field .tip{font-size:.86rem; color:var(--ink-soft); margin-top:3px}
+.loading{text-align:center; padding:60px 20px; font-family:var(--sans); color:var(--ink-soft)}
+@media (min-width:560px){ .three{grid-template-columns:repeat(3,1fr)} }
+</style>
+</head>
+<body>
+<script>
+/* Arriving through the door of Kantor Lab Bisnis (the 3D office in the root
+   folder): that office lets its picture go dark before it opens this page,
+   and leaves a note for the tab. Seeing a note that fresh, this page comes in
+   from the same dark, so that the two join up like one walk through a door.
+   Opened any other way, nothing here happens. */
+(function () {
+  var note = null;
+  try { note = JSON.parse(sessionStorage.getItem("kantor-lab-bisnis-kembali")); } catch (e) { note = null; }
+  if (!note || !(Date.now() - note.at < 15000)) return;
+  var cover = document.createElement("div");
+  cover.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:9999;background:#17202B;opacity:1;transition:opacity .45s;pointer-events:none";
+  document.body.appendChild(cover);
+  function lift() {
+    cover.style.opacity = "0";
+    setTimeout(function () { if (cover.parentNode) cover.parentNode.removeChild(cover); }, 600);
+  }
+  window.addEventListener("load", function () { setTimeout(lift, 150); });
+  setTimeout(lift, 4000);          // whatever happens, the page is not left dark
+})();
+</script>
+<div id="app"><p class="loading">Memuat…</p></div>
+
+<script>
+/* Agensi Pemasaran — the student game. Rules: GDD.md. Build order: PLAN.md.
+
+   This page never holds the rules engine or the hidden numbers. It shows what
+   the data layer gives it. For the 3D office it loads Three.js, its GLTF
+   loader and the models in assets/; the game works without them. Until the Google Sheet is connected (PLAN task 43)
+   the data layer is a stand-in with made-up numbers kept on this device. */
+
+(function () {
+  "use strict";
+
+  var KEY = "agensi-pemasaran-v1";
+
+  /* The address of the class server (the Apps Script web app). While it is
+     empty, the game runs on the stand-in data below and stays on this device. */
+  var SERVER_URL = "";
+  var POLL_MS = 30000;   // how often an open page asks the server for news
+
+  // For testing on this computer only: node dev-server.js, then open ?api=1
+  if (!SERVER_URL && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]api=1/.test(location.search)) {
+    SERVER_URL = "/api";
+    var pollParam = /[?&]poll=(\d+)/.exec(location.search);
+    if (pollParam) POLL_MS = Number(pollParam[1]) * 1000;
+  }
+
+  /* Names and notes shown on screen. ids, names and costs must match DATA in
+     engine.js; tests.js checks that. Keep this block valid JSON. */
+  var OPTIONS = /*OPTIONS*/{
+    "weeks": 8,
+    "step": 250000,
+    "offers": [
+      {"id": "tanpa", "name": "Tanpa promo", "note": "Harga normal."},
+      {"id": "diskon10", "name": "Diskon 10%", "note": "Pembeli membayar 90% dari harga normal."},
+      {"id": "diskon25", "name": "Diskon 25%", "note": "Pembeli membayar 75% dari harga normal. Lebih banyak yang membeli, tetapi untung tiap pesanan lebih kecil."},
+      {"id": "paket", "name": "Paket berdua", "note": "Paket untuk dua orang dengan harga 90%. Satu pesanan lebih besar, sekitar 1,6 kali pesanan biasa."}
+    ],
+    "research": [
+      {"id": "pelanggan", "name": "Riset pelanggan", "cost": 300000, "needsSegment": true, "note": "Pilih satu segmen. Kamu tahu sudut pesan mana yang cocok dan penawaran mana yang disukai."},
+      {"id": "pesaing", "name": "Intip pesaing", "cost": 300000, "needsSegment": false, "note": "Lihat segmen sasaran dan budget iklan semua tim minggu lalu."},
+      {"id": "kabar", "name": "Kabar pasar", "cost": 200000, "needsSegment": false, "note": "Lihat kartu kejadian minggu depan lebih awal."},
+      {"id": "peta", "name": "Peta channel", "cost": 300000, "needsSegment": true, "note": "Pilih satu segmen. Kamu tahu berapa orang yang bisa dijangkau tiap channel dan seberapa ramai channel itu minggu lalu."},
+      {"id": "lewati", "name": "Lewati", "cost": 0, "needsSegment": false, "note": "Tidak membeli laporan minggu ini."}
+    ],
+    "angles": [
+      {"id": "harga", "name": "Harga hemat", "note": "Kopi enak dengan harga ramah di kantong."},
+      {"id": "rasa", "name": "Rasa & kualitas", "note": "Biji kopi pilihan, diseduh dengan benar."},
+      {"id": "suasana", "name": "Suasana & tempat", "note": "Tempat yang nyaman untuk kumpul dan kerja."}
+    ],
+    "segments": [
+      {"id": "mahasiswa", "name": "Mahasiswa", "note": "Pesanan kecil, sekitar Rp25.000."},
+      {"id": "pekerja", "name": "Pekerja kantoran", "note": "Pesanan sedang, sekitar Rp45.000."},
+      {"id": "keluarga", "name": "Keluarga & komunitas", "note": "Pesanan besar, sekitar Rp80.000."}
+    ],
+    "channels": [
+      {"id": "sosial", "name": "Media sosial", "note": "iklan Instagram dan TikTok"},
+      {"id": "search", "name": "Search", "note": "iklan Google"},
+      {"id": "influencer", "name": "Influencer lokal", "note": ""}
+    ],
+    "results": [
+      {"id": "diputus", "name": "Kontrak diputus", "note": "Kepuasan klien mencapai 0 di tengah permainan, jadi Kopi Senja memutus kontrak."},
+      {"id": "tidak_diperpanjang", "name": "Kontrak tidak diperpanjang", "note": "Untuk diperpanjang, total profit harus di atas Rp0 dan Kepuasan klien paling sedikit 50."},
+      {"id": "diperpanjang", "name": "Kontrak diperpanjang", "note": "Total profit di atas Rp0 dan klien puas. Kopi Senja mau lanjut bekerja dengan agensimu."},
+      {"id": "tahunan", "name": "Kontrak tahunan Kopi Senja", "note": "Total profit timmu paling tinggi. Agensimu mendapat kontrak tahunan."}
+    ],
+    "rules": {
+      "budget": {"normal": 5000000, "happy": 6000000, "happyFrom": 80, "unhappy": 4000000, "unhappyUpTo": 30, "percobaan": 3000000},
+      "kepuasan": {"start": 50, "min": 0, "max": 100, "bigProfit": 1000000, "bigProfitStep": 10, "profitStep": 5, "nothingSpent": -5,
+                   "smallLoss": 500000, "smallLossStep": -5, "mediumLoss": 1500000, "mediumLossStep": -10, "bigLossStep": -15,
+                   "notLocked": -15, "extendFrom": 50}
+    }
+  }/*END*/;
+
+  var ROOMS = [
+    { id: "lobi", name: "Lobi Klien", short: "Lobi", field: "offer", decision: "Penawaran" },
+    { id: "riset", name: "Lab Riset", short: "Riset", field: "research", decision: "Riset" },
+    { id: "studio", name: "Studio Konten", short: "Studio", field: "angle", decision: "Sudut pesan" },
+    { id: "iklan", name: "Meja Iklan", short: "Iklan", field: "spend", decision: "Budget iklan" },
+    { id: "tim", name: "Ruang Tim", short: "Tim", field: "segment", decision: "Segmen sasaran" },
+    { id: "pasar", name: "Aula Pasar", short: "Pasar", field: null, decision: null }
+  ];
+  var CH = OPTIONS.channels.map(function (c) { return c.id; });
+
+  /* ---- Helpers ---------------------------------------------------------- */
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function dots(x) {
+    return String(Math.abs(Math.round(x))).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  }
+  function rp(x) {
+    return (x < 0 ? "−" : "") + "Rp" + dots(x);
+  }
+  function dec(x, digits) {
+    return x.toFixed(digits).replace(".", ",");
+  }
+  function byId(list, id) {
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+  function nameOf(list, id) {
+    var o = byId(OPTIONS[list], id);
+    return o ? o.name : "";
+  }
+  function copy(o) {
+    return JSON.parse(JSON.stringify(o));
+  }
+  function loadLocal() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
+  }
+  function saveLocal(o) {
+    try { localStorage.setItem(KEY, JSON.stringify(o)); return true; } catch (e) { return false; }
+  }
+  function spendTotal(spend) {
+    return CH.reduce(function (sum, ch) { return sum + (spend[ch] || 0); }, 0);
+  }
+
+  /* ---- Data layer -------------------------------------------------------
+     Five calls: join, readState, saveDecision, lock, readResults (plus
+     buyResearch, which is a decision that costs money straight away).
+     Every call returns a Promise. A refused call rejects with an Error whose
+     message is ready to show to the student.
+
+     DemoStore is the stand-in: made-up numbers, this device only.
+     Its results come from a toy formula, not from the rules of the game. */
+
+  function DemoStore() {
+    var CARDS = [
+      { id: 1, name: "Gerai baru dibuka", story: "Kopi Senja baru buka. Orang penasaran.", hint: "Semua channel bisa menjangkau 20% lebih banyak orang." },
+      { id: 5, name: "Kopi Fajar buka di sebelah", story: "Pesaing baru memasang iklan besar-besaran.", hint: "Media sosial lebih ramai. Reach iklanmu di Media sosial turun." },
+      { id: 4, name: "Harga biji kopi naik", story: "Pemasok menaikkan harga.", hint: "HPP naik dari 35% menjadi 45% dari harga normal." },
+      { id: 2, name: "Musim ujian kampus", story: "Mahasiswa begadang dan butuh kopi.", hint: "Mahasiswa lebih mudah membeli minggu ini." },
+      { id: 3, name: "Tanggal gajian", story: "Gaji baru masuk.", hint: "Pekerja kantoran dan Keluarga & komunitas lebih mudah membeli minggu ini." },
+      { id: 6, name: "Algoritma berubah", story: "Media sosial mengubah cara menampilkan iklan.", hint: "CTR di Media sosial turun: iklan di sana lebih jarang diklik." },
+      { id: 7, name: "Video viral", story: "Video tentang Kopi Senja ramai dibagikan.", hint: "Influencer lokal bisa menjangkau 50% lebih banyak orang." },
+      { id: 8, name: "Promo tanggal kembar", story: "Semua merek beriklan di hari yang sama.", hint: "Iklan lebih mahal: setiap Rp1.000 hanya bekerja seperti Rp800. Diskon 10% dan Diskon 25% lebih laku." }
+    ];
+    var DEMO_WEEKS = CARDS.length;
+    var OTHERS = [
+      { nama: "Tim Arabika", profit: [2100000, 900000, 400000, 1300000, 800000, -200000, 1100000, 600000], segment: "pekerja" },
+      { nama: "Tim Robusta", profit: [1200000, -300000, 700000, 1600000, -100000, 300000, 900000, 400000], segment: "mahasiswa" },
+      { nama: "Tim Liberika", profit: [-400000, 1500000, -200000, 600000, 500000, -700000, 200000, 1000000], segment: "mahasiswa" },
+      { nama: "Tim Tubruk", profit: [600000, 200000, -900000, 100000, 700000, 400000, -300000, 500000], segment: "keluarga" },
+      { nama: "Tim Gayo", profit: [-1100000, -600000, 300000, -500000, -800000, 200000, -400000, -900000], segment: "pekerja" }
+    ];
+    var TOY = { sosial: [130000, 2500000, 0.02], search: [13000, 800000, 0.07], influencer: [55000, 1500000, 0.035] };
+
+    var local = loadLocal();
+    var db = local.demo || null;
+
+    function persist() {
+      local.demo = db;
+      saveLocal(local);
+    }
+    function later(fn) {
+      return new Promise(function (resolve, reject) {
+        setTimeout(function () {
+          try { resolve(fn()); } catch (e) { reject(e); }
+        }, 120);
+      });
+    }
+    function refuse(message) {
+      throw new Error(message);
+    }
+    function blank(prev) {
+      var spend = { sosial: 0, search: 0, influencer: 0 };
+      if (prev && spendTotal(prev.spend) <= db.cash) spend = copy(prev.spend);
+      return { offer: "", research: "", researchSegment: "", researchBought: false, angle: "", segment: "",
+               spend: spend, spendSet: false, locked: false, lockedBy: "" };
+    }
+    function streak(angle) {
+      var n = 1;
+      for (var i = db.history.length - 1; i >= 0 && db.history[i] === angle; i--) n++;
+      return n;
+    }
+    function open() {
+      if (!db) refuse("Kamu belum masuk ke kelas.");
+      if (db.status !== "buka") refuse("Permainan sudah selesai. Keputusan tidak bisa diubah lagi.");
+      if (db.decision.locked) refuse("Keputusan sudah dikunci. Buka kunci di Ruang Tim untuk mengubah.");
+    }
+    function missing(d) {
+      var list = [];
+      if (!d.offer) list.push("Penawaran");
+      if (!d.research) list.push("Riset");
+      if (!d.angle) list.push("Sudut pesan");
+      if (!d.spendSet) list.push("Budget iklan");
+      if (!d.segment) list.push("Segmen sasaran");
+      return list;
+    }
+    function state() {
+      var d = db.decision;
+      return copy({
+        demo: true,
+        kelas: { kode: db.me.kode, minggu: db.week, mingguTotal: OPTIONS.weeks, status: db.status, jumlahTim: OTHERS.length + 1 },
+        kartu: db.status === "buka" ? CARDS[db.week - 1] : null,
+        tim: { nama: db.me.tim, budget: db.cash, kepuasan: db.kepuasan, cut: db.cut },
+        saya: db.me.nama,
+        keputusan: d,
+        pesanBerturut: d.angle ? streak(d.angle) : 1,
+        riset: db.reports
+      });
+    }
+
+    function demoReport(type, segment) {
+      var seg = byId(OPTIONS.segments, segment);
+      if (type === "pelanggan") {
+        return { segmentName: seg.name,
+                 angles: [ { name: "Harga hemat", fit: "cocok" }, { name: "Rasa & kualitas", fit: "biasa" }, { name: "Suasana & tempat", fit: "kurang cocok" } ],
+                 offers: [ { name: "Diskon 10%", ordersPercent: 20 }, { name: "Diskon 25%", ordersPercent: 50 }, { name: "Paket berdua", ordersPercent: -20 } ] };
+      }
+      if (type === "pesaing") {
+        if (db.week === 1) return { teams: null };
+        return { teams: OTHERS.map(function (o, i) {
+          return { name: o.nama, ranAds: true, segmentName: byId(OPTIONS.segments, o.segment).name,
+                   spend: { sosial: (2 + i % 3) * 500000, search: (i % 2) * 750000, influencer: ((i + 1) % 3) * 500000 } };
+        }) };
+      }
+      if (type === "kabar") {
+        var next = CARDS[db.week];
+        return next ? { nextWeek: db.week + 1, card: next } : { nextWeek: null, card: null };
+      }
+      return { segmentName: seg.name, channels: [
+        { name: "Media sosial", people: 300000, filledPercentLastWeek: db.week === 1 ? null : 60 },
+        { name: "Search", people: 20000, filledPercentLastWeek: db.week === 1 ? null : 35 },
+        { name: "Influencer lokal", people: 90000, filledPercentLastWeek: db.week === 1 ? null : 20 } ] };
+    }
+
+    // Toy numbers for the stand-in only.
+    function toyWeek() {
+      var d = db.decision, card = CARDS[db.week - 1];
+      var research = d.researchBought ? byId(OPTIONS.research, d.research).cost : 0;
+      var price = { tanpa: 1, diskon10: 0.9, diskon25: 0.75, paket: 1.44 }[d.offer] || 1;
+      var pull = { tanpa: 1, diskon10: 1.2, diskon25: 1.5, paket: 0.8 }[d.offer] || 1;
+      var aov = { mahasiswa: 25000, pekerja: 45000, keluarga: 80000 }[d.segment] || 40000;
+      var hppRate = card.id === 4 ? 0.45 : 0.35;
+      var r = { channels: {}, reach: 0, clicks: 0, conversions: 0 };
+      CH.forEach(function (ch) {
+        var s = d.locked ? (d.spend[ch] || 0) : 0, t = TOY[ch];
+        var reach = Math.round(t[0] * (1 - Math.exp(-s / t[1])) * (card.id === 5 && ch === "sosial" ? 0.7 : 1));
+        var clicks = Math.round(reach * t[2] / Math.sqrt(streak(d.angle)));
+        var conv = Math.round(clicks * 0.1 * pull);
+        r.channels[ch] = { spend: s, reach: reach, clicks: clicks, conversions: conv };
+        r.reach += reach; r.clicks += clicks; r.conversions += conv;
+      });
+      var ads = d.locked ? spendTotal(d.spend) : 0;
+      r.revenue = Math.round(r.conversions * aov * price);
+      r.hpp = Math.round(r.conversions * aov * hppRate * (d.offer === "paket" ? 1.6 : 1));
+      r.cost = ads + research;
+      r.adSpend = ads;
+      r.profit = r.revenue - r.hpp - r.cost;
+      r.cac = r.conversions > 0 ? r.cost / r.conversions : null;
+      r.roas = r.cost > 0 ? r.revenue / r.cost : null;
+      r.breakEvenRoas = (d.offer === "paket" ? 0.9 : price) / ((d.offer === "paket" ? 0.9 : price) - hppRate);
+      return r;
+    }
+
+    function closeWeek() {
+      if (!db || db.status !== "buka") refuse("Tidak ada minggu yang sedang berjalan.");
+      var d = db.decision, w = db.week, r = toyWeek();
+      var before = db.kepuasan;
+      if (!db.cut) {
+        var step = !d.locked ? -15 : r.profit >= 1000000 ? 10 : r.profit > 0 ? 5 : r.profit >= -500000 ? -5 : r.profit >= -1500000 ? -10 : -15;
+        db.kepuasan = Math.max(0, Math.min(100, db.kepuasan + step));
+        if (db.kepuasan === 0) db.cut = true;
+      }
+      var last = w >= DEMO_WEEKS;
+      var budgetNext = last ? 0 : db.cut ? 3000000 : db.kepuasan >= 80 ? 6000000 : db.kepuasan <= 30 ? 4000000 : 5000000;
+      db.cash = db.cash - r.adSpend + budgetNext;
+      db.total += r.profit;
+      db.history.push(d.locked ? d.angle : null);
+
+      var perSegment = { mahasiswa: 0, pekerja: 0, keluarga: 0 };
+      OTHERS.forEach(function (o) { perSegment[o.segment]++; });
+      if (d.locked && d.segment) perSegment[d.segment]++;
+      var table = OTHERS.map(function (o) {
+        return { nama: o.nama, totalProfit: o.profit.slice(0, w).reduce(function (a, b) { return a + b; }, 0), own: false };
+      });
+      table.push({ nama: db.me.tim, totalProfit: db.total, own: true });
+      table.sort(function (a, b) { return b.totalProfit - a.totalProfit; });
+      table.forEach(function (t, i) { t.rank = i + 1; });
+
+      r.week = w;
+      r.card = CARDS[w - 1];
+      r.locked = d.locked;
+      r.decision = copy(d);
+      r.segmentName = d.locked ? nameOf("segments", d.segment) : "";
+      r.teamsInSegment = d.locked && d.segment ? perSegment[d.segment] : 0;
+      r.perSegment = perSegment;
+      r.ranking = table;
+      r.kepuasanBefore = before;
+      r.kepuasanAfter = db.kepuasan;
+      r.cut = db.cut;
+      r.budgetNext = budgetNext;
+      db.weeks.push(r);
+
+      if (last) {
+        db.status = "selesai";
+        var mine = byId(table.map(function (t) { return { id: t.own ? "me" : t.nama, rank: t.rank }; }), "me");
+        var ok = !db.cut && db.total > 0 && db.kepuasan >= 50;
+        var result = db.cut ? "diputus" : !ok ? "tidak_diperpanjang" : mine.rank === 1 ? "tahunan" : "diperpanjang";
+        db.end = { result: result, rank: mine.rank, totalProfit: db.total, kepuasan: db.kepuasan };
+      } else {
+        db.week = w + 1;
+        db.decision = blank(d);
+      }
+      persist();
+    }
+
+    return {
+      demo: true,
+      joined: function () { return !!db; },
+      join: function (kode, tim, nama) {
+        return later(function () {
+          kode = String(kode || "").trim().toUpperCase();
+          tim = String(tim || "").trim();
+          nama = String(nama || "").trim();
+          if (!kode) refuse("Isi dulu kode kelas.");
+          if (kode !== "CONTOH") refuse("Kode kelas “" + kode + "” tidak ditemukan. Periksa lagi kode dari dosen.");
+          if (!tim) refuse("Isi dulu nama tim.");
+          if (!nama) refuse("Isi dulu namamu.");
+          db = { me: { kode: kode, tim: tim, nama: nama }, week: 1, status: "buka", cash: 5000000, kepuasan: 50, cut: false,
+                 total: 0, history: [], reports: [], weeks: [], end: null };
+          db.decision = blank(null);
+          persist();
+          return state();
+        });
+      },
+      leave: function () {
+        return later(function () { db = null; persist(); });
+      },
+      readState: function () {
+        return later(function () {
+          if (!db) refuse("Kamu belum masuk ke kelas.");
+          return state();
+        });
+      },
+      saveDecision: function (field, value) {
+        return later(function () {
+          open();
+          var d = db.decision;
+          if (field === "spend") {
+            var total = 0;
+            CH.forEach(function (ch) {
+              var v = value[ch] || 0;
+              if (v < 0 || v % OPTIONS.step !== 0) refuse("Budget iklan harus kelipatan Rp250.000.");
+              total += v;
+            });
+            if (total > db.cash) refuse("Budget tidak cukup untuk iklan ini.");
+            d.spend = { sosial: value.sosial || 0, search: value.search || 0, influencer: value.influencer || 0 };
+            d.spendSet = true;
+          } else if (field === "research") {
+            if (d.researchBought) refuse("Laporan minggu ini sudah dibeli dan tidak bisa diganti.");
+            if (value !== "lewati" && value !== "") refuse("Laporan harus dibeli lewat tombol Beli.");
+            d.research = value;
+          } else if (field === "offer" || field === "angle" || field === "segment") {
+            var list = { offer: "offers", angle: "angles", segment: "segments" }[field];
+            if (!byId(OPTIONS[list], value)) refuse("Pilihan itu tidak dikenal.");
+            d[field] = value;
+          } else {
+            refuse("Keputusan itu tidak dikenal.");
+          }
+          persist();
+          return state();
+        });
+      },
+      buyResearch: function (type, segment) {
+        return later(function () {
+          open();
+          var d = db.decision, o = byId(OPTIONS.research, type);
+          if (!o || o.id === "lewati") refuse("Laporan itu tidak dikenal.");
+          if (d.researchBought) refuse("Timmu sudah membeli satu laporan minggu ini.");
+          if (o.needsSegment && !byId(OPTIONS.segments, segment)) refuse("Pilih dulu segmen yang mau diriset.");
+          if (o.cost + spendTotal(d.spend) > db.cash) refuse("Budget tidak cukup. Kurangi dulu budget iklan di Meja Iklan.");
+          db.cash -= o.cost;
+          d.research = o.id; d.researchSegment = o.needsSegment ? segment : ""; d.researchBought = true;
+          db.reports.push({ week: db.week, type: o.id, name: o.name, data: demoReport(o.id, segment) });
+          persist();
+          return state();
+        });
+      },
+      lock: function (on) {
+        return later(function () {
+          if (!db) refuse("Kamu belum masuk ke kelas.");
+          if (db.status !== "buka") refuse("Permainan sudah selesai.");
+          var d = db.decision;
+          if (on) {
+            var m = missing(d);
+            if (m.length) refuse("Belum bisa dikunci. Yang belum dipilih: " + m.join(", ") + ".");
+            if (spendTotal(d.spend) > db.cash) refuse("Budget tidak cukup untuk iklan ini. Kurangi di Meja Iklan.");
+            d.locked = true; d.lockedBy = db.me.nama;
+          } else {
+            d.locked = false; d.lockedBy = "";
+          }
+          persist();
+          return state();
+        });
+      },
+      readResults: function () {
+        return later(function () {
+          if (!db) refuse("Kamu belum masuk ke kelas.");
+          return copy({ weeks: db.weeks, end: db.end });
+        });
+      },
+      // Stand-in for the lecturer closing the week.
+      demoCloseWeek: function () {
+        return later(closeWeek);
+      }
+    };
+  }
+
+  /* SheetStore talks to the class server. Everything goes as a POST with a
+     text body, so names never travel in the address. */
+  function SheetStore(url) {
+    var local = loadLocal();
+    var me = local.me || null;
+
+    function post(action, params) {
+      return fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+                          body: JSON.stringify({ action: action, params: params }) })
+        .then(function (r) {
+          if (!r.ok) throw new Error("http");
+          return r.json();
+        })
+        .then(null, function () {
+          var e = new Error("Server tidak bisa dihubungi. Periksa internetmu, lalu coba lagi.");
+          e.offline = true;
+          throw e;
+        })
+        .then(function (out) {
+          if (out && out.ok) return out.data;
+          var e = new Error(out && out.error ? out.error : "Ada yang tidak beres. Coba lagi.");
+          e.refused = !!(out && out.refused);
+          throw e;
+        });
+    }
+    function mine(extra) {
+      var p = { kode: me.kode, tim: me.tim, nama: me.nama };
+      Object.keys(extra || {}).forEach(function (k) { p[k] = extra[k]; });
+      return p;
+    }
+    function early(message) {
+      return Promise.reject(new Error(message));
+    }
+
+    return {
+      demo: false,
+      joined: function () { return !!me; },
+      join: function (kode, tim, nama) {
+        kode = String(kode || "").trim(); tim = String(tim || "").trim(); nama = String(nama || "").trim();
+        if (!kode) return early("Isi dulu kode kelas.");
+        if (!tim) return early("Isi dulu nama tim.");
+        if (!nama) return early("Isi dulu namamu.");
+        return post("join", { kode: kode, tim: tim, nama: nama }).then(function (state) {
+          me = { kode: state.kelas.kode, tim: state.tim.nama, nama: nama };
+          local.me = me;
+          saveLocal(local);
+          return state;
+        });
+      },
+      leave: function () {
+        me = null; local.me = null; saveLocal(local);
+        return Promise.resolve();
+      },
+      readState: function () { return post("state", mine()); },
+      saveDecision: function (field, value) { return post("save", mine({ field: field, value: value })); },
+      buyResearch: function (type, segment) { return post("buy", mine({ type: type, segment: segment })); },
+      lock: function (on) { return post("lock", mine({ on: !!on })); },
+      readResults: function () { return post("results", mine()); },
+      // State and results together, in one request.
+      readAll: function () {
+        return post("sync", mine()).then(function (both) { return [both.state, both.results]; });
+      }
+    };
+  }
+
+  /* ---- The 3D office (PLAN tasks 24–26) ----------------------------------
+     The whole office as one map: a corridor and six rooms, built once from
+     Kenney's models (Furniture Kit, Mini Characters; www.kenney.nl, CC0). The
+     avatar finds its own way through the door openings and the camera
+     follows it.
+
+     Loaded only when the 3D view is on: Three.js, its GLTF loader, and the
+     model files in assets/. If any of it cannot be loaded, the game goes on
+     without the 3D view. */
+
+  var THREE_URL = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
+  var THREE_SRI = "sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu";
+  var GLTF_URL = "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js";
+  var GLTF_SRI = "sha384-fljlqkjWlmSFjkESkQvm77heIZpoWmXEOzlCA7kOpGUH+95Zk0yGfQieWM2q136E";
+  var KEY_3D = "agensi-pemasaran-3d";
+
+  var Office = (function () {
+    /* ---- The map ----------------------------------------------------------
+       x runs west to east, z north to south. The corridor runs along z = 0,
+       from x = −7.5 to 7.5, two units deep. Three rooms of 5 × 5 lie north of
+       it and three south of it.
+
+           Lobi Klien   Lab Riset   Studio Konten      z = −6 … −1
+           ─────────────── koridor ───────────────      z = −1 …  1
+           Meja Iklan   Ruang Tim   Aula Pasar          z =  1 …  6
+
+       Only the outer north and west walls are full height. Every wall between
+       rooms is low, or it would hide the room behind it from this camera.
+       A room's furniture is written in the room's own coordinates (−2.5 … 2.5):
+         things   [model, x, z, turn in degrees, y, size]
+                  size: a number is a plain scale; "h0.6" or "w1.2" makes the
+                  model that high or that wide
+         people   [character, x, z, turn, animation, y]
+         station  the thing to tap to open the room's screen; stand = where
+                  the avatar goes to use it
+       Every model is placed by the middle of its own footprint. */
+    var HALF = 2.5, CORR = 1, WEST = -7.5, EAST = 7.5, NORTH = -6, SOUTH = 6;
+    var PERSON = 0.8, SPEED = 2.3, RADIUS = 0.2, TOP = 0.475, LOW = 0.3;
+    var ROOMS = {
+      lobi: { name: "Lobi Klien", cx: -5, row: "n", floor: 0xCDBE9C, windows: { n: [1], w: [2] },
+        station: { at: [-0.9, -1.0], stand: [-0.9, -0.35], label: "Penawaran", name: "meja resepsionis" },
+        things: [ ["rugRectangle", 0.5, 1.0, 0, 0, 1.2], ["desk", -0.9, -1.0, 0, 0, 1.25], ["computerScreen", -1.15, -1.08, 0, TOP, 1.2],
+                  ["kitchenBar", -2.15, 0.3, 90, 0, 1.4], ["kitchenCoffeeMachine", -2.15, 0.3, 90, 0.59],
+                  ["loungeSofa", 1.8, 1.3, -90, 0, 1.3], ["tableCoffee", 0.9, 1.3, 90], ["pottedPlant", -2.15, 2.25, 0, 0, 1.5],
+                  ["lampRoundFloor", 2.15, -0.4, 0, 0, 1.2] ],
+        people: [ ["character-male-c", -0.9, -1.7, 0] ] },
+      riset: { name: "Lab Riset", cx: 0, row: "n", floor: 0xAFC3BE, windows: { n: [2], w: [] },
+        station: { at: [-1.0, -1.5], stand: [-1.0, -0.85], label: "Riset", name: "meja riset" },
+        things: [ ["desk", -1.0, -1.5, 0, 0, 1.25], ["computerScreen", -1.25, -1.58, 0, TOP, 1.2], ["laptop", -0.65, -1.45, 0, TOP, "w0.3"],
+                  ["chairDesk", -1.0, -2.05, 0, 0, 1.1],
+                  ["desk", 1.1, 0.9, 90, 0, 1.25], ["computerScreen", 1.18, 1.1, 90, TOP, 1.2], ["books", 1.1, 0.6, 20, TOP, 1.6],
+                  ["chairDesk", 1.75, 0.9, -90, 0, 1.1],
+                  ["bookcaseOpen", -2.2, 0.6, 90, 0, 1.4], ["bookcaseOpen", -2.2, 1.2, 90, 0, 1.4], ["pottedPlant", 2.1, -1.9, 0, 0, 1.5],
+                  ["cardboardBoxClosed", -2.1, 2.0, 15, 0, 1.3] ],
+        people: [] },
+      studio: { name: "Studio Konten", cx: 5, row: "n", floor: 0xD8C1A8, windows: { n: [1, 3], w: [] },
+        station: { at: [-0.9, 0.3], stand: [-0.9, 0.95], label: "Sudut pesan", name: "kamera", height: 0.75 },
+        things: [ ["rugRound", -0.9, -1.2, 0, 0, 2.1], ["tableRound", -0.9, -1.3, 0, 0, "w0.75"], ["kitchenCoffeeMachine", -1.0, -1.3, 0, 0.4],
+                  ["plantSmall1", -0.65, -1.2, 0, 0.4, 1.8],
+                  ["lampSquareFloor", -2.0, -0.6, 0, 0, 1.5], ["lampSquareFloor", 0.3, -0.6, 0, 0, 1.5],
+                  ["camera", -0.9, 0.3, 0],
+                  ["cabinetTelevision", -2.2, 1.4, 90, 0, 1.3], ["televisionModern", -2.22, 1.4, 90, 0.4, 1.3],
+                  ["chairModernCushion", 1.5, 1.2, 200, 0, "h0.6"], ["cardboardBoxClosed", 2.0, -1.9, 10, 0, 1.4],
+                  ["cardboardBoxClosed", 1.65, -2.1, -20, 0, 1.1] ],
+        people: [] },
+      iklan: { name: "Meja Iklan", cx: -5, row: "s", floor: 0xB9B7C6, windows: { n: [], w: [1, 3] },
+        station: { at: [-1.0, -1.2], stand: [-0.75, -0.35], label: "Budget iklan", name: "meja iklan" },
+        things: [ ["deskCorner", -1.1, -1.2, 0, 0, 1.25], ["computerScreen", -1.55, -1.75, 20, TOP, 1.2], ["computerScreen", -1.05, -1.82, 0, TOP, 1.2],
+                  ["computerScreen", -0.55, -1.75, -20, TOP, 1.2], ["computerKeyboard", -1.05, -1.5, 0, TOP, "w0.35"],
+                  ["chairDesk", 0.1, -0.7, -60, 0, 1.1],
+                  ["televisionModern", -2.42, 1.0, 90, 0.55, 2.2], ["speaker", -2.2, -0.2, 90, 0, 1.1], ["speaker", -2.2, 2.2, 90, 0, 1.1],
+                  ["bookcaseClosedWide", 0.6, -2.25, 0, 0, 1.2], ["pottedPlant", 2.1, 2.1, 0, 0, 1.5] ],
+        people: [] },
+      tim: { name: "Ruang Tim", cx: 0, row: "s", floor: 0xB5C9AE, windows: { n: [], w: [] },
+        station: { at: [0, 0.3], stand: [0.95, 1.35], label: "Segmen sasaran", name: "meja tim" },
+        things: [ ["rugRounded", 0, 0.3, 0, 0, 1.6], ["tableCross", 0, 0.3, 0, 0, "w1.3"], ["laptop", -0.2, 0.25, 30, 0.53, "w0.3"],
+                  ["books", 0.3, 0.4, -15, 0.53, 1.6],
+                  ["chairCushion", 0, -0.5, 0, 0, "h0.62"], ["chairCushion", 0, 1.1, 180, 0, "h0.62"],
+                  ["chairCushion", -1.0, 0.3, 90, 0, "h0.62"], ["chairCushion", 1.0, 0.3, -90, 0, "h0.62"],
+                  ["bookcaseClosedWide", -1.4, -2.25, 0, 0, 1.3], ["cabinetTelevision", -2.2, 1.6, 90, 0, 1.3],
+                  ["televisionModern", -2.22, 1.6, 90, 0.4, 1.4], ["pottedPlant", 2.1, 2.1, 0, 0, 1.5] ],
+        people: [ ["character-male-a", -1.6, -0.9, 50] ] },
+      pasar: { name: "Aula Pasar", cx: 5, row: "s", floor: 0xBFB5CE, windows: { n: [], w: [] },
+        station: { at: [-0.6, -2.1], stand: [-0.6, -1.25], label: "Hasil", name: "papan hasil", height: 1.45 },
+        things: [ ["cabinetTelevisionDoors", -0.6, -2.2, 0, 0, 1.6], ["televisionModern", -0.6, -2.25, 0, 0.5, 2.4],
+                  ["speaker", -2.0, -2.15, 0, 0, 1.3], ["speaker", 0.4, -2.15, 0, 0, 1.3],
+                  ["bench", -1.2, 0.3, 180, 0, 1.4], ["bench", -0.6, 0.3, 180, 0, 1.4], ["bench", 0.0, 0.3, 180, 0, 1.4],
+                  ["bench", -1.2, 1.3, 180, 0, 1.4], ["bench", -0.6, 1.3, 180, 0, 1.4], ["bench", 0.0, 1.3, 180, 0, 1.4],
+                  ["sideTableDrawers", -2.1, -1.7, 90, 0, 1.1], ["pottedPlant", -2.2, 2.25, 0, 0, 1.3] ],
+        people: [] }
+    };
+    // In the corridor, in map coordinates.
+    var CORRIDOR = { floor: 0xCFC7B3,
+      things: [ ["rugRectangle", -5, 0, 0, 0, 1.1], ["rugRectangle", 2.6, 0, 0, 0, 1.1], ["benchCushion", 6.1, -0.74, 180, 0, 1.4],
+                ["benchCushion", 6.65, -0.74, 180, 0, 1.4], ["pottedPlant", -7.1, 0.65, 0, 0, 1.5], ["coatRackStanding", -7.1, -0.6, 0, 0, 1.15] ] };
+    /* Decoration, on top of the furniture each room needs. Same notation.
+       signs: [picture, x, y, z, width, height, turn] — a flat picture drawn in
+       the page itself (no image file), hung on a wall or put on a screen. */
+    var DECOR = {
+      lobi: { things: [ ["stoolBar", -1.62, 0.05, 90, 0, 1.2], ["stoolBar", -1.62, 0.6, 90, 0, 1.2], ["kitchenBar", -2.15, 0.9, 90, 0, 1.4],
+                        ["radio", -2.15, 0.95, 90, 0.59, 0.9], ["kitchenFridgeSmall", -2.12, -0.55, 90, 0, 1.3],
+                        ["kitchenMicrowave", -2.12, -0.55, 90, 0.78], ["plantSmall2", -0.5, -1.05, 0, TOP, 1.7],
+                        ["pillowBlue", 1.95, 0.95, -90, 0.36, 1.4], ["lampRoundTable", 0.9, 1.05, 0, 0.23],
+                        ["bookcaseOpenLow", 0.9, -2.25, 0, 0, 1.4], ["plantSmall3", 0.75, -2.25, 0, 0.56, 1.8], ["books", 1.05, -2.25, 10, 0.56, 1.5],
+                        ["rugDoormat", 0, 2.2, 0, 0, 1.7] ],
+              people: [ ["character-female-c", 1.72, 1.45, -90, "sit", 0.04] ],
+              signs: [ ["kopi", 0.55, 0.92, -2.44, 1.7, 0.5, 0] ] },
+      riset: { things: [ ["plantSmall1", -0.55, -1.72, 0, TOP, 1.7], ["trashcan", -1.8, -1.35, 0, 0, 1.0], ["rugSquare", -0.9, -0.5, 0, 0, 1.5],
+                         ["bookcaseOpenLow", 2.22, 2.0, -90, 0, 1.4], ["televisionVintage", 2.22, 2.0, -90, 0.56, 0.9],
+                         ["cardboardBoxClosed", -1.7, 2.05, -10, 0, 1.2], ["cardboardBoxClosed", -2.05, 2.0, 15, 0.36, 1.0],
+                         ["pottedPlant", -2.1, -0.45, 0, 0, 1.3], ["lampSquareTable", 1.05, 1.45, 0, TOP], ["rugDoormat", 0, 2.2, 0, 0, 1.7] ],
+               people: [], signs: [ ["data", 1.45, 0.85, -2.44, 1.3, 0.62, 0] ] },
+      studio: { things: [ ["bear", -0.72, -1.5, 20, 0.36, 0.6], ["pillowBlue", 0.9, 1.95, 30, 0, 1.6], ["pillowBlue", 1.25, 2.1, -20, 0, 1.6],
+                          ["loungeChair", 1.85, -0.5, -90, 0, 1.1], ["speakerSmall", -2.22, 1.95, 90, 0.4], ["rugSquare", -0.9, 0.85, 0, 0, 1.25],
+                          ["radio", 1.95, -1.9, -20, 0.39, 0.8], ["rugDoormat", 0, 2.2, 0, 0, 1.7] ],
+                people: [], signs: [ ["studio", 0, 0.98, -2.44, 0.95, 0.36, 0] ] },
+      iklan: { things: [ ["lampSquareTable", -1.72, -0.95, 0, TOP], ["trashcan", -0.25, -2.1, 0, 0, 1.0], ["rugSquare", -0.75, -0.15, 0, 0, 1.6],
+                         ["speakerSmall", 0.25, -2.25, 0, 0.95], ["plantSmall2", 0.95, -2.25, 0, 0.95, 1.8],
+                         ["loungeChair", 1.5, 1.5, 215, 0, 1.1], ["cardboardBoxClosed", 2.1, 0.3, 20, 0, 1.2], ["rugDoormat", 2, -2.2, 0, 0, 1.7] ],
+               people: [], signs: [ ["promo", -2.24, 1.1, 1.0, 1.28, 0.74, 90] ] },
+      tim: { things: [ ["plantSmall1", 0.05, 0.1, 0, 0.535, 1.9], ["bear", -1.4, -2.25, 10, 1.03, 0.55], ["lampSquareFloor", -2.2, -1.5, 0, 0, 1.4],
+                       ["pillowBlue", 1.0, 0.3, -90, 0.3, 1.2], ["rugDoormat", 2, -2.2, 0, 0, 1.7] ],
+             people: [], signs: [ ["target", -2.1, 0.74, 1.6, 0.8, 0.46, 90] ] },
+      pasar: { things: [ ["rugRound", -0.6, -1.15, 0, 0, 1.7], ["lampSquareFloor", -2.3, -0.95, 0, 0, 1.4], ["bear", -2.1, -1.7, 90, 0.42, 0.6],
+                         ["bench", -1.2, 2.15, 180, 0, 1.4], ["bench", -0.6, 2.15, 180, 0, 1.4], ["bench", 0.0, 2.15, 180, 0, 1.4],
+                         ["plantSmall3", -1.05, -2.2, 0, 0.5, 1.8], ["rugDoormat", 2, -2.2, 0, 0, 1.7] ],
+               people: [], signs: [ ["hasil", -0.6, 1.08, -2.06, 1.42, 0.84, 0] ] }
+    };
+    var CORRIDOR_DECOR = [ ["bench", -2.2, -0.74, 180, 0, 1.4], ["bench", -1.65, -0.74, 180, 0, 1.4], ["pottedPlant", 2.5, -0.72, 0, 0, 1.4],
+                           ["bookcaseOpenLow", -0.6, 0.76, 180, 0, 1.4], ["plantSmall2", -0.75, 0.76, 0, 0.56, 1.8], ["books", -0.45, 0.76, 15, 0.56, 1.5],
+                           ["trashcan", 4.6, 0.74, 0, 0, 1.0], ["cardboardBoxClosed", -5.6, 0.72, 15, 0, 1.2], ["cardboardBoxClosed", -6.0, 0.74, -10, 0, 1.0],
+                           ["rugSquare", 6.2, 0, 0, 0, 1.3], ["lampSquareFloor", 7.2, -0.75, 0, 0, 1.4], ["pottedPlant", 3.6, -0.72, 0, 0, 1.2] ];
+    // Someone who walks up and down: the points of a round trip, in map
+    // coordinates. Point 5 is in front of the till in Aula Pasar; he walks
+    // round the till on its east side to get there.
+    var WALKER = { name: "character-male-e", pause: 2.5,
+                   points: [ [-6.3, -0.15], [6.6, 0.1], [7, 0.5], [7.3, 2.9], [7.33, 4.75], [6.7, 5.0], [7.33, 4.75], [7.3, 2.9], [7, 0.5], [6.6, 0.1] ],
+                   rest: { 0: null, 5: 0 } };     // where he stops, and which way he then faces (degrees)
+
+    /* Small things on the tables, from Kenney's Food Kit (it is a coffee client,
+       after all), in the room's own coordinates. They are drawn bigger than
+       life, or nobody would see a cup from up here. */
+    var EXTRA = {
+      lobi: [ ["food/cup-coffee", -2.12, 0.1, 0, 0.59, "h0.11"], ["food/plate", -2.12, 0.72, 0, 0.59, "w0.26"],
+              ["food/croissant", -2.12, 0.72, 30, 0.61, "w0.2"], ["food/cup-saucer", 0.82, 1.5, 0, 0.23, "w0.17"],
+              ["food/cup-coffee", 0.82, 1.5, 40, 0.24, "h0.11"], ["food/donut-sprinkles", 1.0, 1.42, 0, 0.23, "w0.14"],
+              ["food/mug", -0.6, -0.82, 200, TOP, "h0.12"] ],
+      riset: [ ["food/mug", -0.75, -1.3, 150, TOP, "h0.12"], ["food/cup-coffee", 1.0, 1.15, 0, TOP, "h0.11"] ],
+      studio: [ ["food/cup-coffee", -0.82, -1.05, 30, 0.36, "h0.13"], ["food/plate", -1.12, -1.1, 0, 0.36, "w0.24"],
+                ["food/croissant", -1.12, -1.1, 20, 0.38, "w0.19"], ["food/bag", 1.75, -1.5, 15, 0, "h0.34"],
+                ["food/bag", 1.45, -1.7, -20, 0, "h0.34"] ],
+      iklan: [ ["food/mug", -0.62, -1.5, 160, TOP, "h0.12"], ["food/plate", -1.5, -1.45, 0, TOP, "w0.24"],
+               ["food/donut-sprinkles", -1.5, -1.45, 0, TOP + 0.02, "w0.14"] ],
+      tim: [ ["food/cupcake", 0.35, 0.12, 0, 0.535, "h0.12"], ["food/cupcake", -0.35, 0.5, 40, 0.535, "h0.12"],
+             ["food/cup-coffee", 0.12, 0.55, 0, 0.535, "h0.11"], ["food/plate", -0.42, 0.12, 0, 0.535, "w0.24"],
+             ["food/donut-sprinkles", -0.42, 0.12, 0, 0.555, "w0.14"] ],
+      pasar: [ ["food/cup-coffee", -2.08, -1.5, 0, 0.42, "h0.11"] ]
+    };
+    /* From Kenney's Mini Market: a small market corner in Aula Pasar (a cashier
+       at the till, a drinks fridge, a bread stand, a shopping cart) and a bread
+       stand beside the coffee bar in the lobby. The colleague who walks the
+       corridor comes to the till as a customer (see WALKER). These models use
+       the same texture file as the characters. */
+    var MARKET = {
+      lobi: { things: [ ["display-bread", -2.08, 1.62, 90, 0, 1.0] ], people: [] },
+      // East of the benches, leaving a lane of floor between the two. The cashier
+      // stands north of the till and faces the customer, who comes round to the south.
+      pasar: { things: [ ["freezers-standing", 1.05, -2.2, 0, 0, 1.0], ["cash-register", 1.7, 0.7, 0, 0, 1.0],
+                         ["display-bread", 1.75, 2.1, 180, 0, 1.0], ["shopping-cart", 1.36, 1.55, 15, 0, 1.0] ],
+               people: [ ["character-employee", 1.7, -0.1, 0, "idle"] ] }
+    };
+    /* Outside the office, in map coordinates: a row of buildings behind the two
+       outer walls (Kenney's City Kit Commercial, the low-detail ones, kept small
+       and well back so they read as a town in the distance and do not loom over
+       the office), and a small terrace at the open end of the corridor. Nobody
+       can walk there. */
+    var OUTSIDE = [
+      ["city/low-detail-building-d", -6.2, -9.7, 0, 0, "h2.0"], ["city/low-detail-building-wide-a", -4.0, -9.9, 0, 0, "h1.3"],
+      ["city/low-detail-building-f", -1.6, -9.7, 0, 0, "h2.4"], ["city/low-detail-building-k", 0.8, -9.9, 0, 0, "h1.7"],
+      ["city/low-detail-building-e", 3.2, -9.7, 0, 0, "h2.2"], ["city/low-detail-building-n", 5.4, -9.8, 0, 0, "h1.1"],
+      ["city/low-detail-building-d", 7.4, -9.9, 0, 0, "h1.9"],
+      ["city/low-detail-building-e", -11.0, -4.6, 90, 0, "h2.0"], ["city/low-detail-building-n", -11.1, -2.2, 90, 0, "h1.2"],
+      ["city/low-detail-building-f", -11.0, 0.4, 90, 0, "h2.3"], ["city/low-detail-building-k", -11.1, 3.0, 90, 0, "h1.6"],
+      ["tableRound", 9.0, 0.2, 0, 0, "w0.75"], ["chairCushion", 9.0, -0.55, 0, 0, "h0.62"], ["chairCushion", 9.0, 0.95, 180, 0, "h0.62"],
+      ["city/detail-parasol-a", 9.0, 0.2, 0, 0, "h1.5"], ["food/cup-coffee", 8.9, 0.1, 0, 0.35, "h0.11"],
+      ["food/cup-coffee", 9.12, 0.3, 180, 0.35, "h0.11"]
+    ];
+
+    var IDS = Object.keys(ROOMS);
+    IDS.forEach(function (id) {
+      var r = ROOMS[id];
+      r.things = r.things.concat(DECOR[id].things, EXTRA[id] || [], MARKET[id] ? MARKET[id].things : []);
+      r.people = r.people.concat(DECOR[id].people, MARKET[id] ? MARKET[id].people : []);
+      r.signs = DECOR[id].signs;
+      r.cz = r.row === "n" ? -(CORR + HALF) : CORR + HALF;
+      // The opening onto the corridor: in the middle of a north room's south side,
+      // near the east end of a south room's north side.
+      r.gap = r.row === "n" ? [r.cx, -CORR] : [r.cx + 2, CORR];
+      r.inner = [r.gap[0], r.gap[1] + (r.row === "n" ? -0.6 : 0.6)];
+      r.outer = [r.gap[0], r.gap[1] + (r.row === "n" ? 0.5 : -0.5)];
+    });
+
+    CORRIDOR.things = CORRIDOR.things.concat(CORRIDOR_DECOR, OUTSIDE);
+    // Every model file the office loads, from assets/. tests.js checks this list
+    // against the folder and against the rooms above. Keep it valid JSON.
+    var MODELS = /*ASSETS*/["bear", "bench", "benchCushion", "bookcaseClosedWide", "bookcaseOpen", "bookcaseOpenLow", "books", "cabinetTelevision", "cabinetTelevisionDoors", "cardboardBoxClosed", "cash-register", "chairCushion", "chairDesk", "chairModernCushion", "character-employee", "character-female-a", "character-female-c", "character-male-a", "character-male-c", "character-male-e", "city/detail-parasol-a", "city/low-detail-building-d", "city/low-detail-building-e", "city/low-detail-building-f", "city/low-detail-building-k", "city/low-detail-building-n", "city/low-detail-building-wide-a", "coatRackStanding", "computerKeyboard", "computerScreen", "desk", "deskCorner", "display-bread", "food/bag", "food/croissant", "food/cup-coffee", "food/cup-saucer", "food/cupcake", "food/donut-sprinkles", "food/mug", "food/plate", "freezers-standing", "kitchenBar", "kitchenCoffeeMachine", "kitchenFridgeSmall", "kitchenMicrowave", "lampRoundFloor", "lampRoundTable", "lampSquareFloor", "lampSquareTable", "laptop", "loungeChair", "loungeSofa", "pillowBlue", "plantSmall1", "plantSmall2", "plantSmall3", "pottedPlant", "radio", "rugDoormat", "rugRectangle", "rugRound", "rugRounded", "rugSquare", "shopping-cart", "sideTableDrawers", "speaker", "speakerSmall", "stoolBar", "tableCoffee", "tableCross", "tableRound", "televisionModern", "televisionVintage", "trashcan", "wall", "wallWindow"]/*END-ASSETS*/;
+
+
+    var el = null, tags = null, viewBtn = null, renderer = null, scene = null, camera = null, on = {};
+    var lib = {}, loader = null;
+    var world = null, ground = null, taps = [], blocks = [], people = [], labels = [], pins = [], pieces = 0;
+    var whole = false, focus = null, dist = 14, DIR = null, ray = null, point = null;
+    var running = false, seen = true, watcher = null, prev = 0, lastW = 0, lastH = 0;
+    var insetWant = 0, insetNow = 0, bubble = null;
+    var speed = { warm: 0, frames: 0, time: 0, judged: false };
+
+    /* ---- Loading -------------------------------------------------------- */
+
+    function script(url, sri) {
+      return new Promise(function (resolve, reject) {
+        var s = document.createElement("script");
+        s.src = url;
+        s.integrity = sri;
+        s.crossOrigin = "anonymous";
+        s.onload = resolve;
+        s.onerror = function () { reject(new Error("script")); };
+        document.head.appendChild(s);
+        setTimeout(function () { reject(new Error("script")); }, 25000);
+      });
+    }
+    // progress(done, total) is called as the model files arrive.
+    function load(progress) {
+      var first = window.THREE ? Promise.resolve() : script(THREE_URL, THREE_SRI);
+      return first.then(function () {
+        return window.THREE && THREE.GLTFLoader ? null : script(GLTF_URL, GLTF_SRI);
+      }).then(function () {
+        if (!window.THREE || !THREE.GLTFLoader) throw new Error("three");
+        loader = loader || new THREE.GLTFLoader();
+        var missing = MODELS.filter(function (name) { return !lib[name]; }), done = 0;
+        return Promise.all(missing.map(function (name) {
+          return new Promise(function (resolve, reject) {
+            // A name may hold a folder ("food/mug"): each kit keeps its own texture beside it.
+            loader.load("assets/" + name + ".glb", function (gltf) {
+              lib[name] = gltf;
+              done++;
+              if (progress) progress(done, missing.length);
+              resolve();
+            }, undefined, function () { reject(new Error(name)); });
+          });
+        }));
+      });
+    }
+
+    // The one thing the kit has no model for: a camera on a tripod, from boxes.
+    function cameraOnTripod() {
+      var g = new THREE.Group(), dark = new THREE.MeshLambertMaterial({ color: 0x2B3440 });
+      function box(w, h, d, x, y, z, m) { var b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m || dark); b.position.set(x, y, z); g.add(b); }
+      box(0.05, 0.5, 0.05, 0, 0.25, 0);
+      box(0.26, 0.03, 0.26, 0, 0.015, 0);
+      box(0.24, 0.16, 0.16, 0, 0.58, 0);
+      box(0.1, 0.1, 0.12, 0, 0.58, -0.13, new THREE.MeshLambertMaterial({ color: 0x8FA3B5 }));
+      return g;
+    }
+
+    // A copy of a model, wrapped so that it turns around the middle of its own
+    // footprint and stands on the floor (or at height y).
+    function piece(name, x, z, turn, y, size) {
+      var inner = name === "camera" ? cameraOnTripod() : lib[name].scene.clone();
+      var box = new THREE.Box3().setFromObject(inner);
+      inner.position.x -= (box.min.x + box.max.x) / 2;
+      inner.position.z -= (box.min.z + box.max.z) / 2;
+      inner.position.y -= box.min.y;
+      var scale = 1;
+      if (typeof size === "number") scale = size;
+      else if (typeof size === "string") {
+        var want = Number(size.slice(1));
+        scale = want / (size.charAt(0) === "h" ? box.max.y - box.min.y : Math.max(box.max.x - box.min.x, box.max.z - box.min.z));
+      }
+      var g = new THREE.Group();
+      g.add(inner);
+      g.scale.setScalar(scale);
+      g.rotation.y = (turn || 0) * Math.PI / 180;
+      g.position.set(x, y || 0, z);
+      return g;
+    }
+
+    /* Pictures for walls and screens, drawn on a small canvas in the page. */
+    var PICTURES = {
+      kopi: function (g, w, h) {
+        g.fillStyle = "#5C3519"; g.fillRect(0, 0, w, h);
+        g.fillStyle = "#F2C14E"; g.beginPath(); g.arc(h * 0.5, h * 0.62, h * 0.26, Math.PI, 0); g.fill();
+        g.fillRect(h * 0.16, h * 0.64, h * 0.68, h * 0.06);
+        g.fillStyle = "#FBF3DE"; g.font = "bold " + h * 0.42 + "px Arial Narrow, Arial, sans-serif"; g.textBaseline = "middle";
+        g.fillText("KOPI SENJA", h * 1.0, h * 0.54);
+      },
+      data: function (g, w, h) {
+        g.fillStyle = "#FBFBF7"; g.fillRect(0, 0, w, h);
+        g.strokeStyle = "#CDD1C2"; g.lineWidth = 2;
+        for (var i = 1; i < 4; i++) { g.beginPath(); g.moveTo(0, h * i / 4); g.lineTo(w, h * i / 4); g.stroke(); }
+        g.strokeStyle = "#2547C8"; g.lineWidth = 6; g.beginPath();
+        [0.75, 0.6, 0.66, 0.42, 0.48, 0.25, 0.18].forEach(function (y, k) { if (k) g.lineTo(w * (0.08 + k * 0.14), h * y); else g.moveTo(w * 0.08, h * y); });
+        g.stroke();
+        g.fillStyle = "#17202B"; g.font = "bold " + h * 0.16 + "px Arial Narrow, Arial, sans-serif"; g.fillText("DATA", w * 0.06, h * 0.2);
+      },
+      studio: function (g, w, h) {
+        g.fillStyle = "#A32A1B"; g.fillRect(0, 0, w, h);
+        g.fillStyle = "#fff"; g.font = "bold " + h * 0.6 + "px Arial Narrow, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText("STUDIO", w / 2, h * 0.55);
+      },
+      promo: function (g, w, h) {
+        g.fillStyle = "#F2C14E"; g.fillRect(0, 0, w, h);
+        g.fillStyle = "#A32A1B"; g.fillRect(0, 0, w * 0.38, h);
+        g.fillStyle = "#fff"; g.font = "bold " + h * 0.3 + "px Arial Narrow, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText("-25%", w * 0.19, h * 0.5);
+        g.fillStyle = "#5C3519"; g.font = "bold " + h * 0.24 + "px Arial Narrow, Arial, sans-serif";
+        g.fillText("PROMO", w * 0.69, h * 0.36); g.fillText("KOPI", w * 0.69, h * 0.68);
+      },
+      target: function (g, w, h) {
+        g.fillStyle = "#FBFBF7"; g.fillRect(0, 0, w, h);
+        ["#A32A1B", "#FBFBF7", "#A32A1B"].forEach(function (c, k) { g.fillStyle = c; g.beginPath(); g.arc(w * 0.26, h * 0.5, h * (0.4 - k * 0.13), 0, Math.PI * 2); g.fill(); });
+        g.fillStyle = "#17202B"; g.font = "bold " + h * 0.22 + "px Arial Narrow, Arial, sans-serif"; g.textBaseline = "middle";
+        g.fillText("SEGMEN", w * 0.5, h * 0.36); g.fillText("SASARAN", w * 0.5, h * 0.66);
+      },
+      hasil: function (g, w, h) {
+        g.fillStyle = "#17202B"; g.fillRect(0, 0, w, h);
+        [["#2547C8", 0.35], ["#1B6B4A", 0.55], ["#F2C14E", 0.8], ["#A32A1B", 0.45], ["#8FA3B5", 0.62]].forEach(function (b, k) {
+          g.fillStyle = b[0]; g.fillRect(w * (0.1 + k * 0.17), h * (0.9 - b[1] * 0.7), w * 0.11, h * b[1] * 0.7);
+        });
+        g.fillStyle = "#fff"; g.font = "bold " + h * 0.14 + "px Arial Narrow, Arial, sans-serif"; g.fillText("PERINGKAT KELAS", w * 0.08, h * 0.16);
+      }
+    };
+    function picture(kind, w, h) {
+      var c = document.createElement("canvas");
+      c.width = 256; c.height = Math.round(256 * h / w);
+      PICTURES[kind](c.getContext("2d"), c.width, c.height);
+      var tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+    }
+    // A soft round shadow, so that people look as if they stand on the floor.
+    function shadow() {
+      var m = new THREE.Mesh(new THREE.CircleGeometry(0.2, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.16, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2;
+      m.position.y = 0.015;
+      return m;
+    }
+
+    function character(name) {
+      var gltf = lib[name], model = gltf.scene, height = 0;
+      model.traverse(function (o) {
+        if (o.isMesh) {
+          o.frustumCulled = false;
+          o.geometry.computeBoundingBox();
+          height = Math.max(height, o.geometry.boundingBox.max.y - Math.min(0, o.geometry.boundingBox.min.y));
+        }
+      });
+      var g = new THREE.Group();
+      g.add(model);
+      g.scale.setScalar(PERSON / (height || 1));
+      var mixer = new THREE.AnimationMixer(model), clips = {};
+      gltf.animations.forEach(function (c) { clips[c.name] = mixer.clipAction(c); });
+      return { group: g, mixer: mixer, clips: clips, now: null,
+        play: function (clip) {
+          if (this.now === clip || !clips[clip]) return;
+          if (this.now) clips[this.now].fadeOut(0.18);
+          clips[clip].reset().fadeIn(0.18).play();
+          this.now = clip;
+        } };
+    }
+
+    /* ---- Building the whole office once ----------------------------------- */
+
+
+    function add(o) { world.add(o); pieces++; return o; }
+    function plane(w, d, colour, x, z) {
+      var m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ color: colour }));
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, 0, z);
+      world.add(m);
+    }
+    // One wall piece, 1 wide. low = a low wall between rooms.
+    function wall(name, x, z, alongZ, low) {
+      var g = piece(name, x, z, alongZ ? 90 : 0);
+      if (low) g.scale.y = LOW;
+      add(g);
+    }
+    function tapBox(w, h, d, x, y, z, data) {
+      var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ visible: false }));
+      m.position.set(x, y, z);
+      m.userData = data;
+      world.add(m);
+      taps.push(m);
+    }
+    function thing(t, ox, oz) {
+      var g = add(piece(t[0], t[1] + ox, t[2] + oz, t[3], t[4], t[5]));
+      var b = new THREE.Box3().setFromObject(g);
+      // Furniture standing on the floor is in the way; rugs and things on desks are not.
+      if (!t[4] && b.max.y > 0.15) blocks.push([b.min.x, b.max.x, b.min.z, b.max.z]);
+    }
+
+    function build() {
+      ground = new THREE.Mesh(new THREE.PlaneGeometry(EAST - WEST, SOUTH - NORTH), new THREE.MeshBasicMaterial({ visible: false }));
+      ground.rotation.x = -Math.PI / 2;
+      world.add(ground);
+      // The ground around the building.
+      var outside = new THREE.Mesh(new THREE.PlaneGeometry(EAST - WEST + 10, SOUTH - NORTH + 10), new THREE.MeshLambertMaterial({ color: 0xB9C4AE }));
+      outside.rotation.x = -Math.PI / 2;
+      outside.position.set(0, -0.03, 0);
+      world.add(outside);
+      plane(EAST - WEST, CORR * 2, CORRIDOR.floor, 0, 0);
+      CORRIDOR.things.forEach(function (t) { thing(t, 0, 0); });
+
+      // The west end of the corridor is part of the full-height outer wall.
+      wall("wall", WEST, -0.5, true); wall("wall", WEST, 0.5, true);
+
+      IDS.forEach(function (id) {
+        var r = ROOMS[id], north = r.cz - HALF, south = r.cz + HALF, west = r.cx - HALF, outerWest = west === WEST;
+        plane(HALF * 2, HALF * 2, r.floor, r.cx, r.cz);
+
+        for (var i = 0; i < 5; i++) {
+          var x = west + 0.5 + i, z = north + 0.5 + i;
+          // North side: the outer wall for the north row, a low wall with one opening for the south row.
+          if (r.row === "n") wall(r.windows.n.indexOf(i) >= 0 ? "wallWindow" : "wall", x, north, false);
+          else if (Math.abs(x - r.gap[0]) > 0.1) wall("wall", x, north, false, true);
+          // South side of a north room: a low wall with one opening. South rooms are open to the viewer.
+          if (r.row === "n" && Math.abs(x - r.gap[0]) > 0.1) wall("wall", x, south, false, true);
+          // West side: the outer wall for the first column, a low wall between rooms.
+          if (outerWest) wall(r.windows.w.indexOf(i) >= 0 ? "wallWindow" : "wall", west, z, true);
+          else wall("wall", west, z, true, true);
+        }
+
+        r.things.forEach(function (t) { thing(t, r.cx, r.cz); });
+        r.people.forEach(function (p) {
+          var c = character(p[0]), sitting = p[4] === "sit";
+          c.group.position.set(p[1] + r.cx, p[5] || 0, p[2] + r.cz);
+          c.group.rotation.y = p[3] * Math.PI / 180;
+          c.play(p[4] || "idle");
+          c.fidget = !sitting;
+          world.add(c.group);
+          people.push(c);
+          if (!sitting) {
+            var sh = shadow();
+            sh.position.x = p[1] + r.cx; sh.position.z = p[2] + r.cz;
+            world.add(sh);
+            blocks.push([p[1] + r.cx - 0.2, p[1] + r.cx + 0.2, p[2] + r.cz - 0.2, p[2] + r.cz + 0.2]);
+          }
+        });
+        r.signs.forEach(function (g) {
+          var m = picture(g[0], g[4], g[5]);
+          m.position.set(g[1] + r.cx, g[2], g[3] + r.cz);
+          m.rotation.y = g[6] * Math.PI / 180;
+          world.add(m);
+        });
+
+        var s = r.station, top = s.height || 0.9, sx = s.at[0] + r.cx, sz = s.at[1] + r.cz;
+        tapBox(1.2, top + 0.3, 1.0, sx, (top + 0.3) / 2, sz, { station: id });
+        var pin = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.18, 4), new THREE.MeshLambertMaterial({ color: 0x2547C8 }));
+        pin.rotation.x = Math.PI;
+        pin.position.set(sx, top + 0.2, sz);
+        pin.userData.base = top + 0.2;
+        world.add(pin);
+        pins.push(pin);
+
+        // A room's name: on top of the outer wall for the north row, at the open
+        // front edge for the south row (a label on the corridor would hide the avatar).
+        labels.push({ text: r.name, cls: " room", room: id,
+                      at: r.row === "n" ? new THREE.Vector3(r.cx, 1.42, north) : new THREE.Vector3(r.cx, 0, south + 0.15) });
+        labels.push({ text: s.label, cls: " st", at: new THREE.Vector3(sx, top + 0.42, sz), station: id });
+      });
+
+      labels.forEach(function (l) {
+        l.el = document.createElement("div");
+        l.el.className = "tag3d" + l.cls;
+        l.el.textContent = l.text;
+        tags.appendChild(l.el);
+      });
+    }
+
+    /* ---- Where the avatar may walk ---------------------------------------- */
+
+    function zoneOf(x, z) {
+      for (var i = 0; i < IDS.length; i++) {
+        var r = ROOMS[IDS[i]];
+        if (Math.abs(x - r.cx) <= HALF && Math.abs(z - r.cz) <= HALF) return IDS[i];
+      }
+      return "koridor";
+    }
+    function free(x, z) {
+      var ok = Math.abs(z) <= CORR - RADIUS && x >= WEST + RADIUS && x <= EAST - RADIUS, i;
+      for (i = 0; i < IDS.length && !ok; i++) {
+        var r = ROOMS[IDS[i]];
+        ok = (Math.abs(x - r.cx) <= HALF - RADIUS && Math.abs(z - r.cz) <= HALF - RADIUS) ||
+             (Math.abs(x - r.gap[0]) <= 0.5 - RADIUS && Math.abs(z - r.gap[1]) <= RADIUS + 0.05);   // in the door opening
+      }
+      if (!ok) return false;
+      for (i = 0; i < blocks.length; i++) {
+        var b = blocks[i];
+        if (x > b[0] - RADIUS && x < b[1] + RADIUS && z > b[2] - RADIUS && z < b[3] + RADIUS) return false;
+      }
+      return true;
+    }
+    /* Finding a way. The floor is cut into squares of 0.2; a square is open
+       when the avatar may stand on its middle. The way is the shortest chain of
+       open squares (a breadth-first search), then straightened: every point the
+       avatar can walk to in a straight line from an earlier one is dropped. */
+    var CELL = 0.2, COLS = Math.round((EAST - WEST) / CELL), ROWS = Math.round((SOUTH - NORTH) / CELL), open = null;
+    function cx(i) { return WEST + (i + 0.5) * CELL; }
+    function cz(j) { return NORTH + (j + 0.5) * CELL; }
+    function scan() {
+      open = new Uint8Array(COLS * ROWS);
+      for (var j = 0; j < ROWS; j++) for (var i = 0; i < COLS; i++) open[j * COLS + i] = free(cx(i), cz(j)) ? 1 : 0;
+    }
+    // The open square nearest to a point.
+    function nearest(x, z) {
+      var i0 = Math.max(0, Math.min(COLS - 1, Math.floor((x - WEST) / CELL))), j0 = Math.max(0, Math.min(ROWS - 1, Math.floor((z - NORTH) / CELL)));
+      var best = -1, bestD = Infinity;
+      for (var ring = 0; ring < 20 && best < 0; ring++) {
+        for (var j = j0 - ring; j <= j0 + ring; j++) for (var i = i0 - ring; i <= i0 + ring; i++) {
+          if (i < 0 || j < 0 || i >= COLS || j >= ROWS || !open[j * COLS + i]) continue;
+          var d = (cx(i) - x) * (cx(i) - x) + (cz(j) - z) * (cz(j) - z);
+          if (d < bestD) { bestD = d; best = j * COLS + i; }
+        }
+      }
+      return best;
+    }
+    function clear(x0, z0, x1, z1) {
+      var d = Math.sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0)), n = Math.ceil(d / 0.08);
+      for (var k = 1; k < n; k++) if (!free(x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n)) return false;
+      return true;
+    }
+    // The points to walk through from where the avatar is to (x, z). When that
+    // spot cannot be reached, the way ends at the reachable place nearest to it.
+    function route(x, z) {
+      var p = avatar.group.position, start = nearest(p.x, p.z), goal = nearest(x, z);
+      if (start < 0 || goal < 0) return [];
+      var from = new Int32Array(COLS * ROWS).fill(-1), queue = [start], head = 0;
+      from[start] = start;
+      while (head < queue.length && from[goal] < 0) {
+        var c = queue[head++], ci = c % COLS, cj = (c - ci) / COLS;
+        for (var dj = -1; dj <= 1; dj++) for (var di = -1; di <= 1; di++) {
+          var ni = ci + di, nj = cj + dj, n = nj * COLS + ni;
+          if ((!di && !dj) || ni < 0 || nj < 0 || ni >= COLS || nj >= ROWS || !open[n] || from[n] >= 0) continue;
+          if (di && dj && (!open[cj * COLS + ni] || !open[nj * COLS + ci])) continue;   // no cutting corners
+          from[n] = c;
+          queue.push(n);
+        }
+      }
+      var reached = from[goal] >= 0;
+      if (!reached) {
+        // No way to that spot (it is walled in by furniture): go as near as possible.
+        var best = start, bestD = Infinity;
+        queue.forEach(function (k) {
+          var dd = (cx(k % COLS) - x) * (cx(k % COLS) - x) + (cz(Math.floor(k / COLS)) - z) * (cz(Math.floor(k / COLS)) - z);
+          if (dd < bestD) { bestD = dd; best = k; }
+        });
+        if (best === start) return [];
+        goal = best;
+      }
+      var cells = [];
+      for (var at = goal; at !== start; at = from[at]) cells.push(at);
+      cells.reverse();
+      var points = cells.map(function (k) { return [cx(k % COLS), cz(Math.floor(k / COLS))]; });
+      if (reached && free(x, z)) points.push([x, z]);
+      // Straighten.
+      var out = [], hx = p.x, hz = p.z, k = 0;
+      while (k < points.length) {
+        var far = k;
+        for (var m = points.length - 1; m > k; m--) if (clear(hx, hz, points[m][0], points[m][1])) { far = m; break; }
+        out.push(points[far]);
+        hx = points[far][0]; hz = points[far][1];
+        k = far + 1;
+      }
+      return out;
+    }
+
+
+    /* ---- Walking ------------------------------------------------------- */
+
+    var avatar = null, avatarShadow = null, marker = null, path = [], after = null, stuck = 0, zone = "koridor";
+
+    function walkTo(x, z, then) {
+      x = Math.max(WEST + RADIUS + 0.02, Math.min(EAST - RADIUS - 0.02, x));
+      z = Math.max(NORTH + RADIUS + 0.02, Math.min(SOUTH - RADIUS - 0.02, z));
+      path = route(x, z);
+      after = then || null;
+      stuck = 0;
+      if (!path.length) { arrive(); return; }
+      var end = path[path.length - 1];
+      marker.position.x = end[0]; marker.position.z = end[1];
+      marker.visible = !then;
+      avatar.play("walk");
+    }
+    function arrive() {
+      var then = after;
+      path = []; after = null; marker.visible = false;
+      avatar.play("idle");
+      if (then) then();
+    }
+    function faceStation(id) {
+      var r = ROOMS[id], s = r.station, p = avatar.group.position;
+      avatar.group.rotation.y = Math.atan2(s.at[0] + r.cx - p.x, s.at[1] + r.cz - p.z);
+    }
+    // Put the avatar somewhere at once, without walking.
+    function put(x, z) {
+      path = []; after = null; marker.visible = false;
+      avatar.play("idle");
+      avatar.group.position.set(x, 0, z);
+    }
+
+    function tap(e) {
+      if (!avatar) return;
+      var rect = renderer.domElement.getBoundingClientRect();
+      point.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      point.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      ray.setFromCamera(point, camera);
+      var hit = ray.intersectObjects(taps.concat([ground]))[0];
+      if (!hit) return;
+      var id = hit.object.userData && hit.object.userData.station;
+      if (id) {
+        var r = ROOMS[id];
+        walkTo(r.station.stand[0] + r.cx, r.station.stand[1] + r.cz, function () {
+          faceStation(id);
+          avatar.play("interact-right");
+          setTimeout(function () { if (avatar && !path.length) avatar.play("idle"); }, 900);
+          if (on.station) on.station(id);
+        });
+      } else {
+        walkTo(hit.point.x, hit.point.z, null);
+      }
+    }
+
+    /* ---- The camera: follow the avatar, or show the whole office -------- */
+
+    function resize() {
+      var w = el.clientWidth, h = el.clientHeight;
+      if (!w || !h || (w === lastW && h === lastH)) return;
+      lastW = w; lastH = h;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    function aim(dt) {
+      var aspect = camera.aspect, vfov = camera.fov * Math.PI / 180;
+      // How far back the camera must be to show a ball of this radius.
+      function back(radius) {
+        var half = Math.min(vfov / 2, Math.atan(Math.tan(vfov / 2) * aspect));
+        return radius / Math.sin(half);
+      }
+      var wantDist = whole ? back(9.3) : back(3.6);
+      var want = whole ? new THREE.Vector3(0, 0.3, 0.3) : new THREE.Vector3(avatar.group.position.x, 0.4, avatar.group.position.z);
+      var k = Math.min(1, dt * 4);
+      focus.lerp(want, k);
+      dist += (wantDist - dist) * k;
+      camera.position.copy(focus).addScaledVector(DIR, dist);
+      camera.lookAt(focus);
+      // When a pop-up covers the lower part of the picture, the view is shifted
+      // so that the avatar stays visible above it.
+      insetNow += (insetWant - insetNow) * k;
+      if (lastW) {
+        if (insetNow > 0.004) camera.setViewOffset(lastW, lastH, 0, lastH * insetNow, lastW, lastH);
+        else if (camera.view) camera.clearViewOffset();
+      }
+      camera.updateMatrixWorld();
+    }
+    function place() {
+      var w = el.clientWidth, h = el.clientHeight, v = new THREE.Vector3();
+      if (bubble) {
+        var say = bubble.text && zone === "lobi" && !whole;
+        if (say) {
+          v.copy(bubble.at).project(camera);
+          var bx = (v.x + 1) / 2 * w, by = (1 - v.y) / 2 * h;
+          say = v.z < 1 && by > 70 && by < h;
+          if (say) { bubble.el.style.left = Math.max(108, Math.min(w - 108, bx)).toFixed(1) + "px"; bubble.el.style.top = (by - 8).toFixed(1) + "px"; }
+        }
+        bubble.el.style.display = say ? "" : "none";
+      }
+      labels.forEach(function (l) {
+        // The names of the other rooms, and the label of the thing to tap in the
+        // room the avatar is in. With the whole office in view: every room's name.
+        var show = whole ? !!l.room : (l.room ? l.room !== zone : l.station === zone);
+        if (show) {
+          v.copy(l.at).project(camera);
+          var x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h;
+          show = v.z < 1 && x > -20 && x < w + 20 && y > 16 && y < h &&
+                 !(y < 62 && (x < 170 || x > w - 120)) && !(y < 112 && x < 130);      // not on top of the buttons
+          // A label just past the edge is pulled back in, not cut off.
+          if (show) { l.el.style.left = Math.max(48, Math.min(w - 48, x)).toFixed(1) + "px"; l.el.style.top = y.toFixed(1) + "px"; }
+        }
+        l.el.style.display = show ? "" : "none";
+      });
+    }
+
+    /* ---- Life in the office ------------------------------------------------ */
+
+    var walker = null, avatarShadow = null;
+    function startWalker() {
+      walker = character(WALKER.name);
+      walker.at = 0; walker.wait = 0;
+      walker.group.position.set(WALKER.points[0][0], 0, WALKER.points[0][1]);
+      walker.shadow = shadow();
+      walker.play("walk");
+      world.add(walker.group); world.add(walker.shadow);
+    }
+    function moveWalker(dt) {
+      var p = walker.group.position;
+      if (walker.wait > 0) {
+        walker.wait -= dt;
+        if (walker.wait <= 0) walker.play("walk");
+      } else {
+        var t = WALKER.points[(walker.at + 1) % WALKER.points.length], dx = t[0] - p.x, dz = t[1] - p.z;
+        var d = Math.sqrt(dx * dx + dz * dz), move = 1.3 * dt;
+        if (d <= move) {
+          p.x = t[0]; p.z = t[1];
+          walker.at = (walker.at + 1) % WALKER.points.length;
+          // A rest at both ends of the round trip.
+          if (WALKER.rest.hasOwnProperty(walker.at)) {
+            walker.wait = WALKER.pause;
+            walker.play("idle");
+            var turn = WALKER.rest[walker.at];
+            if (turn !== null) walker.group.rotation.y = (180 + turn) * Math.PI / 180;   // 0 = facing north, towards the cashier
+          }
+        } else {
+          p.x += dx / d * move; p.z += dz / d * move;
+          walker.group.rotation.y = Math.atan2(dx, dz);
+        }
+      }
+      walker.shadow.position.x = p.x; walker.shadow.position.z = p.z;
+      walker.mixer.update(dt);
+    }
+    // Now and then, someone standing still nods or waves a hand.
+    var fidgetIn = 3;
+    function fidget(dt) {
+      fidgetIn -= dt;
+      if (fidgetIn > 0) return;
+      fidgetIn = 3 + Math.random() * 3;
+      var standing = people.filter(function (c) { return c.fidget; });
+      if (!standing.length) return;
+      var c = standing[Math.floor(Math.random() * standing.length)];
+      c.play(Math.random() < 0.5 ? "emote-yes" : "interact-right");
+      setTimeout(function () { c.play("idle"); }, 1400);
+    }
+
+
+    /* ---- Every frame ---------------------------------------------------- */
+
+    function tick(now) {
+      if (!running) return;
+      requestAnimationFrame(tick);
+      var real = Math.max(0, (now - prev) / 1000), dt = Math.min(0.05, real);
+      prev = now;
+      // Nothing is drawn while the office is scrolled out of view or the page is hidden.
+      if (!seen || document.hidden) return;
+      resize();
+
+      if (path.length) {
+        var p = avatar.group.position, t = path[0], dx = t[0] - p.x, dz = t[1] - p.z;
+        var d = Math.sqrt(dx * dx + dz * dz), move = SPEED * dt;
+        if (d <= move || d < 0.001) {
+          p.x = t[0]; p.z = t[1];
+          path.shift();
+          stuck = 0;
+        } else {
+          var nx = p.x + dx / d * move, nz = p.z + dz / d * move;
+          // Slide along furniture and walls instead of walking through them.
+          if (free(nx, nz)) { p.x = nx; p.z = nz; stuck = 0; }
+          else if (free(nx, p.z) && Math.abs(dx) > 0.02) { p.x = nx; stuck++; }
+          else if (free(p.x, nz) && Math.abs(dz) > 0.02) { p.z = nz; stuck++; }
+          else stuck += 5;
+          avatar.group.rotation.y = Math.atan2(dx, dz);
+          if (stuck > 90) { path.shift(); stuck = 0; }     // cannot get closer to this point
+        }
+        var here = zoneOf(p.x, p.z);
+        if (here !== zone) {
+          zone = here;
+          if (on.enter) on.enter(zone);
+        }
+        if (!running) return;                // the page turned the office off meanwhile
+        if (!path.length) arrive();
+        if (!running) return;
+      }
+
+      avatar.mixer.update(dt);
+      avatarShadow.position.x = avatar.group.position.x; avatarShadow.position.z = avatar.group.position.z;
+      people.forEach(function (c) { c.mixer.update(dt); });
+      moveWalker(dt);
+      fidget(dt);
+      pins.forEach(function (pin, k) {
+        pin.position.y = pin.userData.base + Math.sin(now / 320 + k) * 0.045;
+        pin.rotation.y = now / 700;
+      });
+      aim(dt);
+      place();
+      renderer.render(scene, camera);
+
+      // How fast is this phone? Judged once: two seconds, after a short warm-up.
+      if (!speed.judged && real < 1) {
+        speed.warm += real;
+        if (speed.warm > 0.8) { speed.frames++; speed.time += real; }
+        if (speed.time >= 2) {
+          speed.judged = true;
+          if (speed.frames / speed.time < 18 && on.slow) on.slow();
+        }
+      }
+    }
+
+    /* ---- Start and stop -------------------------------------------------- */
+
+    function init(container, handlers) {
+      el = container;
+      on = handlers || {};
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      el.insertBefore(renderer.domElement, el.firstChild);
+      tags = document.createElement("div");
+      el.appendChild(tags);
+      viewBtn = document.createElement("button");
+      viewBtn.type = "button";
+      viewBtn.className = "view";
+      viewBtn.textContent = "Lihat seluruh kantor";
+      viewBtn.onclick = function () {
+        whole = !whole;
+        viewBtn.textContent = whole ? "Ikuti tokoh" : "Lihat seluruh kantor";
+      };
+      el.appendChild(viewBtn);
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xD5D9CE);
+      camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x9A9486, 0.62));
+      var sun = new THREE.DirectionalLight(0xffffff, 0.42);
+      sun.position.set(3, 8, 5);
+      scene.add(sun);
+
+      world = new THREE.Group();
+      scene.add(world);
+      taps = []; blocks = []; people = []; labels = []; pins = []; pieces = 0;
+      build();
+      scan();
+
+      avatar = character("character-female-a");
+      avatar.group.position.set(-5, 0, 0.3);
+      avatar.play("idle");
+      scene.add(avatar.group);
+      avatarShadow = shadow();
+      scene.add(avatarShadow);
+      zone = "koridor"; path = []; after = null;
+      startWalker();
+
+      marker = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.16, 20), new THREE.MeshBasicMaterial({ color: 0x17202B }));
+      marker.rotation.x = -Math.PI / 2;
+      marker.position.y = 0.02;
+      marker.visible = false;
+      scene.add(marker);
+
+      // What the client at the reception desk says, as a speech bubble.
+      var lobi = ROOMS.lobi, client = lobi.people[0];
+      bubble = { el: document.createElement("div"), text: "", at: new THREE.Vector3(client[1] + lobi.cx, 1.02, client[2] + lobi.cz) };
+      bubble.el.className = "tag3d say";
+      bubble.el.style.display = "none";
+      tags.appendChild(bubble.el);
+
+      whole = false; dist = 14; lastW = 0; lastH = 0; insetWant = 0; insetNow = 0;
+      focus = new THREE.Vector3(-5, 0.4, 0);
+      DIR = new THREE.Vector3(7.5, 6.9, 7.5).normalize();
+      ray = new THREE.Raycaster();
+      point = new THREE.Vector2();
+      renderer.domElement.addEventListener("click", tap);
+
+      seen = true;
+      if (window.IntersectionObserver) {
+        watcher = new IntersectionObserver(function (entries) { seen = entries[entries.length - 1].isIntersecting; });
+        watcher.observe(el);
+      }
+      speed = { warm: 0, frames: 0, time: 0, judged: false };
+      running = true;
+      prev = performance.now();
+      requestAnimationFrame(tick);
+    }
+
+    // Make the office match the page: the avatar is put at the room's thing to
+    // tap when the page shows a room the avatar is not in (a jump from the list).
+    function show(id) {
+      if (!renderer || !avatar || id === zone) return;
+      var r;
+      if (id === "koridor") {
+        r = ROOMS[zone];
+        if (r) put(r.outer[0], r.outer[1]);
+        zone = "koridor";
+      } else if (ROOMS[id]) {
+        r = ROOMS[id];
+        put(r.station.stand[0] + r.cx, r.station.stand[1] + r.cz);
+        faceStation(id);
+        zone = id;
+      }
+    }
+
+    // Walk to a room's thing to tap, as if it had been tapped.
+    function walk(id) {
+      var r = ROOMS[id];
+      if (!renderer || !avatar || !r) return;
+      if (whole) viewBtn.onclick();
+      walkTo(r.station.stand[0] + r.cx, r.station.stand[1] + r.cz, function () {
+        faceStation(id);
+        if (on.station) on.station(id);
+      });
+    }
+
+    function stop() {
+      running = false;
+      if (watcher) { watcher.disconnect(); watcher = null; }
+      if (!renderer) return;
+      renderer.domElement.removeEventListener("click", tap);
+      renderer.dispose();
+      if (renderer.forceContextLoss) renderer.forceContextLoss();
+      [renderer.domElement, tags, viewBtn].forEach(function (n) { if (n && n.parentNode) n.parentNode.removeChild(n); });
+      renderer = null; avatar = null; walker = null; world = null; scene = null;
+    }
+
+    return {
+      rooms: ROOMS,
+      models: MODELS,
+      load: load,
+      init: init,
+      show: show,
+      walk: walk,
+      // How much of the picture, from the bottom, a pop-up covers (0 to 0.5).
+      inset: function (part) { insetWant = part || 0; },
+      // What the client says in the lobby; an empty text hides the bubble.
+      say: function (text) { if (bubble) { bubble.text = text || ""; bubble.el.textContent = bubble.text; } },
+      stop: stop,
+      // For checks by script.
+      debug: function () {
+        if (!renderer || !avatar) return null;
+        var rect = renderer.domElement.getBoundingClientRect();
+        function onScreen(x, z) {
+          var v = new THREE.Vector3(x, 0, z).project(camera);
+          return [rect.left + (v.x + 1) / 2 * rect.width, rect.top + (1 - v.y) / 2 * rect.height];
+        }
+        return { room: zone, x: avatar.group.position.x, z: avatar.group.position.z, walking: path.length > 0, whole: whole,
+                 calls: renderer.info.render.calls, pieces: pieces, onScreen: onScreen, free: free,
+                 walker: walker ? { x: walker.group.position.x, z: walker.group.position.z, at: walker.at, resting: walker.wait > 0 } : null,
+                 stations: IDS.map(function (id) {
+                   var r = ROOMS[id], p = onScreen(r.station.at[0] + r.cx, r.station.at[1] + r.cz);
+                   return { id: id, x: p[0], y: p[1] };
+                 }) };
+      }
+    };
+  })();
+
+  /* ---- Sounds -------------------------------------------------------------
+     Four short sounds from Kenney's Interface Sounds (CC0), kept as small WAV
+     files so that every phone can play them: a click for buttons, one for a
+     finished task, one for locking the week, one for the event card.
+     Phones only allow sound after a touch, so everything is set up on the
+     first touch. The student can turn the sound off; that is remembered. */
+
+  var SOUNDS = /*SOUNDS*/["click", "selesai", "kunci", "kartu"]/*END-SOUNDS*/;
+  var KEY_SOUND = "agensi-pemasaran-suara";
+
+  var Sound = (function () {
+    var ctx = null, buffers = {};
+    function muted() {
+      try { return localStorage.getItem(KEY_SOUND) === "mati"; } catch (e) { return false; }
+    }
+    function unlock() {
+      if (muted()) return;
+      if (ctx) {
+        if (ctx.state === "suspended") ctx.resume();
+        return;
+      }
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try { ctx = new AC(); } catch (e) { ctx = null; return; }
+      SOUNDS.forEach(function (name) {
+        fetch("assets/sounds/" + name + ".wav").then(function (r) {
+          if (!r.ok) throw new Error("sound");
+          return r.arrayBuffer();
+        }).then(function (data) {
+          ctx.decodeAudioData(data, function (b) { buffers[name] = b; }, function () { /* no sound, no harm */ });
+        }).catch(function () { /* no sound, no harm */ });
+      });
+    }
+    function play(name, volume) {
+      if (!ctx || !buffers[name] || muted()) return;
+      try {
+        if (ctx.state === "suspended") ctx.resume();
+        var src = ctx.createBufferSource(), gain = ctx.createGain();
+        src.buffer = buffers[name];
+        gain.gain.value = volume === undefined ? 0.5 : volume;
+        src.connect(gain);
+        gain.connect(ctx.destination);
+        src.start(0);
+      } catch (e) { /* no sound, no harm */ }
+    }
+    return {
+      unlock: unlock, play: play, muted: muted,
+      toggle: function () {
+        try { localStorage.setItem(KEY_SOUND, muted() ? "nyala" : "mati"); } catch (e) { /* private mode */ }
+        unlock();
+      },
+      // For checks by script.
+      debug: function () { return { ready: !!ctx, loaded: Object.keys(buffers).sort(), muted: muted() }; }
+    };
+  })();
+  document.addEventListener("pointerdown", Sound.unlock, true);
+  document.addEventListener("touchstart", Sound.unlock, true);
+
+  /* ---- App -------------------------------------------------------------- */
+
+  var store = SERVER_URL ? SheetStore(SERVER_URL) : DemoStore();
+  var app = document.getElementById("app");
+  // room: one of ROOMS, or "koridor" (3D only). screenOpen: is the room's screen
+  // showing, or is the student still walking to the thing to tap?
+  // d3: "off", "loading" or "on".
+  var A = { state: null, results: null, room: "lobi", screenOpen: true, d3: "off", d3failed: false,
+            notice: "", busy: false, retry: null, seen: "", phase: "", heard: null, cardHeard: "",
+            pick: { research: "", segment: "" }, resultWeek: 0, join: { kode: "", tim: "", nama: "" } };
+  var spendTimer = null, spendVersion = 0;
+  var officeEl = null;
+
+  /* ---- 3D on and off (PLAN task 26) --------------------------------------
+     On by default. Off by default when the phone asks for less motion. Turned
+     off by itself when Three.js cannot be loaded or the phone draws too
+     slowly. The student's own choice is remembered on the device. With 3D off
+     the game is played from the bottom list, exactly as before. */
+  function pref3D(value) {
+    try {
+      if (value === undefined) return localStorage.getItem(KEY_3D);
+      localStorage.setItem(KEY_3D, value);
+    } catch (e) { /* private mode */ }
+    return null;
+  }
+  function want3D() {
+    var p = pref3D();
+    if (p === "on") return true;
+    if (p === "off") return false;
+    return !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+  function start3D() {
+    A.d3 = "loading";
+    if (!officeEl) {
+      officeEl = document.createElement("div");
+      officeEl.className = "office";
+      officeEl.innerHTML = '<div class="msg">Memuat kantor 3D…</div><button class="off" data-act="3d-off">Matikan 3D</button>' +
+                           '<button class="snd" data-act="sound"></button><button class="how" data-act="tips-open">Cara bermain</button>';
+    }
+    Office.load(function (done, total) {
+      var m = officeEl && officeEl.querySelector(".msg");
+      if (m) m.textContent = "Memuat kantor 3D… " + done + " dari " + total;
+    }).then(function () {
+      if (A.d3 !== "loading") return;
+      Office.init(officeEl, {
+        // The avatar walked into another room, or out into the corridor.
+        enter: function (id) { A.room = id; A.screenOpen = false; A.notice = ""; render(); },
+        // The avatar reached the thing to tap in a room.
+        station: function (id) { A.room = id; A.screenOpen = true; A.notice = ""; render(); },
+        slow: function () {
+          pref3D("off");
+          stop3D("Tampilan 3D dimatikan karena HP ini terasa berat. Permainan tetap sama: pilih ruangan dari daftar di bawah.");
+        }
+      });
+      var msg = officeEl.querySelector(".msg");
+      if (msg) msg.parentNode.removeChild(msg);
+      A.d3 = "on";
+      render();
+    }).catch(function () {
+      // No Three.js (no internet, or the phone cannot draw 3D): go on without it.
+      Office.stop();
+      officeEl = null;
+      A.d3 = "off";
+      A.d3failed = true;
+      if (A.state) render();
+    });
+  }
+  function stop3D(notice) {
+    Office.stop();
+    officeEl = null;
+    A.d3 = "off";
+    A.d3failed = true;      // do not start again by itself in this visit
+    A.screenOpen = true;
+    if (notice) A.notice = notice;
+    render();
+  }
+
+  function fail(e) {
+    A.busy = false;
+    A.notice = e && e.message ? e.message : "Ada yang tidak beres. Coba lagi.";
+    render();
+  }
+  // Read everything again. With quiet = true the screen is only redrawn when
+  // something has changed, so a background check does not disturb the student.
+  function refresh(quiet) {
+    var all = store.readAll ? store.readAll() : Promise.all([store.readState(), store.readResults()]);
+    return all.then(function (got) {
+      var seen = JSON.stringify(got), changed = seen !== A.seen;
+      A.seen = seen;
+      A.state = got[0];
+      A.results = got[1];
+      A.busy = false;
+      // A new tick in the list, or the week locked: say so with a sound.
+      var now = { week: A.state.kelas.minggu, locked: A.state.keputusan.locked,
+                  ticks: ROOMS.filter(function (r) { return r.field && done(r.field); }).length };
+      if (A.heard && A.heard.week === now.week && A.state.kelas.status === "buka") {
+        if (now.locked && !A.heard.locked) Sound.play("kunci", 0.55);
+        else if (now.ticks > A.heard.ticks) Sound.play("selesai", 0.5);
+      }
+      A.heard = now;
+      var phase = A.state.kelas.minggu + ":" + A.state.kelas.status;
+      if (phase !== A.phase) {
+        // First load, or the lecturer closed or opened a week.
+        if (A.state.kelas.status !== "buka") { A.room = "pasar"; A.screenOpen = true; A.resultWeek = 0; }
+        else if (A.phase) { A.room = "lobi"; A.screenOpen = true; }
+        A.phase = phase;
+        changed = true;
+      }
+      if (changed || quiet !== true) render();
+    });
+  }
+  // Send one change, then read everything again. If the server cannot be
+  // reached, what the student chose stays on screen with a button to try again.
+  function send(fn) {
+    A.busy = true;
+    A.notice = "";
+    A.retry = null;
+    return fn().then(function () { return refresh(); }).catch(function (e) {
+      if (e && e.offline) {
+        A.retry = function () { send(fn); };
+        fail(e);
+        return;
+      }
+      var message = e && e.message ? e.message : "Ada yang tidak beres. Coba lagi.";
+      return refresh().then(function () { A.notice = message; render(); }, function () { fail(e); });
+    });
+  }
+  function choose(field, id) {
+    if (frozen()) return;
+    A.state.keputusan[field] = id;
+    render();
+    send(function () { return store.saveDecision(field, id); });
+  }
+
+  /* ---- Join screen ------------------------------------------------------ */
+
+  function renderJoin() {
+    app.innerHTML =
+      '<div class="join"><h1>Agensi Pemasaran</h1>' +
+      '<div class="sub">pemasaran digital &middot; simulasi 8 minggu</div>' +
+      "<p>Timmu adalah agensi pemasaran digital. Klienmu <b>Kopi Senja</b>. Setiap minggu timmu membuat lima keputusan, lalu melihat hasilnya di pasar yang sama dengan tim lain.</p>" +
+      (A.notice ? '<div class="alert" role="alert">' + esc(A.notice) + "</div>" : "") +
+      '<form id="join-form" novalidate>' +
+      '<div class="field"><label for="kode">Kode kelas</label><input id="kode" autocomplete="off" autocapitalize="characters" value="' + esc(A.join.kode) + '">' +
+      '<div class="tip">Kode dari dosen.' + (store.demo ? " Untuk mencoba, pakai kode <b>CONTOH</b>." : "") + "</div></div>" +
+      '<div class="field"><label for="tim">Nama tim</label><input id="tim" autocomplete="off" maxlength="24" value="' + esc(A.join.tim) + '">' +
+      '<div class="tip">Semua anggota tim menulis nama tim yang sama.</div></div>' +
+      '<div class="field"><label for="nama">Namamu</label><input id="nama" autocomplete="name" maxlength="30" value="' + esc(A.join.nama) + '"></div>' +
+      '<button class="btn" type="submit"' + (A.busy ? " disabled" : "") + ">" + (A.busy ? "Masuk…" : "Masuk ke kantor") + "</button></form>" +
+      '<div class="info" style="margin-top:16px">Pakai tab biasa, jangan Private atau Incognito, supaya kamu tetap masuk saat halaman dibuka lagi.</div></div>';
+
+    document.getElementById("join-form").onsubmit = function (e) {
+      e.preventDefault();
+      A.join = { kode: document.getElementById("kode").value, tim: document.getElementById("tim").value, nama: document.getElementById("nama").value };
+      A.busy = true; A.notice = "";
+      renderJoin();
+      store.join(A.join.kode, A.join.tim, A.join.nama).then(function () {
+        A.room = "lobi"; A.screenOpen = true;
+        return refresh();
+      }).catch(function (err) { A.busy = false; A.notice = err.message; renderJoin(); });
+    };
+  }
+
+  /* ---- Frame: top bar, room, bottom list -------------------------------- */
+
+  function done(field) {
+    var d = A.state.keputusan;
+    if (field === "spend") return d.spendSet;
+    return !!d[field];
+  }
+
+  function topBar() {
+    var s = A.state;
+    return '<header class="top"><div class="who">' + esc(s.tim.nama) + " &middot; " + esc(s.saya) + " &middot; kelas " + esc(s.kelas.kode) + "</div>" +
+      '<div class="stats">' +
+      '<div class="stat"><div class="l">Minggu</div><div class="v" id="stat-week">' +
+        (s.kelas.status === "selesai" ? "Selesai" : s.kelas.minggu + " dari " + s.kelas.mingguTotal) + "</div></div>" +
+      '<div class="stat mid"><div class="l">Budget</div><div class="v" id="stat-budget">' + rp(s.tim.budget) + "</div></div>" +
+      '<div class="stat"><div class="l">Kepuasan klien</div><div class="v" id="stat-kepuasan">' + s.tim.kepuasan + "</div></div>" +
+      "</div></header>";
+  }
+
+  function bottomList() {
+    var h = '<nav aria-label="Ruangan dan keputusan"><div class="in">';
+    ROOMS.forEach(function (r, i) {
+      var isDone = r.field && done(r.field);
+      h += '<button data-act="go" data-arg="' + r.id + '"' + (A.room === r.id ? ' aria-current="page"' : "") +
+        ' aria-label="' + esc(r.name) + (r.field ? ", " + r.decision + (isDone ? ", sudah dipilih" : ", belum dipilih") : ", hasil") + '">' +
+        '<span class="dot' + (isDone ? " done" : "") + (r.field ? "" : " plain") + '">' + (isDone ? "✓" : r.field ? i + 1 : "★") + "</span>" +
+        "<span>" + esc(r.short) + "</span></button>";
+    });
+    return h + "</div></nav>";
+  }
+
+  function roomHead(room) {
+    return '<div class="room-head"><div class="tag">' + (room.field ? "Keputusan " + (ROOMS.indexOf(room) + 1) + " &middot; " + esc(room.decision) : "Hasil") + "</div>" +
+      "<h1>" + esc(room.name) + "</h1></div>";
+  }
+
+  function lockedNote() {
+    var d = A.state.keputusan;
+    if (A.state.kelas.status === "tutup") return '<div class="info">Minggu ' + A.state.kelas.minggu + " sudah ditutup. Tunggu dosen membuka minggu berikutnya.</div>";
+    if (A.state.kelas.status !== "buka") return '<div class="info">Permainan sudah selesai. Keputusan tidak bisa diubah lagi.</div>';
+    if (!d.locked) return "";
+    return '<div class="info">Keputusan sudah dikunci oleh <b>' + esc(d.lockedBy) + "</b>. Buka kunci di Ruang Tim kalau mau mengubah.</div>";
+  }
+  function frozen() {
+    return A.state.keputusan.locked || A.state.kelas.status !== "buka";
+  }
+
+  function choices(act, list, selected) {
+    return '<div class="choices">' + list.map(function (o) {
+      return '<button class="choice" data-act="' + act + '" data-arg="' + o.id + '" aria-pressed="' + (o.id === selected) + '"' +
+        (frozen() ? " disabled" : "") + "><b>" + esc(o.name) + "</b>" + (o.note ? "<span>" + esc(o.note) + "</span>" : "") + "</button>";
+    }).join("") + "</div>";
+  }
+
+  /* ---- Room 1: Lobi Klien ----------------------------------------------- */
+
+  function cardPanel(card, label) {
+    if (!card) return "";
+    return '<div class="panel kartu"><div class="lbl">' + esc(label) + "</div><h3>" + esc(card.name) + "</h3><p>" + esc(card.story) + "</p>" +
+      '<p class="hint">' + esc(card.hint) + "</p></div>";
+  }
+
+  function brief() {
+    var s = A.state, weeks = A.results.weeks, last = weeks[weeks.length - 1];
+    if (s.tim.cut) return "Kontrak kalian sudah saya putus. Kalian bekerja dalam masa percobaan dengan budget " + rp(3000000) + " tiap minggu.";
+    if (!last) return "Selamat datang. Saya pemilik Kopi Senja. Minggu ini budget kalian " + rp(s.tim.budget) + ". Datangkan pembeli, tetapi jangan sampai saya rugi.";
+    if (!last.locked) return "Minggu lalu kalian tidak mengunci keputusan, jadi tidak ada iklan yang jalan. Jangan sampai terulang.";
+    if (last.profit > 0) return "Minggu lalu kita untung " + rp(last.profit) + ". Bagus. Lanjutkan, dan jaga supaya tetap untung.";
+    if (last.profit === 0) return "Minggu lalu tidak ada iklan yang jalan. Saya membayar agensi untuk bekerja.";
+    return "Minggu lalu kita rugi " + rp(-last.profit) + ". Saya mulai khawatir. Hitung lagi sebelum memakai budget.";
+  }
+
+  function roomLobi() {
+    var s = A.state, k = s.tim.kepuasan;
+    return '<div class="panel quote">“' + esc(brief()) + '”<span class="by">Pemilik Kopi Senja</span></div>' +
+      cardPanel(s.kartu, "Kartu kejadian minggu ini") +
+      '<div class="panel"><div class="meter-line"><span>Kepuasan klien</span><b>' + k + " dari 100</b></div>" +
+      '<div class="meter' + (k <= 30 ? " low" : "") + '"><i style="width:' + k + '%"></i></div>' +
+      '<div class="help" style="margin:0">' + (s.tim.cut ? "Kontrak sudah diputus." :
+        k >= 80 ? "Klien sangat puas. Budget minggu depan naik menjadi Rp6.000.000." :
+        k <= 30 ? "Klien kecewa. Budget minggu depan turun menjadi Rp4.000.000. Kalau sampai 0, kontrak diputus." :
+        "Minggu yang untung menaikkan angka ini. Minggu yang rugi menurunkannya: makin besar ruginya, makin besar turunnya.") + "</div></div>" +
+      "<h2>Penawaran minggu ini</h2><p class=\"help\">Promo apa yang dijalankan Kopi Senja? Diskon ditanggung klien.</p>" +
+      choices("offer", OPTIONS.offers, s.keputusan.offer);
+  }
+
+  /* ---- Room 2: Lab Riset ------------------------------------------------ */
+
+  function reportHtml(rep) {
+    var r = rep.data, h = '<div class="report"><b class="u-sans">' + esc(rep.name) + (r.segmentName ? " — " + esc(r.segmentName) : "") + "</b>";
+    if (rep.type === "pelanggan") {
+      h += "<p style=\"margin:6px 0 0\">Sudut pesan:</p><ul>" + r.angles.map(function (a) { return "<li>" + esc(a.name) + ": <b>" + esc(a.fit) + "</b></li>"; }).join("") + "</ul>" +
+        "<p style=\"margin:0\">Penawaran, dibanding Tanpa promo:</p><ul>" + r.offers.map(function (o) {
+          return "<li>" + esc(o.name) + ": pesanan <b>" + (o.ordersPercent >= 0 ? "+" : "−") + Math.abs(o.ordersPercent) + "%</b></li>";
+        }).join("") + "</ul>";
+    } else if (rep.type === "pesaing") {
+      if (!r.teams) {
+        h += "<p style=\"margin:6px 0 0\">Belum ada data. Laporan ini baru berisi mulai minggu 2.</p>";
+      } else {
+        h += '<div class="wrap"><table class="tight"><tr><th>Tim</th><th>Segmen</th><th>Sosial</th><th>Search</th><th>Influencer</th></tr>' +
+          r.teams.map(function (t) {
+            return "<tr><td>" + esc(t.name) + "</td><td>" + (t.ranAds ? esc(t.segmentName) : "tidak beriklan") + "</td>" +
+              CH.map(function (ch) { return "<td>" + dec(t.spend[ch] / 1e6, 2).replace(/,?0+$/, "") + " jt</td>"; }).join("") + "</tr>";
+          }).join("") + "</table></div><p class=\"help\" style=\"margin:6px 0 0\">Budget iklan dalam juta rupiah.</p>";
+      }
+    } else if (rep.type === "kabar") {
+      h += r.card ? "<p style=\"margin:6px 0 0\">Minggu " + r.nextWeek + ": <b>" + esc(r.card.name) + "</b>. " + esc(r.card.story) + " " + esc(r.card.hint) + "</p>"
+                  : "<p style=\"margin:6px 0 0\">Ini minggu terakhir. Tidak ada kartu berikutnya.</p>";
+    } else if (rep.type === "peta") {
+      h += '<div class="wrap"><table><tr><th>Channel</th><th>Orang</th><th>Terisi minggu lalu</th></tr>' +
+        r.channels.map(function (c) {
+          return "<tr><td>" + esc(c.name) + "</td><td>" + dots(c.people) + "</td><td>" +
+            (c.filledPercentLastWeek === null ? "belum ada data" : c.filledPercentLastWeek + "%") + "</td></tr>";
+        }).join("") + "</table></div><p class=\"help\" style=\"margin:6px 0 0\">Orang: berapa orang yang bisa dijangkau channel itu dalam seminggu. Makin terisi, makin mahal menjangkau orang baru.</p>";
+    }
+    return h + "</div>";
+  }
+
+  function roomRiset() {
+    var s = A.state, d = s.keputusan, h = "";
+    var now = s.riset.filter(function (r) { return r.week === s.kelas.minggu && s.kelas.status === "buka"; })[0];
+    var old = s.riset.filter(function (r) { return r !== now; });
+
+    if (now) {
+      h += '<div class="info">Laporan minggu ini sudah dibeli. Satu minggu hanya boleh satu laporan.</div><div class="panel">' + reportHtml(now) + "</div>";
+    } else if (!frozen()) {
+      h += '<p class="help">Beli satu laporan, atau lewati. Harga laporan diambil dari budget yang sama dengan iklan.</p><div class="choices">';
+      OPTIONS.research.forEach(function (o) {
+        if (o.id === "lewati") return;
+        h += '<button class="choice" data-act="research-pick" data-arg="' + o.id + '" aria-pressed="' + (A.pick.research === o.id) + '">' +
+          '<span class="cost">' + rp(o.cost) + "</span><b>" + esc(o.name) + "</b><span>" + esc(o.note) + "</span></button>";
+      });
+      h += "</div>";
+      var p = byId(OPTIONS.research, A.pick.research);
+      if (p) {
+        h += '<div class="panel" style="margin-top:12px"><b class="u-sans">' + esc(p.name) + "</b>";
+        if (p.needsSegment) {
+          h += '<p class="help" style="margin:6px 0 0">Segmen mana yang mau diriset?</p><div class="chips">' + OPTIONS.segments.map(function (g) {
+            return '<button class="chip" data-act="research-seg" data-arg="' + g.id + '" aria-pressed="' + (A.pick.segment === g.id) + '">' + esc(g.name) + "</button>";
+          }).join("") + "</div>";
+        }
+        var left = s.tim.budget - spendTotal(d.spend) - p.cost;
+        h += '<p class="help" style="margin:8px 0">Sisa budget setelah membeli: <b class="' + (left < 0 ? "neg" : "") + '">' + rp(left) + "</b></p>" +
+          '<button class="btn" data-act="research-buy"' + ((p.needsSegment && !A.pick.segment) || left < 0 ? " disabled" : "") + ">Beli laporan — " + rp(p.cost) + "</button>" +
+          (left < 0 ? '<p class="help neg" style="margin:8px 0 0">Budget tidak cukup. Kurangi dulu budget iklan di Meja Iklan.</p>' : "") + "</div>";
+      }
+      h += '<button class="btn ghost" style="margin-top:12px" data-act="research-skip" aria-pressed="' + (d.research === "lewati") + '">' +
+        (d.research === "lewati" ? "✓ Minggu ini tidak membeli laporan" : "Lewati: tidak membeli laporan minggu ini") + "</button>";
+    } else {
+      h += '<p class="help">' + (d.research === "lewati" ? "Minggu ini timmu tidak membeli laporan." : "Tidak ada laporan minggu ini.") + "</p>";
+    }
+
+    h += "<h2>Laporan lama</h2>";
+    if (!old.length) h += '<p class="help">Belum ada. Laporan yang dibeli tersimpan di sini sampai permainan selesai.</p>';
+    old.slice().reverse().forEach(function (r) {
+      h += "<details><summary>Minggu " + r.week + " &middot; " + esc(r.name) + '</summary><div class="panel">' + reportHtml(r) + "</div></details>";
+    });
+
+    h += "<h2>Hasil timmu sejauh ini</h2>";
+    if (!A.results.weeks.length) {
+      h += '<p class="help">Belum ada hasil. Hasil minggu 1 muncul setelah dosen menutup minggu ini.</p>';
+    } else {
+      h += '<div class="wrap"><table><tr><th>Minggu</th><th>Biaya pemasaran</th><th>ROAS</th><th>Profit</th></tr>' + A.results.weeks.map(function (w) {
+        return "<tr><td>" + w.week + "</td><td>" + rp(w.cost) + "</td><td>" + (w.roas === null ? "–" : dec(w.roas, 2)) + '</td><td class="' +
+          (w.profit < 0 ? "neg" : "pos") + '">' + rp(w.profit) + "</td></tr>";
+      }).join("") + "</table></div>";
+    }
+    return h;
+  }
+
+  /* ---- Room 3: Studio Konten -------------------------------------------- */
+
+  function roomStudio() {
+    var s = A.state, n = s.pesanBerturut;
+    return '<p class="help">Konten minggu ini bicara tentang apa? Pilih satu. Pesan yang cocok dengan segmen sasaran lebih sering diklik.</p>' +
+      choices("angle", OPTIONS.angles, s.keputusan.angle) +
+      (s.keputusan.angle && n > 1 ? '<div class="alert" style="margin-top:12px">Ini minggu ke-' + n + " berturut-turut dengan <b>" +
+        esc(nameOf("angles", s.keputusan.angle)) + "</b>. Orang mulai bosan, jadi iklan lebih jarang diklik. Ganti pesan satu minggu untuk menyegarkan lagi.</div>" : "");
+  }
+
+  /* ---- Room 4: Meja Iklan ----------------------------------------------- */
+
+  function roomIklan() {
+    var s = A.state, d = s.keputusan, total = spendTotal(d.spend), left = s.tim.budget - total;
+    var h = '<p class="help">Bagi budget ke tiga channel. Satu langkah Rp250.000. Uang yang tidak dipakai tetap milik tim untuk minggu berikutnya.</p><div class="panel">';
+    OPTIONS.channels.forEach(function (c) {
+      var v = d.spend[c.id] || 0;
+      h += '<div class="step-row"><div class="nm"><b>' + esc(c.name) + "</b>" + (c.note ? "<span>" + esc(c.note) + "</span>" : "") + "</div>" +
+        '<button class="step" data-act="spend-down" data-arg="' + c.id + '" aria-label="Kurangi ' + esc(c.name) + ' Rp250.000"' + (frozen() || v <= 0 ? " disabled" : "") + ">−</button>" +
+        '<div class="amt" id="amt-' + c.id + '">' + rp(v) + "</div>" +
+        '<button class="step" data-act="spend-up" data-arg="' + c.id + '" aria-label="Tambah ' + esc(c.name) + ' Rp250.000"' + (frozen() || left < OPTIONS.step ? " disabled" : "") + ">+</button></div>";
+    });
+    h += '<div class="left"><span>Dipakai untuk iklan</span><span id="spend-total">' + rp(total) + "</span></div>" +
+      '<div class="left"><span>Sisa budget</span><b id="spend-left" class="' + (left < 0 ? "neg" : "") + '">' + rp(left) + "</b></div>" +
+      '<div class="meter" aria-hidden="true"><i style="width:' + (s.tim.budget > 0 ? Math.max(0, Math.min(100, 100 * left / s.tim.budget)) : 0) + '%"></i></div></div>';
+    if (!frozen()) {
+      if (!d.spendSet && total > 0) {
+        h += '<div class="info">Angka di atas adalah budget minggu lalu. Ubah, atau pakai lagi.</div>' +
+             '<button class="btn" data-act="spend-keep">Pakai budget ini</button>';
+      } else if (!d.spendSet) {
+        h += '<button class="btn ghost" data-act="spend-keep">Tidak beriklan minggu ini (Rp0)</button>';
+      } else {
+        h += '<div class="info">Budget iklan tersimpan' + (total === 0 ? ": minggu ini tidak beriklan." : ".") + "</div>";
+      }
+    }
+    return h;
+  }
+
+  /* ---- Room 5: Ruang Tim ------------------------------------------------ */
+
+  function summary() {
+    var d = A.state.keputusan;
+    function row(label, value) {
+      return '<li><span class="k">' + label + '</span><span class="v' + (value ? "" : " none") + '">' + (value ? esc(value) : "belum dipilih") + "</span></li>";
+    }
+    var research = d.research ? nameOf("research", d.research) + (d.researchSegment ? " (" + nameOf("segments", d.researchSegment) + ")" : "") : "";
+    var spend = d.spendSet ? CH.map(function (ch) { return nameOf("channels", ch) + " " + rp(d.spend[ch] || 0); }).join(" · ") : "";
+    return '<ul class="sum">' + row("1. Penawaran", nameOf("offers", d.offer)) + row("2. Riset", research) +
+      row("3. Sudut pesan", nameOf("angles", d.angle)) + row("4. Budget iklan", spend) + row("5. Segmen sasaran", nameOf("segments", d.segment)) +
+      '<li><span class="k">Sisa budget</span><span class="v">' + rp(A.state.tim.budget - spendTotal(d.spend)) + "</span></li></ul>";
+  }
+
+  function roomTim() {
+    var s = A.state, d = s.keputusan;
+    var h = '<p class="help">Iklan minggu ini ditujukan kepada siapa? Pilih satu segmen.</p>' + choices("segment", OPTIONS.segments, d.segment) +
+      "<h2>Ringkasan keputusan minggu " + s.kelas.minggu + '</h2><div class="panel">' + summary() + "</div>";
+    if (s.kelas.status === "buka") {
+      h += d.locked
+        ? '<div class="info">✓ Keputusan sudah dikunci oleh <b>' + esc(d.lockedBy) + "</b>. Hasil muncul di Aula Pasar setelah dosen menutup minggu ini.</div>" +
+          '<button class="btn ghost" data-act="unlock">Buka kunci</button>'
+        : '<button class="btn" data-act="lock">Kunci keputusan</button>' +
+          '<p class="help" style="margin-top:8px">Satu anggota mengunci untuk seluruh tim. Kunci bisa dibuka lagi selama minggu belum ditutup dosen.</p>';
+    }
+    return h + '<p style="margin-top:22px;text-align:center"><button class="link" data-act="leave">Keluar dari kelas ini</button></p>';
+  }
+
+  /* ---- Room 6: Aula Pasar ----------------------------------------------- */
+
+  function bar(label, value, max, text) {
+    return '<div class="bar"><div class="t"><span>' + label + "</span><b>" + text + '</b></div><div class="b"><i style="width:' +
+      (max > 0 ? Math.max(0, Math.min(100, 100 * value / max)) : 0) + '%"></i></div></div>';
+  }
+
+  function ownResults(w) {
+    var h = "";
+    if (!w.locked) {
+      h += '<div class="alert">Minggu ' + w.week + ": keputusan tidak dikunci, jadi tidak ada iklan yang jalan.</div>";
+    }
+    h += '<div class="panel funnel"><div class="lbl">Funnel minggu ' + w.week + "</div>" +
+      bar("Reach", w.reach, w.reach, dots(w.reach) + " orang") +
+      bar("Klik", w.clicks, w.reach, dots(w.clicks)) +
+      bar("Konversi", w.conversions, w.reach, dots(w.conversions) + " pesanan") +
+      '<div class="bar"><div class="t"><span>Pendapatan</span><b>' + rp(w.revenue) + "</b></div></div>" +
+      '<div class="wrap" style="margin-top:8px"><table class="tight"><tr><th>Channel</th><th>Budget</th><th>Reach</th><th>Klik</th><th>Konversi</th></tr>' +
+      OPTIONS.channels.map(function (c) {
+        var x = w.channels[c.id];
+        return "<tr><td>" + esc(c.name) + "</td><td>" + rp(x.spend || 0) + "</td><td>" + dots(x.reach) + "</td><td>" + dots(x.clicks) + "</td><td>" + dots(x.conversions) + "</td></tr>";
+      }).join("") + "</table></div>" +
+      '<p class="help" style="margin:8px 0 0">Bar Klik dan Konversi dibandingkan dengan Reach. Wajar kalau terlihat sangat pendek.</p></div>';
+
+    var be = dec(w.breakEvenRoas, 2);
+    h += '<div class="three">' +
+      '<div class="num"><div class="lbl">CAC</div><div class="n">' + (w.cac === null ? "–" : rp(w.cac)) + '</div><p class="s">' +
+        (w.cac === null ? "Belum ada pesanan, jadi CAC belum bisa dihitung." : "Biaya pemasaran untuk mendapat satu pesanan.") + "</p></div>" +
+      '<div class="num"><div class="lbl">ROAS</div><div class="n">' + (w.roas === null ? "–" : dec(w.roas, 2)) + '</div><p class="s">' +
+        (w.roas === null ? "Tidak ada biaya pemasaran minggu ini." :
+         w.roas >= w.breakEvenRoas ? "Di atas balik modal " + be + ". Pendapatan menutup HPP dan biaya pemasaran." :
+         "Di bawah balik modal " + be + ". Pendapatan belum menutup HPP dan biaya pemasaran.") + "</p></div>" +
+      '<div class="num"><div class="lbl">Profit</div><div class="n ' + (w.profit < 0 ? "neg" : w.profit > 0 ? "pos" : "") + '">' + rp(w.profit) + '</div><p class="s">' +
+        (w.profit > 0 ? "Minggu ini Kopi Senja untung." : w.profit < 0 ? "Minggu ini Kopi Senja rugi." : "Tidak untung, tidak rugi.") +
+        " Pendapatan " + rp(w.revenue) + " − HPP " + rp(w.hpp) + " − biaya pemasaran " + rp(w.cost) + ".</p></div></div>" +
+      '<p class="help" style="margin:8px 0 0">HPP adalah biaya membuat kopi yang terjual. Biaya pemasaran adalah budget iklan ditambah harga laporan riset.</p>';
+
+    h += '<div class="panel" style="margin-top:12px">';
+    if (w.locked && w.teamsInSegment) {
+      h += "<p>" + (w.teamsInSegment === 1 ? "Hanya timmu yang memilih segmen <b>" + esc(w.segmentName) + "</b> minggu ini."
+        : "Ada <b>" + w.teamsInSegment + " tim</b> yang memilih segmen <b>" + esc(w.segmentName) + "</b> minggu ini. Makin ramai, makin mahal menjangkau orang di sana.") + "</p>";
+    }
+    h += '<p style="margin:0">Kepuasan klien: <b>' + w.kepuasanBefore + " → " + w.kepuasanAfter + "</b>" +
+      (w.cut && w.kepuasanAfter === 0 && w.kepuasanBefore > 0 ? ". <b class=\"neg\">Kontrak diputus.</b>" : ".") +
+      (w.budgetNext ? " Budget minggu depan: <b>" + rp(w.budgetNext) + "</b>." : "") + "</p>";
+    var why = whyLines(w, byWeek(w.week - 1));
+    if (why.length) {
+      h += '<div class="lbl" style="margin-top:12px">Kenapa begini</div><ul class="tips" id="why" style="margin-bottom:6px">' +
+        why.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + '</ul><p class="help" style="margin:0">Aturan lengkapnya ada di Cara bermain.</p>';
+    }
+    h += "</div>";
+    return h;
+  }
+
+  function classResults(w) {
+    var h = '<h2>Peringkat kelas</h2><div class="panel"><div class="wrap"><table><tr><th>#</th><th style="text-align:left">Tim</th><th>Total profit</th></tr>' +
+      w.ranking.map(function (t) {
+        return '<tr' + (t.own ? ' class="me"' : "") + "><td>" + t.rank + '</td><td style="text-align:left">' + esc(t.nama) + '</td><td class="' +
+          (t.totalProfit < 0 ? "neg" : "pos") + '">' + rp(t.totalProfit) + "</td></tr>";
+      }).join("") + "</table></div></div>" +
+      "<h2>Seberapa ramai tiap segmen</h2><div class=\"panel\"><ul class=\"sum\">" + OPTIONS.segments.map(function (g) {
+        return '<li><span class="k">' + esc(g.name) + '</span><span class="v">' + (w.perSegment[g.id] || 0) + " tim</span></li>";
+      }).join("") + '</ul><p class="help" style="margin:8px 0 0">Jumlah tim yang memilih segmen itu pada minggu ' + w.week + ".</p></div>";
+    return h;
+  }
+
+  function endPanel() {
+    var e = A.results.end, o = byId(OPTIONS.results, e.result);
+    return '<div class="panel big-result"><div class="lbl">Hasil akhir</div><h2>' + esc(o.name) + "</h2><p>" + esc(o.note) + "</p>" +
+      '<p class="u-sans" style="margin:0">Peringkat <b>' + e.rank + "</b> &middot; total profit <b class=\"" + (e.totalProfit < 0 ? "neg" : "pos") + '">' + rp(e.totalProfit) +
+      "</b> &middot; Kepuasan klien <b>" + e.kepuasan + "</b></p></div>" +
+      '<h2>Ringkasan tiap minggu</h2><div class="panel"><div class="wrap"><table class="tight"><tr><th>Minggu</th><th>Konversi</th><th>ROAS</th><th>Profit</th><th>Kepuasan</th></tr>' +
+      A.results.weeks.map(function (w) {
+        return "<tr><td>" + w.week + "</td><td>" + dots(w.conversions) + "</td><td>" + (w.roas === null ? "–" : dec(w.roas, 2)) + '</td><td class="' +
+          (w.profit < 0 ? "neg" : "pos") + '">' + rp(w.profit) + "</td><td>" + w.kepuasanAfter + "</td></tr>";
+      }).join("") + "</table></div></div>" +
+      '<button class="btn" data-act="copy">Copy semua teks</button><button class="btn ghost" data-act="export">Export jawaban</button>' +
+      '<p class="help" style="margin-top:8px">Untuk mengumpulkan: tekan Copy semua teks, lalu tempel ke WhatsApp, email, atau kolom tugas. Di iPhone, tombol Export sering tidak berfungsi.</p>' +
+      '<div id="copybox"></div>';
+  }
+
+  function demoBox() {
+    var s = A.state;
+    if (!s.demo || s.kelas.status !== "buka") return "";
+    return '<div class="demo"><b>Data contoh.</b> Di kelas, dosen yang menutup minggu. Di sini kamu bisa menutupnya sendiri untuk melihat hasil. ' +
+      "Angka hasilnya hanya contoh, bukan dari rumus permainan." +
+      '<button class="btn ghost" style="margin-top:10px" data-act="demo-close">Tutup minggu ' + s.kelas.minggu + " (contoh)</button></div>";
+  }
+
+  function roomPasar() {
+    var s = A.state, weeks = A.results.weeks, h = "";
+    if (A.results.end) h += endPanel();
+
+    if (!weeks.length) {
+      h += '<div class="panel" style="text-align:center;padding:26px 16px"><h2 style="margin:0 0 6px">Belum ada hasil</h2>' +
+        "<p>Hasil minggu " + s.kelas.minggu + " muncul di sini setelah dosen menutup minggu ini.</p>" +
+        '<p class="help" style="margin:0">' + (s.keputusan.locked ? "Keputusan timmu sudah dikunci. Tinggal menunggu." :
+          "Keputusan timmu belum dikunci. Selesaikan lima keputusan, lalu kunci di Ruang Tim.") + "</p></div>";
+      return h + demoBox();
+    }
+
+    if (s.kelas.status === "buka") {
+      h += '<div class="info">Hasil minggu ' + s.kelas.minggu + " muncul setelah dosen menutup minggu ini. " +
+        (s.keputusan.locked ? "Keputusan timmu sudah dikunci." : "Keputusan timmu belum dikunci.") + "</div>";
+    } else if (s.kelas.status === "tutup") {
+      h += '<div class="info">Minggu ' + s.kelas.minggu + " sudah ditutup. Ini hasilnya. Tunggu dosen membuka minggu berikutnya.</div>";
+    }
+    var shown = byWeek(A.resultWeek) || weeks[weeks.length - 1];
+    if (weeks.length > 1) {
+      h += '<div class="chips" role="group" aria-label="Pilih minggu">' + weeks.map(function (w) {
+        return '<button class="chip" data-act="week" data-arg="' + w.week + '" aria-pressed="' + (w.week === shown.week) + '">Minggu ' + w.week + "</button>";
+      }).join("") + "</div>";
+    }
+    h += cardPanel(shown.card, "Kartu kejadian minggu " + shown.week) + ownResults(shown) + classResults(shown);
+    return h + demoBox();
+  }
+  function byWeek(n) {
+    return A.results.weeks.filter(function (w) { return w.week === n; })[0] || null;
+  }
+
+  /* ---- Copy and export -------------------------------------------------- */
+
+  function allText() {
+    var s = A.state, e = A.results.end, lines = [];
+    lines.push("AGENSI PEMASARAN — " + s.tim.nama);
+    lines.push("Kelas " + s.kelas.kode + " · ditulis oleh " + s.saya);
+    lines.push("");
+    A.results.weeks.forEach(function (w) {
+      var d = w.decision;
+      lines.push("MINGGU " + w.week + " — kartu: " + (w.card ? w.card.name : "-"));
+      if (!w.locked) {
+        lines.push("  Keputusan tidak dikunci. Tidak ada iklan.");
+      } else {
+        lines.push("  Penawaran: " + nameOf("offers", d.offer));
+        lines.push("  Riset: " + nameOf("research", d.research));
+        lines.push("  Sudut pesan: " + nameOf("angles", d.angle));
+        lines.push("  Budget iklan: " + CH.map(function (ch) { return nameOf("channels", ch) + " " + rp(d.spend[ch] || 0); }).join(", "));
+        lines.push("  Segmen sasaran: " + nameOf("segments", d.segment));
+      }
+      lines.push("  Hasil: Reach " + dots(w.reach) + ", Klik " + dots(w.clicks) + ", Konversi " + dots(w.conversions) +
+                 ", Pendapatan " + rp(w.revenue) + ", HPP " + rp(w.hpp) + ", Biaya pemasaran " + rp(w.cost));
+      lines.push("  CAC " + (w.cac === null ? "-" : rp(w.cac)) + ", ROAS " + (w.roas === null ? "-" : dec(w.roas, 2)) +
+                 ", Profit " + rp(w.profit) + ", Kepuasan klien " + w.kepuasanBefore + " -> " + w.kepuasanAfter);
+      lines.push("");
+    });
+    if (e) {
+      lines.push("HASIL AKHIR: " + byId(OPTIONS.results, e.result).name);
+      lines.push("Peringkat " + e.rank + ", total profit " + rp(e.totalProfit) + ", Kepuasan klien " + e.kepuasan);
+    }
+    return lines.join("\n");
+  }
+
+  function copyAll() {
+    var text = allText(), box = document.getElementById("copybox");
+    box.innerHTML = '<div class="panel" style="margin-top:12px"><p class="help" id="copynote" style="margin:0">Menyalin…</p><textarea readonly aria-label="Semua teks"></textarea></div>';
+    var ta = box.querySelector("textarea"), note = document.getElementById("copynote");
+    ta.value = text;
+    function manual() {
+      ta.focus(); ta.select();
+      try { ta.setSelectionRange(0, text.length); } catch (e) { /* older browsers */ }
+      note.textContent = "Teks sudah dipilih. Tekan lama, lalu pilih Copy.";
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { note.textContent = "Teks sudah disalin. Tempel ke WhatsApp, email, atau kolom tugas."; }, manual);
+    } else {
+      manual();
+    }
+  }
+
+  function exportAll() {
+    try {
+      var blob = new Blob([allText()], { type: "text/plain;charset=utf-8" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "agensi-pemasaran-" + A.state.tim.nama.replace(/[^a-z0-9]+/gi, "-").toLowerCase() + ".txt";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(a.href); }, 500);
+    } catch (e) {
+      copyAll();
+    }
+  }
+
+  /* ---- Render and actions ----------------------------------------------- */
+
+  var SCREENS = { lobi: roomLobi, riset: roomRiset, studio: roomStudio, iklan: roomIklan, tim: roomTim, pasar: roomPasar };
+
+  function noticeHtml(cls) {
+    return A.notice ? '<div class="alert' + (cls || "") + '" role="alert">' + esc(A.notice) +
+      (A.retry ? '<button class="btn ghost" style="margin-top:10px" data-act="retry">Coba lagi</button>' : "") + "</div>" : "";
+  }
+
+  /* ---- Game view (3D on) -------------------------------------------------
+     The office fills the screen. What to do next is shown in a bar at the
+     bottom of the picture; a room's screen pops up over the picture when the
+     avatar reaches the thing to tap, and is closed again to walk on. */
+
+  // What the team should do next, as one line and one button.
+  function quest() {
+    var s = A.state, k = s.kelas;
+    if (k.status === "selesai") return { text: "Permainan selesai. Lihat hasil akhir di Aula Pasar.", go: "pasar", btn: "Lihat hasil" };
+    if (k.status === "tutup") return { text: "Minggu " + k.minggu + " sudah ditutup. Lihat hasilnya di Aula Pasar.", go: "pasar", btn: "Lihat hasil" };
+    if (s.keputusan.locked) return { label: "Keputusan dikunci", text: "Tunggu dosen menutup minggu. Hasil muncul di Aula Pasar.", go: "pasar", btn: "Ke Aula Pasar" };
+    var todo = ROOMS.filter(function (r) { return r.field && !done(r.field); });
+    if (todo.length) {
+      return { label: "Tugas " + (6 - todo.length) + " dari 5", text: todo[0].decision + " di " + todo[0].name, go: todo[0].id, btn: "Ke sana" };
+    }
+    return { label: "Lima keputusan sudah dipilih", text: "Kunci keputusan di Ruang Tim.", go: "tim", btn: "Ke sana" };
+  }
+
+  function questBar() {
+    var q = quest(), room = byId(ROOMS, A.room), h;
+    if (room && q.go === room.id) {
+      // The next task is in this room: say what to tap here.
+      var thing = Office.rooms[room.id].station.name;
+      h = '<div class="txt">' + (q.label ? '<span class="lbl">' + esc(q.label) + "</span>" : "") +
+        "Ketuk <b>" + esc(thing) + "</b> untuk " + (room.field ? "membuka <b>" + esc(room.decision) + "</b>" : "melihat <b>hasil</b>") + ".</div>" +
+        '<button class="btn" data-act="open-screen">' + (room.field ? "Buka" : "Lihat") + "</button>";
+    } else {
+      // The next task is somewhere else: offer to walk there.
+      h = '<div class="txt">' + (q.label ? '<span class="lbl">' + esc(q.label) + "</span>" : "") + esc(q.text) +
+        (room ? "<small>Di sini: ketuk " + esc(Office.rooms[room.id].station.name) + " untuk " +
+                (room.field ? "membuka " + esc(room.decision) : "melihat hasil") + ".</small>" : "") + "</div>" +
+        '<button class="btn" data-act="quest-go" data-arg="' + q.go + '">' + esc(q.btn) + "</button>";
+    }
+    return '<div class="quest">' + h + "</div>";
+  }
+
+  // How to play, shown once on this device, before the first event card.
+  function tipsPending() {
+    try { return localStorage.getItem(KEY + "-cara") !== "1"; } catch (e) { return false; }
+  }
+  /* Cara bermain. Asked for by the students: how the game works. The first
+     part is how to move in the office (only with 3D on); the rest are the
+     rules of GDD 8, written from OPTIONS.rules so that they cannot differ
+     from what the engine does. It opens by itself once, and again from the
+     button Cara bermain. fixed: on the plain page, which scrolls. */
+  function tipsModal(fixed) {
+    var k = OPTIONS.rules.kepuasan, b = OPTIONS.rules.budget, R = OPTIONS.results;
+    function step(n) { return (n > 0 ? "+" : "\u2212") + Math.abs(n); }
+    return '<div class="modal"' + (fixed ? ' style="position:fixed;z-index:60"' : "") + '><div class="panel" style="max-height:88%;overflow:auto"><div class="lbl">Cara bermain</div>' +
+      '<h3 style="font-size:1.3rem;margin:4px 0 8px">Selamat datang di kantor agensimu</h3>' +
+      (A.d3 === "on" ? '<ul class="tips"><li><b>Ketuk lantai</b> untuk berjalan. Tokohmu mencari jalannya sendiri.</li>' +
+      "<li><b>Ketuk benda bertanda biru</b> di tiap ruangan untuk membuat keputusan.</li>" +
+      "<li>Ikuti <b>tugas di bagian bawah gambar</b>. Tombol <b>Ke sana</b> mengantar tokohmu.</li>" +
+      "<li>Mau cepat? Pilih ruangan dari <b>daftar paling bawah</b>.</li></ul>" : "") +
+      '<div class="lbl">Tiap minggu</div><p>Permainan berjalan ' + OPTIONS.weeks + " minggu. Tiap minggu timmu membuat lima keputusan, lalu menguncinya di Ruang Tim. Hasilnya muncul di Aula Pasar setelah dosen menutup minggu itu.</p>" +
+      '<div class="lbl">Budget</div><p>Kopi Senja memberi ' + rp(b.normal) + " tiap minggu. Budget iklan dan riset dibayar dari sana. Sisa budget terbawa ke minggu berikutnya.</p>" +
+      '<div class="lbl">Kepuasan klien</div><p>Mulai dari ' + k.start + ". Berubah sekali tiap minggu, mengikuti profit minggu itu:</p>" +
+      '<ul class="tips"><li>Profit ' + rp(k.bigProfit) + " atau lebih: <b>" + step(k.bigProfitStep) + "</b></li>" +
+      "<li>Profit di bawah itu: <b>" + step(k.profitStep) + "</b></li>" +
+      "<li>Tidak untung, tidak rugi: <b>" + step(k.nothingSpent) + "</b></li>" +
+      "<li>Rugi sampai " + rp(k.smallLoss) + ": <b>" + step(k.smallLossStep) + "</b></li>" +
+      "<li>Rugi sampai " + rp(k.mediumLoss) + ": <b>" + step(k.mediumLossStep) + "</b></li>" +
+      "<li>Rugi lebih besar: <b>" + step(k.bigLossStep) + "</b></li>" +
+      "<li>Keputusan tidak dikunci: <b>" + step(k.notLocked) + "</b></li></ul>" +
+      '<div class="lbl">Budget minggu depan</div><ul class="tips"><li>Kepuasan klien ' + b.happyFrom + " atau lebih: <b>" + rp(b.happy) + "</b></li>" +
+      "<li>Kepuasan klien " + (b.unhappyUpTo + 1) + " sampai " + (b.happyFrom - 1) + ": <b>" + rp(b.normal) + "</b></li>" +
+      "<li>Kepuasan klien " + b.unhappyUpTo + " atau kurang: <b>" + rp(b.unhappy) + "</b></li></ul>" +
+      '<div class="lbl">Menang dan kalah</div><ul class="tips"><li><b>' + esc(byId(R, "diputus").name) + ".</b> Kepuasan klien sampai " + k.min + ". Timmu tetap bermain dengan " + rp(b.percobaan) + " per minggu, tapi tidak bisa menang lagi.</li>" +
+      "<li><b>" + esc(byId(R, "diperpanjang").name) + ".</b> Sesudah minggu " + OPTIONS.weeks + ", total profit di atas Rp0 dan Kepuasan klien " + k.extendFrom + " atau lebih.</li>" +
+      "<li><b>" + esc(byId(R, "tahunan").name) + ".</b> Tim dengan total profit paling tinggi di antara yang diperpanjang.</li></ul>" +
+      "<p>Peringkat kelas hanya melihat total profit. Reach, klik, CAC, dan ROAS membantu menjelaskan profit itu.</p>" +
+      '<button class="btn" data-act="tips-ok">Mengerti</button></div></div>';
+  }
+
+  /* ---- Why this happened (asked for by the students) ----------------------
+     After a week, Aula Pasar says why Kepuasan klien moved, why next week's
+     budget is what it is, and what changed since the week before. The rules
+     are those of GDD 8, read from OPTIONS.rules. Nothing here uses the hidden
+     numbers of the market: why reach or clicks came out as they did is what
+     Lab Riset sells. */
+  // The rule that moved Kepuasan klien after a week: { step, why }.
+  function kepuasanRule(w) {
+    var k = OPTIONS.rules.kepuasan;
+    if (!w.locked) return { step: k.notLocked, why: "keputusan tidak dikunci" };
+    if (w.profit >= k.bigProfit) return { step: k.bigProfitStep, why: "profit minggu ini " + rp(k.bigProfit) + " atau lebih" };
+    if (w.profit > 0) return { step: k.profitStep, why: "minggu ini untung, tapi di bawah " + rp(k.bigProfit) };
+    if (w.profit === 0) return { step: k.nothingSpent, why: "minggu ini tidak untung dan tidak rugi" };
+    if (w.profit >= -k.smallLoss) return { step: k.smallLossStep, why: "rugi minggu ini tidak lebih dari " + rp(k.smallLoss) };
+    if (w.profit >= -k.mediumLoss) return { step: k.mediumLossStep, why: "rugi minggu ini tidak lebih dari " + rp(k.mediumLoss) };
+    return { step: k.bigLossStep, why: "rugi minggu ini lebih dari " + rp(k.mediumLoss) };
+  }
+  // w: the week shown. prev: the week before it, when there is one.
+  function whyLines(w, prev) {
+    var L = [], k = OPTIONS.rules.kepuasan, b = OPTIONS.rules.budget, r = kepuasanRule(w);
+    var d = w.kepuasanAfter - w.kepuasanBefore, limited = Math.max(k.min, Math.min(k.max, w.kepuasanBefore + r.step));
+    if (w.cut && d === 0 && w.kepuasanBefore === k.min) L.push("Kontrak sudah diputus, jadi Kepuasan klien tidak berubah lagi.");
+    else if (limited === w.kepuasanAfter) {
+      // Said only when the number moved as the rule says; otherwise the reason is not known here.
+      L.push("Kepuasan klien " + (d > 0 ? "naik " + d : d < 0 ? "turun " + (-d) : "tetap") + " karena " + r.why + "." +
+        (d !== r.step ? " Kepuasan klien tidak bisa di bawah " + k.min + " atau di atas " + k.max + "." : ""));
+    }
+    if (w.budgetNext) {
+      var range = w.cut ? null : w.kepuasanAfter >= b.happyFrom ? [b.happy, "Kepuasan klien " + b.happyFrom + " atau lebih"] :
+        w.kepuasanAfter <= b.unhappyUpTo ? [b.unhappy, "Kepuasan klien " + b.unhappyUpTo + " atau kurang"] :
+        [b.normal, "Kepuasan klien di antara " + (b.unhappyUpTo + 1) + " dan " + (b.happyFrom - 1)];
+      if (w.cut && w.budgetNext === b.percobaan) L.push("Budget minggu depan " + rp(w.budgetNext) + " karena kontrak sudah diputus.");
+      else if (range && range[0] === w.budgetNext) L.push("Budget minggu depan " + rp(w.budgetNext) + " karena " + range[1] + ".");
+    }
+    if (prev) {
+      var moved = function (label, a, c) { var x = c - a; return label + (x > 0 ? " naik " + rp(x) : x < 0 ? " turun " + rp(-x) : " tetap"); };
+      L.push("Dibanding minggu " + prev.week + ": " + moved("pendapatan", prev.revenue, w.revenue) + ", " + moved("HPP", prev.hpp, w.hpp) + ", " +
+        moved("biaya pemasaran", prev.cost, w.cost) + ". Jadi " + moved("profit", prev.profit, w.profit) + ".");
+    }
+    return L;
+  }
+
+  // The event card of a new week, shown once as a pop-up before the week starts.
+  function cardKey() {
+    return A.state.kelas.kode + ":" + A.state.kelas.minggu;
+  }
+  function cardPending() {
+    if (A.state.kelas.status !== "buka" || !A.state.kartu) return false;
+    try { return localStorage.getItem(KEY + "-kartu") !== cardKey(); } catch (e) { return false; }
+  }
+  function cardModal() {
+    var s = A.state, c = s.kartu;
+    return '<div class="modal"><div class="panel kartu"><div class="lbl">Minggu ' + s.kelas.minggu + " dari " + s.kelas.mingguTotal +
+      " &middot; kartu kejadian</div><h3>" + esc(c.name) + "</h3><p>" + esc(c.story) + '</p><p class="hint" style="margin-bottom:12px">' + esc(c.hint) + "</p>" +
+      '<p class="help">Budget minggu ini <b>' + rp(s.tim.budget) + "</b>. Buat lima keputusan, lalu kunci di Ruang Tim.</p>" +
+      '<button class="btn" data-act="card-ok">Mulai minggu ' + s.kelas.minggu + "</button></div></div>";
+  }
+
+  // The start of what the client says, for the speech bubble in the lobby:
+  // whole sentences, up to about 70 letters.
+  function clientSays() {
+    var parts = brief().split(". "), out = "";
+    for (var i = 0; i < parts.length; i++) {
+      var next = out + (out ? " " : "") + parts[i] + (i < parts.length - 1 ? "." : "");
+      if (out && next.length > 70) break;
+      out = next;
+    }
+    return out;
+  }
+
+  function renderGame() {
+    var room = byId(ROOMS, A.room), open = !!room && A.screenOpen;
+    // The new week's card waits while the results in Aula Pasar are being read.
+    var modal = cardPending() && A.d3 === "on" && !(open && room.id === "pasar");
+    var old = app.querySelector(".sheet"), keep = old && old.getAttribute("data-room") === A.room ? old.scrollTop : 0;
+    var over = "";
+
+    var tips = (A.d3 === "on" && tipsPending()) || A.tipsOpen;
+    if (tips) {
+      modal = true;
+      over = tipsModal();
+    } else if (modal) {
+      over = cardModal();
+      if (A.cardHeard !== cardKey()) { A.cardHeard = cardKey(); Sound.play("kartu", 0.55); }
+    } else if (open) {
+      over = '<div class="sheet" data-room="' + room.id + '"><div class="sheet-head">' + roomHead(room) +
+        '<button class="close" data-act="close-screen" aria-label="Tutup dan kembali ke kantor">✕ Tutup</button></div>' +
+        noticeHtml() + (room.field ? lockedNote() : "") + SCREENS[room.id]() + "</div>";
+    } else {
+      over = noticeHtml(" toast") + questBar();
+    }
+
+    app.className = "game";
+    app.innerHTML = topBar() + '<div id="stage"><div id="office-slot"></div>' + over + "</div>" + bottomList();
+    document.getElementById("office-slot").appendChild(officeEl);
+    officeEl.querySelector(".snd").textContent = Sound.muted() ? "Suara: mati" : "Suara: nyala";
+    var sheet = app.querySelector(".sheet");
+    if (sheet && keep) sheet.scrollTop = keep;
+
+    if (A.d3 === "on") {
+      Office.show(A.room);
+      Office.inset(open && !modal ? 0.3 : 0);
+      Office.say(open || modal ? "" : clientSays());
+    }
+  }
+
+  function render() {
+    if (!A.state) { app.className = ""; renderJoin(); return; }
+    if (A.d3 === "off" && !A.d3failed && want3D()) start3D();
+    if (A.room === "koridor" && A.d3 !== "on") A.room = "lobi";
+    if (A.d3 !== "off") { renderGame(); return; }
+
+    // 3D off: one room screen at a time on an ordinary page, chosen from the list.
+    var room = byId(ROOMS, A.room) || ROOMS[0];
+    app.className = "";
+    app.innerHTML = topBar() + '<main id="main">' + roomHead(room) + noticeHtml() + (room.field ? lockedNote() : "") + SCREENS[room.id]() +
+      '<p style="margin-top:18px;text-align:center"><button class="link" data-act="3d-on">Nyalakan tampilan 3D</button> ' +
+      '<button class="link" data-act="sound">' + (Sound.muted() ? "Nyalakan suara" : "Matikan suara") + "</button> " +
+      '<button class="link" data-act="tips-open">Cara bermain</button></p>' +
+      "</main>" + bottomList() + (A.tipsOpen ? tipsModal(true) : "");
+  }
+
+  function setSpend(ch, delta) {
+    var d = A.state.keputusan, next = (d.spend[ch] || 0) + delta;
+    if (frozen() || next < 0) return;
+    if (delta > 0 && spendTotal(d.spend) + delta > A.state.tim.budget) return;
+    d.spend[ch] = next;
+    d.spendSet = true;
+    A.notice = "";
+    render();
+    // Save a moment after the last tap, so fast tapping stays smooth.
+    var version = ++spendVersion;
+    clearTimeout(spendTimer);
+    spendTimer = setTimeout(function () {
+      spendTimer = null;
+      var spend = copy(d.spend);
+      store.saveDecision("spend", spend).then(function () {
+        if (version === spendVersion) return refresh();
+      }).catch(function (e) {
+        if (e && e.offline) A.retry = function () { send(function () { return store.saveDecision("spend", spend); }); };
+        fail(e);
+      });
+    }, 500);
+  }
+
+  // Send a budget change that is still waiting, before anything that depends on it.
+  function flushSpend() {
+    if (!spendTimer) return Promise.resolve();
+    clearTimeout(spendTimer);
+    spendTimer = null;
+    spendVersion++;
+    return store.saveDecision("spend", copy(A.state.keputusan.spend));
+  }
+
+  var ACTIONS = {
+    go: function (id) {
+      A.room = id; A.screenOpen = true; A.notice = "";
+      render(); window.scrollTo(0, 0);
+      flushSpend().then(function (saved) { if (saved) return refresh(); }).catch(fail);
+    },
+    offer: function (id) { choose("offer", id); },
+    angle: function (id) { choose("angle", id); },
+    segment: function (id) { choose("segment", id); },
+    retry: function () { if (A.retry) A.retry(); },
+    "open-screen": function () { A.screenOpen = true; A.notice = ""; render(); },
+    "close-screen": function () { A.screenOpen = false; A.notice = ""; render(); },
+    "quest-go": function (id) { A.notice = ""; Office.walk(id); },
+    sound: function () { Sound.toggle(); render(); },
+    "tips-ok": function () {
+      A.tipsOpen = false;
+      try { localStorage.setItem(KEY + "-cara", "1"); } catch (e) { /* private mode */ }
+      render();
+    },
+    "tips-open": function () { A.tipsOpen = true; render(); },
+    "card-ok": function () {
+      try { localStorage.setItem(KEY + "-kartu", cardKey()); } catch (e) { /* private mode */ }
+      render();
+    },
+    "3d-off": function () { pref3D("off"); stop3D(""); },
+    "3d-on": function () { pref3D("on"); A.d3failed = false; A.screenOpen = true; render(); },
+    "research-pick": function (id) { A.pick.research = A.pick.research === id ? "" : id; A.notice = ""; render(); },
+    "research-seg": function (id) { A.pick.segment = id; render(); },
+    "research-buy": function () {
+      var type = A.pick.research, seg = A.pick.segment;
+      send(function () { return flushSpend().then(function () { return store.buyResearch(type, seg); }); })
+        .then(function () { if (A.state.keputusan.researchBought) A.pick = { research: "", segment: "" }; });
+    },
+    "research-skip": function () { A.pick = { research: "", segment: "" }; choose("research", "lewati"); },
+    "spend-up": function (ch) { setSpend(ch, OPTIONS.step); },
+    "spend-down": function (ch) { setSpend(ch, -OPTIONS.step); },
+    "spend-keep": function () {
+      var spend = copy(A.state.keputusan.spend);
+      send(function () { return store.saveDecision("spend", spend); });
+    },
+    lock: function () { send(function () { return flushSpend().then(function () { return store.lock(true); }); }); },
+    unlock: function () { send(function () { return store.lock(false); }); },
+    week: function (n) { A.resultWeek = Number(n); render(); },
+    "demo-close": function () {
+      A.resultWeek = 0;
+      send(function () { return store.demoCloseWeek(); }).then(function () {
+        // The stand-in opens the next week at once. Stay here to read the results.
+        A.room = "pasar"; A.screenOpen = true;
+        render();
+        window.scrollTo(0, 0);
+      });
+    },
+    copy: copyAll,
+    "export": exportAll,
+    leave: function () {
+      if (!confirm("Keluar dari kelas ini di HP ini?")) return;
+      store.leave().then(function () {
+        A.state = null; A.results = null; A.notice = ""; A.phase = ""; A.seen = ""; A.room = "lobi"; A.screenOpen = true;
+        render();
+      });
+    }
+  };
+
+  app.addEventListener("click", function (e) {
+    var el = e.target.closest ? e.target.closest("[data-act]") : null;
+    if (!el || el.disabled) return;
+    var fn = ACTIONS[el.getAttribute("data-act")];
+    if (fn) {
+      Sound.play("click", 0.4);
+      fn(el.getAttribute("data-arg"));
+    }
+  });
+
+  /* ---- Several phones, one team ------------------------------------------
+     While the page is open and in front, ask the server for news every
+     POLL_MS, a little apart from other phones. Nothing is asked while the page
+     is in the background. After a failed check the wait doubles, up to four
+     minutes. The stand-in has nobody else to hear from, so it never polls. */
+  var pollTimer = null, pollWait = POLL_MS;
+  function planPoll() {
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(poll, pollWait + Math.random() * Math.min(5000, POLL_MS / 2));
+  }
+  function poll() {
+    if (document.hidden || !A.state || A.busy || spendTimer || A.retry) { planPoll(); return; }
+    refresh(true).then(function () { pollWait = POLL_MS; planPoll(); },
+                       function () { pollWait = Math.min(pollWait * 2, 240000); planPoll(); });
+  }
+  if (!store.demo) {
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) { pollWait = POLL_MS; clearTimeout(pollTimer); poll(); }
+    });
+    planPoll();
+  }
+
+  // For checking the office by script while testing on this computer.
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { window.agensiOffice = Office.debug; window.agensiSound = Sound.debug; }
+
+  if (store.joined()) {
+    refresh().catch(function (e) {
+      // Refused: the class or the team is gone. Back to the first screen.
+      if (e && e.refused) store.leave();
+      fail(e);
+    });
+  } else {
+    render();
+  }
+})();
+</script>
+</body>
+</html>

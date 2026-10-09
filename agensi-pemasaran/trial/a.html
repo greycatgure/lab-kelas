@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Percobaan 3D — A (CSS)</title>
+<meta name="robots" content="noindex">
+<style>
+/* PLAN.md task 20, option A: one room drawn with CSS 3D transforms only.
+   Fixed camera, a door to tap, no library. */
+:root{ --paper:#F1F2EC; --ink:#17202B; --ink-soft:#4A5563; --rule:#CDD1C2;
+  --sans:"Arial Narrow","Helvetica Neue Condensed","Liberation Sans Narrow",system-ui,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular","Consolas","Liberation Mono",monospace; }
+*{box-sizing:border-box}
+html,body{margin:0; padding:0}
+body{background:var(--paper); color:var(--ink); font-family:Georgia,serif; font-size:16px; line-height:1.5; overflow-x:hidden}
+header{background:var(--ink); color:#E7EAE2; padding:12px 16px; display:flex; justify-content:space-between; align-items:baseline; gap:10px}
+header h1{font-family:var(--sans); font-size:1.15rem; margin:0}
+header a{color:#C9D0C6; font-family:var(--sans); font-size:.95rem; padding:8px 0}
+#fps{position:fixed; right:8px; top:52px; z-index:5; font-family:var(--mono); font-size:.8rem; background:#17202Bcc; color:#fff; padding:4px 8px; border-radius:3px}
+.room-name{font-family:var(--sans); font-weight:700; font-size:1.5rem; text-align:center; margin:14px 0 0}
+.say{font-family:var(--sans); text-align:center; color:var(--ink-soft); margin:2px 0 0; min-height:1.5em}
+
+.stage{position:relative; height:400px; display:flex; align-items:center; justify-content:center; perspective:1400px; overflow:hidden}
+/* The fade is a cover on top of the scene. Fading the 3D scene itself would
+   flatten it: opacity below 1 turns off preserve-3d. */
+.stage::after{content:""; position:absolute; left:0; top:0; right:0; bottom:0; background:var(--paper); opacity:0; pointer-events:none; transition:opacity .5s ease}
+.stage.go::after{opacity:1}
+.fit{transform-style:preserve-3d}
+.world{position:relative; width:300px; height:300px; transform-style:preserve-3d;
+  transform:rotateX(58deg) rotateZ(45deg); transition:transform .7s ease}
+.world.go{transform:rotateX(58deg) rotateZ(45deg) translate3d(60px,150px,0) scale(1.6)}
+.world *{position:absolute; transform-style:preserve-3d}
+.floor{left:0; top:0; width:300px; height:300px; background:var(--floor,#D9CDB4);
+  background-image:linear-gradient(#0000000d 1px,transparent 1px),linear-gradient(90deg,#0000000d 1px,transparent 1px); background-size:50px 50px}
+/* A wall or box face standing up from the floor */
+.up-x{transform-origin:0 0; transform:rotateX(90deg)}     /* runs along x, at its own top edge */
+.up-y{transform-origin:0 0; transform:rotateY(-90deg)}    /* runs along y, at its own left edge */
+.wall-n{left:0; top:0; width:300px; height:150px; background:var(--wall,#E9E4D6)}
+.wall-w{left:0; top:0; width:150px; height:300px; background:var(--wall2,#DDD7C6)}
+/* Things on a wall sit 1px in front of it, or taps land on the wall instead. */
+.wall-n > *, .wall-w > *{transform:translateZ(-1px)}
+.door{left:190px; top:0; width:74px; height:118px; background:#7B4B2A; border:5px solid #5C3519; border-top:0; cursor:pointer}
+.door::after{content:""; position:absolute; left:8px; top:52px; width:9px; height:9px; border-radius:50%; background:#E8C46A}
+.door:focus-visible{outline:4px solid #2547C8}
+.sign{left:186px; top:126px; width:82px; height:20px; background:#17202B; color:#fff; font:700 11px/20px var(--sans); text-align:center; transform:translateZ(-1px) scaleY(-1)}
+.window{left:40px; top:60px; width:70px; height:150px; background:#BFD8E6; border:5px solid #fff}
+.poster{left:40px; top:62px; width:90px; height:60px; background:#2547C8}
+
+.notes{max-width:560px; margin:6px auto 30px; padding:0 16px; font-size:.95rem}
+.notes h2{font-family:var(--sans); font-size:1.05rem; margin:14px 0 4px}
+.notes li{margin-bottom:4px}
+@media (prefers-reduced-motion:reduce){ .world,.stage::after{transition:none} }
+</style>
+</head>
+<body>
+<header><h1>Percobaan 3D — A (CSS)</h1><a href="b.html">Buka percobaan B &rarr;</a></header>
+<div id="fps">– fps</div>
+
+<p class="room-name" id="name">Lobi Klien</p>
+<p class="say" id="say">Ketuk pintu untuk pindah ruangan.</p>
+
+<div class="stage" id="stage"><div class="fit" id="fit"><div class="world" id="world">
+  <div class="floor"></div>
+  <div class="wall-n up-x">
+    <div class="poster"></div>
+    <div class="door" id="door" role="button" tabindex="0" aria-label="Pintu ke ruangan berikutnya"></div>
+    <div class="sign" id="sign">LAB RISET</div>
+  </div>
+  <div class="wall-w up-y"><div class="window"></div></div>
+  <div id="things"></div>
+</div></div></div>
+
+<div class="notes">
+  <h2>Yang perlu dicoba di HP</h2>
+  <ul>
+    <li>Ketuk pintu beberapa kali. Apakah perpindahan ruangan terasa halus?</li>
+    <li>Lihat angka fps di kanan atas saat ruangan bergerak. Di atas 30 itu baik.</li>
+    <li>Apakah ruangan terlihat jelas dan pintunya mudah diketuk dengan jempol?</li>
+  </ul>
+  <p>Cara ini tanpa library: kamera diam, tidak ada tokoh yang berjalan.</p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var ROOMS = [
+    { name: "Lobi Klien", next: "LAB RISET", floor: "#D9CDB4", wall: "#E9E4D6", wall2: "#DDD7C6",
+      things: [ [40, 170, 150, 46, 44, "#8C5A33"],      // meja resepsionis
+                [200, 190, 60, 60, 26, "#2F6B5E"],      // sofa
+                [200, 250, 60, 14, 50, "#2F6B5E"],      // sandaran sofa
+                [20, 30, 34, 34, 70, "#3E7C4F"] ] },    // tanaman
+    { name: "Lab Riset", next: "LOBI KLIEN", floor: "#C9D6D3", wall: "#E3ECEA", wall2: "#D3DFDC",
+      things: [ [40, 60, 120, 50, 40, "#F4F1E8"],       // meja lab
+                [60, 70, 30, 24, 62, "#2547C8"],        // layar
+                [40, 180, 120, 50, 40, "#F4F1E8"],
+                [110, 190, 30, 24, 62, "#2547C8"],
+                [230, 200, 44, 70, 96, "#6C7A89"] ] }   // lemari arsip
+  ];
+
+  function shade(hex, f) {
+    var n = parseInt(hex.slice(1), 16);
+    var r = Math.round(((n >> 16) & 255) * f), g = Math.round(((n >> 8) & 255) * f), b = Math.round((n & 255) * f);
+    return "rgb(" + r + "," + g + "," + b + ")";
+  }
+
+  // A box on the floor: x, y, width (along x), depth (along y), height, colour.
+  // Only the three faces the fixed camera can see are drawn.
+  function box(x, y, w, d, h, colour) {
+    return '<div style="left:' + x + "px;top:" + y + "px;width:" + w + "px;height:" + d + 'px">' +
+      '<div style="left:0;top:0;width:' + w + "px;height:" + d + "px;background:" + colour + ";transform:translateZ(" + h + 'px)"></div>' +
+      '<div class="up-x" style="left:0;top:' + d + "px;width:" + w + "px;height:" + h + "px;background:" + shade(colour, 0.8) + '"></div>' +
+      '<div class="up-y" style="left:' + w + "px;top:0;width:" + h + "px;height:" + d + "px;background:" + shade(colour, 0.65) + '"></div>' +
+      "</div>";
+  }
+
+  var world = document.getElementById("world"), door = document.getElementById("door");
+  var stage = document.getElementById("stage");
+  var current = 0, busy = false;
+
+  function draw() {
+    var room = ROOMS[current];
+    world.style.setProperty("--floor", room.floor);
+    world.style.setProperty("--wall", room.wall);
+    world.style.setProperty("--wall2", room.wall2);
+    document.getElementById("things").innerHTML = room.things.map(function (t) { return box.apply(null, t); }).join("");
+    document.getElementById("name").textContent = room.name;
+    document.getElementById("sign").textContent = room.next;
+  }
+
+  function go() {
+    if (busy) return;
+    busy = true;
+    document.getElementById("say").textContent = "Berjalan ke pintu…";
+    world.classList.add("go");
+    stage.classList.add("go");
+    setTimeout(function () {
+      current = (current + 1) % ROOMS.length;
+      draw();
+      world.classList.remove("go");
+      stage.classList.remove("go");
+      document.getElementById("say").textContent = "Kamu masuk ke " + ROOMS[current].name + ".";
+      setTimeout(function () { busy = false; }, 700);
+    }, 700);
+  }
+
+  door.addEventListener("click", go);
+  door.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+
+  function fit() {
+    var s = Math.min(1.25, (window.innerWidth - 16) / 440);
+    document.getElementById("fit").style.transform = "scale(" + s + ")";
+  }
+  window.addEventListener("resize", fit);
+  fit();
+  draw();
+
+  // Frames per second, so smoothness can be read off the phone.
+  var frames = 0, last = performance.now(), fps = document.getElementById("fps");
+  (function tick(now) {
+    frames++;
+    if (now - last >= 1000) { fps.textContent = Math.round(frames * 1000 / (now - last)) + " fps"; frames = 0; last = now; }
+    requestAnimationFrame(tick);
+  })(last);
+})();
+</script>
+</body>
+</html>

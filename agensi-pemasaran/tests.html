@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agensi Pemasaran — tests</title>
+<style>
+body{margin:0; padding:18px; background:#F1F2EC; color:#17202B; font:15px/1.5 ui-monospace,"SFMono-Regular",Consolas,monospace}
+h1{font-size:1.1rem; margin:0 0 4px}
+#summary{margin:0 0 14px; font-weight:700}
+#summary.bad{color:#A32A1B}
+#summary.good{color:#1B6B4A}
+ul{list-style:none; margin:0; padding:0}
+li{padding:6px 10px; margin-bottom:4px; background:#FBFBF7; border-left:5px solid #1B6B4A; overflow-wrap:anywhere}
+li.fail{border-left-color:#A32A1B}
+li .reason{display:block; color:#A32A1B}
+</style>
+</head>
+<body>
+<h1>Agensi Pemasaran — tests</h1>
+<p id="summary">Tests did not run.</p>
+<ul id="list"></ul>
+
+<script src="engine.js"></script>
+<script src="fixtures.js"></script>
+<script src="server.js"></script>
+<script src="tests.js"></script>
+<script>
+(function () {
+  var t = window.TEST_RESULTS;
+  if (!t) return;
+  var summary = document.getElementById("summary");
+  summary.textContent = t.summary;
+  summary.className = t.failed ? "bad" : "good";
+  var list = document.getElementById("list");
+  t.results.forEach(function (r) {
+    var li = document.createElement("li");
+    li.className = r.ok ? "ok" : "fail";
+    li.textContent = (r.ok ? "ok — " : "FAIL — ") + r.name;
+    if (!r.ok) {
+      var reason = document.createElement("span");
+      reason.className = "reason";
+      reason.textContent = r.reason;
+      li.appendChild(reason);
+    }
+    list.appendChild(li);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Percobaan 3D — B (Three.js)</title>
+<meta name="robots" content="noindex">
+<style>
+/* PLAN.md task 20, option B: one room as a small Three.js scene with a
+   tap-to-walk avatar. Three.js comes from a CDN; this page is still one file. */
+:root{ --paper:#F1F2EC; --ink:#17202B; --ink-soft:#4A5563;
+  --sans:"Arial Narrow","Helvetica Neue Condensed","Liberation Sans Narrow",system-ui,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular","Consolas","Liberation Mono",monospace; }
+*{box-sizing:border-box}
+html,body{margin:0; padding:0}
+body{background:var(--paper); color:var(--ink); font-family:Georgia,serif; font-size:16px; line-height:1.5; overflow-x:hidden}
+header{background:var(--ink); color:#E7EAE2; padding:12px 16px; display:flex; justify-content:space-between; align-items:baseline; gap:10px}
+header h1{font-family:var(--sans); font-size:1.15rem; margin:0}
+header a{color:#C9D0C6; font-family:var(--sans); font-size:.95rem; padding:8px 0}
+#fps{position:fixed; right:8px; top:52px; z-index:5; font-family:var(--mono); font-size:.8rem; background:#17202Bcc; color:#fff; padding:4px 8px; border-radius:3px}
+.room-name{font-family:var(--sans); font-weight:700; font-size:1.5rem; text-align:center; margin:14px 0 0}
+.say{font-family:var(--sans); text-align:center; color:var(--ink-soft); margin:2px 0 0; min-height:1.5em}
+#stage{height:400px; position:relative}
+#stage canvas{display:block; width:100%; height:100%; touch-action:none}
+#fail{display:none; padding:40px 20px; text-align:center; font-family:var(--sans)}
+.notes{max-width:560px; margin:6px auto 30px; padding:0 16px; font-size:.95rem}
+.notes h2{font-family:var(--sans); font-size:1.05rem; margin:14px 0 4px}
+.notes li{margin-bottom:4px}
+</style>
+</head>
+<body>
+<header><h1>Percobaan 3D — B (Three.js)</h1><a href="c.html">Buka percobaan C &rarr;</a></header>
+<div id="fps">– fps</div>
+
+<p class="room-name" id="name">Lobi Klien</p>
+<p class="say" id="say">Ketuk lantai untuk berjalan. Ketuk pintu untuk pindah ruangan.</p>
+
+<div id="stage"><div id="fail">3D tidak bisa dimuat di HP ini, atau internet sedang mati.</div></div>
+
+<div class="notes">
+  <h2>Yang perlu dicoba di HP</h2>
+  <ul>
+    <li>Ketuk beberapa titik di lantai. Apakah tokoh berjalan dengan halus?</li>
+    <li>Ketuk pintu. Tokoh berjalan ke sana, lalu ruangan berganti.</li>
+    <li>Lihat angka fps di kanan atas saat tokoh berjalan. Di atas 30 itu baik.</li>
+    <li>Coba dengan data seluler: berapa lama sampai ruangan muncul? <span id="load"></span></li>
+  </ul>
+  <p>Cara ini memakai library Three.js (sekitar 600 KB, diunduh sekali saat halaman dibuka).</p>
+</div>
+
+<script>var T0 = performance.now();</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var stage = document.getElementById("stage");
+  if (!window.THREE) { document.getElementById("fail").style.display = "block"; return; }
+
+  var ROOMS = [
+    { name: "Lobi Klien", floor: 0xD9CDB4, wall: 0xE9E4D6,
+      things: [ [-1.6, 0.6, 3.0, 0.9, 0.9, 0x8C5A33],      // meja resepsionis: x, z, lebar, dalam, tinggi, warna
+                [1.6, 1.2, 1.2, 1.2, 0.5, 0x2F6B5E],       // sofa
+                [1.6, 1.9, 1.2, 0.3, 1.0, 0x2F6B5E],       // sandaran sofa
+                [-2.4, -2.3, 0.7, 0.7, 1.4, 0x3E7C4F] ] }, // tanaman
+    { name: "Lab Riset", floor: 0xC9D6D3, wall: 0xE3ECEA,
+      things: [ [-1.2, -1.3, 2.4, 1.0, 0.8, 0xF4F1E8],
+                [-1.2, -1.3, 0.6, 0.5, 1.25, 0x2547C8],
+                [-1.2, 1.1, 2.4, 1.0, 0.8, 0xF4F1E8],
+                [-0.6, 1.1, 0.6, 0.5, 1.25, 0x2547C8],
+                [2.2, 1.6, 0.9, 1.4, 1.9, 0x6C7A89] ] }
+  ];
+  var SIZE = 6, HALF = SIZE / 2, WALL_H = 3, SPEED = 3.2;
+  var DOOR_X = 1.6;
+
+  var renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+  } catch (e) {
+    document.getElementById("fail").style.display = "block";
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  stage.appendChild(renderer.domElement);
+
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xF1F2EC);
+  var camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+  camera.position.set(9.5, 9, 9.5);
+  camera.lookAt(0, 0.6, 0);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+  var sun = new THREE.DirectionalLight(0xffffff, 0.55);
+  sun.position.set(4, 10, 6);
+  scene.add(sun);
+
+  function mesh(geometry, colour) {
+    return new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ color: colour }));
+  }
+  function box(w, h, d, colour, x, y, z) {
+    var m = mesh(new THREE.BoxGeometry(w, h, d), colour);
+    m.position.set(x, y, z);
+    return m;
+  }
+
+  // The room itself is rebuilt on every change of room.
+  var room = new THREE.Group();
+  scene.add(room);
+  var floor, door;
+
+  function build(r) {
+    while (room.children.length) room.remove(room.children[0]);
+    floor = mesh(new THREE.PlaneGeometry(SIZE, SIZE), r.floor);
+    floor.rotation.x = -Math.PI / 2;
+    room.add(floor);
+    room.add(box(SIZE, WALL_H, 0.12, r.wall, 0, WALL_H / 2, -HALF - 0.06));     // north wall
+    room.add(box(0.12, WALL_H, SIZE, r.wall, -HALF - 0.06, WALL_H / 2, 0));     // west wall
+    room.add(box(1.5, 1.0, 0.04, 0x2547C8, -1.2, 1.9, -HALF + 0.03));           // poster
+    room.add(box(0.04, 1.2, 2.4, 0xBFD8E6, -HALF + 0.03, 1.7, 0.4));            // window
+    door = box(1.15, 2.2, 0.08, 0x7B4B2A, DOOR_X, 1.1, -HALF + 0.05);
+    room.add(door);
+    room.add(box(0.1, 0.1, 0.06, 0xE8C46A, DOOR_X - 0.4, 1.1, -HALF + 0.12));   // door knob
+    r.things.forEach(function (t) { room.add(box(t[2], t[4], t[3], t[5], t[0], t[4] / 2, t[1])); });
+    document.getElementById("name").textContent = r.name;
+  }
+
+  // The avatar: a body and a head.
+  var avatar = new THREE.Group();
+  var body = mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.85, 14), 0x2547C8);
+  body.position.y = 0.425;
+  var head = mesh(new THREE.SphereGeometry(0.24, 14, 10), 0xE8B88A);
+  head.position.y = 1.08;
+  avatar.add(body); avatar.add(head);
+  avatar.position.set(0.4, 0, 2.2);
+  scene.add(avatar);
+
+  var marker = mesh(new THREE.RingGeometry(0.16, 0.24, 20), 0x17202B);
+  marker.rotation.x = -Math.PI / 2;
+  marker.position.y = 0.02;
+  marker.visible = false;
+  scene.add(marker);
+
+  var current = 0, target = null, toDoor = false;
+  build(ROOMS[current]);
+
+  function say(text) { document.getElementById("say").textContent = text; }
+
+  function walkTo(x, z, viaDoor) {
+    var m = HALF - 0.4;
+    target = new THREE.Vector3(Math.max(-m, Math.min(m, x)), 0, Math.max(-m, Math.min(m, z)));
+    toDoor = !!viaDoor;
+    marker.position.x = target.x; marker.position.z = target.z;
+    marker.visible = !viaDoor;
+  }
+
+  var ray = new THREE.Raycaster(), point = new THREE.Vector2();
+  renderer.domElement.addEventListener("pointerdown", function (e) {
+    var rect = renderer.domElement.getBoundingClientRect();
+    point.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    point.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    ray.setFromCamera(point, camera);
+    if (ray.intersectObject(door).length) {
+      walkTo(DOOR_X, -HALF + 0.5, true);
+      say("Berjalan ke pintu…");
+      return;
+    }
+    var hit = ray.intersectObject(floor)[0];
+    if (hit) { walkTo(hit.point.x, hit.point.z, false); say("Berjalan…"); }
+  });
+
+  function resize() {
+    var w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.fov = w < 500 ? 38 : 32;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  var frames = 0, lastFps = performance.now(), prev = lastFps, fps = document.getElementById("fps"), first = true;
+  function tick(now) {
+    var dt = Math.min(0.05, (now - prev) / 1000);
+    prev = now;
+
+    if (target) {
+      var dx = target.x - avatar.position.x, dz = target.z - avatar.position.z;
+      var dist = Math.sqrt(dx * dx + dz * dz), step = SPEED * dt;
+      if (dist <= step) {
+        avatar.position.x = target.x; avatar.position.z = target.z;
+        target = null; marker.visible = false;
+        if (toDoor) {
+          current = (current + 1) % ROOMS.length;
+          build(ROOMS[current]);
+          avatar.position.set(DOOR_X, 0, -HALF + 1.2);
+          say("Kamu masuk ke " + ROOMS[current].name + ".");
+        } else {
+          say("Ketuk lantai untuk berjalan. Ketuk pintu untuk pindah ruangan.");
+        }
+      } else {
+        avatar.position.x += dx / dist * step; avatar.position.z += dz / dist * step;
+        avatar.rotation.y = Math.atan2(dx, dz);
+        body.position.y = 0.425 + Math.abs(Math.sin(now / 90)) * 0.05;   // a small bounce while walking
+      }
+    }
+
+    renderer.render(scene, camera);
+    if (first) {
+      first = false;
+      document.getElementById("load").textContent = "(Di sini: " + (Math.round((now - T0) / 100) / 10).toFixed(1).replace(".", ",") + " detik.)";
+    }
+    frames++;
+    if (now - lastFps >= 1000) { fps.textContent = Math.round(frames * 1000 / (now - lastFps)) + " fps"; frames = 0; lastFps = now; }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  // For checking the page by script: where things are.
+  window.TRIAL = { avatar: avatar, room: function () { return ROOMS[current].name; } };
+})();
+</script>
+</body>
+</html>
