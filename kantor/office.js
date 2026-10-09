@@ -8,7 +8,8 @@
      KantorOffice.start({ labs: LABS, tutup: function (alasan) {} })
        labs    the DAFTAR LAB list of the menu page
        tutup   called when the office closes: "menu" (the student chose
-               Menu biasa), "gagal" (it could not be loaded)
+               Menu biasa), "gagal" (it could not be loaded, or the picture was
+               lost), "lambat" (this phone draws it too slowly)
        returns a promise of true when the student can walk, of false when the
        office closed before that (it has then told tutup why)
 
@@ -20,7 +21,7 @@ var KantorOffice = (function () {
 
   var M = window.KantorMap;
   var opts = null, root = null, view = null, msg = null;
-  var whole = false, viewBtn = null, soundBtn = null, cover = null, whoName = null, whoLine = null;
+  var whole = false, viewBtn = null, soundBtn = null, retryBtn = null, cover = null, whoName = null, whoLine = null;
 
   /* ---- The page around the picture --------------------------------------- */
 
@@ -129,6 +130,10 @@ var KantorOffice = (function () {
     showSound();
     side.appendChild(viewBtn);
     side.appendChild(soundBtn);
+    // Shown only when the furniture of the room the avatar is in, or of the walkway, could not be fetched.
+    retryBtn = button("Perabot belum termuat \u00b7 Coba lagi", retry);
+    retryBtn.style.display = "none";
+    side.appendChild(retryBtn);
     view.appendChild(side);
     cover = el("div", "kt-cover");
     view.appendChild(cover);
@@ -465,7 +470,7 @@ var KantorOffice = (function () {
     endMusic();
     stop();
     document.body.removeChild(root);
-    root = null; view = null; msg = null; viewBtn = null; soundBtn = null; cover = null; sheet = null; whoName = null; whoLine = null;
+    root = null; view = null; msg = null; viewBtn = null; soundBtn = null; retryBtn = null; cover = null; sheet = null; whoName = null; whoLine = null;
     document.documentElement.className = document.documentElement.className.replace(/ ?\bkt-on\b/g, "");
     if (opts && opts.tutup) opts.tutup(reason);
   }
@@ -955,6 +960,24 @@ var KantorOffice = (function () {
       if (zn.group) zn.group.visible = zn.state === "awake" && (!whole || key === "luar" || key === hall || key === zone);
     });
   }
+  /* A room whose models could not be fetched (the connection dropped) stays a
+     shell, and everything else goes on. When that is the room the avatar is
+     in, or the walkway, a button offers to try again. */
+  function failedHere() {
+    if (!now) return false;
+    var hall = M.SCENES[now.id].hall.id;
+    return ["luar", hall, zone].some(function (key) { return now.zones[key] && now.zones[key].state === "failed"; });
+  }
+  function showRetry() {
+    var want = failedHere() ? "" : "none";
+    if (retryBtn && retryBtn.style.display !== want) retryBtn.style.display = want;
+  }
+  function retry() {
+    if (!now || !avatar) return;
+    Object.keys(now.zones).forEach(function (key) { if (now.zones[key].state === "failed") now.zones[key].state = "shell"; });
+    rouse(now, avatar.group.position.x, avatar.group.position.z);
+    showRetry();
+  }
   // Before going through a door: ask for what will be awake on the other side, while the avatar is still walking.
   function prefetch(id) {
     var at = M.SCENES[id].exits[0].stand, want = M.wanted(id, at[0], at[1], wanted);
@@ -1293,13 +1316,30 @@ var KantorOffice = (function () {
   function tick(t) {
     if (!running) return;
     requestAnimationFrame(tick);
-    var dt = Math.min(0.05, Math.max(0, (t - prev) / 1000));
+    var real = Math.max(0, (t - prev) / 1000), dt = Math.min(0.05, real);
     prev = t;
     if (document.hidden || paused) return;
-    frame(dt, t);
+    frame(dt, t, real);
   }
-  // One frame: dt seconds have passed, t is the time in milliseconds.
-  function frame(dt, t) {
+  /* How fast does this phone draw? Judged once in each scene, when it is first
+     shown: over two seconds, after a short warm-up. Below 18 frames a second
+     the office is too heavy for the phone: it closes, the menu says why, and
+     the page does not open the office by itself again. */
+  var SLOW = 18, speed = { scene: null, warm: 0, frames: 0, time: 0, judged: {} };
+  function judge(real) {
+    if (speed.scene !== now.id) { speed.scene = now.id; speed.warm = 0; speed.frames = 0; speed.time = 0; }
+    if (speed.judged[now.id] || busy || real >= 1) return;        // a long gap is the page being away, not a slow phone
+    speed.warm += real;
+    if (speed.warm <= 0.8) return;
+    speed.frames++;
+    speed.time += real;
+    if (speed.time < 2) return;
+    speed.judged[now.id] = true;
+    if (speed.frames / speed.time < SLOW) close("lambat");
+  }
+  // One frame: dt seconds have passed (at most 0.05, so that nothing jumps), t is the time in milliseconds,
+  // real is how long the frame really took.
+  function frame(dt, t, real) {
     resize();
 
     if (path.length) {
@@ -1339,6 +1379,8 @@ var KantorOffice = (function () {
     aim(dt);
     place();
     renderer.render(stage, camera);
+    showRetry();
+    judge(real === undefined ? dt : real);
   }
 
   /* ---- Start and stop ------------------------------------------------------ */
@@ -1372,6 +1414,8 @@ var KantorOffice = (function () {
     point = new THREE.Vector2();
     lastW = 0; lastH = 0; inset = 0; built = {}; now = null;
     renderer.domElement.addEventListener("click", tap);
+    renderer.domElement.addEventListener("webglcontextlost", lostPicture);
+    speed = { scene: null, warm: 0, frames: 0, time: 0, judged: {} };
 
     var s = M.SCENES.jalan;
     enter("jalan", s.start[0], s.start[1]);
@@ -1380,10 +1424,16 @@ var KantorOffice = (function () {
     requestAnimationFrame(tick);
   }
 
+  // The phone has taken the 3D picture away (too little memory, or the tab was away for long).
+  function lostPicture(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    close("gagal");
+  }
   function stop() {
     running = false;
     if (!renderer) return;
     renderer.domElement.removeEventListener("click", tap);
+    renderer.domElement.removeEventListener("webglcontextlost", lostPicture);
     renderer.dispose();
     if (renderer.forceContextLoss) renderer.forceContextLoss();
     renderer = null; camera = null; stage = null; avatar = null; now = null; built = {}; path = []; after = null; busy = false;
@@ -1435,6 +1485,7 @@ var KantorOffice = (function () {
       out.x = avatar.group.position.x; out.z = avatar.group.position.z;
       out.walking = path.length > 0;
       out.busy = busy; out.furnished = has(now, zone); out.paused = paused;
+      out.retry = retryBtn ? retryBtn.style.display !== "none" : false; out.judged = Object.keys(speed.judged);
       out.zones = {}; Object.keys(now.zones).forEach(function (key) { out.zones[key] = now.zones[key].state + (now.zones[key].group && !now.zones[key].group.visible ? " (hidden)" : ""); });
       out.lab = labEl ? { name: labEl.querySelector("b").textContent, src: labEl.querySelector("iframe").getAttribute("src") } : null;
       out.popup = sheet ? { room: sheetFor, title: sheet.querySelector("h2").textContent, text: [].map.call(sheet.querySelectorAll("p"), function (n) { return n.textContent; }),
@@ -1451,7 +1502,7 @@ var KantorOffice = (function () {
       };
       // Play some frames now, without waiting for the screen (a hidden tab draws nothing by itself).
       out.step = function (frames, dt) {
-        for (var i = 0; i < frames && running && !paused; i++) { prev += (dt || 0.05) * 1000; frame(dt || 0.05, prev); }
+        for (var i = 0; i < frames && running && !paused; i++) { prev += (dt || 0.05) * 1000; frame(Math.min(0.05, dt || 0.05), prev, dt || 0.05); }
         return debug();
       };
       // What a straight line from a point hits first: [x, y, z], or null.

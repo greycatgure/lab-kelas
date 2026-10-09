@@ -1509,6 +1509,25 @@
     menuLabs().forEach(function (l) { ok(readme.indexOf("| `" + l.path + "` | " + decoded(l.nm) + " | " + l.mk + " |") >= 0, "the row of " + l.path + " is missing or changed"); });
   });
 
+  /* ---- Task 40: slow phones and lost connections ------------------------------------ */
+
+  test("slow: below 18 frames a second the office closes and the menu says why; the menu then does not open it again by itself", function () {
+    ok(/var SLOW = 18,/.test(OFFICE) && /if \(speed\.frames \/ speed\.time < SLOW\) close\("lambat"\);/.test(OFFICE), "no check of how fast the phone draws");
+    ok(/speed\.warm <= 0\.8/.test(OFFICE) && /speed\.time < 2/.test(OFFICE) && /real >= 1\) return;/.test(OFFICE), "it is judged without a warm-up, or on a gap while the page was away");
+    ok(MENU.indexOf('lambat: "Kantor 3D terlalu berat untuk HP ini, jadi dimatikan. Pakai menu di bawah."') >= 0, "the menu has no words for a slow phone");
+    var tutup = /function tutup\(alasan\) \{[\s\S]*?\n  \}/.exec(MENU)[0];
+    ok(tutup.indexOf('ingat("tidak");') >= 0 && tutup.indexOf("PESAN[alasan]") >= 0, "after closing, the page would open the office again by itself");
+    // The pretend menu page: the office is asked for, then closes as too slow.
+    var page = runMenu(MENU, { "kantor-lab-bisnis": "ya" });
+    equal(page.asked, ["kantor/map.js"], "the remembered choice starts the office");
+  });
+  test("slow: a room that could not be fetched offers Coba lagi, and a lost picture closes the office", function () {
+    ['button("Perabot belum termuat \\u00b7 Coba lagi", retry)', 'now.zones[key].state === "failed") now.zones[key].state = "shell"', 'addEventListener("webglcontextlost", lostPicture)',
+     'removeEventListener("webglcontextlost", lostPicture)'].forEach(function (w) { ok(OFFICE.indexOf(w) >= 0, "not found in office.js: " + w); });
+    ok(/function lostPicture\(e\) \{[\s\S]{0,120}close\("gagal"\);/.test(OFFICE), "a lost picture leaves a dead screen");
+    ok(/models\(needs\)\.then\([\s\S]{0,200}function \(\) \{ if \(zn\.state === "waking"\) zn\.state = "failed"; \}\)/.test(OFFICE), "a failed fetch is not caught");
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;

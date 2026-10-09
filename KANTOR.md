@@ -886,10 +886,18 @@ screenshot and say it is recognisable **(needs you)**.
   once reception is awake.
   **Test:** after ten idle seconds in reception as a 5BDB student, that
   class's rooms are awake and no other room's files were requested.
-- [ ] **40. Slow phones and lost connections.** The switch-off below 18
+- [x] **40. Slow phones and lost connections.** The switch-off below 18
   frames a second, back to the menu with a message; "Coba lagi" for models.
   **Test:** at 10 frames a second the menu appears with the message and the
   choice is remembered; turning the network off mid-walk breaks nothing.
+  **Done 9 Oct 2026.** Each scene is judged once, over two seconds after a
+  short warm-up. In the preview, with frames played at 10 a second: the menu
+  came back with "Kantor 3D terlalu berat untuk HP ini…", and a reload did
+  not open the office again; at 20 a second it stayed. A room whose model
+  was blocked showed **Perabot belum termuat · Coba lagi**, which furnished
+  it once the model could be fetched. With every fetch failing in the middle
+  of a walk, the office went on with shells and working cards, without an
+  error. A lost 3D picture closes the office to the menu.
 - [x] **41. Lihat seluruh kantor.** The zoomed-out view with shells, names
   and progress on every room.
   **Test:** the numbers equal the progress board's; draw calls under 150 in
