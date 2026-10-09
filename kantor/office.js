@@ -1608,7 +1608,7 @@ var KantorOffice = (function () {
     // Coming back from Agensi Pemasaran, which went out dark: this page starts dark too, and comes in when the hall is there.
     if (noteWaiting()) dark(true);
     var mine = root, first = M.loads().first.map(function (m) { return m === M.AVATAR ? avatarName : m; }), total = M.SCRIPTS.length + first.length;
-    function line(done) { if (root === mine) msg.textContent = "Memuat kantor… " + done + " dari " + total; }
+    function line(done) { if (root === mine) msg.textContent = "Memuat kantor 3D… " + done + " dari " + total; }
     line(0);
     return scripts().then(function () {
       line(M.SCRIPTS.length);

@@ -1,7 +1,9 @@
 # Kantor Lab Bisnis — Design Document
 
-Status: design only, no code yet. Stage 1 of turning the whole `lab-kelas`
-repo into one 3D office.
+Status: built, on the branch `kantor-slice-1`, not published. The build plan
+(section 13) says task by task what is done; what is left needs the lecturer:
+real phones, listening to the sounds, a class trial, and the go-ahead to
+publish. Stage 1 of turning the whole `lab-kelas` repo into one 3D office.
 
 This document is written in English for the people building it. Every name a
 student will see on screen is given in Bahasa Indonesia and should be used
@@ -663,6 +665,23 @@ furnished. With all of it:
 | Draw calls following the avatar | 157 at most (limit 350) |
 | Draw calls with the whole office in view | 83 (limit 150) |
 
+**After that, still on 9 Oct 2026:** the way out and the way straight in
+(34), slow phones and lost connections (40), rules and credits (45), the
+eight sounds (4, 42, 32), shared files and the student's rooms first (36,
+39), cars (13), colleagues (29) and the wording pass (44). Every task that
+can be done at a desk is done. With all of it:
+
+| What | Result |
+| --- | --- |
+| Tests (`node kantor/tests.js`) | 141 pass |
+| First load, by file size | 1,56 MB (limit 3 MB); 1,94 MB once the seller and the cars have arrived |
+| The whole building, every file once | 3,29 MB (limit 6 MB), 735 KB of it the three colleagues |
+| Draw calls following the avatar | 163 at most (limit 350) |
+| Draw calls with the whole office in view | 79 (limit 150) |
+
+Left, and not for a desk: real phones (33, 46), listening (43), a class
+trial (47), a link back inside Agensi Pemasaran (37) and publishing (48).
+
 ### A. Groundwork
 
 - [x] **1. Test runner and "labs unchanged".** `kantor/tests.js` in the style
@@ -990,10 +1009,18 @@ screenshot and say it is recognisable **(needs you)**.
 
 ### K. Words, phones, publishing
 
-- [ ] **44. Wording pass.** Every word on screen in one table, as in
+- [x] **44. Wording pass.** Every word on screen in one table, as in
   `agensi-pemasaran/GDD.md` section 11; plain Bahasa Indonesia; the same word
   for the same thing here, in the menu and in Agensi Pemasaran.
   **Test:** one term per thing; room names equal the labs' names in the menu.
+  **Done 9 Oct 2026:** section 14. The tests read that section: every text
+  the code can show is in its table and every line of the table is still in
+  the code; none of the "not used" words is on screen; no sentence is longer
+  than 15 words; the controls both offices have carry the very same words;
+  a lab room has no name of its own, so its name can only be the menu's.
+  The pass changed three things, listed in section 14.4.
+  **Still yours:** whether the words read well to a student. A test can
+  count words; it cannot tell whether a sentence is clear.
 - [x] **45. Rules and credits.** The exception for the root page in
   `CLAUDE.md`; a credit table for every Kenney kit in the root `README.md`.
   **Test:** `CLAUDE.md` names the root page; the README names each kit used
@@ -1013,3 +1040,177 @@ screenshot and say it is recognisable **(needs you)**.
   `kantor/assets/`.
   **Test:** on the public site, a phone that has never been there sees the
   menu at once, can enter the building, and can open and close a lab.
+
+---
+
+## 14. Words on screen
+
+One word per thing, in the office, on the menu page and in Agensi Pemasaran.
+English technical terms stay in English. `kantor/tests.js` reads the tables
+of this section: change a word on screen and the table must change with it.
+
+### 14.1 One word per thing
+
+| Thing | The word | Not used |
+| --- | --- | --- |
+| The building, and the 3D view of it | kantor | gedung, bangunan |
+| The figure the student moves | tokoh | avatar, karakter |
+| How far the student is in a lab | kemajuan | progres, progress, perkembangan |
+| The student's phone | HP | ponsel, handphone, smartphone, gawai |
+| What the student uses, phone or laptop | perangkat | device |
+| Sounds and the music, one switch | suara | bunyi, audio, musik |
+| One of the exercises | lab | praktikum, laboratorium, modul |
+| A room of the office | ruangan | kamar, bilik |
+| The week's work from the lecturer | tugas | pekerjaan rumah |
+| Where name and class are written | buku tamu | login, absen, daftar hadir |
+| A board in reception | papan | dashboard |
+| Fetching the office | memuat | loading, mengunduh, download |
+| Trying once more | coba lagi | ulangi, retry |
+| Opening a lab | buka lab | mulai lab, masuk lab |
+| The plain page with the list of labs | menu | daftar lab |
+| The student's class | kelas | rombel, kelompok |
+| Touching the floor to walk | ketuk | klik, sentuh, tap |
+
+"Tekan" is used once, for the phone's own Back button, which is pressed and
+not touched on the picture.
+
+### 14.2 Every text the office shows
+
+A part in brackets is filled in while the office runs: (n) and (jumlah) are
+numbers, the others say what they are. Two texts with " / " between them
+take turns on one button.
+
+| On screen | When | Where |
+| --- | --- | --- |
+| Kantor Lab Bisnis | The name of the office: heading of the card; top bar until the guest book is signed | Menu page, top bar |
+| Semua lab di bawah juga bisa dibuka dari kantor 3D. Kamu mulai di jalan depan kantor, masuk lewat pintu, lalu berjalan ke ruangan lab. Ketuk lantai untuk berjalan. | What the office is and how to move | Menu page, the card |
+| Masuk ke Kantor Lab Bisnis | The button that starts the office | Menu page, the card |
+| Perlu internet dan sekitar 1,5 MB data saat pertama dibuka. Menu di bawah tetap bisa dipakai. | Before the office was asked for | Menu page, under the button |
+| Memuat kantor 3D… (n) dari (jumlah) | While the first files arrive; on the menu page without the numbers | Menu page, office |
+| Kantor 3D tidak bisa dimuat. Periksa internetmu, lalu coba lagi. Menu di bawah tetap bisa dipakai. | The office could not be fetched | Menu page, under the button |
+| Kantor 3D terlalu berat untuk HP ini, jadi dimatikan. Pakai menu di bawah. | The office closed itself on a slow phone | Menu page, under the button |
+| Tamu | Under the office's name until the guest book is signed | Top bar |
+| Menu biasa | Closes the office and shows the menu page | Top bar |
+| Lihat seluruh kantor / Ikuti tokoh | The whole office in view, or the camera on the avatar | Button over the picture |
+| Suara: mati / Suara: nyala | The switch for sounds and music | Button over the picture |
+| Perabot belum termuat · Coba lagi | A room's furniture could not be fetched | Button over the picture |
+| Tutup | Read out for the ✕ of a pop-up | Every pop-up |
+| Masuk | Over the front door | Street |
+| Ke jalan | Over the same door, from inside | Reception |
+| Ke sana | Walks the avatar to that lab's room | Both boards |
+| Resepsionis | The room's name; small line over its pop-ups | Reception |
+| Buku tamu | The book on the counter, and its pop-up | Reception |
+| Tulis namamu, supaya papan di resepsionis menampilkan tugas dan kemajuan untuk kelasmu. Isinya hanya disimpan di perangkat ini. | What the guest book is for | Buku tamu |
+| Nama | Field | Buku tamu |
+| NPM | Field | Buku tamu |
+| Kelas | Field | Buku tamu |
+| Semua kelas | The choice for "no class"; under the student's name when no class is chosen | Buku tamu, top bar |
+| Pilih tokohmu | Over the six avatar pictures | Buku tamu |
+| Tokoh (n) | Read out for each avatar picture | Buku tamu |
+| Simpan | Signs the book | Buku tamu |
+| Nanti saja / Batal | Closes the book unsigned; Batal when it was signed before | Buku tamu |
+| Tulis namamu dulu. | Simpan with an empty name | Buku tamu |
+| Nama terlalu panjang. Paling banyak 60 huruf. | A name too long | Buku tamu |
+| NPM terlalu panjang. Paling banyak 20 angka. | An NPM too long | Buku tamu |
+| Browser menolak menyimpan. Pakai tab biasa, jangan Private atau Incognito. | The device refused to keep the entry | Buku tamu |
+| Selamat datang, (nama). | After signing | Buku tamu |
+| Namamu sudah dicatat. Papan tugas dan papan kemajuan ada di sisi kanan resepsionis. | After signing | Buku tamu |
+| Papan tugas | The board, and its pop-up | Reception |
+| Tugas minggu ini untuk kelas (kelas). Beri tanda kalau sudah kamu kerjakan. | A class is chosen and has tasks | Papan tugas |
+| Tugas minggu ini, semua kelas. Beri tanda kalau sudah kamu kerjakan. | No class chosen | Papan tugas |
+| Belum ada tugas untuk minggu ini. | No task for this week | Papan tugas |
+| Sudah dikerjakan: (lab) | Read out for a task's tick box | Papan tugas, menu page |
+| sampai (tanggal) (bulan) | A task's last day. The months: Jan, Feb, Mar, Apr, Mei, Jun, Jul, Agu, Sep, Okt, Nov, Des | Papan tugas, menu page |
+| Papan kemajuan | The board, and its pop-up | Reception |
+| Kemajuanmu di perangkat ini, untuk kelas (kelas). Di HP atau laptop lain, isinya bisa berbeda. | A class is chosen | Papan kemajuan |
+| Kemajuanmu di perangkat ini. Di HP atau laptop lain, isinya bisa berbeda. | No class chosen, or after Lihat semua lab | Papan kemajuan |
+| Lihat semua lab | Shows the labs of the other classes too | Papan kemajuan |
+| (n) dari (jumlah) | Read out for a progress bar | Papan kemajuan |
+| Buka lab | Opens the lab of the room | Lab card |
+| Segera | A lab the menu marks as not open yet | Lab card |
+| Kemajuanmu di perangkat ini: (kemajuan) | The student's progress in this lab, in the words below | Lab card |
+| Dibuka di halaman sendiri. Untuk kembali ke kantor, tekan tombol Kembali di HP. | Only on the card of Agensi Pemasaran | Lab card |
+| ← Kantor | Closes the lab and shows the office again | Strip over an open lab |
+| Buka di halaman sendiri | A link to the lab's own page | Strip over an open lab |
+| Bagian ini segera dibuka. | A thing to tap that has nothing behind it yet | Pop-up |
+| Belum mulai | Nothing saved for this lab | Lab card, Papan kemajuan |
+| (n) dari (jumlah) misi · (n) XP · (n) lencana | Lab Tiga Engine | Lab card, Papan kemajuan |
+| (n) dari (jumlah) misi · (n) poin · (n) lencana | Ruang Rancang, Ruang Usaha | Lab card, Papan kemajuan |
+| (n) dari (jumlah) tantangan · (n) poin · (n) lencana | Studio Kode | Lab card, Papan kemajuan |
+| (n) dari (jumlah) tugas · (n) poin · (n) lencana | Meja Sekretaris | Lab card, Papan kemajuan |
+| Tahap (n) dari 4 | Lab Analitik & Pre-Post | Lab card, Papan kemajuan |
+| (n) dari 10 misi · (n) lencana | Studio UMKM | Lab card, Papan kemajuan |
+| (n) dari (jumlah) permintaan · SP (n) | Laci Kas Kecil; SP is its own word, Surat Peringatan | Lab card, Papan kemajuan |
+| Diberhentikan · (n) dari (jumlah) permintaan · SP (n) | Laci Kas Kecil, after the third SP | Lab card, Papan kemajuan |
+| (n) dari 6 ronde · (n) dari 18 bintang | Hitung Kios | Lab card, Papan kemajuan |
+| Belum bisa dibaca | What the lab saved cannot be read | Lab card, Papan kemajuan |
+| Kios | The thing to tap | Hitung Kios |
+| Meja tulis | The thing to tap | Lab Tiga Engine |
+| Papan data | The thing to tap | Lab Analitik & Pre-Post |
+| Meja mitra | The thing to tap | Studio UMKM |
+| Meja rancang | The thing to tap | Ruang Rancang |
+| Meja kode | The thing to tap | Studio Kode |
+| Laci kas | The thing to tap | Laci Kas Kecil |
+| Meja sekretaris | The thing to tap | Meja Sekretaris |
+| Meja usaha | The thing to tap | Ruang Usaha |
+| Pintu Agensi | The thing to tap | The wing's hall |
+| Agensi Pemasaran | The name of the wing's hall and of its card | The wing's hall |
+| Pemasaran Digital | The course, on the card | The wing's hall |
+| Simulasi kelas: timmu menjadi agensi pemasaran digital untuk Kopi Senja selama 8 minggu. Semua tim berebut pasar yang sama. | The card's text | The wing's hall |
+| 8 minggu · lima keputusan tiap minggu · dimainkan per tim | The card's small line | The wing's hall |
+| KANTOR LAB BISNIS | Sign on the building | Street |
+| BEP? | Board over the kiosk | Street |
+| KOPI SENJA | The client's sign | The wing's hall |
+| KAS KECIL | Sign, with "Rp" in a coin | Laci Kas Kecil |
+| Rp | The coin on that sign | Laci Kas Kecil |
+| TUGAS MINGGU INI | Heading drawn on the board | Reception |
+| KEMAJUANKU | Heading drawn on the board | Reception |
+| SEARCH | Screen on the wall | Lab Tiga Engine |
+| ANSWER | Screen on the wall | Lab Tiga Engine |
+| GENERATIVE | Screen on the wall | Lab Tiga Engine |
+| SEBELUM | Chart on the wall | Lab Analitik & Pre-Post |
+| SESUDAH | Chart on the wall | Lab Analitik & Pre-Post |
+| KALENDER KONTEN | Sheet on the wall | Studio UMKM |
+| BERANDA | Wireframe on the wall | Ruang Rancang |
+| PRODUK | Wireframe on the wall | Ruang Rancang |
+| CATATAN | Sticky notes on the wall | Ruang Rancang |
+| 360 | Screen on the bench, the width of a phone | Studio Kode |
+| 1280 | Screen on the bench, the width of a laptop | Studio Kode |
+| KALENDER | Board | Meja Sekretaris |
+| PETA DINAS | Board | Meja Sekretaris |
+| BUSINESS MODEL CANVAS | Board | Ruang Usaha |
+
+### 14.3 Names taken from elsewhere
+
+The office has no name of its own for a lab or its room. Over a door, on the
+card, on the strip over an open lab and on both boards it shows the name the
+menu gives in `DAFTAR LAB`:
+
+| Folder | Name |
+| --- | --- |
+| `copywriting-seo/` | Lab Tiga Engine |
+| `analitik-prepost/` | Lab Analitik & Pre-Post |
+| `pemasaran-digital/` | Studio UMKM |
+| `perancangan-web/` | Ruang Rancang |
+| `perancangan-web-lanjutan/` | Studio Kode |
+| `kesekretariatan/` | Meja Sekretaris |
+| `kas-kecil/` | Laci Kas Kecil |
+| `kewirausahaan/` | Ruang Usaha |
+| `hitung-kios/` | Hitung Kios |
+
+The card's other lines (the course, the class, the description and the small
+line) are the menu's too. The wing is not in the menu, so its name and card
+are in `map.js`; they equal the title of Agensi Pemasaran's own page. A task
+on Papan tugas is the lecturer's text from `PAPAN TUGAS`, and the name and
+class in the top bar are what the student wrote in the guest book.
+
+### 14.4 What the wording pass changed (9 Oct 2026)
+
+| Was | Is now | Why |
+| --- | --- | --- |
+| Memuat kantor… | Memuat kantor 3D… | Agensi Pemasaran says "Memuat kantor 3D…" for the same thing, and the menu's other lines say "kantor 3D" |
+| … di jalan depan gedung … | … di jalan depan kantor … | Everywhere else the building is "kantor" |
+| (nothing) | Ketuk lantai untuk berjalan. | Nothing told a new student how to move. The words are Agensi Pemasaran's |
+
+Left as it is, on purpose: the nine labs say "ketuk", "tekan" and "klik" for
+the same touch, each in its own way. Stage 1 does not change a lab.

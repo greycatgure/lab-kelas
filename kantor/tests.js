@@ -454,7 +454,7 @@
     var page = runMenu(MENU, {});
     page.click();
     equal(page.asked, ["kantor/map.js"], "files asked for");
-    equal(page.pesan(), "Memuat kantor…", "what the card says meanwhile");
+    equal(page.pesan(), "Memuat kantor 3D…", "what the card says meanwhile");
     page.click();
     equal(page.asked, ["kantor/map.js"], "a second press while loading");
   });
@@ -1713,6 +1713,153 @@
     ok(/if \(c\.room && rooms\.indexOf\(c\.room\) < 0\) \{ c\.room = null;/.test(c), "a colleague is not freed when the avatar moves on");
     ok(/!poolBusy && !poolGaveUp && !aheadBusy && !waking/.test(c) && /var name = M\.POOL\[pool\.length\];/.test(c), "colleagues are fetched while rooms are, or several at once");
     ok(/poolGaveUp = true;/.test(c), "a colleague that cannot be fetched is asked for again and again");
+  });
+
+  /* ---- Task 44: words on screen -----------------------------------------------------------
+     KANTOR.md, section 14, has three tables: one word per thing, every text
+     the office shows, and the labs' names. These tests hold the tables and
+     the code to each other. */
+
+  // A table of KANTOR.md, by the heading over it: its rows, each a list of cells.
+  function docTable(heading) {
+    var doc = text("KANTOR.md"), from = doc.indexOf("\n### " + heading + "\n");
+    if (from < 0) throw new Error("KANTOR.md has no part called " + heading);
+    var rest = doc.slice(from + 1), end = rest.indexOf("\n### ", 1);
+    var rows = (end < 0 ? rest : rest.slice(0, end)).split("\n").filter(function (l) { return /^\|/.test(l); });
+    return rows.slice(2).map(function (l) { return l.replace(/^\|\s*|\s*\|\s*$/g, "").split(/\s*\|\s*/); });
+  }
+  // Every text of the table "Every text the office shows"; two that take turns on one button count as two.
+  function docWords() {
+    var out = [];
+    docTable("14.2 Every text the office shows").forEach(function (row) { row[0].split(" / ").forEach(function (t) { out.push(t.trim()); }); });
+    return out;
+  }
+  // A script without its style sheet and its comments, and the texts between double quotes in it.
+  function codeOf(file) {
+    var s = text(file).replace(/var CSS =[\s\S]*?";\n/, "").replace(/\/\*[\s\S]*?\*\//g, "");
+    return s.split("\n").map(function (l) { return l.replace(/(^|\s)\/\/.*$/, ""); }).join("\n");
+  }
+  function quoted(src) {
+    var out = [], re = /"((?:[^"\\\n]|\\.)*)"/g, m, t;
+    while ((m = re.exec(src))) {
+      try { t = JSON.parse('"' + m[1] + '"'); } catch (e) { t = m[1]; }
+      if (out.indexOf(t) < 0) out.push(t);
+    }
+    return out;
+  }
+  /* Is a quoted text of the code one a student can read? Texts on screen begin
+     with a capital, a number or an arrow, or are the middle of a sentence
+     (" dari ", ", untuk kelas "). The rest are names for the code itself.
+     NOT_SHOWN: class names, parts of file names, and the two scenes' names,
+     which are never put on screen. */
+  var NOT_SHOWN = [" st", " room", "Textures/", ".png", "Jalan", "Gedung"];
+  function onScreen(t) {
+    if (!/[A-Za-z]{2}/.test(t) || NOT_SHOWN.indexOf(t) >= 0) return false;
+    if (/^(use strict|#[0-9A-Fa-f]{3,8}$|bold |px )/.test(t)) return false;
+    if (/kt-|\.glb|\.wav|\.js|https?:|^[a-z]+(-[a-z0-9]+)+$/.test(t)) return false;
+    return /^[A-Z0-9←]/.test(t) || /^[ ,.:] ?[a-zA-Z]/.test(t);
+  }
+  // What the menu page says about the office: the card, its four messages, and the list of tasks.
+  function menuWords() {
+    var page = text("index.html"), out = [];
+    var card = /<section class="kantor"[^>]*>([\s\S]*?)<\/section>/.exec(page);
+    ok(card, "the office's card was not found in the menu page");
+    card[1].replace(/<(h2|p|button)[^>]*>([\s\S]*?)<\/\1>/g, function (all, tag, inner) { out.push(inner.replace(/<[^>]+>/g, "").trim()); });
+    var pesan = vm.runInNewContext("(" + /var PESAN = (\{[\s\S]*?\});/.exec(page)[1] + ")");
+    Object.keys(pesan).forEach(function (k) { out.push(pesan[k]); });
+    ok(/<h3>Tugas minggu ini'/.test(page), "the heading over the menu's tasks");
+    ok(/aria-label="Sudah dikerjakan"/.test(page), "what a tick box of the menu is called");
+    ok(/batas: "sampai " \+ Number\(b\[2\]\) \+ " " \+ BULAN\[/.test(page), "how a task's last day is written");
+    return out.concat(["Tugas minggu ini", "Sudah dikerjakan", "sampai"]);
+  }
+  // Every text the code can show, each once.
+  function shownWords() {
+    var office = codeOf("kantor/office.js"), map = codeOf("kantor/map.js"), out = [];
+    function add(t) { t = String(t).trim(); if (t && out.indexOf(t) < 0) out.push(t); }
+    quoted(office).filter(onScreen).forEach(add);
+    quoted(map).filter(onScreen).forEach(add);
+    // what a lab calls its steps and its points: missions("m", 10, "misi", "XP")
+    map.replace(/missions\("\w", \d+, "([^"]+)", "([^"]+)"\)/g, function (all, thing, points) { add(thing); add(points); });
+    // titles of screens and sheets on the walls, some of them numbers
+    Object.keys(KantorMap.SCENES).forEach(function (id) {
+      KantorMap.zones(id).forEach(function (z) { (z.signs || []).forEach(function (sg) { if (sg[7] && sg[7].title) add(sg[7].title); }); });
+    });
+    menuWords().forEach(add);
+    return out;
+  }
+  function wholeWord(w) { return new RegExp("(^|[^a-z])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^a-z]|$)", "i"); }
+
+  test("words: every text the office can show is in the table of KANTOR.md", function () {
+    var table = docWords(), shown = shownWords();
+    ok(table.length > 90 && shown.length > 90, "the table has " + table.length + " texts and the code " + shown.length);
+    var missing = shown.filter(function (t) { return !table.some(function (e) { return e.indexOf(t) >= 0; }); });
+    equal(missing, [], "on screen but not in the table");
+    var months = /var BULAN = (\[[^\]]+\]);/.exec(text("index.html"));
+    var row = docTable("14.2 Every text the office shows").filter(function (r) { return /^sampai /.test(r[0]); })[0];
+    ok(months && row, "the months, or their row in the table");
+    JSON.parse(months[1]).forEach(function (m) { ok(wholeWord(m).test(row[1]), "the month " + m + " is not in the table"); });
+  });
+  test("words: every text of the table is still on screen", function () {
+    var shown = shownWords().sort(function (a, b) { return b.length - a.length; });
+    var gone = docWords().filter(function (entry) {
+      var rest = entry;
+      shown.forEach(function (t) { rest = rest.split(t).join(" "); });
+      return rest.replace(/\((n|jumlah|nama|kelas|lab|tanggal|bulan|kemajuan)\)/g, "").replace(/[\s·.,:]/g, "") !== "";
+    });
+    equal(gone, [], "in the table but not in the code");
+    ok(!shownWords().some(function (t) { return /Memuat kantor…|depan gedung/.test(t); }), "a wording the pass replaced is back");
+  });
+  test("words: one word per thing, and none of the words the table rules out", function () {
+    var things = docTable("14.1 One word per thing"), all = docWords().concat(shownWords());
+    ok(things.length >= 15, "the table of things has " + things.length + " rows");
+    things.forEach(function (row) {
+      ok(all.some(function (t) { return t.toLowerCase().indexOf(row[1].toLowerCase()) >= 0; }), "the word for \"" + row[0] + "\", " + row[1] + ", is nowhere on screen");
+      row[2].split(/,\s*/).forEach(function (w) {
+        var hit = all.filter(function (t) { return wholeWord(w).test(t); })[0];
+        ok(!hit, "\"" + w + "\" is on screen (" + hit + "); the word for this is \"" + row[1] + "\"");
+      });
+    });
+    // the checker itself notices a ruled-out word
+    ok(wholeWord("gedung").test("Kamu mulai di jalan depan gedung, masuk") && !wholeWord("tap").test("Tahap 2 dari 4"), "the check for whole words");
+  });
+  test("words: short sentences, 15 words at most", function () {
+    var longest = 0;
+    docWords().forEach(function (entry) {
+      entry.split(/[.?!…]\s+/).forEach(function (sentence) {
+        var n = sentence.split(/\s+/).filter(function (w) { return /[A-Za-z0-9]/.test(w); }).length;
+        longest = Math.max(longest, n);
+        ok(n <= 15, n + " words in one sentence: " + sentence);
+      });
+    });
+    ok(longest >= 10, "the longest sentence has " + longest + " words; were sentences split at all?");
+  });
+  test("words: the controls both offices have carry the very same words, and the lab card the menu's", function () {
+    var agensi = text("agensi-pemasaran/index.html"), office = text("kantor/office.js"), menu = text("index.html");
+    ["Suara: mati", "Suara: nyala", "Lihat seluruh kantor", "Ikuti tokoh", "Ke sana", "Coba lagi", "Pakai tab biasa, jangan Private atau Incognito"].forEach(function (w) {
+      ok(agensi.indexOf(w) >= 0, "Agensi Pemasaran no longer says: " + w);
+      ok(office.indexOf(w) >= 0, "the office does not say, as Agensi Pemasaran does: " + w);
+    });
+    var loading = /"Memuat kantor 3D… " \+ done \+ " dari " \+ total/;
+    ok(loading.test(agensi) && loading.test(office), "the two offices count their loading in different words");
+    ok(/<b>Ketuk lantai<\/b> untuk berjalan\./.test(agensi) && /Ketuk lantai untuk berjalan\./.test(menu), "how to walk is said in different words");
+    ok(/L\.soon \? "Segera" : "Buka lab &rarr;"/.test(menu), "the menu's own words for a lab's button");
+    ok(/small: lab\.soon \? "Segera"/.test(office) && /label: "Buka lab"/.test(office), "the lab card does not use the menu's words");
+  });
+  test("words: a lab's room has no name of its own, so its name is the menu's; the table of names equals the menu", function () {
+    var labs = {}, rooms = [], wing = null;
+    menuLabs().forEach(function (l) { if (!l.soon) labs[l.path] = l.nm.replace(/&amp;/g, "&"); });
+    Object.keys(KantorMap.SCENES).forEach(function (id) {
+      KantorMap.zones(id).forEach(function (z) { if (z.wing) wing = z; else if (z.lab) rooms.push(z); });
+    });
+    equal(rooms.map(function (r) { return r.lab; }).sort(), Object.keys(labs).sort(), "one room for each lab of the menu");
+    rooms.forEach(function (r) { ok(r.name === undefined && r.card === undefined, "the room of " + r.lab + " has a name or a card of its own"); });
+    ok(/function nameOf\(room\) \{\s*var lab = labOf\(room\);\s*return lab \? plain\(lab\.nm\) : room\.name \|\| room\.id;/.test(text("kantor/office.js")), "a room's name is not taken from the menu first");
+    var table = {};
+    docTable("14.3 Names taken from elsewhere").forEach(function (row) { table[row[0].replace(/`/g, "")] = row[1]; });
+    equal(table, labs, "the table of names in KANTOR.md");
+    // The wing is not in the menu: its name and course are those of Agensi Pemasaran's own page.
+    var title = /<title>([^<]+)<\/title>/.exec(text("agensi-pemasaran/index.html"))[1];
+    equal([wing.name, wing.card.nm + " — " + wing.card.mk], ["Agensi Pemasaran", title], "the wing's name and card");
   });
 
   /* ---- Report ------------------------------------------------------------ */
