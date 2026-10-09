@@ -63,6 +63,13 @@ button:focus{outline:2px solid var(--teal); outline-offset:2px}
 .goal{font-family:var(--sans); font-size:1.02rem; color:var(--ink-soft); max-width:64ch; margin-bottom:16px}
 .brief{border-left:4px solid var(--rule); padding-left:17px; margin-bottom:18px}
 .note{background:#E6E9DC; border-radius:3px; padding:11px 15px; font-size:.92rem; margin-bottom:18px; max-width:72ch}
+.whybox{border-left:4px solid var(--ink)}
+.whybox ul{margin:6px 0 8px; padding-left:20px}
+.whybox li{margin:3px 0}
+.whybox small{font-family:var(--sans); color:var(--ink-soft)}
+ul.how{padding-left:20px; margin:0 0 14px}
+ul.how li{margin:4px 0}
+ul.how li.on{color:#1B6B4A}
 .note b{font-family:var(--sans)}
 
 /* ---------- studio: editor + pratinjau ---------- */
@@ -155,6 +162,7 @@ table.t td.n{font-family:var(--mono); text-align:right}
     <div class="who" id="who"></div>
     <div id="nav"></div>
     <div class="tools">
+      <button id="btnHow">Cara bermain</button>
       <button id="btnRef">Buku acuan</button>
       <button id="btnRapor">Rapor saya</button>
       <button id="btnTerbit">Cara menerbitkan situs</button>
@@ -231,6 +239,84 @@ function finish(id, score, data) {
   S.xp = 0;
   for (var k in S.m) S.xp += S.m[k].score;
   save(); paintRail();
+}
+
+/* ---------------- kenapa: apa yang baru terjadi ----------------
+   Sesudah sebuah tantangan diuji, satu kotak di atas tombol tantangan
+   berikutnya menjelaskan nilai, denda, poin, level, dan badge: apa yang
+   berubah, dan kenapa tidak. Angka denda di sini harus sama dengan yang
+   dipakai nilaiDari(). r: hasil uji ini. b: keadaan sebelum uji ini. */
+function sebelum(t) {
+  var r = S.m[t.id];
+  /* Sudah pernah diuji? Membuka petunjuk juga membuat catatan, tapi tanpa uji dan tanpa waktu. */
+  return { prev: (r && r.score) || 0, first: !(r && (r.at || r.runs > 0)), xp: S.xp, had: S.badges.slice() };
+}
+function whyLines(t, r, b) {
+  var now = S.m[t.id].score, lv = levelOf(S.xp), was = levelOf(b.xp), nxt = null, L = [], bd = null, br = null;
+  for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].at > S.xp) { nxt = LEVELS[i]; break; }
+  for (var j = 0; j < BADGES.length; j++) {
+    if (BADGES[j].id === t.badge) bd = BADGES[j];
+    if (BADGES[j].id === "bersih") br = BADGES[j];
+  }
+  if (r.denda) {
+    var petunjuk = r.hint ? 10 : 0, uji = r.denda - petunjuk;
+    L.push("Nilai kali ini " + r.nilai + ": nilai dasar " + r.dasar + " dikurangi denda " + r.denda + ".");
+    if (uji) L.push("Denda uji " + uji + ": ini uji ke-" + r.runs + ". Tiga uji pertama gratis, lalu tiap uji mengurangi 3 poin, paling banyak 18.");
+    if (petunjuk) L.push("Denda petunjuk 10: petunjuk lengkap sudah dibuka.");
+  } else if (t.kind === "boss") {
+    L.push(r.bonus ? "Nilai kali ini " + r.nilai + ", termasuk bonus kecepatan " + r.bonus + "." :
+      "Nilai kali ini " + r.nilai + ". Bonus kecepatan 5 hanya untuk nilai 95 atau lebih dalam 15 menit.");
+  } else L.push("Nilai kali ini " + r.nilai + ", tanpa denda.");
+  if (b.first) L.push("Kamu dapat " + now + " poin dari tantangan ini.");
+  else if (r.nilai > b.prev) L.push("Lebih tinggi dari nilai terbaikmu (" + b.prev + "). Poin tantangan ini naik menjadi " + now + ".");
+  else L.push("Nilai terbaikmu di tantangan ini " + b.prev + ", jadi poin tantangan ini tetap " + b.prev + ".");
+  L.push("Total poin: " + S.xp + ". " + (lv !== was ? "Naik level: dari " + was.t + " ke " + lv.t + "." : "Level: " + lv.t + ".") +
+    (nxt ? " Kurang " + (nxt.at - S.xp) + " poin lagi ke " + nxt.t + "." : ""));
+  if (bd) {
+    if (!inArr(S.badges, bd.id)) L.push("Badge " + bd.t + " belum dapat. Syaratnya: semua butir uji lolos. Masih ada " + r.gagal + " butir merah.");
+    else L.push(inArr(b.had, bd.id) ? "Badge " + bd.t + " sudah kamu punya." : "Badge baru: " + bd.t + ".");
+  }
+  if (br && r.bersih) {
+    if (inArr(S.badges, br.id) && !inArr(b.had, br.id)) L.push("Badge baru: " + br.t + ".");
+    else if (!inArr(S.badges, br.id) && !r.gagal) L.push("Badge " + br.t + " belum dapat. Syaratnya: semua butir lolos dalam dua uji, tanpa petunjuk lengkap.");
+  }
+  var n = TANTANGAN[TANTANGAN.indexOf(t) + 1];
+  if (b.first && n) L.push("Tantangan " + n.no + " sekarang terbuka.");
+  return L;
+}
+function whyBox(t, r, b) {
+  if (cur !== t.id || !S.m[t.id] || !el("after")) return;
+  var old = el("whybox"); if (old) old.parentNode.removeChild(old);
+  var box = document.createElement("div");
+  box.id = "whybox"; box.className = "note whybox"; box.setAttribute("role", "status");
+  box.innerHTML = "<b>Yang baru terjadi</b><ul>" + whyLines(t, r, b).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") +
+    "</ul><small>Aturan lengkapnya ada di tombol Cara bermain.</small>";
+  el("after").parentNode.insertBefore(box, el("after"));
+}
+/* ---------------- cara bermain ---------------- */
+function howTo() {
+  var lv = levelOf(S.xp), br = null;
+  function badgeOf(id) { for (var i = 0; i < BADGES.length; i++) if (BADGES[i].id === id) return BADGES[i]; return null; }
+  br = badgeOf("bersih");
+  var biasa = TANTANGAN.filter(function (t) { return t.kind !== "boss" && t.kind !== "proyek"; }).length;
+  modal("<h2>Cara bermain</h2>" +
+    "<h3>Nilai dan poin</h3>" +
+    "<p>Tiap tantangan dinilai 0 sampai 100. Nilai dasarnya adalah bagian butir uji yang lolos. Nilai itu menjadi poin tantangan tersebut. Total poin adalah jumlah poin semua tantangan, paling banyak " + (TANTANGAN.length * 100) + ".</p>" +
+    "<p>Tantangan boleh diulang. Yang dihitung nilai terbaikmu, jadi poin tidak pernah turun.</p>" +
+    "<h3>Denda dan bonus</h3>" +
+    "<p>Di Tantangan 1 sampai " + biasa + ", tiga uji pertama gratis. Sesudah itu tiap uji mengurangi 3 poin, paling banyak 18. Membuka petunjuk lengkap mengurangi 10 poin.</p>" +
+    "<p>Tantangan " + (biasa + 1) + " dan " + (biasa + 2) + " tanpa denda. Di Tantangan " + (biasa + 1) + " ada bonus 5 poin untuk nilai 95 atau lebih dalam 15 menit.</p>" +
+    "<h3>Level</h3><p>Level naik saat total poin mencapai angka ini:</p><ul class=\"how\">" + LEVELS.map(function (l) {
+      return "<li" + (l === lv ? ' class="on"' : "") + "><b>" + l.at + " poin</b> " + esc(l.t) + (l === lv ? " (levelmu sekarang)" : "") + "</li>";
+    }).join("") + "</ul>" +
+    "<h3>Badge</h3><p>Tiap tantangan punya satu badge. Syaratnya: semua butir uji lolos.</p><ul class=\"how\">" + TANTANGAN.map(function (t) {
+      var b = badgeOf(t.badge), got = b && inArr(S.badges, b.id);
+      return b ? "<li" + (got ? ' class="on"' : "") + "><b>" + esc(b.t) + "</b> Tantangan " + t.no + (got ? " (sudah dapat)" : "") + "</li>" : "";
+    }).join("") + (br ? "<li" + (inArr(S.badges, br.id) ? ' class="on"' : "") + "><b>" + esc(br.t) + "</b> Semua butir lolos dalam dua uji, tanpa petunjuk lengkap, di salah satu Tantangan 1 sampai " + biasa + "." +
+      (inArr(S.badges, br.id) ? " (sudah dapat)" : "") + "</li>" : "") + "</ul>" +
+    "<h3>Tantangan terkunci</h3><p>Tantangan berikutnya terbuka setelah tantangan sebelumnya diuji, berapa pun nilainya.</p>" +
+    "<h3>Tersimpan di mana</h3><p>Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export jawaban, lalu Import jawaban di perangkat baru.</p>" +
+    '<div class="bar"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
 }
 
 /* ---------------- helper ---------------- */
@@ -1226,12 +1312,14 @@ function vKode(t) {
         "</p>" + (n.skip ? '<p class="hint" style="margin:8px 0 0">' + n.skip + " butir tidak bisa diuji di peramban ini dan tidak dihitung.</p>" : "") +
         "</div></section>";
       var data = { html: html, css: css };
+      var b4 = sebelum(t);
       S.m[t.id] = { score: Math.max((S.m[t.id] || {}).score || 0, n.nilai), runs: rec.runs, hint: rec.hint, data: data, at: Date.now() };
       S.xp = 0; for (var k in S.m) S.xp += S.m[k].score;
       if (t.badge && !gagal.length) award(t.badge);
       if (!gagal.length && rec.runs <= 2 && !rec.hint) award("bersih");
       save(); paintRail(); meter();
       el("after").hidden = false; wireNext(t);
+      whyBox(t, { nilai: n.nilai, dasar: n.dasar, denda: n.denda, runs: rec.runs, hint: rec.hint, gagal: gagal.length, bersih: true }, b4);
     });
   };
   wireNext(t);
@@ -1291,12 +1379,14 @@ function vBoss(t) {
         (gagal ? "Sisa " + gagal + " butir merah. Bandingkan butir itu dengan kodenya baris per baris."
                : "Situs mitra bersih. Untuk latihan tambahan, tekan Acak ulang kerusakan \u2014 susunannya akan berbeda.") +
         "</p></div></section>";
+      var b4 = sebelum(t);
       S.m[t.id] = { score: Math.max((S.m[t.id] || {}).score || 0, akhir), runs: 0, hint: 0,
         data: { pecah: d.pecah, html: html, css: css, mulai: mulai }, at: Date.now() };
       S.xp = 0; for (var k in S.m) S.xp += S.m[k].score;
       if (!gagal) award("boss");
       save(); paintRail();
       el("after").hidden = false; wireNext(t);
+      whyBox(t, { nilai: akhir, dasar: n.nilai, denda: 0, bonus: bonus, gagal: gagal }, b4);
     });
   };
   wireNext(t);
@@ -1377,11 +1467,13 @@ function vProyek(t) {
         (gagal ? "Perbaiki butir merah, lalu jalankan lagi. Uji tidak dibatasi di proyek akhir."
                : "Situsmu siap terbit. Tekan <b>Unduh berkas situs</b>, lalu buka <b>Cara menerbitkan situs</b> di menu kiri \u2014 setelah itu alamatnya milikmu sendiri.") +
         "</p></div></section>";
+      var b4 = sebelum(t);
       S.m[t.id] = { score: Math.max((S.m[t.id] || {}).score || 0, n.nilai), runs: rec.runs, hint: rec.hint, data: { f: F }, at: Date.now() };
       S.xp = 0; for (var k in S.m) S.xp += S.m[k].score;
       if (!gagal) award("proyek");
       save(); paintRail(); meter();
       el("after").hidden = false; wireNext(t);
+      whyBox(t, { nilai: n.nilai, dasar: n.dasar, denda: 0, gagal: gagal }, b4);
     });
   };
   wireNext(t);
@@ -1633,6 +1725,7 @@ document.addEventListener("click", function (e) {
   var b = e.target.closest("button[data-go]");
   if (b && !b.disabled) { go(b.getAttribute("data-go")); el("stage").focus(); }
 });
+el("btnHow").onclick = howTo;
 el("btnRef").onclick = acuan;
 el("btnTerbit").onclick = terbitkan;
 el("btnRapor").onclick = rapor;
