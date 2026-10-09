@@ -361,6 +361,14 @@ put in a frame: two 3D pictures at once is too much for a weak phone.
 - The models the two offices share are loaded from the same addresses, so
   whatever the building has already downloaded is not downloaded again in the
   wing.
+- **The way through is one movement** (added 9 Oct 2026). **Buka lab** does
+  not cut to the other page: the avatar walks to the wing's door and reaches
+  for it, the picture goes dark as it does at the front door, and only then
+  does the page change. Agensi Pemasaran, seeing the office's fresh note,
+  comes in from the same dark. Coming back, the office starts dark and comes
+  in when the hall is there. For this, a few lines were added at the top of
+  `agensi-pemasaran/index.html`; they do nothing when that page is opened
+  any other way.
 - Coming back is the phone's Back button, and the card says so. The office
   then opens again where the student left it: in the wing's hall, at the
   door, with the card showing. When the browser loads the page anew instead

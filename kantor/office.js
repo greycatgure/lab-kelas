@@ -75,6 +75,7 @@ var KantorOffice = (function () {
     ".kt-labbar .kt-btn{height:44px; min-width:96px; border:0; border-radius:0; background:#F2C14E; font-weight:700}" +
     ".kt-labbar b{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:1rem}" +
     ".kt-lab iframe{flex:1; min-height:0; width:100%; border:0; background:#fff}" +
+    ".kt-dark .kt-msg{z-index:2; color:#C9D0C6}" +
     ".kt-tags{position:absolute; left:0; top:0; right:0; bottom:0; pointer-events:none; overflow:hidden}" +
     ".kt-tag{position:absolute; transform:translate(-50%,-100%); white-space:nowrap; font-weight:700; font-size:.8rem; line-height:1.2; background:rgba(23,32,43,.86); color:#fff; padding:2px 7px; border-radius:3px}" +
     ".kt-tag.st{background:#2547C8; font-size:.86rem}" +
@@ -1100,8 +1101,44 @@ var KantorOffice = (function () {
      says where the student was, and the office starts there: in the wing's
      hall, at the door, with the card showing. The note is used once. */
   function leaveFor(room) {
-    try { sessionStorage.setItem(M.BACK.key, JSON.stringify({ room: room.id, at: Date.now() })); } catch (e) { /* private mode: Back then starts on the street */ }
-    location.href = room.lab;
+    if (busy || !avatar) return;
+    popup(null);
+    wanted = null;
+    if (whole) setWhole(false);
+    var t = now.id === room.scene ? M.stations(now.id).filter(function (x) { return x.room === room.id && x.lab; })[0] : null;
+    /* Through the wing's door as through the front door: the avatar walks up
+       to it, reaches for it, the picture goes dark, and only then does the
+       page change. Agensi Pemasaran comes in from the same dark. */
+    function through() {
+      busy = true;
+      if (t) { face(t.at[0], t.at[1]); avatar.play("interact-right"); }
+      cover.style.opacity = "1";
+      try { sessionStorage.setItem(M.BACK.key, JSON.stringify({ room: room.id, at: Date.now() })); } catch (e) { /* private mode: Back then starts on the street */ }
+      var mine = root;
+      setTimeout(function () { if (root === mine) location.href = room.lab; }, 320);
+    }
+    if (t) walkTo(t.stand[0], t.stand[1], through); else through();
+  }
+  // Is there a fresh note that says where to come back to? (It is read here, not used up.)
+  function noteWaiting() {
+    try {
+      var note = JSON.parse(sessionStorage.getItem(M.BACK.key));
+      return !!note && Date.now() - note.at < M.BACK.hours * 3600000;
+    } catch (e) { return false; }
+  }
+  // The picture is dark at once (no fading), or comes in from dark.
+  function dark(on) {
+    if (!cover) return;
+    if (on) {
+      cover.style.transition = "none";
+      cover.style.opacity = "1";
+      view.className = "kt-view kt-dark";
+    } else {
+      void cover.offsetWidth;                // let the browser take in the dark first, or there is nothing to fade from
+      cover.style.transition = "";
+      cover.style.opacity = "0";
+      view.className = "kt-view";
+    }
   }
   function comeBack() {
     var note = null;
@@ -1126,6 +1163,10 @@ var KantorOffice = (function () {
     if (lost) { location.reload(); return; }       // the picture did not survive: start anew, and the note says where
     try { sessionStorage.removeItem(M.BACK.key); } catch (x) { /* nothing to take away */ }
     prev = performance.now();
+    // It was left dark, on the way out of the door: it comes in again.
+    busy = false;
+    if (avatar) avatar.play("idle");
+    dark(false);
   }
 
   // The avatar has come into another room, or out into the hall.
@@ -1359,6 +1400,8 @@ var KantorOffice = (function () {
     var signed = guest();
     avatarName = signed ? signed.avatar : M.AVATAR;
     wanted = null;
+    // Coming back from Agensi Pemasaran, which went out dark: this page starts dark too, and comes in when the hall is there.
+    if (noteWaiting()) dark(true);
     var mine = root, first = M.loads().first.map(function (m) { return m === M.AVATAR ? avatarName : m; }), total = M.SCRIPTS.length + first.length;
     function line(done) { if (root === mine) msg.textContent = "Memuat kantor… " + done + " dari " + total; }
     line(0);
@@ -1370,6 +1413,7 @@ var KantorOffice = (function () {
       init();
       comeBack();
       msg.textContent = "";
+      dark(false);
       return true;
     }).catch(function () {
       if (root === mine) close("gagal");

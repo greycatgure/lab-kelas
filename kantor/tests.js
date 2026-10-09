@@ -903,7 +903,7 @@
   });
   test("wing: Agensi Pemasaran opens as its own page, not in the frame, and a note says where to come back to", function () {
     ok(/if \(room\.wing\) \{ leaveFor\(room\); return; \}/.test(OFFICE), "the wing is opened like the other labs");
-    ok(/sessionStorage\.setItem\(M\.BACK\.key,[\s\S]{0,160}location\.href = room\.lab;/.test(OFFICE), "no note is left before leaving, or the page is not opened");
+    ok(/sessionStorage\.setItem\(M\.BACK\.key,[\s\S]{0,400}location\.href = room\.lab;/.test(OFFICE), "no note is left before leaving, or the page is not opened");
     ok(/sessionStorage\.removeItem\(M\.BACK\.key\)/.test(OFFICE), "the note is never taken away");
     equal([KantorMap.BACK.key, KantorMap.BACK.hours], ["kantor-lab-bisnis-kembali", 6], "the note");
     ok(!/localStorage\.setItem\(M\.BACK/.test(OFFICE), "the note outlives the tab");
@@ -1447,6 +1447,32 @@
     ok(!b.problems.length, b.problems.join("; "));
     Object.keys(b.rooms).forEach(function (id) { ok(b.rooms[id] > 20 * 1024, id + " adds almost nothing: " + sizes.join(", ")); });
     ok(b.building < 4 * 1024 * 1024, "the whole building is " + Math.round(b.building / 1024) + " KB: " + sizes.join(", "));
+  });
+
+  /* ---- Through the wing's door: the two offices join up ------------------------- */
+
+  test("wing: leaving is a walk through its door: to the door, a reach for it, dark, and only then the other page", function () {
+    var leave = /function leaveFor\(room\) \{[\s\S]*?\n  \}\n/.exec(OFFICE)[0];
+    ok(/if \(t\) walkTo\(t\.stand\[0\], t\.stand\[1\], through\); else through\(\);/.test(leave), "the avatar does not walk to the door first");
+    ok(leave.indexOf('avatar.play("interact-right")') >= 0 && leave.indexOf('cover.style.opacity = "1"') >= 0, "no reach for the door, or the picture does not go dark");
+    ok(leave.indexOf('cover.style.opacity = "1"') < leave.indexOf("location.href = room.lab") && /setTimeout\(function \(\) \{ if \(root === mine\) location\.href = room\.lab; \}, \d{3}\)/.test(leave), "the page changes before the picture is dark");
+    ok(/if \(busy \|\| !avatar\) return;/.test(leave) && leave.indexOf("busy = true;") >= 0, "a second press could leave twice");
+  });
+  test("wing: coming back, the office starts dark and comes in at the hall; a page the browser kept comes in again too", function () {
+    ok(/if \(noteWaiting\(\)\) dark\(true\);/.test(OFFICE), "the office does not start dark when it is being come back to");
+    ok(/comeBack\(\);\s*msg\.textContent = "";\s*dark\(false\);/.test(OFFICE), "the office does not come in after loading");
+    var again = /function shownAgain\(e\) \{[\s\S]*?\n  \}\n/.exec(OFFICE)[0];
+    ok(again.indexOf("busy = false;") >= 0 && again.indexOf("dark(false);") >= 0, "a page the browser kept would stay dark and deaf to taps");
+    ok(/\.kt-cover\{[^}]*transition:opacity \.25s/.test(OFFICE), "the picture has no fade");
+  });
+  test("wing: Agensi Pemasaran comes in from the same dark, only when arrived at through the door, and never stays dark", function () {
+    var page = text("agensi-pemasaran/index.html"), at = page.indexOf('sessionStorage.getItem("' + KantorMap.BACK.key + '")');
+    ok(at > 0 && at < page.indexOf('<div id="app">'), "Agensi Pemasaran does not look for the office's note before it draws");
+    var part = page.slice(page.indexOf("<body>"), page.indexOf('<div id="app">'));
+    ok(/if \(!note \|\| !\(Date\.now\(\) - note\.at < 15000\)\) return;/.test(part), "it would come in from dark however it was opened");
+    ok(part.indexOf("background:#17202B") >= 0 && OFFICE.indexOf(".kt-cover{position:absolute; left:0; top:0; right:0; bottom:0; z-index:1; background:#17202B") >= 0, "the two darks are not the same colour");
+    ok(/setTimeout\(lift, 4000\)/.test(part) && part.indexOf("pointer-events:none") >= 0, "the page could stay dark, or the dark could swallow taps");
+    ok(!/sessionStorage\.(setItem|removeItem)/.test(part), "Agensi Pemasaran changes the office's note");
   });
 
   /* ---- Report ------------------------------------------------------------ */
