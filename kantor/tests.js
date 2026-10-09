@@ -406,7 +406,7 @@
      they draw into #labs, and which files they ask for. */
 
   // storage: what the device remembers. Gives { labs: the HTML drawn, asked: files asked for, click(): press the button, pesan }.
-  function runMenu(html, storage, tugas) {
+  function runMenu(html, storage, tugas, hash) {
     var scripts = [], re = /<script(\s[^>]*)?>([\s\S]*?)<\/script>/g, m;
     if (tugas) {
       if (html.indexOf("var TUGAS = [\n];") < 0) throw new Error("the empty TUGAS list was not found in index.html");
@@ -420,6 +420,7 @@
                   createElement: function (tag) { return { tagName: tag.toUpperCase() }; },
                   head: { appendChild: function (n) { asked.push(n.src || n.href || n.tagName); } } },
       localStorage: { getItem: function (k) { return storage.hasOwnProperty(k) ? storage[k] : null; }, setItem: function (k, v) { storage[k] = String(v); } },
+      location: { hash: hash || "" },
       Promise: Promise, console: console
     };
     context.window = context;
@@ -1229,7 +1230,8 @@
   test("guest book: the office writes only its own three notes on the device, never a lab's save, and sends nothing", function () {
     var office = code("kantor/office.js");
     equal((office.match(/localStorage\.setItem\(([^,]+),/g) || []).map(function (c) { return c.slice(21, -1); }).sort(), ["M.GUEST.key", "M.SOUND.key", "M.TICKS"], "what the office saves under");
-    equal((office.match(/sessionStorage\.setItem\(([^,]+),/g) || []).map(function (c) { return c.slice(23, -1); }).sort(), ["M.BACK.key", "M.GUEST.later"], "what it notes for the tab");
+    equal((office.match(/sessionStorage\.setItem\(([^,]+),/g) || []).map(function (c) { return c.slice(23, -1); }).filter(function (k, i, all) { return all.indexOf(k) === i; }).sort(),
+          ["M.BACK.key", "M.GUEST.later"], "what it notes for the tab");
     ok(!/localStorage\.(removeItem|clear)/.test(office), "the office deletes something from the device");
     var keys = Object.keys(KantorMap.PROGRESS).map(function (l) { return KantorMap.PROGRESS[l].key; });
     [KantorMap.GUEST.key, KantorMap.TICKS, KantorMap.SOUND.key].forEach(function (k) { ok(keys.indexOf(k) < 0, k + " is a lab's own key"); });
@@ -1314,7 +1316,7 @@
     });
   });
   test("boards: the office is handed the menu's tasks, shows each lab's progress, and can walk the avatar to a lab", function () {
-    ok(MENU.indexOf("KantorOffice.start({ labs: LABS, tugas: tugasUntuk, tutup: tutup })") >= 0, "the office is not given the tasks");
+    ok(MENU.indexOf("KantorOffice.start({ labs: LABS, tugas: tugasUntuk, ke: tujuan, tutup: tutup })") >= 0, "the office is not given the tasks");
     ['if (t.id === "papan-tugas") { taskBoard(); return; }', 'if (t.id === "papan-kemajuan") { progressBoard(false); return; }', 'button("Ke sana", function () { goTo(room.id); })',
      '"Kemajuanmu di perangkat ini"', '"Belum ada tugas untuk minggu ini."', 'label: "Lihat semua lab"', '"Kemajuanmu di perangkat ini: " + progressOf(room.lab).line'].forEach(function (w) {
       ok(OFFICE.indexOf(w) >= 0, "not found in office.js: " + w);
@@ -1460,7 +1462,7 @@
   });
   test("wing: coming back, the office starts dark and comes in at the hall; a page the browser kept comes in again too", function () {
     ok(/if \(noteWaiting\(\)\) dark\(true\);/.test(OFFICE), "the office does not start dark when it is being come back to");
-    ok(/comeBack\(\);\s*msg\.textContent = "";\s*dark\(false\);/.test(OFFICE), "the office does not come in after loading");
+    ok(/comeBack\(\)[^\n]*\n\s*msg\.textContent = "";\s*dark\(false\);/.test(OFFICE), "the office does not come in after loading");
     var again = /function shownAgain\(e\) \{[\s\S]*?\n  \}\n/.exec(OFFICE)[0];
     ok(again.indexOf("busy = false;") >= 0 && again.indexOf("dark(false);") >= 0, "a page the browser kept would stay dark and deaf to taps");
     ok(/\.kt-cover\{[^}]*transition:opacity \.25s/.test(OFFICE), "the picture has no fade");
@@ -1526,6 +1528,35 @@
      'removeEventListener("webglcontextlost", lostPicture)'].forEach(function (w) { ok(OFFICE.indexOf(w) >= 0, "not found in office.js: " + w); });
     ok(/function lostPicture\(e\) \{[\s\S]{0,120}close\("gagal"\);/.test(OFFICE), "a lost picture leaves a dead screen");
     ok(/models\(needs\)\.then\([\s\S]{0,200}function \(\) \{ if \(zn\.state === "waking"\) zn\.state = "failed"; \}\)/.test(OFFICE), "a failed fetch is not caught");
+  });
+
+  /* ---- Task 34: the way out, and a way straight in --------------------------------- */
+
+  test("straight in: an address ending in #kantor opens the office, whatever was remembered; any other address leaves the menu alone", function () {
+    equal(runMenu(MENU, {}, null, "#kantor").asked, ["kantor/map.js"], "#kantor");
+    equal(runMenu(MENU, { "kantor-lab-bisnis": "tidak" }, null, "#kantor=kas-kecil").asked, ["kantor/map.js"], "#kantor=kas-kecil, after Menu biasa was chosen");
+    ["", "#", "#lab", "#kantor=", "#kantor=Kas Kecil", "#kantor=../x", "#kantor=kas-kecil/", "#xkantor"].forEach(function (h) {
+      equal(runMenu(MENU, {}, null, h).asked, [], "the address ending in " + JSON.stringify(h));
+    });
+    ok(/var tujuan = alamat && alamat\[1\] \? alamat\[1\] \+ "\/" : "";/.test(MENU), "the lab named in the address is not handed on");
+  });
+  test("straight in: the office begins in the named lab's room with its card showing; coming back from a lab's own page goes first", function () {
+    ok(/if \(!comeBack\(\) && opts\.ke\) startIn\(roomOf\(opts\.ke\)\);/.test(OFFICE), "the named lab is not used, or it wins over coming back");
+    var start = /function startIn\(room\) \{[\s\S]*?\n  \}\n/.exec(OFFICE)[0];
+    ok(/enter\(room\.scene, t\.stand\[0\], t\.stand\[1\]\);/.test(start) && start.indexOf("entered(zone);") >= 0 && /if \(!t\) return false;/.test(start), "it does not begin at the room's thing to tap with the card, or breaks on a room without one");
+    // Every lab of the menu can be named: its room has a thing to tap.
+    menuLabs().forEach(function (l) {
+      var r = allRooms().filter(function (x) { return x.lab === l.path; })[0];
+      ok(KantorMap.stations(KantorMap.room(r.id).scene).some(function (t) { return t.room === r.id; }), "nowhere to begin for " + l.path);
+      ok(/^[a-z0-9-]+\/$/.test(l.path), "the folder " + l.path + " cannot be written in an address");
+    });
+  });
+  test("way out: the strip over an open lab has Buka di halaman sendiri, a plain link to the lab's own page that leaves a note for Back", function () {
+    var open = /function openLab\(room, lab\) \{[\s\S]*?\n  \}\n/.exec(OFFICE)[0];
+    ok(open.indexOf('el("a", "", "Buka di halaman sendiri")') >= 0 && open.indexOf("own.href = lab.path;") >= 0, "no link to the lab's own page");
+    ok(/own\.onclick = function \(\) \{\s*try \{ sessionStorage\.setItem\(M\.BACK\.key, JSON\.stringify\(\{ room: room\.id, at: Date\.now\(\) \}\)\)/.test(open), "Back would start on the street");
+    ok(/\.kt-labbar a\{[^}]*height:44px/.test(OFFICE), "the link is too low to tap");
+    equal(changedLabs(read), [], "labs changed: an old bookmark to a lab's own page must open what it always opened");
   });
 
   /* ---- Report ------------------------------------------------------------ */

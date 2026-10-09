@@ -838,10 +838,18 @@ screenshot and say it is recognisable **(needs you)**.
 - [ ] **33. Labs in the frame on real phones (needs you).** All nine, on an
   iPhone and an Android phone: scrolling, typing, Copy semua teks, Export.
   **Test:** a table of nine labs by two phones, every cell "baik" or a note.
-- [ ] **34. The way out, and a way straight in.** **Buka di halaman
+- [x] **34. The way out, and a way straight in.** **Buka di halaman
   sendiri**, and an address that opens the office with one lab's card showing.
   **Test:** both work for a lab picked at random; old bookmarks to a lab's own
   page work as before.
+  **Done 9 Oct 2026.** The address is the menu page's own, ending in
+  `#kantor` (the office, on the street) or `#kantor=folder` (in that lab's
+  room, with its card showing), for example `.../#kantor=kas-kecil`. It opens
+  the office whatever was remembered. In the preview: `#kantor=kas-kecil`
+  began at the till in Laci Kas Kecil, `#kantor=hitung-kios` at the kiosk on
+  the street, and a folder that does not exist on the street. **Buka di
+  halaman sendiri** on the strip opened Ruang Rancang as its own page, and
+  Back brought the office up in that room with its card.
 
 ### H. Sayap Agensi Pemasaran
 

@@ -32,6 +32,12 @@ perangkat mahasiswa:
 Kemajuan tiap lab tetap disimpan oleh lab itu sendiri. Kantor hanya membacanya
 untuk papan kemajuan, tidak pernah mengubahnya.
 
+## Tautan langsung
+
+Alamat halaman menu yang diakhiri `#kantor` langsung membuka kantor. Kalau
+diakhiri `#kantor=nama-folder`, kantor terbuka di ruangan lab itu dengan
+kartunya, misalnya `.../#kantor=kas-kecil`. Cocok untuk dibagikan ke kelas.
+
 ## Papan tugas
 
 Tugas ditulis dosen di `index.html` (folder utama), di blok **PAPAN TUGAS**.

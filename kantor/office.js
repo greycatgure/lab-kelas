@@ -7,6 +7,8 @@
 
      KantorOffice.start({ labs: LABS, tutup: function (alasan) {} })
        labs    the DAFTAR LAB list of the menu page
+       ke      a lab's folder ("kas-kecil/"): start in that lab's room, with
+               its card showing, instead of on the street
        tutup   called when the office closes: "menu" (the student chose
                Menu biasa), "gagal" (it could not be loaded, or the picture was
                lost), "lambat" (this phone draws it too slowly)
@@ -75,6 +77,7 @@ var KantorOffice = (function () {
     ".kt-labbar{flex:none; display:flex; align-items:center; gap:12px; height:44px; padding:0 12px 0 0; background:#17202B; color:#E7EAE2}" +
     ".kt-labbar .kt-btn{height:44px; min-width:96px; border:0; border-radius:0; background:#F2C14E; font-weight:700}" +
     ".kt-labbar b{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:1rem}" +
+    ".kt-labbar a{flex:none; display:flex; align-items:center; height:44px; padding:0 4px; font-size:.84rem; color:#E7EAE2}" +
     ".kt-lab iframe{flex:1; min-height:0; width:100%; border:0; background:#fff}" +
     ".kt-dark .kt-msg{z-index:2; color:#C9D0C6}" +
     ".kt-tags{position:absolute; left:0; top:0; right:0; bottom:0; pointer-events:none; overflow:hidden}" +
@@ -1086,6 +1089,15 @@ var KantorOffice = (function () {
     var bar = el("div", "kt-labbar"), back = button("\u2190 Kantor", function () { closeLab(); });
     bar.appendChild(back);
     bar.appendChild(el("b", "", plain(lab.nm)));
+    /* The way out, should a lab not work well inside the frame on some phone:
+       the lab as the ordinary page it is. A note is left, so that Back brings
+       the student to this room again. */
+    var own = el("a", "", "Buka di halaman sendiri");
+    own.href = lab.path;
+    own.onclick = function () {
+      try { sessionStorage.setItem(M.BACK.key, JSON.stringify({ room: room.id, at: Date.now() })); } catch (e) { /* private mode: Back then starts on the street */ }
+    };
+    bar.appendChild(own);
     var frame = document.createElement("iframe");
     frame.title = plain(lab.nm);
     frame.src = lab.path;
@@ -1170,13 +1182,17 @@ var KantorOffice = (function () {
       sessionStorage.removeItem(M.BACK.key);        // used once, whatever it says
       note = JSON.parse(raw);
     } catch (e) { note = null; }
-    if (!note || !(Date.now() - note.at < M.BACK.hours * 3600000)) return;
-    var room = M.room(note.room);
+    if (!note || !(Date.now() - note.at < M.BACK.hours * 3600000)) return false;
+    return startIn(M.room(note.room));
+  }
+  // Begin in a room, at its thing to tap, with its card showing. false when that cannot be done.
+  function startIn(room) {
     var t = room && M.stations(room.scene).filter(function (x) { return x.room === room.id; })[0];
-    if (!t) return;
+    if (!t) return false;
     enter(room.scene, t.stand[0], t.stand[1]);
     face(t.at[0], t.at[1]);
     entered(zone);
+    return true;
   }
   // The browser shows this page again after Back, just as it was left.
   function shownAgain(e) {
@@ -1461,7 +1477,8 @@ var KantorOffice = (function () {
     }).then(function () {
       if (root !== mine) return false;            // closed while loading
       init();
-      comeBack();
+      // Coming back from a lab's own page goes first; otherwise an address that names a lab starts at that lab's room.
+      if (!comeBack() && opts.ke) startIn(roomOf(opts.ke));
       msg.textContent = "";
       dark(false);
       return true;

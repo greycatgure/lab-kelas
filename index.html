@@ -323,6 +323,10 @@ gambarTugas();
    masuk ke kantor, kantor langsung dibuka; tombol "Menu biasa" di dalam
    kantor mengembalikannya ke halaman ini. Kalau kantor gagal dimuat,
    halaman kembali menjadi menu biasa dan tidak mencoba sendiri lagi.
+
+   TAUTAN LANGSUNG: alamat halaman ini yang diakhiri "#kantor" membuka
+   kantor; "#kantor=nama-folder" membukanya di ruangan lab itu, misalnya
+   .../#kantor=kas-kecil. Berguna untuk dibagikan ke kelas.
    ======================================================================= */
 (function () {
   var KUNCI = "kantor-lab-bisnis";
@@ -334,6 +338,8 @@ gambarTugas();
     lambat: "Kantor 3D terlalu berat untuk HP ini, jadi dimatikan. Pakai menu di bawah."
   };
   var tombol = document.getElementById("kantor-masuk"), pesan = document.getElementById("kantor-pesan"), sibuk = false;
+  var alamat = /^#kantor(?:=([a-z0-9-]+))?$/.exec((typeof location !== "undefined" && location.hash) || "");
+  var tujuan = alamat && alamat[1] ? alamat[1] + "/" : "";
 
   function ingat(nilai) {
     try {
@@ -365,13 +371,13 @@ gambarTugas();
     var siap = window.KantorOffice ? Promise.resolve() : muat(BERKAS[0]).then(function () { return muat(BERKAS[1]); });
     siap.then(function () {
       pesan.textContent = PESAN.awal;
-      return window.KantorOffice.start({ labs: LABS, tugas: tugasUntuk, tutup: tutup });
+      return window.KantorOffice.start({ labs: LABS, tugas: tugasUntuk, ke: tujuan, tutup: tutup });
     }).then(function (jalan) {
       if (jalan) ingat("ya");          // diingat hanya kalau kantornya benar-benar terbuka
     }).catch(function () { tutup("gagal"); });
   }
   tombol.onclick = masuk;
-  if (ingat() === "ya") masuk();
+  if (alamat || ingat() === "ya") masuk();
 })();
 </script>
 </body>
