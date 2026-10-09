@@ -115,6 +115,8 @@ ul.find li b{font-family:var(--sans)}
 .note{background:#E6E9DC; border-radius:3px; padding:11px 15px; font-size:.93rem; margin-bottom:18px; max-width:70ch}
 .note b{font-family:var(--sans)}
 .hint{font-family:var(--mono); font-size:.74rem; color:var(--ink-soft); margin:-8px 0 12px}
+ul.how{padding-left:20px; margin:0 0 12px}
+ul.how li{margin:4px 0}
 .modal{position:fixed; top:0; right:0; bottom:0; left:0; background:rgba(23,32,43,.72); display:grid; place-items:center; padding:18px; z-index:40}
 .modal[hidden]{display:none}
 .sheet{background:var(--paper); border-radius:5px; padding:24px; max-width:720px; width:100%; max-height:88vh; overflow:auto}
@@ -145,6 +147,7 @@ ul.find li b{font-family:var(--sans)}
   </nav>
 </header>
 <div class="tools">
+  <button id="btnHow">Cara bermain</button>
   <button id="btnCase">Kasus latihan</button>
   <button id="btnGuide">Panduan metrik</button>
   <button id="btnRubric">Rubrik penilaian</button>
@@ -717,6 +720,33 @@ function view4() {
   el("rPrint").onclick = function () { window.print(); };
 }
 
+/* ---------------- cara bermain ----------------
+   Lab ini tidak punya poin, level, atau badge. Satu-satunya angka adalah
+   skor kelayakan klaim di Tahap 3. Angka pengurangan di sini harus sama
+   dengan yang dipakai validity(). */
+function howTo() {
+  modal("<h2>Cara bermain</h2>" +
+    "<h3>Empat tahap</h3>" +
+    "<p>Isi data di Tahap 1, baca diagnosis di Tahap 2, uji klaimmu di Tahap 3, lalu ambil laporan di Tahap 4. Kamu boleh pindah tahap kapan saja lewat tombol bernomor di atas.</p>" +
+    "<p>Lab ini tidak punya poin, level, atau badge. Hasil akhirnya adalah laporan yang kamu kumpulkan.</p>" +
+    "<h3>Skor kelayakan klaim</h3>" +
+    "<p>Skor mulai dari 100. Tiap hal yang melemahkan klaimmu mengurangi skor. Di Tahap 3, tiap pengurangan ditulis bersama alasannya.</p>" +
+    '<ul class="how">' +
+    "<li><b>\u221240</b> Tanggal periode belum lengkap.</li>" +
+    "<li><b>\u221225</b> Periode sebelum dan sesudah bertumpuk.</li>" +
+    "<li><b>\u221220</b> Salah satu periode kurang dari 7 hari.</li>" +
+    "<li><b>\u221215</b> Panjang dua periode berbeda lebih dari 20%.</li>" +
+    "<li><b>\u221230</b> Tidak ada perubahan yang dicatat.</li>" +
+    "<li><b>\u221220</b> Lebih dari 3 perubahan sekaligus. Dua atau tiga perubahan: \u22128.</li>" +
+    "<li><b>\u221215</b> Salah satu penyebut di bawah 300.</li>" +
+    "<li><b>\u221215</b> Semua perubahan di bawah 10%.</li>" +
+    CONFOUND.map(function (c) { return "<li><b>\u2212" + c.w + "</b> Faktor luar: " + esc(c.t.charAt(0).toLowerCase() + c.t.slice(1)) + ".</li>"; }).join("") + "</ul>" +
+    "<p>Skor 80 ke atas: Kuat. 60 ke atas: Sedang. 35 ke atas: Lemah. Di bawah itu: Tidak bisa disimpulkan.</p>" +
+    "<p>Skor ini menilai rancangan pengukuranmu, bukan bagus atau jeleknya hasil. Mengakui faktor luar memang mengurangi skor, tetapi laporanmu jadi jujur.</p>" +
+    "<h3>Yang dinilai dosen</h3><p>Lihat tombol Rubrik penilaian. Lima indikatornya dicek dari isianmu. Indikator A3 butuh skor kelayakan klaim 35 atau lebih.</p>" +
+    "<h3>Tersimpan di mana</h3><p>Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export jawaban, lalu Import jawaban di perangkat baru.</p>" +
+    '<div class="btnrow"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
+}
 /* ---------------- modal: kasus latihan, panduan, rubrik ---------------- */
 function caseDialog() {
   modal("<h2>Kasus latihan</h2><p>Tiga set data untuk dipakai sebelum data aslimu terkumpul. Memuat kasus akan menimpa isian sekarang.</p>" +
@@ -844,6 +874,7 @@ el("steps").addEventListener("click", function (e) {
   if (S.step === 1) collect1();
   go(+b.getAttribute("data-s"));
 });
+el("btnHow").onclick = howTo;
 el("btnCase").onclick = caseDialog;
 el("btnGuide").onclick = guide;
 el("btnRubric").onclick = rubric;

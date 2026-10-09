@@ -2268,6 +2268,40 @@
     ok(week.indexOf("const lama={...S.metrik};") < week.indexOf("S.metrik.pengikut +="), "the numbers from before the week are not kept");
   });
 
+  /* Lab Analitik & Pre-Post has one score, and already lists every deduction
+     with its reason. It needed only the overview. */
+  test("labs: Lab Analitik has Cara bermain, and its deductions are the ones the lab takes", function () {
+    var page = text("analitik-prepost/index.html");
+    ok(/<button id="btnHow">Cara bermain<\/button>/.test(page) && /el\("btnHow"\)\.onclick = howTo;/.test(page), "no button for Cara bermain");
+    var how = part(page, /function howTo\(\) \{[\s\S]*?\n\}/, "howTo"), val = part(page, /function validity\(c\) \{[\s\S]*?\n\}/, "validity");
+    ["<h2>Cara bermain</h2>", "<h3>Empat tahap</h3>", "<h3>Skor kelayakan klaim</h3>", "<h3>Yang dinilai dosen</h3>", "<h3>Tersimpan di mana</h3>"].forEach(function (h) { ok(how.indexOf(h) >= 0, "Cara bermain has no part " + h); });
+    ok(/tidak punya poin, level, atau badge/.test(how), "it does not say that there are no points here");
+    // Each deduction of validity(), with the sentence that names it.
+    [[40, /if \(!dPre \|\| !dPost\) hit\(40,/, "Tanggal periode belum lengkap"], [20, /if \(dPre < 7 \|\| dPost < 7\) hit\(20,/, "kurang dari 7 hari"],
+     [15, /if \(gap > 0\.2\) hit\(15,/, "berbeda lebih dari 20%"], [25, /if \(overlap\(\)\) hit\(25,/, "bertumpuk"], [30, /if \(nch === 0\) hit\(30,/, "Tidak ada perubahan yang dicatat"],
+     [20, /else if \(nch > 3\) hit\(20,/, "Lebih dari 3 perubahan sekaligus"], [8, /else if \(nch > 1\) hit\(8,/, "Dua atau tiga perubahan: \\u22128"],
+     [15, /if \(small\) hit\(15,/, "penyebut di bawah 300"], [15, /if \(moved && tiny === moved\) hit\(15,/, "Semua perubahan di bawah 10%"]].forEach(function (d) {
+      ok(d[1].test(val), "the lab no longer takes " + d[0] + " for: " + d[2]);
+      ok(how.indexOf(d[2]) >= 0 && (d[0] === 8 || new RegExp("<b>\\\\u2212" + d[0] + "</b> [^<]*" + d[2].replace(/[%]/g, "\\$&")).test(how)), "Cara bermain does not give " + d[0] + " for: " + d[2]);
+    });
+    ok(/< 300\)/.test(val) && /Math\.abs\(rows\[r\]\.rel\) < 10/.test(val), "the limits of 300 and 10% changed");
+    ok(/hit\(CONFOUND\[j\]\.w, "warn", "Faktor luar diakui: "/.test(val) && /CONFOUND\.map\(function \(c\) \{ return "<li><b>\\u2212" \+ c\.w/.test(how), "outside factors are not read from the lab's own list");
+    ok(/if \(score >= 80\) \{ label = "Kuat";/.test(val) && /else if \(score >= 60\) \{ label = "Sedang";/.test(val) && /else if \(score >= 35\) \{ label = "Lemah";/.test(val) && /label = "Tidak bisa disimpulkan";/.test(val), "the labels of the score changed");
+    ok(/Skor 80 ke atas: Kuat\. 60 ke atas: Sedang\. 35 ke atas: Lemah\. Di bawah itu: Tidak bisa disimpulkan\./.test(how), "Cara bermain gives other labels");
+    ok(/has\(c\.dPre && c\.dPost && val\.score >= 35\) \+ "<b>A3<\/b>/.test(page) && /Indikator A3 butuh skor kelayakan klaim 35 atau lebih/.test(how), "what the rubric asks of the score");
+    // The reasons were on screen already, each with what it costs.
+    ok(/val\.pen\.map\(function \(p\) \{ return '<li class="' \+ p\.c \+ '">' \+ esc\(p\.t\) \+ " <b>\(\\u2212" \+ p\.w \+ "\)<\/b><\/li>"; \}\)/.test(page), "stage 3 no longer lists each deduction with its reason");
+  });
+  test("labs: every lab has Cara bermain, as the office says", function () {
+    ok(/aturannya ada di tombol Cara bermain di lab itu/.test(KantorMap.HOW[2][1]), "the office no longer points to the labs' own Cara bermain");
+    menuLabs().forEach(function (l) {
+      if (l.soon) return;
+      var page = text(l.path + "index.html");
+      ok(/<button[^>]*>Cara bermain<\/button>/.test(page), l.path + " has no button Cara bermain");
+      ok(/<h2[^>]*>Cara bermain<\/h2>/.test(page) && /Tersimpan di mana<\/h3>/.test(page), l.path + ": its Cara bermain has no heading, or does not say where things are kept");
+    });
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;

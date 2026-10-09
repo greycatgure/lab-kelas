@@ -219,7 +219,7 @@ var KantorMap = (function () {
   var HOW = [
     ["Berjalan", "Ketuk lantai untuk berjalan. Ketuk benda bertanda biru untuk membukanya."],
     ["Lab", "Tiap ruangan punya satu lab. Masuk ke ruangan itu, lalu pilih Buka lab."],
-    ["Nilai", "Kantor tidak memberi nilai. Nilai dan poin datang dari tiap lab."],
+    ["Nilai", "Kantor tidak memberi nilai. Nilai datang dari tiap lab, dan aturannya ada di tombol Cara bermain di lab itu."],
     ["Kemajuan", "Papan kemajuan di resepsionis menampilkan kemajuanmu di semua lab. Angkanya dibaca dari tiap lab."],
     ["Tugas", "Papan tugas menampilkan tugas minggu ini dari dosen. Tanda yang kamu beri hanya catatan untukmu, bukan nilai."],
     ["Tersimpan di mana", "Semua tersimpan di perangkat ini saja. Untuk pindah HP atau laptop, pakai tombol Export di tiap lab."]

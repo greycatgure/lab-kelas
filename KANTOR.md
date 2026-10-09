@@ -1076,8 +1076,30 @@ screenshot and say it is recognisable **(needs you)**.
   untouched, then closed after a save was written while it was open.
 - [ ] **51. Agensi Pemasaran: Cara bermain again, and why a week went as it
   did.**
-- [ ] **52. The nine labs: Cara bermain, and why.** One lab at a time. This
+- [x] **52. The nine labs: Cara bermain, and why.** One lab at a time. This
   changes the labs on purpose, so `labs.sha256` is recorded again after each.
+  **Test:** for each lab, the numbers Cara bermain gives are compared with
+  the lab's own code, and the lab's own new function is run with made-up
+  states to see what it says.
+  **Done 9 Oct 2026.** Every lab has a button **Cara bermain**. What each
+  lab now says after the student acts, and what it said already:
+
+  | Lab | Cara bermain covers | "Why", after acting |
+  | --- | --- | --- |
+  | Lab Tiga Engine | Marks and XP, levels, each badge's condition, locks | New: a box after a mission: mark against best mark, XP, level, the mission's badge and why not |
+  | Ruang Rancang, Ruang Usaha, Meja Sekretaris | Marks and points, the weighted mark, levels, the badge of each mission (75 or more), locks | New: the same box, with the weighted mark |
+  | Studio Kode | Base mark, penalties for runs and for the full hint, the bonus, levels, badges, locks | New: a box after each run naming each penalty and its reason |
+  | Laci Kas Kecil | The three parts of the mark, deductions, the cap by warnings, grades, reputation, badges | New in the report: where each part of the mark comes from; every badge with its condition (these were in a tooltip a phone never shows). Each decision was explained already |
+  | Hitung Kios | Stars, what counts as a mistake and a hint, repeating, locks | New at the end of a round: which star was lost for what |
+  | Studio UMKM | Points, the cost of a hint, how the partner's numbers follow the week's points, badges, repeating a week, the final mark | New in the weekly report: for each number, up or down and where it turns. Each answer was explained already |
+  | Lab Analitik & Pre-Post | The four stages, how the one score is built, what the lecturer marks | Nothing new: every deduction was already listed with its reason. It has no points, levels or badges |
+
+  Two things found on the way and left as they are, for you to decide:
+  in Studio Kode, opening the full hint also opens the next challenge
+  (the lock looks only for a record, and the hint leaves one); in Studio
+  UMKM, repeating a week replaces its result, where the other labs keep the
+  best one. Both are now said as they are in Cara bermain or left unsaid,
+  never said wrongly.
 
 ---
 
@@ -1138,7 +1160,7 @@ take turns on one button.
 | Lab | Heading | Cara bermain |
 | Tiap ruangan punya satu lab. Masuk ke ruangan itu, lalu pilih Buka lab. | Under Lab | Cara bermain |
 | Nilai | Heading | Cara bermain |
-| Kantor tidak memberi nilai. Nilai dan poin datang dari tiap lab. | Under Nilai | Cara bermain |
+| Kantor tidak memberi nilai. Nilai datang dari tiap lab, dan aturannya ada di tombol Cara bermain di lab itu. | Under Nilai | Cara bermain |
 | Kemajuan | Heading | Cara bermain |
 | Papan kemajuan di resepsionis menampilkan kemajuanmu di semua lab. Angkanya dibaca dari tiap lab. | Under Kemajuan | Cara bermain |
 | Tugas | Heading | Cara bermain |
