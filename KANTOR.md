@@ -925,10 +925,12 @@ screenshot and say it is recognisable **(needs you)**.
   `agensi-pemasaran/GDD.md` section 11; plain Bahasa Indonesia; the same word
   for the same thing here, in the menu and in Agensi Pemasaran.
   **Test:** one term per thing; room names equal the labs' names in the menu.
-- [ ] **45. Rules and credits.** The exception for the root page in
+- [x] **45. Rules and credits.** The exception for the root page in
   `CLAUDE.md`; a credit table for every Kenney kit in the root `README.md`.
   **Test:** `CLAUDE.md` names the root page; the README names each kit used
   and where its files are.
+  **Done 9 Oct 2026.** `CLAUDE.md` has a second exception, for the root page;
+  the root `README.md` describes the office and credits the six Kenney kits.
 - [ ] **46. Real phones (needs you).** The whole walk on a low-end Android
   phone and an older iPhone, on mobile data.
   **Test:** walking on the street within 8 seconds of tapping the card; at

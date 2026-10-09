@@ -1475,6 +1475,40 @@
     ok(!/sessionStorage\.(setItem|removeItem)/.test(part), "Agensi Pemasaran changes the office's note");
   });
 
+  /* ---- Task 45: rules and credits ------------------------------------------------- */
+
+  test("rules: CLAUDE.md allows the office on the root page, and says what must still hold", function () {
+    var rules = text("CLAUDE.md");
+    ["Kantor Lab Bisnis", "root menu page", "`kantor/`", "`kantor/assets/`", "`agensi-pemasaran/assets/`", "integrity check", "node kantor/tests.js", "unchanged", "turned off"].forEach(function (w) {
+      ok(rules.indexOf(w) >= 0, "CLAUDE.md does not mention: " + w);
+    });
+    ok(/nothing of the office is\s+loaded until the student presses its button/.test(rules), "CLAUDE.md does not say that the menu stays plain");
+  });
+  test("credits: the root README credits Kenney for every kit the office uses, and says where the files are", function () {
+    var readme = text("README.md");
+    ok(readme.indexOf("Kenney") >= 0 && readme.indexOf("kenney.nl") >= 0 && /Creative\s+Commons Zero \(CC0\)/.test(readme), "no credit to Kenney with the licence");
+    // Which kit a model comes from can be told from where it is kept and what it is called.
+    var kits = { "City Kit (Commercial)": 0, "Platformer Kit": 0, "Mini Characters": 0, "Mini Market": 0, "Furniture Kit": 0, "Food Kit": 0 };
+    var market = ["cash-register", "display-bread", "freezers-standing", "shopping-cart", "character-employee", "market/fence"];
+    KantorMap.allModels().forEach(function (m) {
+      var kit = m.indexOf("city/") === 0 ? "City Kit (Commercial)" : m.indexOf("nature/") === 0 ? "Platformer Kit" : m.indexOf("food/") === 0 ? "Food Kit"
+              : market.indexOf(m) >= 0 ? "Mini Market" : /character-/.test(m) ? "Mini Characters" : "Furniture Kit";
+      kits[kit]++;
+    });
+    Object.keys(kits).forEach(function (kit) {
+      ok(kits[kit] > 0, "no model of " + kit + " is in use any more, but the test still expects it");
+      ok(readme.indexOf("| " + kit + " |") >= 0, "the README has no row for " + kit);
+    });
+    ["kantor/assets/city/", "kantor/assets/nature/", "kantor/assets/people/", "kantor/assets/avatars/", "kantor/assets/market/", "agensi-pemasaran/assets/"].forEach(function (dir) {
+      ok(readme.indexOf("`" + dir + "`") >= 0 && fs.existsSync(path.join(ROOT, dir)), "the README does not point to " + dir + ", or it does not exist");
+    });
+    ok(readme.indexOf("kantor/README.md") >= 0 && readme.indexOf("KANTOR.md") >= 0 && readme.indexOf("PAPAN TUGAS") >= 0, "the README does not say where the office's code, plan and tasks are");
+  });
+  test("credits: the README's table of labs is as it was", function () {
+    var readme = text("README.md");
+    menuLabs().forEach(function (l) { ok(readme.indexOf("| `" + l.path + "` | " + decoded(l.nm) + " | " + l.mk + " |") >= 0, "the row of " + l.path + " is missing or changed"); });
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;
