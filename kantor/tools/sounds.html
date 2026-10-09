@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sound tool — Kantor Lab Bisnis</title>
+<meta name="robots" content="noindex">
+<style>
+body{font-family:system-ui,sans-serif; max-width:760px; margin:24px auto; padding:0 16px; line-height:1.5; color:#17202B}
+table{border-collapse:collapse; width:100%; margin:12px 0}
+td,th{border:1px solid #CDD1C2; padding:6px 9px; text-align:left; font-size:.92rem}
+button{min-height:36px; padding:4px 12px}
+.ok{color:#1B6B4A} .bad{color:#A32020}
+</style>
+</head>
+<body>
+<h1>Sound tool</h1>
+<p>Turns sounds from Kenney's Interface Sounds into small WAV files for Kantor Lab Bisnis.
+Open this page through <code>node kantor/tools/sounds.js</code>, not as a file. See that script for why a browser is needed.</p>
+<p id="status">Working…</p>
+<table id="made"><tr><th>Sound</th><th>From</th><th>Length</th><th>Size</th><th>Peak</th><th></th><th>Saved</th></tr></table>
+<h2>Check against the sounds already in use</h2>
+<p>The four sounds Agensi Pemasaran ships were made the same way. Converted again here, each must come out the same size as the file in <code>agensi-pemasaran/assets/sounds/</code>.</p>
+<table id="check"><tr><th>Sound</th><th>From</th><th>Made here</th><th>File in use</th><th></th></tr></table>
+<script>
+/* What is made, and from which file of the kit. Add a line here for a new sound. */
+var MAKE = { buka: "open_001", tutup: "close_001", pintu: "switch_002", salah: "error_004" };
+/* The four already in use (in agensi-pemasaran/assets/sounds/), for the check. */
+var IN_USE = { click: "click_003", selesai: "confirmation_001", kunci: "confirmation_004", kartu: "maximize_006" };
+var KIT = "/agensi-pemasaran/models/kenney_interface-sounds/Audio/", USED = "/agensi-pemasaran/assets/sounds/";
+var RATE = 22050, QUIET = 0.003;      // 22 kHz, mono; samples this quiet at the very start are dropped
+
+/* One sound of the kit as a WAV file: decoded at 22 kHz, all channels mixed
+   into one, the silence before it begins taken off, 16 bits a sample. */
+function convert(name) {
+  return fetch(KIT + name + ".ogg").then(function (r) {
+    if (!r.ok) throw new Error("not found in the kit: " + name);
+    return r.arrayBuffer();
+  }).then(function (data) {
+    return new OfflineAudioContext(1, 1, RATE).decodeAudioData(data);
+  }).then(function (buf) {
+    var mono = new Float32Array(buf.length), c, i, peak = 0, from = 0;
+    for (c = 0; c < buf.numberOfChannels; c++) { var ch = buf.getChannelData(c); for (i = 0; i < mono.length; i++) mono[i] += ch[i] / buf.numberOfChannels; }
+    while (from < mono.length - 1 && Math.abs(mono[from]) <= QUIET) from++;
+    var n = mono.length - from, wav = new DataView(new ArrayBuffer(44 + n * 2));
+    function word(at, s) { for (var k = 0; k < s.length; k++) wav.setUint8(at + k, s.charCodeAt(k)); }
+    word(0, "RIFF"); wav.setUint32(4, 36 + n * 2, true); word(8, "WAVE"); word(12, "fmt "); wav.setUint32(16, 16, true); wav.setUint16(20, 1, true);
+    wav.setUint16(22, 1, true); wav.setUint32(24, RATE, true); wav.setUint32(28, RATE * 2, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true);
+    word(36, "data"); wav.setUint32(40, n * 2, true);
+    for (i = 0; i < n; i++) {
+      var v = Math.max(-1, Math.min(1, mono[from + i]));
+      peak = Math.max(peak, Math.abs(v));
+      wav.setInt16(44 + i * 2, Math.round(v * 32767), true);
+    }
+    return { bytes: wav.buffer, seconds: n / RATE, peak: peak };
+  });
+}
+function cell(row, text, cls) { var td = document.createElement("td"); td.textContent = text; if (cls) td.className = cls; row.appendChild(td); return td; }
+
+var RESULT = { made: {}, check: {}, done: false };
+var jobs = Object.keys(MAKE).map(function (out) {
+  return convert(MAKE[out]).then(function (w) {
+    var row = document.getElementById("made").insertRow(), play;
+    cell(row, out + ".wav"); cell(row, MAKE[out]); cell(row, w.seconds.toFixed(2) + " s"); cell(row, w.bytes.byteLength + " bytes"); cell(row, w.peak.toFixed(2));
+    play = document.createElement("button"); play.textContent = "Listen";
+    play.onclick = function () { new Audio(URL.createObjectURL(new Blob([w.bytes], { type: "audio/wav" }))).play(); };
+    cell(row, "").appendChild(play);
+    var saved = cell(row, "…");
+    RESULT.made[out] = { from: MAKE[out], bytes: w.bytes.byteLength, seconds: w.seconds, peak: w.peak, saved: false };
+    return fetch("/simpan/" + out + ".wav", { method: "POST", body: w.bytes }).then(function (r) {
+      RESULT.made[out].saved = r.ok;
+      saved.textContent = r.ok ? "kantor/assets/sounds/" + out + ".wav" : "not saved";
+      saved.className = r.ok ? "ok" : "bad";
+    });
+  });
+}).concat(Object.keys(IN_USE).map(function (name) {
+  return Promise.all([convert(IN_USE[name]), fetch(USED + name + ".wav").then(function (r) { return r.arrayBuffer(); })]).then(function (both) {
+    var row = document.getElementById("check").insertRow(), same = both[0].bytes.byteLength === both[1].byteLength;
+    cell(row, name + ".wav"); cell(row, IN_USE[name]); cell(row, both[0].bytes.byteLength + " bytes"); cell(row, both[1].byteLength + " bytes");
+    cell(row, same ? "same size" : "DIFFERENT", same ? "ok" : "bad");
+    RESULT.check[name] = { here: both[0].bytes.byteLength, inUse: both[1].byteLength, same: same };
+  });
+}));
+Promise.all(jobs).then(function () {
+  RESULT.done = true;
+  document.getElementById("status").textContent = "Done.";
+}, function (e) {
+  RESULT.error = String(e && e.message || e);
+  document.getElementById("status").textContent = "Something went wrong: " + RESULT.error;
+  document.getElementById("status").className = "bad";
+});
+</script>
+</body>
+</html>
