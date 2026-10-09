@@ -2203,6 +2203,36 @@
     ok(/benar: items\.filter\(Boolean\)\.length, maks: maks \};/.test(page), "skor() does not hand over how many checks were right");
   });
 
+  /* Hitung Kios gives stars. Nothing said why a round got two. */
+  test("labs: Hitung Kios has Cara bermain, and says at the end of a round where each star went", function () {
+    var page = text("hitung-kios/index.html");
+    ok(/<button id="btnHow">Cara bermain<\/button>/.test(page) && /el\("btnHow"\)\.onclick = howTo;/.test(page), "no button for Cara bermain");
+    var how = part(page, /function howTo\(\) \{[\s\S]*?\n\}/, "howTo"), end = part(page, /function akhirRonde\(\) \{[\s\S]*?\n\}/, "akhirRonde");
+    ["<h2>Cara bermain</h2>", "<h3>Bintang</h3>", "<h3>Salah dan petunjuk</h3>", "<h3>Mengulang ronde</h3>", "<h3>Ronde terkunci</h3>", "<h3>Tersimpan di mana</h3>"].forEach(function (h) {
+      ok(how.indexOf(h) >= 0, "Cara bermain has no part " + h);
+    });
+    // The rule for stars, as the lab has it, and as Cara bermain says it.
+    ok(/var b = 3;\n  if \(A\.hint >= 2 \|\| A\.salah >= 3\) b--;\n  if \(A\.hint >= 3 \|\| A\.salah >= 6\) b--;\n  b = Math\.max\(1, b\);/.test(end), "the rule for stars changed");
+    ok(/salah 3 kali, atau memakai 2 petunjuk di satu langkah/.test(how) && /salah 6 kali, atau memakai 3 petunjuk di satu langkah/.test(how) && /paling sedikit mendapat 1 bintang/.test(how), "Cara bermain gives another rule");
+    ok(/bintang: Math\.max\(b, lama \? lama\.bintang : 0\)/.test(end) && /S\.buka = Math\.max\(S\.buka, A\.i \+ 2\);/.test(end), "the best round is no longer kept, or the next round no longer opens");
+    // What counts as a hint: the most on one step; a third wrong answer on a step counts as three.
+    ok(/A\.hintL\+\+; A\.hint = Math\.max\(A\.hint, A\.hintL\);/.test(page) && /A\.hint = Math\.max\(A\.hint, 3\); \}/.test(page) && /A\.salah \+= 3;/.test(page), "how hints and mistakes are counted changed");
+    var box = { RONDE: [1, 2, 3, 4, 5, 6] };
+    vm.runInNewContext(part(page, /function kenapaBintang\([\s\S]*?\n\}/, "kenapaBintang") + "\nthis.f = kenapaBintang;", box);
+    // The lines must agree with the rule for every number of mistakes and hints.
+    for (var salah = 0; salah <= 8; salah++) for (var hint = 0; hint <= 3; hint++) {
+      var b = 3; if (hint >= 2 || salah >= 3) b--; if (hint >= 3 || salah >= 6) b--; b = Math.max(1, b);
+      var lines = box.f(b, salah, hint, null, 0), lost = lines.filter(function (l) { return /^Satu bintang (lagi )?hilang/.test(l); }).length;
+      equal(lost, 3 - b, "stars said to be lost with " + salah + " mistakes and " + hint + " hints: " + lines.join(" | "));
+      equal(lines[0], "Ronde ini: " + b + " bintang. Kamu salah " + salah + " kali. Petunjuk paling banyak di satu langkah: " + hint + ".", "the first line");
+    }
+    equal(box.f(2, 4, 1, null, 0), ["Ronde ini: 2 bintang. Kamu salah 4 kali. Petunjuk paling banyak di satu langkah: 1.", "Satu bintang hilang karena kamu salah 3 kali atau lebih.", "Ronde 2 sekarang terbuka."], "two stars, the first time");
+    equal(box.f(3, 0, 0, { bintang: 2 }, 0).slice(1), ["Tiga bintang, karena salahmu kurang dari 3 dan petunjukmu paling banyak 1 di satu langkah.", "Lebih banyak dari sebelumnya (2). Bintang ronde ini naik menjadi 3."], "three stars, again");
+    equal(box.f(1, 7, 3, { bintang: 3 }, 0).slice(-1), ["Bintang terbaikmu di ronde ini 3, jadi yang dihitung tetap 3."], "a worse round keeps the best");
+    equal(box.f(3, 0, 0, null, 5).length, 2, "the last round opens nothing");
+    ok(end.indexOf("var kenapa = kenapaBintang(b, A.salah, A.hint, lama, A.i);") < end.indexOf('S.hasil["r" + A.i] = {') && /id="kenapa"/.test(end) && /esc\(x\)/.test(end), "the lines are made after the round is saved, or are not shown");
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;

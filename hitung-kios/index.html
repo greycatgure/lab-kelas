@@ -95,6 +95,8 @@ main{max-width:1060px; margin:0 auto; padding:20px 16px 70px}
 .card{background:var(--card); border:1px solid var(--rule); border-radius:5px; padding:14px 16px; margin-bottom:14px}
 .card>h3:first-child{margin-top:0}
 .hint{font-family:var(--mono); font-size:.72rem; color:var(--ink-soft); margin:-4px 0 10px}
+ul.how{padding-left:20px; margin:0 0 12px; font-size:.93rem}
+ul.how li{margin:4px 0}
 .btn{font-family:var(--sans); font-size:.98rem; background:var(--ink); color:#fff; border:0; padding:9px 18px; border-radius:3px; cursor:pointer}
 .btn:hover{background:#0E151D}
 .btn.go{background:var(--good)} .btn.go:hover{background:#22533A}
@@ -436,6 +438,7 @@ input[type=text]{width:100%; font-family:var(--serif); font-size:1rem; padding:8
   <div class="wm">HITUNG KIOS<span>belajar bep &middot; manajemen dan kewirausahaan</span></div>
   <div class="hud" id="hud"></div>
   <div class="tools">
+    <button id="btnHow">Cara bermain</button>
     <button id="btnSop">Peta ronde</button>
     <button id="btnRapor">Kalkulator</button>
     <button id="btnExport">Export</button>
@@ -1139,12 +1142,51 @@ function stempelKios(ok, t) {
   var k = el("kios"); if (!k) return;
   var s = document.createElement("div"); s.className = "stamp " + (ok ? "ok" : "no"); s.textContent = t; s.style.fontSize = t.length > 10 ? "1.3rem" : "2.3rem"; k.appendChild(s);
 }
+/* ---------------- kenapa bintangnya segini, dan cara bermain ----------------
+   Di akhir ronde, beberapa kalimat menjelaskan bintang yang didapat: berapa
+   salah, berapa petunjuk, bintang mana yang hilang dan karena apa. Angka di
+   sini harus sama dengan yang dipakai akhirRonde().
+   b: bintang ronde ini. lama: hasil ronde ini sebelumnya, kalau ada. */
+function kenapaBintang(b, salah, hint, lama, i) {
+  var L = [], satu = [], dua = [];
+  L.push("Ronde ini: " + b + " bintang. Kamu salah " + salah + " kali. Petunjuk paling banyak di satu langkah: " + hint + ".");
+  if (hint >= 2) satu.push("memakai 2 petunjuk atau lebih di satu langkah");
+  if (salah >= 3) satu.push("salah 3 kali atau lebih");
+  if (hint >= 3) dua.push("memakai 3 petunjuk di satu langkah");
+  if (salah >= 6) dua.push("salah 6 kali atau lebih");
+  if (!satu.length) L.push("Tiga bintang, karena salahmu kurang dari 3 dan petunjukmu paling banyak 1 di satu langkah.");
+  else L.push("Satu bintang hilang karena kamu " + satu.join(" dan ") + ".");
+  if (dua.length) L.push("Satu bintang lagi hilang karena kamu " + dua.join(" dan ") + ".");
+  if (lama && lama.bintang > b) L.push("Bintang terbaikmu di ronde ini " + lama.bintang + ", jadi yang dihitung tetap " + lama.bintang + ".");
+  else if (lama && b > lama.bintang) L.push("Lebih banyak dari sebelumnya (" + lama.bintang + "). Bintang ronde ini naik menjadi " + b + ".");
+  if (!lama && i + 1 < RONDE.length) L.push("Ronde " + (i + 2) + " sekarang terbuka.");
+  return L;
+}
+function howTo() {
+  modal("<h2>Cara bermain</h2>" +
+    "<h3>Bintang</h3>" +
+    "<p>Tiap ronde yang selesai memberi 1 sampai 3 bintang. Ada " + RONDE.length + " ronde, jadi paling banyak " + (RONDE.length * 3) + " bintang.</p>" +
+    '<ul class="how">' +
+    "<li>Kamu mulai tiap ronde dengan 3 bintang.</li>" +
+    "<li>Satu bintang hilang kalau kamu salah 3 kali, atau memakai 2 petunjuk di satu langkah.</li>" +
+    "<li>Satu bintang lagi hilang kalau kamu salah 6 kali, atau memakai 3 petunjuk di satu langkah.</li>" +
+    "<li>Ronde yang selesai paling sedikit mendapat 1 bintang.</li></ul>" +
+    "<h3>Salah dan petunjuk</h3>" +
+    "<p>Salah dihitung tiap kali kartu atau jawabanmu keliru. Kalau jawabanmu salah tiga kali di satu langkah, jawabannya diberi tahu. Itu dihitung seperti 3 petunjuk.</p>" +
+    "<p>Di ronde terakhir, memilih sumber dana yang membuat kios tutup dihitung 3 kali salah.</p>" +
+    "<h3>Mengulang ronde</h3>" +
+    "<p>Ronde boleh diulang. Yang dihitung bintang terbanyakmu, jadi bintang tidak pernah berkurang. Angkanya berbeda setiap kali.</p>" +
+    "<h3>Ronde terkunci</h3><p>Ronde berikutnya terbuka setelah ronde sebelumnya selesai.</p>" +
+    "<h3>Tersimpan di mana</h3><p>Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export, lalu Import di perangkat baru.</p>" +
+    '<div class="row"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
+}
 function akhirRonde() {
   var b = 3;
   if (A.hint >= 2 || A.salah >= 3) b--;
   if (A.hint >= 3 || A.salah >= 6) b--;
   b = Math.max(1, b);
   var lama = S.hasil["r" + A.i];
+  var kenapa = kenapaBintang(b, A.salah, A.hint, lama, A.i);
   S.hasil["r" + A.i] = { bintang: Math.max(b, lama ? lama.bintang : 0), salah: A.salah, hint: A.hint, terakhir: b };
   S.buka = Math.max(S.buka, A.i + 2); save(); paintHud();
   if (b === 3) konfeti();
@@ -1153,6 +1195,8 @@ function akhirRonde() {
     '<div class="bintang" style="font-size:2.4rem">' + bintangHTML(b).replace('<div class="bintang">', "").replace("</div>", "") + "</div>" +
     "<p style=\"max-width:60ch;margin:8px auto\">" + esc(A.d.pelajaran) + "</p>" +
     '<p class="hint">' + (b === 3 ? "Sempurna: hampir tanpa salah dan tanpa banyak petunjuk." : "Ulangi ronde ini untuk dapat tiga bintang. Angkanya akan berbeda.") + "</p>" +
+    '<ul class="how" id="kenapa" style="text-align:left;max-width:60ch;margin:10px auto">' + kenapa.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" +
+    '<p class="hint">Aturan lengkapnya ada di tombol Cara bermain.</p>' +
     '<div class="row" style="justify-content:center">' + (A.i + 1 < RONDE.length ? '<button class="btn amb" id="bNx">Ronde ' + (A.i + 2) + ": " + esc(RONDE[A.i + 1].judul) + "</button>" : '<button class="btn amb" id="bNx">Lihat laporan</button>') +
     '<button class="btn ghost" id="bUl">Ulangi ronde</button><button class="btn ghost" id="bPeta">Peta ronde</button></div></div>';
   el("uji").innerHTML = "";
@@ -1200,6 +1244,7 @@ function importDialog() {
 load(); pasangKalk();
 el("modal").addEventListener("click", function (e) { if (e.target === el("modal")) closeModal(); });
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeModal(); kalkulator(false); } });
+el("btnHow").onclick = howTo;
 el("btnSop").onclick = beranda;
 el("btnRapor").onclick = function () { kalkulator(); };
 el("btnExport").onclick = exportDialog;
