@@ -358,7 +358,7 @@ var KantorOffice = (function () {
       var exit = M.SCENES[now.id].exits.filter(function (e) { return e.to === room.scene; })[0];
       if (!exit) return;
       wanted = roomId;
-      if (!built[exit.to] || !built[exit.to].furnished) fetchScene(exit.to);
+      prefetch(exit.to);
       walkTo(exit.stand[0], exit.stand[1], function () { face(exit.at[0], exit.at[1]); go(exit); });
       return;
     }
@@ -370,9 +370,17 @@ var KantorOffice = (function () {
     if (o) walkTo(o.x + (o.x - o.beyond[0]) * 3, o.z + (o.z - o.beyond[1]) * 3, null);
   }
 
+  // The whole scene, as a map of progress: every room shows its name and how far the student is in its lab.
   function setWhole(on) {
     whole = on;
     viewBtn.textContent = whole ? "Ikuti tokoh" : "Lihat seluruh kantor";
+    if (!now) return;
+    now.labels.forEach(function (l) {
+      if (!l.room) return;
+      var room = M.room(l.room), p = whole && room && room.lab ? progressOf(room.lab) : null;
+      l.el.textContent = l.text + (p && p.state !== "rusak" ? " \u00b7 " + p.done + " dari " + p.total : "");
+    });
+    if (avatar) rouse(now, avatar.group.position.x, avatar.group.position.z);
   }
   /* The sound setting is the one Agensi Pemasaran remembers: a student who
      turned sound off there finds it off here, and the other way round. */
@@ -586,6 +594,77 @@ var KantorOffice = (function () {
       g.fillStyle = "#FBF3DE"; g.font = "bold " + h * 0.42 + FONT; g.textBaseline = "middle";
       g.fillText("KOPI SENJA", h * 1.0, h * 0.54, w - h * 1.12);
     },
+    // A screen: a coloured bar with a word on it, and lines of text below.
+    layar: function (g, w, h, o) {
+      g.fillStyle = "#17202B"; g.fillRect(0, 0, w, h);
+      g.fillStyle = o.colour; g.fillRect(0, 0, w, h * 0.3);
+      g.fillStyle = "#fff"; g.font = "bold " + h * 0.19 + FONT; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText(o.title, w / 2, h * 0.16, w * 0.9);
+      g.fillStyle = "#8FA3B5";
+      [0.44, 0.58, 0.72, 0.86].forEach(function (y, k) { g.fillRect(w * 0.1, h * y, w * (0.8 - k * 0.14), h * 0.055); });
+    },
+    // A chart: a title and bars.
+    grafik: function (g, w, h, o) {
+      g.fillStyle = "#FBFBF7"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#17202B"; g.font = "bold " + h * 0.16 + FONT; g.textBaseline = "middle"; g.fillText(o.title, w * 0.06, h * 0.14);
+      g.fillRect(w * 0.06, h * 0.9, w * 0.88, h * 0.02);
+      g.fillStyle = o.colour;
+      o.bars.forEach(function (b, k) { g.fillRect(w * (0.1 + k * 0.21), h * (0.9 - b * 0.62), w * 0.15, h * b * 0.62); });
+    },
+    // A plain backdrop, as in a photo studio.
+    polos: function (g, w, h, o) {
+      g.fillStyle = o.colour; g.fillRect(0, 0, w, h);
+      g.fillStyle = "rgba(23,32,43,.08)"; g.fillRect(0, h * 0.82, w, h * 0.18);
+    },
+    // A sheet of paper with a heading: a calendar, a wireframe, sticky notes, a route on a map, a Business Model Canvas.
+    kertas: function (g, w, h, o) {
+      g.fillStyle = "#FBFBF7"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#17202B"; g.fillRect(0, 0, w, h * 0.2);
+      g.fillStyle = "#F2C14E"; g.font = "bold " + h * 0.13 + FONT; g.textBaseline = "middle"; g.fillText(o.title, w * 0.04, h * 0.105, w * 0.92);
+      var x0 = w * 0.05, y0 = h * 0.27, bw = w * 0.9, bh = h * 0.66, i, j;
+      g.strokeStyle = "#8E9685"; g.lineWidth = Math.max(2, h * 0.012);
+      if (o.kind === "kalender") {
+        for (i = 0; i < 7; i++) for (j = 0; j < 4; j++) {
+          g.fillStyle = (i * 3 + j * 5) % 7 === 0 ? "#2547C8" : (i + j * 2) % 5 === 0 ? "#F2C14E" : "#E6E9DC";
+          g.fillRect(x0 + i * bw / 7 + 2, y0 + j * bh / 4 + 2, bw / 7 - 4, bh / 4 - 4);
+        }
+      } else if (o.kind === "wireframe" || o.kind === "wireframe2") {
+        g.strokeRect(x0, y0, bw, bh * 0.16);
+        if (o.kind === "wireframe") {
+          g.strokeRect(x0, y0 + bh * 0.24, bw, bh * 0.36);
+          for (i = 0; i < 3; i++) g.strokeRect(x0 + i * bw * 0.35, y0 + bh * 0.68, bw * 0.3, bh * 0.32);
+        } else {
+          g.strokeRect(x0, y0 + bh * 0.24, bw * 0.45, bh * 0.76);
+          g.fillStyle = "#CDD1C2";
+          for (i = 0; i < 4; i++) g.fillRect(x0 + bw * 0.52, y0 + bh * (0.28 + i * 0.13), bw * (0.46 - i * 0.07), bh * 0.06);
+          g.fillStyle = "#0F6070"; g.fillRect(x0 + bw * 0.52, y0 + bh * 0.84, bw * 0.3, bh * 0.16);
+        }
+      } else if (o.kind === "tempel") {
+        ["#F2C14E", "#F4A6A0", "#9FD3B6", "#A9C3F0", "#F2C14E", "#9FD3B6", "#F4A6A0", "#A9C3F0"].forEach(function (c, k) {
+          g.fillStyle = c; g.fillRect(x0 + (k % 4) * bw / 4 + 4, y0 + Math.floor(k / 4) * bh / 2 + 4, bw / 4 - 10, bh / 2 - 10);
+        });
+      } else if (o.kind === "peta") {
+        g.fillStyle = "#E6E9DC"; g.fillRect(x0, y0, bw, bh);
+        g.strokeStyle = "#A32A1B"; g.lineWidth = h * 0.03; g.setLineDash([h * 0.06, h * 0.04]);
+        g.beginPath(); g.moveTo(x0 + bw * 0.12, y0 + bh * 0.8); g.lineTo(x0 + bw * 0.4, y0 + bh * 0.45); g.lineTo(x0 + bw * 0.62, y0 + bh * 0.6); g.lineTo(x0 + bw * 0.88, y0 + bh * 0.2); g.stroke();
+        g.setLineDash([]);
+        g.fillStyle = "#A32A1B";
+        [[0.12, 0.8], [0.88, 0.2]].forEach(function (d) { g.beginPath(); g.arc(x0 + bw * d[0], y0 + bh * d[1], h * 0.045, 0, Math.PI * 2); g.fill(); });
+      } else if (o.kind === "bmc") {
+        // The nine boxes of the canvas: five columns on top (the outer and middle ones full height), two boxes below.
+        var top = bh * 0.68, col = bw / 5;
+        [0, 2, 4].forEach(function (k) { g.strokeRect(x0 + k * col, y0, col, top); });
+        [1, 3].forEach(function (k) { g.strokeRect(x0 + k * col, y0, col, top / 2); g.strokeRect(x0 + k * col, y0 + top / 2, col, top / 2); });
+        g.strokeRect(x0, y0 + top, bw / 2, bh - top); g.strokeRect(x0 + bw / 2, y0 + top, bw / 2, bh - top);
+        ["#F2C14E", "#9FD3B6", "#F4A6A0", "#A9C3F0"].forEach(function (c, k) { g.fillStyle = c; g.fillRect(x0 + (k * 1.2 + 0.25) * col, y0 + top * (0.15 + (k % 2) * 0.4), col * 0.4, top * 0.2); });
+      }
+    },
+    // The kiosk's price board, with the question its lab asks.
+    bep: function (g, w, h) {
+      g.fillStyle = "#6E2C21"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#F2C14E"; g.font = "bold " + h * 0.6 + FONT; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText("BEP?", w / 2, h * 0.54, w * 0.9);
+    },
     // The task board: a heading and a list with boxes to tick.
     tugas: function (g, w, h) {
       g.fillStyle = "#FBFBF7"; g.fillRect(0, 0, w, h);
@@ -620,10 +699,11 @@ var KantorOffice = (function () {
       });
     }
   };
-  function picture(kind, w, h) {
+  function picture(kind, w, h, opts) {
     var c = document.createElement("canvas");
-    c.width = 512; c.height = Math.round(512 * h / w);
-    PICTURES[kind](c.getContext("2d"), c.width, c.height);
+    if (w >= h) { c.width = 512; c.height = Math.round(512 * h / w); }
+    else { c.height = 384; c.width = Math.round(384 * w / h); }
+    PICTURES[kind](c.getContext("2d"), c.width, c.height, opts || {});
     var tex = new THREE.CanvasTexture(c);
     tex.encoding = THREE.sRGBEncoding;
     return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
@@ -660,7 +740,7 @@ var KantorOffice = (function () {
 
   /* ---- A scene -------------------------------------------------------------
      Each of the two scenes of map.js is built once and kept:
-       { id, group, floor, ground, taps, labels, pins, tags, furnished }
+       { id, group, floor, ground, taps, labels, pins, tags, zones }
      floor is M.floor(id): where one may stand, and the way from here to there.
 
      A scene is first built as a shell, which needs no file at all: floors,
@@ -712,7 +792,8 @@ var KantorOffice = (function () {
 
   function build(id) {
     var sc = M.SCENES[id], f = M.floor(id, []);
-    var st = { id: id, group: new THREE.Group(), floor: f, taps: [], labels: [], pins: [], people: [], tags: el("div", "kt-tags"), furnished: false };
+    var st = { id: id, group: new THREE.Group(), floor: f, taps: [], labels: [], pins: [], zones: {}, tags: el("div", "kt-tags") };
+    zoneKeys(id).forEach(function (key) { st.zones[key] = { state: "shell", group: null, people: [] }; });
 
     // The ground, the floors of the hall and the rooms, and the scene's flat shapes: one mesh.
     var rects = [[f.west - 40, f.north - 40, f.east + 40, f.south + 40, sc.ground]], zones = M.zones(id), solid = [];
@@ -738,8 +819,6 @@ var KantorOffice = (function () {
       rects.push([e.at[0] - 1, e.at[1] - 0.75, e.at[0] + 1, e.at[1] - 0.08, 0x59616E]);
       [-1, 1].forEach(function (end) { solid.push([e.at[0] + end * 1.08 - 0.09, e.at[0] + end * 1.08 + 0.09, 0, 1.25, e.at[1] - 0.17, e.at[1] + 0.01, 0x17202B]); });
     });
-    // The few things made of plain boxes (the wing's door).
-    M.shapes(id).forEach(function (b) { solid.push(b); });
     if (solid.length) st.group.add(boxes(solid));
     st.group.add(flats(rects, function (k) { return k === 0 ? -0.03 : k <= zones.length ? 0 : 0.004 + (k - zones.length) * 0.002; }));
     // What a tap on the floor hits.
@@ -749,7 +828,7 @@ var KantorOffice = (function () {
     st.group.add(st.ground);
 
     M.signs(id).forEach(function (g) {
-      var m = picture(g[0], g[4], g[5]);
+      var m = picture(g[0], g[4], g[5], g[7]);
       m.position.set(g[1], g[2], g[3]);
       m.rotation.y = g[6] * Math.PI / 180;
       st.group.add(m);
@@ -776,47 +855,74 @@ var KantorOffice = (function () {
       l.el.style.display = "none";
       st.tags.appendChild(l.el);
     });
-    furnish(st);
     return st;
   }
 
-  // Every model a scene's furniture and people need.
-  function modelsOf(id) {
+  /* ---- Rooms that wake and rest (KANTOR.md, section 8.3) ---------------------
+     A scene's furniture is kept per zone: what stands outside ("luar"), the
+     hall, and each room. A zone is
+       "shell"    floor and walls only: its models have not been asked for
+       "waking"   its models are on their way
+       "awake"    furnished and drawn
+       "resting"  furnished but not drawn: the avatar is far away
+       "failed"   a model could not be fetched; it is tried again the next time
+                  the scene is entered
+     map.js says which rooms should be awake for where the avatar stands. Only
+     the furniture of zones that have it is in the avatar's way, so a shell is
+     a room one can walk straight through. */
+  function zoneKeys(id) {
+    var sc = M.SCENES[id];
+    return ["luar", sc.hall.id].concat(sc.rooms.map(function (r) { return r.id; }));
+  }
+  function zoneOfKey(key) { return key === "luar" ? null : key; }
+  function has(st, zoneId) {
+    var zn = st.zones[zoneId === null ? "luar" : zoneId];
+    return !!zn && (zn.state === "awake" || zn.state === "resting");
+  }
+  function peopleOf(st) {
     var out = [];
-    M.everything(id).concat(M.persons(id)).forEach(function (p) { if (out.indexOf(p.model) < 0) out.push(p.model); });
+    Object.keys(st.zones).forEach(function (key) { var zn = st.zones[key]; if (zn.state === "awake" && zn.group.visible) out = out.concat(zn.people); });
     return out;
   }
-  // Put a scene's furniture in, once all of it is here. Until then it stays a shell.
-  function furnish(st) {
-    if (st.furnished || !modelsOf(st.id).every(function (m) { return lib[m]; })) return;
-    M.everything(st.id).forEach(function (p) { st.group.add(piece(p)); });
+
+  // Put one zone's furniture in: its models have all arrived.
+  function furnishZone(st, key) {
+    var zoneId = zoneOfKey(key), zn = st.zones[key], g = new THREE.Group(), solid = [];
+    M.everything(st.id).forEach(function (p) { if (p.zone === zoneId) g.add(piece(p)); });
     // Standing boards: a dark frame on two legs, with a picture on its south face.
-    var solid = [];
     M.boards(st.id).forEach(function (b) {
+      if (b.room !== zoneId) return;
       solid.push([b.x - b.w / 2 - 0.04, b.x + b.w / 2 + 0.04, b.base - 0.04, b.base + b.h + 0.04, b.z - 0.04, b.z + 0.02, 0x2B3440]);
       [-1, 1].forEach(function (end) { solid.push([b.x + end * b.w * 0.38 - 0.03, b.x + end * b.w * 0.38 + 0.03, 0, b.base, b.z - 0.03, b.z + 0.01, 0x2B3440]); });
-      var m = picture(b.picture, b.w, b.h);
+      var m = picture(b.picture, b.w, b.h, b.opts);
       m.position.set(b.x, b.base + b.h / 2, b.z + 0.026);
-      st.group.add(m);
+      g.add(m);
     });
-    if (solid.length) st.group.add(boxes(solid));
+    // The few things made of plain boxes: the wing's door, a camera on a tripod, a copier.
+    M.shapes(st.id).forEach(function (b) { if (b[7] === zoneId) solid.push(b); });
+    if (solid.length) g.add(boxes(solid));
     // People. 0 degrees faces south, toward the camera.
+    zn.people = [];
     M.persons(st.id).forEach(function (p) {
+      if (p.zone !== zoneId) return;
       var c = character(p.model);
       c.group.position.set(p.x, p.y, p.z);
       c.group.rotation.y = p.turn * Math.PI / 180;
       c.play(p.clip);
       c.fidget = p.clip !== "sit";
-      st.group.add(c.group);
-      st.people.push(c);
+      g.add(c.group);
+      zn.people.push(c);
       if (c.fidget) {
         var sh = shadow();
         sh.position.x = p.x; sh.position.z = p.z;
-        st.group.add(sh);
+        g.add(sh);
       }
     });
-    st.floor = M.floor(st.id);
-    st.furnished = true;
+    zn.group = g;
+    zn.state = "awake";
+    st.group.add(g);
+    // The way now goes round this furniture too.
+    st.floor = M.floor(st.id, M.blocks(st.id, function (z) { return has(st, z); }));
     // Furniture may have landed where the avatar stands: it steps aside.
     if (now === st && avatar) {
       var p = avatar.group.position;
@@ -826,14 +932,34 @@ var KantorOffice = (function () {
       }
     }
   }
-  /* Ask for a scene's models, in the background. When they have all arrived
-     the scene is furnished; when one cannot be loaded it stays a shell, and
-     heading for the door again tries again. */
-  function fetchScene(id) {
-    return models(modelsOf(id)).then(function () {
-      if (built[id]) furnish(built[id]);
-      return true;
-    }, function () { return false; });
+  /* For the avatar at (x, z): ask for the models of rooms that should wake,
+     show the rooms that are awake, hide the ones that rest. With the whole
+     scene in view only the hall and the avatar's own room keep their
+     furniture; every other room is drawn as a shell. */
+  function rouse(st, x, z) {
+    var want = M.wanted(st.id, x, z, wanted), hall = M.SCENES[st.id].hall.id;
+    zoneKeys(st.id).forEach(function (key) {
+      var zn = st.zones[key], w = key === "luar" ? "wake" : want[key];
+      if (w === "wake" && zn.state === "shell") {
+        var needs = M.zoneModels(st.id, zoneOfKey(key));
+        if (needs.every(function (m) { return lib[m]; })) furnishZone(st, key);
+        else {
+          zn.state = "waking";
+          models(needs).then(function () {
+            if (built[st.id] === st && zn.state === "waking") furnishZone(st, key);
+          }, function () { if (zn.state === "waking") zn.state = "failed"; });
+        }
+      } else if (w === "wake" && zn.state === "resting") zn.state = "awake";
+      else if (w === "rest" && zn.state === "awake") zn.state = "resting";
+      if (zn.group) zn.group.visible = zn.state === "awake" && (!whole || key === "luar" || key === hall || key === zone);
+    });
+  }
+  // Before going through a door: ask for what will be awake on the other side, while the avatar is still walking.
+  function prefetch(id) {
+    var at = M.SCENES[id].exits[0].stand, want = M.wanted(id, at[0], at[1], wanted);
+    zoneKeys(id).forEach(function (key) {
+      if (key === "luar" || want[key] === "wake") models(M.zoneModels(id, zoneOfKey(key))).catch(function () { /* that room stays a shell */ });
+    });
   }
 
   // Show a scene, with the avatar at (x, z).
@@ -844,9 +970,12 @@ var KantorOffice = (function () {
     stage.add(now.group);
     view.insertBefore(now.tags, renderer.domElement.nextSibling);
     stage.background = new THREE.Color(M.SCENES[id].sky);
-    if (!now.furnished) fetchScene(id);
     put(x, z);
     zone = M.zoneOf(id, x, z);
+    // A room whose models could not be fetched last time is tried again.
+    Object.keys(now.zones).forEach(function (key) { if (now.zones[key].state === "failed") now.zones[key].state = "shell"; });
+    rouse(now, x, z);
+    rouseIn = 0.25;
     focus.set(x, 0.4, z);
     dist = 0;
   }
@@ -1041,7 +1170,7 @@ var KantorOffice = (function () {
       walkTo(station.stand[0], station.stand[1], function () { face(station.at[0], station.at[1]); use(station); });
     } else if (exit) {
       // The other scene's models are asked for now, while the avatar is still walking to the door.
-      if (!built[exit.to] || !built[exit.to].furnished) fetchScene(exit.to);
+      prefetch(exit.to);
       walkTo(exit.stand[0], exit.stand[1], function () { face(exit.at[0], exit.at[1]); go(exit); });
     } else {
       walkTo(hit.point.x, hit.point.z, null);
@@ -1109,7 +1238,7 @@ var KantorOffice = (function () {
     fidgetIn -= dt;
     if (fidgetIn > 0) return;
     fidgetIn = 3 + Math.random() * 3;
-    var standing = now.people.filter(function (c) { return c.fidget; });
+    var standing = peopleOf(now).filter(function (c) { return c.fidget; });
     if (!standing.length) return;
     var c = standing[Math.floor(Math.random() * standing.length)];
     c.play(Math.random() < 0.5 ? "emote-yes" : "interact-right");
@@ -1118,7 +1247,7 @@ var KantorOffice = (function () {
 
   /* ---- Every frame --------------------------------------------------------- */
 
-  var running = false, prev = 0;
+  var running = false, prev = 0, rouseIn = 0;
 
   function tick(t) {
     if (!running) return;
@@ -1157,7 +1286,10 @@ var KantorOffice = (function () {
 
     avatar.mixer.update(dt);
     avatarShadow.position.x = avatar.group.position.x; avatarShadow.position.z = avatar.group.position.z;
-    now.people.forEach(function (c) { c.mixer.update(dt); });
+    peopleOf(now).forEach(function (c) { c.mixer.update(dt); });
+    // A few times a second: which rooms should be awake for where the avatar is now.
+    rouseIn -= dt;
+    if (rouseIn <= 0) { rouseIn = 0.25; rouse(now, avatar.group.position.x, avatar.group.position.z); }
     fidget(dt);
     now.pins.forEach(function (pn, k) {
       pn.position.y = pn.userData.base + Math.sin(t / 320 + k) * 0.045;
@@ -1258,7 +1390,8 @@ var KantorOffice = (function () {
       out.scene = now.id; out.zone = zone; out.whole = whole;
       out.x = avatar.group.position.x; out.z = avatar.group.position.z;
       out.walking = path.length > 0;
-      out.busy = busy; out.furnished = now.furnished; out.paused = paused;
+      out.busy = busy; out.furnished = has(now, zone); out.paused = paused;
+      out.zones = {}; Object.keys(now.zones).forEach(function (key) { out.zones[key] = now.zones[key].state + (now.zones[key].group && !now.zones[key].group.visible ? " (hidden)" : ""); });
       out.lab = labEl ? { name: labEl.querySelector("b").textContent, src: labEl.querySelector("iframe").getAttribute("src") } : null;
       out.popup = sheet ? { room: sheetFor, title: sheet.querySelector("h2").textContent, text: [].map.call(sheet.querySelectorAll("p"), function (n) { return n.textContent; }),
                             rows: [].map.call(sheet.querySelectorAll(".kt-row"), function (r) { return [].map.call(r.querySelectorAll("b, span"), function (n) { return n.textContent; }); }),
@@ -1283,7 +1416,7 @@ var KantorOffice = (function () {
           .intersectObjects(now.group.children.filter(function (o) { return o !== now.ground && now.taps.indexOf(o) < 0; }), true)[0];
         return h ? [h.point.x, h.point.y, h.point.z].map(function (v) { return Math.round(v * 1000) / 1000; }) : null;
       };
-      out.labels = now.labels.filter(function (l) { return l.el.style.display !== "none"; }).map(function (l) { return l.text; });
+      out.labels = now.labels.filter(function (l) { return l.el.style.display !== "none"; }).map(function (l) { return l.el.textContent; });
       return out;
     };
   }

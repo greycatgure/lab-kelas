@@ -634,6 +634,21 @@ in the preview.
 
 Not tried yet: a real phone (tasks 33 and 46), and how fast it draws there.
 
+**Since Slice 1 (all on 9 Oct 2026):** the wing's hall (35), background music
+(42b), the guest book and the two boards (17 to 20), rooms that wake and rest
+(8, 38), the whole-office view as a map of progress (41), the kiosk (14) and
+the other seven rooms (22 to 28). Every room of the building is now
+furnished. With all of it:
+
+| What | Result |
+| --- | --- |
+| Tests (`node kantor/tests.js`) | 113 pass |
+| First load, by file size | 1,45 MB (limit 3 MB) |
+| Fetched on entering the building | 508 KB: reception, corridor and the four rooms near the front door |
+| Any one room, its own files | 50 to 98 KB (limit 400 KB) |
+| Draw calls following the avatar | 157 at most (limit 350) |
+| Draw calls with the whole office in view | 83 (limit 150) |
+
 ### A. Groundwork
 
 - [x] **1. Test runner and "labs unchanged".** `kantor/tests.js` in the style
@@ -681,10 +696,15 @@ Not tried yet: a real phone (tasks 33 and 46), and how fast it draws there.
   **Done 9 Oct 2026.** The format and the table of sizes came with Slice 1;
   now the check also draws the failing room (`#` in the way, `.` reached,
   `x` sealed off), and a test seals a room on purpose to see it fail.
-- [ ] **8. Which rooms are awake.** A function from the avatar's position to
+- [x] **8. Which rooms are awake.** A function from the avatar's position to
   the state of every room (section 8.3).
-  **Test:** at the front door only reception is waking; in the middle of the
-  corridor the rooms within 8 units are; a room 14 units away is resting.
+  **Test:** at the front door reception and the rooms with a door within 8
+  units are waking; in the middle of the corridor the rooms within 8 units
+  are; a room more than 14 units away is resting.
+  **Done 9 Oct 2026** (`wanted` in `map.js`). The first wording of this test
+  said "at the front door only reception is waking". That cannot hold with
+  the 8 units of section 8.3: four rooms have a door within 8 units of the
+  front door. The numbers of section 8.3 were kept and the test corrected.
 
 ### C. The menu page and the switch
 
@@ -712,9 +732,12 @@ Not tried yet: a real phone (tasks 33 and 46), and how fast it draws there.
   past, both loaded after the first frame.
   **Test:** with the network slowed, the student can walk before any car has
   arrived; the street's total stays under 3 MB.
-- [ ] **14. The kiosk: Hitung Kios.** Till, bread stand, fridge, goods,
+- [x] **14. The kiosk: Hitung Kios.** Till, bread stand, fridge, goods,
   awning, the seller, a "BEP?" board, the thing to tap.
   **Test:** reachable; under its room budget; the lab card shows Hitung Kios.
+  **Done 9 Oct 2026.** The stall, the seller (arriving a moment after the
+  rest), a "BEP?" board over the fridge, a parasol. The first load with the
+  stall is 1,45 MB by file size.
 - [x] **15. Through the door.** The fade from Jalan to Gedung; reception
   begins loading when the student first heads for the door.
   **Test:** the avatar arrives just inside the front door; with reception's
@@ -768,13 +791,20 @@ screenshot and say it is recognisable **(needs you)**.
   pass (no sealed corners, 118 KB of its own files, the till opens
   `kas-kecil/`). **Whether it is recognisable is still yours to say**, from
   the preview.
-- [ ] **22. Meja Sekretaris.**
-- [ ] **23. Lab Tiga Engine.**
-- [ ] **24. Lab Analitik & Pre-Post.**
-- [ ] **25. Studio UMKM.**
-- [ ] **26. Ruang Rancang.**
-- [ ] **27. Studio Kode.**
-- [ ] **28. Ruang Usaha.**
+- [x] **22. Meja Sekretaris.** Built 9 Oct 2026: the desk, filing cabinets, a calendar and a trip map on boards, a copier of boxes, 78 KB of its own files. The checks by
+  test pass; **whether it is recognisable is yours to say**.
+- [x] **23. Lab Tiga Engine.** Built 9 Oct 2026: three screens (Search, Answer, Generative), a long table with laptops, 61 KB of its own files. The checks by
+  test pass; **whether it is recognisable is yours to say**.
+- [x] **24. Lab Analitik & Pre-Post.** Built 9 Oct 2026: charts Sebelum and Sesudah, two desks with double screens, 64 KB of its own files. The checks by
+  test pass; **whether it is recognisable is yours to say**.
+- [x] **25. Studio UMKM.** Built 9 Oct 2026: a backdrop, a camera on a tripod over a table of products, a content calendar, the partner's table, 75 KB of its own files. The checks by
+  test pass; **whether it is recognisable is yours to say**.
+- [x] **26. Ruang Rancang.** Built 9 Oct 2026: wireframes and sticky notes on the wall, one big table, a screen, 68 KB of its own files. The checks by
+  test pass; **whether it is recognisable is yours to say**.
+- [x] **27. Studio Kode.** Built 9 Oct 2026: two rows of desks with screens and keyboards, a bench under a 360 and a 1280 screen, 50 KB of its own files. The checks by
+  test pass; **whether it is recognisable is yours to say**.
+- [x] **28. Ruang Usaha.** Built 9 Oct 2026: a Business Model Canvas on a board, a round table, boxes of stock, 51 KB of its own files. The checks by
+  test pass; **whether it is recognisable is yours to say**.
 - [ ] **29. The pool of colleagues.** Three figures lent to whichever rooms
   are awake.
   **Test:** walking the whole building never loads more than six character
@@ -831,11 +861,19 @@ screenshot and say it is recognisable **(needs you)**.
 
 ### I. Loading and limits
 
-- [ ] **38. Shells, waking, resting.** Section 8.3 in the picture.
+- [x] **38. Shells, waking, resting.** Section 8.3 in the picture.
   **Test:** on the street no room's file has been requested; walking to one
   room requests only that room's files; draw calls stay under 350 while
   walking the whole corridor; a blocked model leaves a shell and a working
   lab card.
+  **Done 9 Oct 2026.** In the preview: on the street only the street's 19
+  model files had been asked for; entering fetched reception and the four
+  rooms near the front door (508 KB), the others as the avatar came near; a
+  room with one model blocked stayed a shell with a working card, while the
+  rooms beside it were furnished, and it was furnished on the next visit; at
+  most 150 draw calls along the corridor and 157 anywhere.
+  One difference from the first wording: walking to a room also wakes its
+  neighbours within 8 units, not that room alone.
 - [ ] **39. The student's rooms first.** Quiet loading of the class's rooms
   once reception is awake.
   **Test:** after ten idle seconds in reception as a 5BDB student, that
@@ -844,10 +882,14 @@ screenshot and say it is recognisable **(needs you)**.
   frames a second, back to the menu with a message; "Coba lagi" for models.
   **Test:** at 10 frames a second the menu appears with the message and the
   choice is remembered; turning the network off mid-walk breaks nothing.
-- [ ] **41. Lihat seluruh kantor.** The zoomed-out view with shells, names
+- [x] **41. Lihat seluruh kantor.** The zoomed-out view with shells, names
   and progress on every room.
   **Test:** the numbers equal the progress board's; draw calls under 150 in
   this view.
+  **Done 9 Oct 2026.** Each room's name shows "· 2 dari 6" and the like, from
+  the same readers as the board. Only the walkway and the avatar's own room
+  keep their furniture in this view: 83 draw calls in the building, 37 on the
+  street.
 
 ### J. Sounds
 

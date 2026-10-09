@@ -200,26 +200,37 @@ var KantorMap = (function () {
     "bench": [0, 0, -0.2, 0.4, 0.47, 0],
     "benchCushion": [0, 0, -0.2, 0.4, 0.46, 0],
     "bookcaseClosedWide": [0, 0, -0.25, 0.8, 0.79, 0],
+    "bookcaseOpen": [0, 0, -0.25, 0.4, 0.88, 0],
+    "bookcaseOpenLow": [0, 0, -0.25, 0.4, 0.4, 0],
     "books": [0, 0, -0.0945, 0.1504, 0.1039, 0],
+    "cabinetTelevision": [0, 0, -0.25, 0.8, 0.31, 0],
     "cardboardBoxClosed": [0, 0, -0.2125, 0.2125, 0.281, 0],
     "cash-register": [-0.4, 0, -0.4, 0.45, 0.5949, 0.45],
+    "chairCushion": [0, 0, -0.2, 0.2, 0.46, 0],
     "chairDesk": [0, 0, -0.3143, 0.335, 0.6076, 0],
+    "character-employee": [-0.3903, 0, -0.2109, 0.3903, 0.7234, 0.1905],
     "character-female-a": [-0.5494, 0, -0.2919, 0.5494, 0.7755, 0.2076],
     "character-female-c": [-0.3836, 0, -0.2919, 0.3836, 0.7755, 0.2076],
     "city/building-e": [-0.82, 0, -0.5039, 0.82, 0.893, 0.5039],
     "city/detail-awning-wide": [-0.4, 0, 0.1, 0.4, 0.4, 0.2479],
+    "city/detail-parasol-a": [-0.1732, 0, -0.2, 0.1732, 0.45, 0.2],
     "city/low-detail-building-d": [-0.25, 0, -0.25, 0.25, 1.75, 0.25],
     "city/low-detail-building-e": [-0.25, 0, -0.25, 0.25, 1.8, 0.25],
     "city/low-detail-building-f": [-0.25, 0, -0.25, 0.25, 2, 0.25],
     "city/low-detail-building-k": [-0.25, 0, -0.25, 0.25, 1.55, 0.25],
     "city/low-detail-building-n": [-0.25, 0, -0.25, 0.25, 0.7, 0.25],
     "city/low-detail-building-wide-a": [-0.5, 0, -0.25, 0.5, 1.1, 0.25],
+    "computerKeyboard": [0, 0, -0.1182, 0.2822, 0.0276, 0],
     "computerScreen": [0, 0, -0.104, 0.3927, 0.2943, 0],
     "desk": [-0.01, 0, -0.38, 0.7245, 0.3844, 0.0123],
     "display-bread": [-0.35, 0, -0.3, 0.35, 0.5, 0.3],
+    "food/bag": [-0.1101, 0, -0.2059, 0.1101, 0.5998, 0.2059],
     "food/croissant": [-0.173, 0, -0.2388, 0.173, 0.1936, 0.2388],
     "food/cup-coffee": [-0.1081, 0, -0.1644, 0.1081, 0.14, 0.1223],
+    "food/cupcake": [-0.1776, 0, -0.1538, 0.1776, 0.4238, 0.1538],
+    "food/donut-sprinkles": [-0.1225, 0, -0.1415, 0.1225, 0.095, 0.1415],
     "food/plate": [-0.4459, 0, -0.4459, 0.4459, 0.09, 0.4459],
+    "freezers-standing": [-0.5, 0, -0.5, 0.5, 0.9, 0],
     "kitchenBar": [0, 0, -0.21, 0.43, 0.42, 0],
     "kitchenCoffeeMachine": [0, 0, -0.2402, 0.1895, 0.1775, 0],
     "lampRoundFloor": [-0.016, 0, -0.1478, 0.136, 0.86, 0.0278],
@@ -239,14 +250,19 @@ var KantorMap = (function () {
     "rugDoormat": [0, 0, -0.237, 0.4293, 0.01, 0],
     "rugRectangle": [0, 0, -0.92, 1.57, 0.01, 0],
     "rugRound": [0, 0, -0.92, 0.92, 0.01, 0],
+    "rugRounded": [0, 0, -0.92, 1.57, 0.01, 0],
+    "rugSquare": [0, 0, -0.92, 0.9043, 0.01, 0],
     "sideTableDrawers": [-0.01, 0, -0.21, 0.5245, 0.3844, 0.0123],
     "stoolBar": [0, 0, -0.2299, 0.2654, 0.435, 0],
     "tableCoffee": [-0.461, 0, -0.3, 0.2, 0.23, 0.1],
+    "tableCross": [0, 0, -0.4474, 0.8521, 0.3474, 0],
+    "tableRound": [0, -0.27, -0.8, 0.6928, 0.0967, 0],
+    "televisionModern": [-0.3424, 0, -0.0642, 0.3424, 0.4548, 0.0642],
     "trashcan": [-0.1038, 0, -0.1116, 0.1038, 0.4279, 0.1225]
   }/*END-SIZES*/;
 
-  // Under a tree it is the trunk that is in the way, not the crown: the part of the footprint that blocks.
-  var SLIM = { "nature/tree": 0.2 };
+  // Under a tree it is the trunk that is in the way, not the crown (and under a parasol its pole): the part of the footprint that blocks.
+  var SLIM = { "nature/tree": 0.2, "city/detail-parasol-a": 0.12 };
 
   var AVATAR = "character-female-a";     // the avatar until the student chooses one in the guest book; the biggest of the six files
   /* The six avatars of the guest book. Only the chosen one's model is ever
@@ -345,8 +361,18 @@ var KantorMap = (function () {
               things: [ ["nature/tree", -8.2, -0.75, 0, 0, "h2.5"], ["nature/hedge", -6.9, -1.25, 0, 0, "w1.1"], ["nature/hedge", -5.8, -1.25, 0, 0, "w1.1"],
                         ["nature/hedge", 2.3, -1.25, 0, 0, "w1.1"], ["nature/hedge", 3.4, -1.25, 0, 0, "w1.1"] ] },
       rooms: [
-        { id: "hitung-kios", lab: "hitung-kios/", rect: [5, -1.5, 9, 1.5], floor: 0xD9C7A8, walls: false, tag: [7, 0.9, -1.3],
-          doors: [ { side: "w", at: 0, width: 3, to: "trotoar" } ] }
+        /* Hitung Kios: a stall at the back of the pavement. From west to east a
+           drinks fridge with the price board over it, the till with the seller
+           behind it, a bread stand, and a small table under a parasol. */
+        { id: "hitung-kios", lab: "hitung-kios/", rect: [5, -1.5, 9, 1.5], floor: 0xD9C7A8, walls: false, tag: [7, 1.75, -1.2],
+          doors: [ { side: "w", at: 0, width: 3, to: "trotoar" } ],
+          things: [ ["freezers-standing", -1.3, -1.1, 0, 0, 1.0], ["cash-register", -0.15, -0.75, 0, 0, 1.0], ["display-bread", 0.85, -1.05, 0, 0, 1.0],
+                    ["food/bag", -0.72, -1.28, 10, 0, "h0.3"], ["city/detail-parasol-a", 1.6, -1.0, 0, 0, "h1.4"], ["tableRound", 1.6, -1.0, 0, 0, "w0.6"],
+                    ["food/cup-coffee", 1.55, -0.95, 20, 0.28, "h0.11"] ],
+          people: [ ["character-employee", -0.15, -1.3, 0, "idle"] ],
+          // The price board stands over the fridge; the parasol is in the back corner, where it hides nothing from the camera.
+          boards: [ { picture: "bep", x: -1.3, z: -1.44, w: 0.9, h: 0.45, base: 1.0 } ],
+          stations: [ { id: "kios", lab: true, at: [-0.15, -0.75], stand: [-0.15, 0.1], label: "Kios", height: 0.75 } ] }
       ],
       // Where nobody walks: the office building (its door is 1 east of its middle,
       // so it stands at −3 to have the door at −2) with an awning over the door, a
@@ -380,15 +406,58 @@ var KantorMap = (function () {
                         ["lampSquareFloor", 12.0, -0.72, 0, 0, 1.4], ["rugRectangle", -2.5, 0, 0, 0, 1.1] ] },
       rooms: [
         { id: "copywriting-seo", lab: "copywriting-seo/", rect: [-12.5, -6, -7.5, -1], floor: 0xCDB9CE,
-          doors: [ { side: "s", at: -10, width: 1, to: "koridor" } ] },
+          doors: [ { side: "s", at: -10, width: 1, to: "koridor" } ],
+          // Lab Tiga Engine, the writers' room: three screens on the wall, one for each engine, and a long table with laptops.
+          signs: [ ["layar", -1.5, 0.82, -2.44, 1.25, 0.72, 0, { title: "SEARCH", colour: "#2547C8" }], ["layar", 0, 0.82, -2.44, 1.25, 0.72, 0, { title: "ANSWER", colour: "#1B6B4A" }],
+                   ["layar", 1.5, 0.82, -2.44, 1.25, 0.72, 0, { title: "GENERATIVE", colour: "#7B2D7A" }] ],
+          things: [ ["rugRectangle", 0, 0.25, 0, 0, 1.2], ["desk", -0.46, -0.6, 0, 0, 1.25], ["desk", 0.46, -0.6, 0, 0, 1.25],
+                    ["laptop", -0.55, -0.6, 180, TOP, "w0.3"], ["laptop", 0.5, -0.62, 180, TOP, "w0.3"], ["books", 0.0, -0.55, 20, TOP, 1.6],
+                    ["chairDesk", -0.5, -1.25, 0, 0, 1.1], ["chairDesk", 0.45, -1.25, 0, 0, 1.1],
+                    ["bookcaseOpen", -2.2, 0.6, 90, 0, 1.4], ["bookcaseOpen", -2.2, 1.2, 90, 0, 1.4], ["pottedPlant", 2.15, 2.0, 0, 0, 1.4], ["lampSquareFloor", 2.2, -2.1, 0, 0, 1.4] ],
+          stations: [ { id: "meja-tulis", lab: true, at: [0, -0.6], stand: [0, 0.1], label: "Meja tulis", height: 0.7 } ] },
         { id: "analitik-prepost", lab: "analitik-prepost/", rect: [-7.5, -6, -2.5, -1], floor: 0xB4CCBF,
-          doors: [ { side: "s", at: -5, width: 1, to: "koridor" } ] },
+          doors: [ { side: "s", at: -5, width: 1, to: "koridor" } ],
+          // Lab Analitik & Pre-Post, the data room: two charts on the wall, before and after, and two desks with double screens.
+          signs: [ ["grafik", -1.1, 0.85, -2.44, 1.4, 0.8, 0, { title: "SEBELUM", bars: [0.5, 0.35, 0.45, 0.3], colour: "#8FA3B5" }],
+                   ["grafik", 0.6, 0.85, -2.44, 1.4, 0.8, 0, { title: "SESUDAH", bars: [0.55, 0.7, 0.8, 0.95], colour: "#1B6B4A" }] ],
+          things: [ ["rugSquare", -0.25, -1.3, 0, 0, 1.5], ["desk", -1.3, 0.3, 0, 0, 1.25], ["computerScreen", -1.5, 0.22, 12, TOP, 1.2], ["computerScreen", -1.1, 0.22, -12, TOP, 1.2],
+                    ["chairDesk", -1.3, 0.95, 180, 0, 1.1], ["desk", 1.2, 0.3, 0, 0, 1.25], ["computerScreen", 1.0, 0.22, 12, TOP, 1.2], ["computerScreen", 1.4, 0.22, -12, TOP, 1.2],
+                    ["chairDesk", 1.2, 0.95, 180, 0, 1.1], ["bookcaseClosedWide", 1.9, -2.25, 0, 0, 1.2], ["pottedPlant", -2.15, -2.05, 0, 0, 1.4] ],
+          stations: [ { id: "papan-data", lab: true, at: [-0.25, -2.38], stand: [-0.25, -1.7], label: "Papan data", height: 1.3, tap: [2.9, 0.5] } ] },
         { id: "pemasaran-digital", lab: "pemasaran-digital/", rect: [-2.5, -6, 2.5, -1], floor: 0xB9C2DE,
-          doors: [ { side: "s", at: 0, width: 1, to: "koridor" } ] },
+          doors: [ { side: "s", at: 0, width: 1, to: "koridor" } ],
+          // Studio UMKM, a small photo studio: a backdrop and a camera on a tripod over a table of products; a content
+          // calendar on the wall; and a table where the UMKM partner is met.
+          signs: [ ["polos", -1.25, 0.7, -2.44, 1.5, 1.1, 0, { colour: "#E9D8C0" }], ["kertas", 1.25, 0.88, -2.44, 1.3, 0.8, 0, { title: "KALENDER KONTEN", kind: "kalender" }] ],
+          shapes: [ [-1.275, -1.225, 0, 0.5, -0.575, -0.525, 0x2B3440], [-1.38, -1.12, 0, 0.03, -0.68, -0.42, 0x2B3440],
+                    [-1.37, -1.13, 0.5, 0.66, -0.63, -0.47, 0x2B3440], [-1.3, -1.2, 0.53, 0.63, -0.75, -0.63, 0x8FA3B5] ],
+          things: [ ["rugRound", -1.25, -1.5, 0, 0, 1.9], ["tableRound", -1.25, -1.55, 0, 0, "w0.7"], ["food/cupcake", -1.38, -1.5, 0, 0.32, "h0.12"],
+                    ["food/donut-sprinkles", -1.12, -1.6, 0, 0.32, "w0.14"], ["food/cup-coffee", -1.2, -1.38, 30, 0.32, "h0.11"],
+                    ["lampSquareFloor", -2.2, -0.9, 0, 0, 1.5], ["lampSquareFloor", -0.3, -0.9, 0, 0, 1.5],
+                    ["tableRound", 1.35, 0.4, 0, 0, "w0.75"], ["laptop", 1.35, 0.35, 200, 0.35, "w0.3"], ["chairCushion", 1.35, -0.3, 0, 0, "h0.62"], ["chairCushion", 2.05, 0.4, -90, 0, "h0.62"],
+                    ["cardboardBoxClosed", 2.05, -1.9, 10, 0, 1.3], ["food/bag", 1.7, -2.0, -15, 0, "h0.34"], ["pottedPlant", -2.15, 2.0, 0, 0, 1.4] ],
+          stations: [ { id: "meja-mitra", lab: true, at: [1.35, 0.4], stand: [0.55, 0.4], label: "Meja mitra", height: 0.6 } ] },
         { id: "perancangan-web", lab: "perancangan-web/", rect: [2.5, -6, 7.5, -1], floor: 0xAFC9CE,
-          doors: [ { side: "s", at: 5, width: 1, to: "koridor" } ] },
+          doors: [ { side: "s", at: 5, width: 1, to: "koridor" } ],
+          // Ruang Rancang, the design studio: wireframes and a board of notes on the wall, and one big table to work at.
+          signs: [ ["kertas", -1.45, 0.88, -2.44, 1.0, 0.75, 0, { title: "BERANDA", kind: "wireframe" }], ["kertas", -0.3, 0.88, -2.44, 1.0, 0.75, 0, { title: "PRODUK", kind: "wireframe2" }],
+                   ["kertas", 1.2, 0.88, -2.44, 1.3, 0.8, 0, { title: "CATATAN", kind: "tempel" }] ],
+          things: [ ["rugRounded", 0, 0.1, 0, 0, 1.5], ["tableCross", 0, 0.1, 0, 0, "w1.4"], ["laptop", -0.3, 0.05, 20, 0.58, "w0.3"], ["books", 0.35, 0.2, -15, 0.58, 1.6],
+                    ["chairCushion", 0, -0.7, 0, 0, "h0.62"], ["chairCushion", -1.05, 0.1, 90, 0, "h0.62"], ["chairCushion", 1.05, 0.1, -90, 0, "h0.62"],
+                    ["cabinetTelevision", -2.2, 1.5, 90, 0, 1.3], ["televisionModern", -2.22, 1.5, 90, 0.4, 1.4], ["bookcaseOpenLow", 2.2, -1.2, -90, 0, 1.4], ["pottedPlant", 2.15, 2.0, 0, 0, 1.4] ],
+          stations: [ { id: "meja-rancang", lab: true, at: [0, 0.1], stand: [0, 0.9], label: "Meja rancang", height: 0.75 } ] },
         { id: "perancangan-web-lanjutan", lab: "perancangan-web-lanjutan/", rect: [7.5, -6, 12.5, -1], floor: 0xA9BEC4,
-          doors: [ { side: "s", at: 10, width: 1, to: "koridor" } ] },
+          doors: [ { side: "s", at: 10, width: 1, to: "koridor" } ],
+          // Studio Kode, the coding room: two rows of desks with screens and keyboards, and a test bench under a narrow
+          // screen and a wide one (the 360 and 1280 pixels the lab tests a page at).
+          signs: [ ["layar", 1.0, 0.85, -2.44, 0.42, 0.78, 0, { title: "360", colour: "#0A4652" }], ["layar", 1.85, 0.85, -2.44, 1.1, 0.7, 0, { title: "1280", colour: "#0A4652" }] ],
+          things: [ ["rugSquare", 0.9, 0.3, 0, 0, 1.4],
+                    ["desk", -1.5, -1.35, 0, 0, 1.25], ["desk", -0.58, -1.35, 0, 0, 1.25], ["computerScreen", -1.5, -1.43, 0, TOP, 1.2], ["computerScreen", -0.58, -1.43, 0, TOP, 1.2],
+                    ["computerKeyboard", -1.5, -1.2, 0, TOP, "w0.35"], ["computerKeyboard", -0.58, -1.2, 0, TOP, "w0.35"], ["chairDesk", -1.5, -0.7, 180, 0, 1.1], ["chairDesk", -0.58, -0.7, 180, 0, 1.1],
+                    ["desk", -1.5, 0.55, 0, 0, 1.25], ["desk", -0.58, 0.55, 0, 0, 1.25], ["computerScreen", -1.5, 0.47, 0, TOP, 1.2], ["computerScreen", -0.58, 0.47, 0, TOP, 1.2],
+                    ["computerKeyboard", -1.5, 0.7, 0, TOP, "w0.35"], ["computerKeyboard", -0.58, 0.7, 0, TOP, "w0.35"], ["chairDesk", -1.5, 1.2, 180, 0, 1.1],
+                    ["desk", 1.45, -1.9, 0, 0, 1.25], ["laptop", 1.45, -1.85, 180, TOP, "w0.3"], ["trashcan", 2.2, 0.4, 0, 0, 1.0], ["pottedPlant", 2.15, 2.0, 0, 0, 1.4] ],
+          stations: [ { id: "meja-kode", lab: true, at: [-0.58, 0.55], stand: [-0.58, 1.25], label: "Meja kode", height: 0.85 } ] },
         /* The wing of Agensi Pemasaran: in this map only its hall. On the outer
            west wall is the wing's door, with the sign of the game's client, Kopi
            Senja, above it; that door is the thing to tap. Along the north wall a
@@ -450,9 +519,25 @@ var KantorMap = (function () {
                       { id: "papan-tugas", at: [2.5, -2.3], stand: [2.5, -1.5], label: "Papan tugas", height: 1.42, tap: [1.4, 0.4] },
                       { id: "papan-kemajuan", at: [4.0, -2.3], stand: [4.0, -1.5], label: "Papan kemajuan", height: 1.42, tap: [1.4, 0.4] } ] },
         { id: "kesekretariatan", lab: "kesekretariatan/", rect: [2.5, 1, 7.5, 6], floor: 0xE0CDA4,
-          doors: [ { side: "w", at: 3, width: 1, to: "resepsionis" } ] },
+          doors: [ { side: "w", at: 3, width: 1, to: "resepsionis" } ],
+          // Meja Sekretaris, the secretary's office: the desk, filing cabinets, a calendar and a map of a business trip,
+          // a copier (made of boxes), and two chairs for visitors.
+          things: [ ["rugRectangle", 0.3, 0.55, 0, 0, 1.1], ["desk", 0.3, 0.2, 0, 0, 1.25], ["laptop", 0.15, 0.2, 180, TOP, "w0.3"], ["books", 0.6, 0.15, 15, TOP, 1.7],
+                    ["chairDesk", 0.3, -0.45, 0, 0, 1.1], ["bookcaseClosedWide", -1.3, -2.3, 0, 0, 1.2], ["bookcaseClosedWide", -0.3, -2.3, 0, 0, 1.2],
+                    ["chairCushion", -0.9, 1.6, 150, 0, "h0.62"], ["chairCushion", -0.2, 1.75, 180, 0, "h0.62"], ["pottedPlant", 2.15, 2.15, 0, 0, 1.4], ["lampRoundFloor", 2.2, -0.6, 0, 0, 1.2] ],
+          boards: [ { picture: "kertas", opts: { title: "KALENDER", kind: "kalender" }, x: 0.95, z: -2.32, w: 0.95, h: 0.7, base: 0.6 },
+                    { picture: "kertas", opts: { title: "PETA DINAS", kind: "peta" }, x: 2.0, z: -2.32, w: 0.9, h: 0.7, base: 0.6 } ],
+          shapes: [ [1.6, 2.2, 0, 0.55, 0.75, 1.25, 0xE4E6DE], [1.58, 2.22, 0.55, 0.6, 0.73, 1.27, 0x59616E], [1.5, 1.62, 0.3, 0.33, 0.85, 1.15, 0xFBFBF7] ],
+          stations: [ { id: "meja-sekretaris", lab: true, at: [0.3, 0.2], stand: [0.3, 0.9], label: "Meja sekretaris", height: 0.7 } ] },
         { id: "kewirausahaan", lab: "kewirausahaan/", rect: [7.5, 1, 12.5, 6], floor: 0xD9BDB2,
-          doors: [ { side: "n", at: 8.5, width: 1, to: "koridor" } ] }
+          doors: [ { side: "n", at: 8.5, width: 1, to: "koridor" } ],
+          // Ruang Usaha, the start-up corner: a Business Model Canvas on a board, a round table to plan at, boxes of stock.
+          things: [ ["rugRound", 0.2, 0.4, 0, 0, 2.0], ["tableRound", 0.2, 0.4, 0, 0, "w0.9"], ["laptop", 0.1, 0.35, 30, 0.42, "w0.3"], ["food/cup-coffee", 0.45, 0.5, 0, 0.42, "h0.11"],
+                    ["chairCushion", 0.2, -0.45, 0, 0, "h0.56"], ["chairCushion", -0.65, 0.4, 90, 0, "h0.56"], ["chairCushion", 1.05, 0.4, -90, 0, "h0.56"],
+                    ["bookcaseOpen", 2.2, -0.9, -90, 0, 1.4], ["cardboardBoxClosed", 1.9, 1.8, 10, 0, 1.4], ["cardboardBoxClosed", 2.15, 1.3, -15, 0, 1.2],
+                    ["cardboardBoxClosed", 1.95, 1.75, 30, 0.39, 1.0], ["cardboardBoxClosed", 1.4, 2.1, 0, 0, 1.1], ["pottedPlant", -2.15, 2.15, 0, 0, 1.4] ],
+          boards: [ { picture: "kertas", opts: { title: "BUSINESS MODEL CANVAS", kind: "bmc" }, x: 0.9, z: -2.32, w: 1.9, h: 0.95, base: 0.42 } ],
+          stations: [ { id: "meja-usaha", lab: true, at: [0.2, 0.4], stand: [0.2, 1.2], label: "Meja usaha", height: 0.65 } ] }
       ],
       outside: [], flats: [], signs: [],
       start: [-2.5, 5.55],
@@ -617,23 +702,23 @@ var KantorMap = (function () {
   function boards(sceneId) {
     var out = [];
     withOrigin(sceneId, function (r, o) {
-      (r.boards || []).forEach(function (b) { out.push({ room: r.id, picture: b.picture, x: b.x + o[0], z: b.z + o[1], w: b.w, h: b.h, base: b.base }); });
+      (r.boards || []).forEach(function (b) { out.push({ room: r.id, picture: b.picture, opts: b.opts, x: b.x + o[0], z: b.z + o[1], w: b.w, h: b.h, base: b.base }); });
     });
     return out;
   }
-  // The pictures on the walls of a scene, the scene's own and its rooms': [picture, x, y, z, width, height, turn]
+  // The pictures on the walls of a scene, the scene's own and its rooms': [picture, x, y, z, width, height, turn, what it shows, room]
   function signs(sceneId) {
     var out = (SCENES[sceneId].signs || []).slice();
     withOrigin(sceneId, function (r, o) {
-      (r.signs || []).forEach(function (g) { out.push([g[0], g[1] + o[0], g[2], g[3] + o[1], g[4], g[5], g[6]]); });
+      (r.signs || []).forEach(function (g) { out.push([g[0], g[1] + o[0], g[2], g[3] + o[1], g[4], g[5], g[6], g[7], r.id]); });
     });
     return out;
   }
-  // The plain boxes of a scene's rooms: [west, east, bottom, top, north, south, colour]
+  // The plain boxes of a scene's rooms: [west, east, bottom, top, north, south, colour, room]
   function shapes(sceneId) {
     var out = [];
     withOrigin(sceneId, function (r, o) {
-      (r.shapes || []).forEach(function (b) { out.push([b[0] + o[0], b[1] + o[0], b[2], b[3], b[4] + o[1], b[5] + o[1], b[6]]); });
+      (r.shapes || []).forEach(function (b) { out.push([b[0] + o[0], b[1] + o[0], b[2], b[3], b[4] + o[1], b[5] + o[1], b[6], r.id]); });
     });
     return out;
   }
@@ -649,12 +734,44 @@ var KantorMap = (function () {
     return out;
   }
   /* What is in the avatar's way: furniture that stands on the floor (rugs and
-     things on desks are not in the way), boards, and people who stand. */
-  function blocksOf(sceneId) {
+     things on desks are not in the way), boards, boxes that stand on the
+     floor, and people who stand. has(zone) says whose furniture counts: a room
+     whose furniture is not there (it is still a shell) blocks nothing. zone is
+     a room's or hall's id, or null for what stands outside. */
+  function blocksOf(sceneId, has) {
     var out = [];
-    everything(sceneId).forEach(function (p) { if (!p.y && p.height > 0.15) out.push(p.block); });
-    boards(sceneId).forEach(function (b) { out.push([b.x - b.w / 2, b.x + b.w / 2, b.z - 0.06, b.z + 0.06]); });
-    persons(sceneId).forEach(function (p) { if (p.clip !== "sit") out.push([p.x - 0.2, p.x + 0.2, p.z - 0.2, p.z + 0.2]); });
+    function counts(zone) { return !has || has(zone); }
+    everything(sceneId).forEach(function (p) { if (!p.y && p.height > 0.15 && counts(p.zone)) out.push(p.block); });
+    boards(sceneId).forEach(function (b) { if (counts(b.room)) out.push([b.x - b.w / 2, b.x + b.w / 2, b.z - 0.06, b.z + 0.06]); });
+    shapes(sceneId).forEach(function (b) { if (!b[2] && b[3] > 0.15 && counts(b[7])) out.push([b[0], b[1], b[4], b[5]]); });
+    persons(sceneId).forEach(function (p) { if (p.clip !== "sit" && counts(p.zone)) out.push([p.x - 0.2, p.x + 0.2, p.z - 0.2, p.z + 0.2]); });
+    return out;
+  }
+
+  /* ---- Which rooms are awake (KANTOR.md, section 8.3) -----------------------
+     A room's furniture is fetched and drawn only when the student comes near.
+     wanted(scene, x, z, target) says, for the avatar at (x, z), what each room
+     should be: "wake" (within NEAR of one of its doors, or the avatar is in it,
+     or it is the target of Ke sana), "rest" (farther than FAR), or "keep" (in
+     between: stay as it is, so that a room does not flicker at the edge).
+     The hall is always "wake". Distances are straight lines to the doors. */
+  var NEAR = 8, FAR = 14;
+  function wanted(sceneId, x, z, target) {
+    var s = SCENES[sceneId], gaps = openings(sceneId), out = {};
+    out[s.hall.id] = "wake";
+    s.rooms.forEach(function (r) {
+      var d = Infinity;
+      if (inside(r.rect, x, z) || r.id === target) d = 0;
+      gaps.forEach(function (g) { if (g.room === r.id) d = Math.min(d, Math.sqrt((g.x - x) * (g.x - x) + (g.z - z) * (g.z - z))); });
+      s.exits.forEach(function (e) { if (inside(r.rect, e.stand[0], e.stand[1])) d = Math.min(d, Math.sqrt((e.at[0] - x) * (e.at[0] - x) + (e.at[1] - z) * (e.at[1] - z))); });
+      out[r.id] = d <= NEAR ? "wake" : d > FAR ? "rest" : "keep";
+    });
+    return out;
+  }
+  // The models one zone of a scene needs (null: what stands outside), each once.
+  function zoneModels(sceneId, zone) {
+    var out = [];
+    everything(sceneId).concat(persons(sceneId)).forEach(function (p) { if (p.zone === zone && out.indexOf(p.model) < 0) out.push(p.model); });
     return out;
   }
 
@@ -674,7 +791,7 @@ var KantorMap = (function () {
 
   function floor(sceneId, inTheWay) {
     var all = zones(sceneId), gaps = openings(sceneId);
-    var blocks = inTheWay || blocksOf(sceneId);       // the scene's own furniture, unless other rectangles are given
+    var blocks = inTheWay || blocksOf(sceneId);       // all of the scene's furniture, unless other rectangles are given
     var west = Infinity, north = Infinity, east = -Infinity, south = -Infinity;
     all.forEach(function (r) {
       west = Math.min(west, r.rect[0]); north = Math.min(north, r.rect[1]);
@@ -775,7 +892,7 @@ var KantorMap = (function () {
               SIZES: SIZES, AVATAR: AVATAR, PERSON: PERSON, SPEED: SPEED, everything: everything, persons: persons, blocks: blocksOf, middle: middle, allModels: allModels, boards: boards, stations: stations, TOP: TOP,
               SCENES: SCENES, scene: scene, zones: zones, room: room, zoneOf: zoneOf, inside: inside, openings: openings,
               RADIUS: RADIUS, CELL: CELL, floor: floor, SOUND: SOUND, walls: walls, WALL: WALL, signs: signs, shapes: shapes, BACK: BACK, MUSIC: MUSIC,
-              PROGRESS: PROGRESS, progress: progress,
+              PROGRESS: PROGRESS, progress: progress, NEAR: NEAR, FAR: FAR, wanted: wanted, zoneModels: zoneModels,
               AVATARS: AVATARS, avatarPicture: avatarPicture, GUEST: GUEST, TICKS: TICKS, guest: guest, signGuest: signGuest };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   return api;
