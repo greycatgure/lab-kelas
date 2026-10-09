@@ -926,7 +926,8 @@ var KantorOffice = (function () {
      a room one can walk straight through. */
   function zoneKeys(id) {
     var sc = M.SCENES[id];
-    return ["luar", sc.hall.id].concat(sc.rooms.map(function (r) { return r.id; }));
+    // "nanti": what a scene brings in a moment after the rest (the cars on the street).
+    return ["luar", sc.hall.id].concat(sc.rooms.map(function (r) { return r.id; }), sc.later || sc.traffic ? ["nanti"] : []);
   }
   function zoneOfKey(key) { return key === "luar" ? null : key; }
   function has(st, zoneId) {
@@ -972,6 +973,12 @@ var KantorOffice = (function () {
         g.add(sh);
       }
     });
+    // A car that drives past now and then.
+    var tr = M.SCENES[st.id].traffic;
+    if (key === "nanti" && tr) {
+      st.traffic = { car: piece(M.placed([tr.model, tr.from, tr.z, tr.turn, 0, tr.size], [0, 0], "nanti")), x: tr.from, wait: 2 };
+      g.add(st.traffic.car);
+    }
     zn.group = g;
     zn.state = "awake";
     st.group.add(g);
@@ -993,7 +1000,7 @@ var KantorOffice = (function () {
   function rouse(st, x, z) {
     var want = M.wanted(st.id, x, z, wanted), hall = M.SCENES[st.id].hall.id;
     zoneKeys(st.id).forEach(function (key) {
-      var zn = st.zones[key], w = key === "luar" ? "wake" : want[key];
+      var zn = st.zones[key], w = key === "luar" || key === "nanti" ? "wake" : want[key];
       if (w === "wake" && zn.state === "shell") {
         var needs = M.zoneModels(st.id, zoneOfKey(key));
         if (needs.every(function (m) { return lib[m]; })) furnishZone(st, key);
@@ -1005,7 +1012,7 @@ var KantorOffice = (function () {
         }
       } else if (w === "wake" && zn.state === "resting") zn.state = "awake";
       else if (w === "rest" && zn.state === "awake") zn.state = "resting";
-      if (zn.group) zn.group.visible = zn.state === "awake" && (!whole || key === "luar" || key === hall || key === zone);
+      if (zn.group) zn.group.visible = zn.state === "awake" && (!whole || key === "luar" || key === "nanti" || key === hall || key === zone);
     });
     ahead(st);
   }
@@ -1388,6 +1395,14 @@ var KantorOffice = (function () {
     });
   }
 
+  // The passing car: across the scene, a wait out of sight, and across again.
+  function drive(st, dt) {
+    var tr = M.SCENES[st.id].traffic, t = st.traffic, dir = tr.to > tr.from ? 1 : -1;
+    if (t.wait > 0) { t.wait -= dt; return; }
+    t.x += dir * tr.speed * dt;
+    if ((t.x - tr.to) * dir >= 0) { t.x = tr.from; t.wait = tr.pause; }
+    t.car.position.x = t.x;
+  }
   // Now and then, someone standing still nods or waves a hand.
   var fidgetIn = 3;
   function fidget(dt) {
@@ -1460,6 +1475,7 @@ var KantorOffice = (function () {
     avatar.mixer.update(dt);
     avatarShadow.position.x = avatar.group.position.x; avatarShadow.position.z = avatar.group.position.z;
     peopleOf(now).forEach(function (c) { c.mixer.update(dt); });
+    if (now.traffic) drive(now, dt);
     // A few times a second: which rooms should be awake for where the avatar is now.
     rouseIn -= dt;
     if (rouseIn <= 0) { rouseIn = 0.25; rouse(now, avatar.group.position.x, avatar.group.position.z); }
@@ -1579,6 +1595,7 @@ var KantorOffice = (function () {
       out.x = avatar.group.position.x; out.z = avatar.group.position.z;
       out.walking = path.length > 0;
       out.busy = busy; out.furnished = has(now, zone); out.paused = paused;
+      out.car = now.traffic ? { x: now.traffic.x, waiting: now.traffic.wait > 0 } : null;
       out.retry = retryBtn ? retryBtn.style.display !== "none" : false; out.judged = Object.keys(speed.judged);
       out.zones = {}; Object.keys(now.zones).forEach(function (key) { out.zones[key] = now.zones[key].state + (now.zones[key].group && !now.zones[key].group.visible ? " (hidden)" : ""); });
       out.lab = labEl ? { name: labEl.querySelector("b").textContent, src: labEl.querySelector("iframe").getAttribute("src") } : null;

@@ -61,6 +61,7 @@ dilepas dengan lisensi Creative Commons Zero (CC0). Terima kasih, Kenney.
 | --- | --- | --- |
 | City Kit (Commercial) | Gedung kantor dan tenda di atas pintunya | `assets/city/` |
 | Platformer Kit | Pohon dan pagar tanaman di jalan | `assets/nature/` |
+| Car Kit | Mobil yang parkir dan mobil yang lewat di jalan | `assets/car/` |
 | Mini Market | Pagar antrean di Laci Kas Kecil | `assets/market/` |
 | Mini Characters | Lima tokoh pilihan di buku tamu dan gambar kecilnya | `assets/people/`, `assets/avatars/` |
 | Interface Sounds | Suara membuka dan menutup lab, pintu, dan tanda salah (diubah dari OGG ke WAV supaya bisa diputar di semua HP) | `assets/sounds/` |

@@ -593,10 +593,11 @@
     equal(l.first.slice().sort(), ["cash-register", "character-female-a", "city/building-e", "city/detail-awning-wide", "city/detail-parasol-a", "city/low-detail-building-d",
           "city/low-detail-building-e", "city/low-detail-building-f", "city/low-detail-building-k", "city/low-detail-building-n", "city/low-detail-building-wide-a",
           "display-bread", "food/bag", "food/cup-coffee", "freezers-standing", "nature/hedge", "nature/tree", "tableRound"], "models of the first load: the street and the kiosk's stall");
-    equal(l.later, ["character-employee"], "arriving a moment later: the kiosk's seller");
+    equal(l.later, ["character-employee", "car/sedan"], "arriving a moment later: the kiosk's seller and the cars");
+    ok(l.first.indexOf("car/sedan") < 0, "a car is in the first load");
     var b = budget(loadFiles(), diskSize);
     ok(b.first > 1024 * 1024 && b.first < 1.8 * 1024 * 1024, "the first load is " + Math.round(b.first / 1024) + " KB");
-    ok(b.street < 2.2 * 1024 * 1024, "the street with the seller is " + Math.round(b.street / 1024) + " KB");
+    ok(b.street < 2.2 * 1024 * 1024, "the street with the seller and the cars is " + Math.round(b.street / 1024) + " KB");
   });
 
   /* ---- Task 15: through the door; the building as shells -------------------- */
@@ -1376,7 +1377,7 @@
   });
   test("awake: the office keeps furniture per room, asks ahead before a door, and shows shells in the whole view", function () {
     ["function furnishZone(st, key)", "function rouse(st, x, z)", "function prefetch(id)", "prefetch(exit.to);", 'zn.state = "failed"',
-     'zn.group.visible = zn.state === "awake" && (!whole || key === "luar" || key === hall || key === zone);',
+     'zn.group.visible = zn.state === "awake" && (!whole || key === "luar" || key === "nanti" || key === hall || key === zone);',
      "M.blocks(st.id, function (z) { return has(st, z); })", '" dari " + p.total'].forEach(function (w) {
       ok(OFFICE.indexOf(w) >= 0, "not found in office.js: " + w);
     });
@@ -1495,10 +1496,10 @@
     var readme = text("README.md");
     ok(readme.indexOf("Kenney") >= 0 && readme.indexOf("kenney.nl") >= 0 && /Creative\s+Commons Zero \(CC0\)/.test(readme), "no credit to Kenney with the licence");
     // Which kit a model comes from can be told from where it is kept and what it is called.
-    var kits = { "City Kit (Commercial)": 0, "Platformer Kit": 0, "Mini Characters": 0, "Mini Market": 0, "Furniture Kit": 0, "Food Kit": 0 };
+    var kits = { "City Kit (Commercial)": 0, "Platformer Kit": 0, "Mini Characters": 0, "Mini Market": 0, "Furniture Kit": 0, "Food Kit": 0, "Car Kit": 0 };
     var market = ["cash-register", "display-bread", "freezers-standing", "shopping-cart", "character-employee", "market/fence"];
     KantorMap.allModels().forEach(function (m) {
-      var kit = m.indexOf("city/") === 0 ? "City Kit (Commercial)" : m.indexOf("nature/") === 0 ? "Platformer Kit" : m.indexOf("food/") === 0 ? "Food Kit"
+      var kit = m.indexOf("city/") === 0 ? "City Kit (Commercial)" : m.indexOf("nature/") === 0 ? "Platformer Kit" : m.indexOf("car/") === 0 ? "Car Kit" : m.indexOf("food/") === 0 ? "Food Kit"
               : market.indexOf(m) >= 0 ? "Mini Market" : /character-/.test(m) ? "Mini Characters" : "Furniture Kit";
       kits[kit]++;
     });
@@ -1506,7 +1507,7 @@
       ok(kits[kit] > 0, "no model of " + kit + " is in use any more, but the test still expects it");
       ok(readme.indexOf("| " + kit + " |") >= 0, "the README has no row for " + kit);
     });
-    ["kantor/assets/city/", "kantor/assets/nature/", "kantor/assets/people/", "kantor/assets/avatars/", "kantor/assets/market/", "agensi-pemasaran/assets/"].forEach(function (dir) {
+    ["kantor/assets/city/", "kantor/assets/nature/", "kantor/assets/people/", "kantor/assets/avatars/", "kantor/assets/market/", "kantor/assets/car/", "agensi-pemasaran/assets/"].forEach(function (dir) {
       ok(readme.indexOf("`" + dir + "`") >= 0 && fs.existsSync(path.join(ROOT, dir)), "the README does not point to " + dir + ", or it does not exist");
     });
     ok(readme.indexOf("kantor/README.md") >= 0 && readme.indexOf("KANTOR.md") >= 0 && readme.indexOf("PAPAN TUGAS") >= 0, "the README does not say where the office's code, plan and tasks are");
@@ -1636,7 +1637,7 @@
     var pictures = {};
     KantorMap.allModels().forEach(function (m) { filesOf([m]).slice(1).forEach(function (f) { pictures[f] = true; }); });
     equal(Object.keys(pictures).sort(), ["agensi-pemasaran/assets/Textures/colormap.png", "agensi-pemasaran/assets/city/Textures/colormap.png",
-          "agensi-pemasaran/assets/food/Textures/colormap.png", "kantor/assets/nature/Textures/colormap.png"], "picture files the building asks for");
+          "agensi-pemasaran/assets/food/Textures/colormap.png", "kantor/assets/car/Textures/colormap.png", "kantor/assets/nature/Textures/colormap.png"], "picture files the building asks for");
   });
   test("ahead: the rooms of the student's class are fetched quietly once reception is furnished, one at a time, and only with a class", function () {
     var ahead = /function ahead\(st\) \{[\s\S]*?\n  \}\n/.exec(OFFICE)[0];
@@ -1646,6 +1647,29 @@
     ok(ahead.indexOf("furnishZone") < 0 && /models\(M\.zoneModels\("gedung", next\.id\)\)/.test(ahead), "it draws the rooms instead of only fetching their models");
     // Every class of the menu has rooms in the building or on the street.
     CLASSES.forEach(function (k) { ok(menuLabs().some(function (l) { return decoded(l.kelas) === k; }), "no lab for " + k); });
+  });
+
+  /* ---- Task 13: cars ------------------------------------------------------------------ */
+
+  test("cars: one parked at the kerb and one that drives past, both on the road, both arriving after everything else", function () {
+    var s = KantorMap.SCENES.jalan, road = s.flats[0], parked = KantorMap.everything("jalan").filter(function (p) { return p.zone === "nanti"; });
+    equal(parked.map(function (p) { return p.model; }), ["car/sedan"], "what arrives later, standing still");
+    var car = parked[0], t = s.traffic;
+    ok(car.rect[2] >= s.hall.rect[3] + 0.1 && car.rect[3] < t.z - 0.9, "the parked car is not on the near side of the road, clear of the pavement: " + JSON.stringify(car.rect.map(function (v) { return +v.toFixed(2); })));
+    ok(t.z - 0.7 > 3.98 && t.z + 0.7 < road[3], "the passing car is not on the far side of the road");
+    ok(Math.abs(t.from) > 15 && Math.abs(t.to) > 15 && t.from * t.to < 0, "the passing car does not cross the whole street, from out of sight to out of sight");
+    // Left-hand traffic: the near side goes east, the far side goes west. A car's front is its +z, so a quarter turn points it east.
+    equal([car.turn, t.turn, t.to < t.from], [90, -90, true], "which way the cars face and drive");
+    ok(car.height > 0.9 && car.height < 1.4 && t.speed >= 3 && t.speed <= 8 && t.pause >= 4, "the size of the car, its speed, or how often it passes");
+    equal(KantorMap.zoneModels("jalan", "nanti"), ["car/sedan"], "one model file serves both cars");
+    var f = KantorMap.floor("jalan");
+    ok(!f.free(car.x, car.z) && f.free(s.start[0], s.start[1]), "the car is somewhere one can walk, or blocks the start");
+  });
+  test("cars: the office brings them in as their own late group, and moves the passing one every frame", function () {
+    ['sc.later || sc.traffic ? ["nanti"] : []', 'key === "luar" || key === "nanti" ? "wake" : want[key]', "if (now.traffic) drive(now, dt);", "function drive(st, dt)"].forEach(function (w) {
+      ok(OFFICE.indexOf(w) >= 0, "not found in office.js: " + w);
+    });
+    ok(diskSize("kantor/assets/car/sedan.glb") < 200 * 1024 && diskSize("kantor/assets/car/Textures/colormap.png") < 20 * 1024, "the car's files are heavier than planned");
   });
 
   /* ---- Report ------------------------------------------------------------ */

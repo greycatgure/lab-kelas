@@ -195,7 +195,7 @@ var KantorMap = (function () {
      that only this building uses are in kantor/assets/ and are named in OWN. */
   var SHARED = "agensi-pemasaran/assets/", HERE = "kantor/assets/";
   var OWN = ["city/building-e", "city/detail-awning-wide", "nature/tree", "nature/hedge", "market/fence",
-             "people/character-female-b", "people/character-female-d", "people/character-male-b", "people/character-male-d", "people/character-male-f"];
+             "car/sedan", "people/character-female-b", "people/character-female-d", "people/character-male-b", "people/character-male-d", "people/character-male-f"];
   function file(model) {
     return (OWN.indexOf(model) >= 0 ? HERE : SHARED) + model + ".glb";
   }
@@ -220,6 +220,7 @@ var KantorMap = (function () {
     "bookcaseOpenLow": [0, 0, -0.25, 0.4, 0.4, 0],
     "books": [0, 0, -0.0945, 0.1504, 0.1039, 0],
     "cabinetTelevision": [0, 0, -0.25, 0.8, 0.31, 0],
+    "car/sedan": [-0.75, 0, -1.3, 0.75, 1.3, 1.25],
     "cardboardBoxClosed": [0, 0, -0.2125, 0.2125, 0.281, 0],
     "cash-register": [-0.4, 0, -0.4, 0.45, 0.5949, 0.45],
     "chairCushion": [0, 0, -0.2, 0.2, 0.46, 0],
@@ -297,8 +298,8 @@ var KantorMap = (function () {
     function of(sceneId, wanted) {
       return everything(sceneId).concat(persons(sceneId)).filter(function (p) { return wanted(p.zone); }).map(function (p) { return p.model; });
     }
-    var out = { first: unique([AVATAR].concat(everything("jalan").map(function (p) { return p.model; }))),
-                later: unique(persons("jalan").map(function (p) { return p.model; })),
+    var out = { first: unique([AVATAR].concat(everything("jalan").filter(function (p) { return p.zone !== "nanti"; }).map(function (p) { return p.model; }))),
+                later: unique(persons("jalan").map(function (p) { return p.model; }).concat(zoneModels("jalan", "nanti"))),
                 reception: unique(of("gedung", function (z) { return z === null || z === "koridor" || z === "resepsionis"; })),
                 rooms: {}, sounds: [MUSIC].concat(Object.keys(SOUNDS).map(function (k) { return SOUNDS[k]; })) };
     SCENES.gedung.rooms.forEach(function (r) {
@@ -400,6 +401,13 @@ var KantorMap = (function () {
                  ["city/low-detail-building-d", -5.2, -9.5, 0, 0, "h5.0"], ["city/low-detail-building-f", 1.4, -9.8, 0, 0, "h5.6"],
                  ["city/low-detail-building-e", -12.4, -5.0, 0, 0, "h4.2"], ["city/low-detail-building-f", 11.4, -4.6, 0, 0, "h4.6"],
                  ["nature/tree", 10.0, -0.6, 0, 0, "h2.7"] ],
+      /* Cars (Kenney's Car Kit), which arrive a moment after everything else so
+         that they never keep a student waiting: one parked at the kerb, and one
+         that drives past now and then on the far side of the road. Both are the
+         same model, so one file serves. Traffic keeps left, as in Indonesia:
+         the parked car faces east, the passing one drives west. */
+      later: [ ["car/sedan", -6.8, 2.45, 90, 0, "w2.3"] ],
+      traffic: { model: "car/sedan", z: 5.0, from: 19, to: -19, turn: -90, speed: 5, pause: 7, size: "w2.3" },
       // Flat shapes drawn by the page: [west, north, east, south, colour]. The road, its kerb and its middle line.
       flats: [ [-30, 1.5, 30, 6.3, 0x565B63], [-30, 1.5, 30, 1.66, 0xE9E5D8], [-30, 6.14, 30, 6.3, 0xE9E5D8],
                [-13.2, 3.82, -11.6, 3.98, 0xEDEAE0], [-10.0, 3.82, -8.4, 3.98, 0xEDEAE0], [-6.8, 3.82, -5.2, 3.98, 0xEDEAE0], [-3.6, 3.82, -2.0, 3.98, 0xEDEAE0],
@@ -663,6 +671,8 @@ var KantorMap = (function () {
   /* ---- Furniture -----------------------------------------------------------
      everything(scene) lists what stands in a scene, each thing worked out:
        { zone, model, x, y, z, turn, scale, height, rect, block, lift: [x, y, z] }
+     zone is the room's or hall's id, null for what stands outside, or "nanti"
+     for what a scene brings in a moment after the rest (the cars).
      rect is the rectangle it covers and block the rectangle it blocks, both
      [west, east, north, south]. lift is what to take off the model's own
      coordinates so that it stands on the floor on the middle of its footprint. */
@@ -683,6 +693,7 @@ var KantorMap = (function () {
   function everything(sceneId) {
     var s = SCENES[sceneId], out = [];
     (s.outside || []).forEach(function (t) { out.push(placed(t, [0, 0], null)); });
+    (s.later || []).forEach(function (t) { out.push(placed(t, [0, 0], "nanti")); });          // what arrives a moment later
     zones(sceneId).forEach(function (r) {
       var o = r === s.hall ? [0, 0] : middle(r.rect);
       (r.things || []).forEach(function (t) { out.push(placed(t, o, r.id)); });
@@ -704,7 +715,7 @@ var KantorMap = (function () {
   function allModels() {
     var out = AVATARS.slice();
     Object.keys(SCENES).forEach(function (id) {
-      var lists = [SCENES[id].outside || []];
+      var lists = [SCENES[id].outside || [], SCENES[id].later || [], SCENES[id].traffic ? [[SCENES[id].traffic.model]] : []];
       zones(id).forEach(function (r) { lists.push(r.things || [], r.people || []); });
       lists.forEach(function (l) { l.forEach(function (t) { if (out.indexOf(t[0]) < 0) out.push(t[0]); }); });
     });
@@ -788,6 +799,8 @@ var KantorMap = (function () {
   function zoneModels(sceneId, zone) {
     var out = [];
     everything(sceneId).concat(persons(sceneId)).forEach(function (p) { if (p.zone === zone && out.indexOf(p.model) < 0) out.push(p.model); });
+    var t = SCENES[sceneId].traffic;
+    if (zone === "nanti" && t && out.indexOf(t.model) < 0) out.push(t.model);
     return out;
   }
 
@@ -905,7 +918,7 @@ var KantorMap = (function () {
   }
 
   var api = { LIMITS: LIMITS, SCRIPTS: SCRIPTS, PAGE: PAGE, OWN: OWN, file: file, address: address, loads: loads,
-              SIZES: SIZES, AVATAR: AVATAR, PERSON: PERSON, SPEED: SPEED, everything: everything, persons: persons, blocks: blocksOf, middle: middle, allModels: allModels, boards: boards, stations: stations, TOP: TOP,
+              SIZES: SIZES, AVATAR: AVATAR, PERSON: PERSON, SPEED: SPEED, everything: everything, persons: persons, placed: placed, blocks: blocksOf, middle: middle, allModels: allModels, boards: boards, stations: stations, TOP: TOP,
               SCENES: SCENES, scene: scene, zones: zones, room: room, zoneOf: zoneOf, inside: inside, openings: openings,
               RADIUS: RADIUS, CELL: CELL, floor: floor, SOUND: SOUND, walls: walls, WALL: WALL, signs: signs, shapes: shapes, BACK: BACK, MUSIC: MUSIC, SOUNDS: SOUNDS,
               PROGRESS: PROGRESS, progress: progress, NEAR: NEAR, FAR: FAR, wanted: wanted, zoneModels: zoneModels,

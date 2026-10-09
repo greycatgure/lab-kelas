@@ -748,10 +748,16 @@ furnished. With all of it:
   its sign and door, small buildings behind, the avatar, tap to walk.
   **Test:** the avatar walks to the door and cannot step onto the road; the
   first load adds up to under 3 MB; draw calls under 350.
-- [ ] **13. Cars, after the fact.** One parked car, and later one that drives
+- [x] **13. Cars, after the fact.** One parked car, and later one that drives
   past, both loaded after the first frame.
   **Test:** with the network slowed, the student can walk before any car has
   arrived; the street's total stays under 3 MB.
+  **Done 9 Oct 2026.** One model file serves both cars (a sedan, 168 KB, and
+  the Car Kit's picture, 12 KB), to spare data. Traffic keeps left: the
+  parked car faces east at the near kerb, the other passes westward on the
+  far side every few seconds. In the preview: at the first frame no car file
+  had been asked for and the avatar could already walk; the cars arrived a
+  moment later; 23 draw calls on the street with them.
 - [x] **14. The kiosk: Hitung Kios.** Till, bread stand, fridge, goods,
   awning, the seller, a "BEP?" board, the thing to tap.
   **Test:** reachable; under its room budget; the lab card shows Hitung Kios.

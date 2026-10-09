@@ -49,6 +49,7 @@ untuk kantor ini dan dimainkan sendiri oleh halaman, jadi bukan rekaman.
 | --- | --- | --- |
 | City Kit (Commercial) | Gedung kantor, tenda pintu, gedung-gedung kecil, payung kios | `kantor/assets/city/`, `agensi-pemasaran/assets/city/` |
 | Platformer Kit | Pohon dan pagar tanaman di jalan | `kantor/assets/nature/` |
+| Car Kit | Mobil di jalan | `kantor/assets/car/` |
 | Mini Characters | Tokoh mahasiswa, resepsionis, dan gambar kecil untuk memilih tokoh | `kantor/assets/people/`, `kantor/assets/avatars/`, `agensi-pemasaran/assets/` |
 | Mini Market | Mesin kasir, lemari minuman, etalase roti, penjual kios, pagar antrean | `kantor/assets/market/`, `agensi-pemasaran/assets/` |
 | Furniture Kit | Meja, kursi, rak, dan perabot lain di semua ruangan | `agensi-pemasaran/assets/` |
