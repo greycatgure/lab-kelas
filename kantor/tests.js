@@ -1910,6 +1910,93 @@
     ok(/var card = t\.lab \? labCard\(M\.room\(t\.room\)\) : null;/.test(OFFICE), "the line would show without a visit");
   });
 
+  /* ---- Task 52: the labs explain themselves ---------------------------------------------
+     Asked for by the students: how the points, levels and badges work (Cara
+     bermain), and why this or that happened (a box after a mission is
+     marked). These tests read a lab's page and run its own functions. */
+
+  function part(page, re, what) {
+    var m = re.exec(page);
+    if (!m) throw new Error("not found in the lab's page: " + what);
+    return m[0];
+  }
+  /* The lab's own LEVELS, BADGES, levelOf and whyLines, run here with a state
+     and a list of missions made up for the test. */
+  function labWhy(page, S, MISSIONS) {
+    var src = [part(page, /var LEVELS = \[[\s\S]*?\n\];/, "LEVELS"), part(page, /var BADGES = \[[\s\S]*?\n\];/, "BADGES"),
+               part(page, /function levelOf\(xp\) \{[\s\S]*?\n\}/, "levelOf"), part(page, /function whyLines\([\s\S]*?\n\}/, "whyLines")].join("\n");
+    var box = { S: S, MISSIONS: MISSIONS, missionById: function (id) { return MISSIONS.filter(function (m) { return m.id === id; })[0] || null; } };
+    vm.runInNewContext(src + "\nthis.whyLines = whyLines; this.BADGES = BADGES; this.LEVELS = LEVELS;", box);
+    return box;
+  }
+  // Every "if (...) award("id")" of the page: { id, cond }.
+  function awards(page) {
+    var out = [], re = /if \(([^\n]*?)\) award\("(\w+)"\);/g, m;
+    while ((m = re.exec(page))) out.push({ cond: m[1], id: m[2] });
+    return out;
+  }
+
+  test("labs: Lab Tiga Engine has Cara bermain, and every badge says its condition as the code has it", function () {
+    var page = text("copywriting-seo/index.html");
+    ok(/<button id="btnHow">Cara bermain<\/button>/.test(page) && /el\("btnHow"\)\.onclick = howTo;/.test(page), "no button for Cara bermain");
+    var how = part(page, /function howTo\(\) \{[\s\S]*?\n\}/, "howTo");
+    ["<h2>Cara bermain</h2>", "<h3>Nilai dan XP</h3>", "<h3>Level</h3>", "<h3>Badge</h3>", "<h3>Misi terkunci</h3>", "<h3>Tersimpan di mana</h3>"].forEach(function (h) {
+      ok(how.indexOf(h) >= 0, "Cara bermain has no part " + h);
+    });
+    ok(/LEVELS\.map/.test(how) && /BADGES\.map/.test(how), "levels and badges are written out by hand instead of read from the lab's own lists");
+    // What Cara bermain says about marks is what finish() does: the best mark is kept, XP is their sum.
+    var finish = part(page, /function finish\(id, score, data\) \{[\s\S]*?\n\}/, "finish");
+    ok(/score: Math\.max\(prev, xp\)/.test(finish) && /for \(var k in S\.m\) S\.xp \+= S\.m\[k\]\.score;/.test(finish), "finish() no longer keeps the best mark and adds them up");
+    ok(/return !!S\.m\[prev\.id\];/.test(part(page, /function unlocked\(i\) \{[\s\S]*?\n\}/, "unlocked")), "a mission no longer opens once the one before is marked");
+    var box = labWhy(page, { xp: 0, badges: [], m: {} }, []), given = awards(page);
+    equal(box.BADGES.length, 10, "badges");
+    equal(given.map(function (a) { return a.id; }).sort(), box.BADGES.map(function (b) { return b.id; }).sort(), "a badge for every award(), and the other way round");
+    given.forEach(function (a) {
+      var b = box.BADGES.filter(function (x) { return x.id === a.id; })[0], mission = /m\.id === "(m\d+)"/.exec(a.cond);
+      ok(/^Misi \d+ dengan .*\.$/.test(b.how), "the condition of " + b.id + " is not a sentence about its mission");
+      equal("Misi " + b.at.slice(1) + " ", b.how.slice(0, b.at.length + 5), b.id + ": the mission in the sentence");
+      if (mission) equal(b.at, mission[1], b.id + ": the mission it is given in");
+      // every threshold of the code is in the sentence ("semua jawaban benar" stands for 100)
+      (a.cond.replace(/"m\d+"/g, "").match(/\d+/g) || []).forEach(function (n) {
+        ok(b.how.indexOf(n) >= 0 || (n === "100" && /semua jawaban benar/.test(b.how)), b.id + ": the code asks for " + n + ", the sentence says: " + b.how);
+      });
+    });
+    // The three missions whose award() names no mission: each kind of view belongs to one mission.
+    var kinds = { serp: "m2", snippet: "m5", entity: "m8" };
+    Object.keys(kinds).forEach(function (id) { equal(box.BADGES.filter(function (x) { return x.id === id; })[0].at, kinds[id], id + ": its mission"); });
+    var order = (page.match(/\n  kind: "\w+"/g) || []).map(function (k) { return /"(\w+)"/.exec(k)[1]; });
+    equal([order.length, order[1], order[4], order[7]], [10, "serp", "faq", "allocate"], "missions 2, 5 and 8 are the SERP, FAQ and allocation ones");
+  });
+  test("labs: Lab Tiga Engine says what just happened after a mission, and why not", function () {
+    var page = text("copywriting-seo/index.html");
+    var MISSIONS = [{ id: "m1", no: 1 }, { id: "m2", no: 2 }, { id: "m3", no: 3 }];
+    // first time, 100: XP, level, a new badge, the next mission
+    var S = { xp: 100, badges: ["intent"], m: { m1: { score: 100 } } };
+    equal(labWhy(page, S, MISSIONS).whyLines("m1", 100, 0, 0, true, []),
+      ["Nilai kali ini 100, jadi kamu dapat 100 XP dari misi ini.", "Total XP: 100. Level: Anak Magang. Kurang 50 XP lagi ke Copywriter Junior.",
+       "Badge baru: Baca Intent.", "Misi 2 sekarang terbuka."], "the first time");
+    // again, lower: the best mark stays, and so does the badge
+    equal(labWhy(page, S, MISSIONS).whyLines("m1", 40, 100, 100, false, ["intent"]),
+      ["Nilai kali ini 40. Nilai terbaikmu di misi ini 100, jadi XP misi ini tetap 100.", "Total XP: 100. Level: Anak Magang. Kurang 50 XP lagi ke Copywriter Junior.",
+       "Badge Baca Intent sudah kamu punya."], "a lower mark");
+    // a second mission, low: no badge, and why; then again, higher: XP up and a level gained
+    S = { xp: 128, badges: ["intent"], m: { m1: { score: 100 }, m2: { score: 28 } } };
+    equal(labWhy(page, S, MISSIONS).whyLines("m2", 28, 0, 100, true, ["intent"])[2], "Badge Tukang SERP belum dapat. Syaratnya: Misi 2 dengan nilai 80 atau lebih.", "a badge not earned");
+    S = { xp: 185, badges: ["intent", "serp"], m: { m1: { score: 100 }, m2: { score: 85 } } };
+    equal(labWhy(page, S, MISSIONS).whyLines("m2", 85, 28, 128, false, ["intent"]),
+      ["Nilai kali ini 85, lebih tinggi dari nilai terbaikmu (28). XP misi ini naik menjadi 85.", "Total XP: 185. Naik level: dari Anak Magang ke Copywriter Junior. Kurang 165 XP lagi ke SEO Specialist.",
+       "Badge baru: Tukang SERP."], "a higher mark");
+    // the top level: nothing further to reach
+    S = { xp: 950, badges: [], m: { m3: { score: 90 } } };
+    equal(labWhy(page, S, MISSIONS).whyLines("m3", 90, 0, 860, true, [])[1], "Total XP: 950. Naik level: dari GEO Architect ke Kepala Lab.", "the last level");
+    // The box is filled in after the badges of the mission are given, and sits over the button to the next mission.
+    ok(/setTimeout\(function \(\) \{ whyBox\(id, xp, prev, xpBefore, first, had\); \}, 0\);/.test(page), "the box is made before the mission's badges are given");
+    var boxFn = part(page, /function whyBox\([\s\S]*?\n\}/, "whyBox");
+    ok(/if \(cur !== id \|\| !S\.m\[id\]\) return;/.test(boxFn), "the box could show on another mission's page");
+    ok(/var nb = el\("btnNext"\) \|\| el\("btnReport2"\), row = nb && nb\.parentNode;/.test(boxFn) && /row\.parentNode\.insertBefore\(box, row\)/.test(boxFn), "the box is not put over the button to the next mission");
+    ok(/esc\(t\)/.test(boxFn), "the lines are put on the page unescaped");
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;

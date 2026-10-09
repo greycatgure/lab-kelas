@@ -93,6 +93,13 @@ ol.steps li:before{
 }
 .tip{background:#E6E9DC; border-radius:3px; padding:12px 16px; font-size:.94rem; margin:0 0 22px; max-width:68ch}
 .tip b{font-family:var(--sans)}
+.whybox{border-left:4px solid var(--synth)}
+.whybox ul{margin:6px 0 8px; padding-left:20px}
+.whybox li{margin:3px 0}
+.whybox small{font-family:var(--sans); color:var(--ink-soft)}
+ul.how{padding-left:20px; margin:0 0 14px}
+ul.how li{margin:4px 0}
+ul.how li.on{color:#1B6B4A}
 
 /* ---------- writing surface ---------- */
 .surface{background:var(--card); border:1px solid var(--rule); border-radius:4px; padding:18px; margin-bottom:18px}
@@ -231,6 +238,7 @@ table.rc td.n{font-family:var(--mono); text-align:right}
     <div class="whoami" id="whoami"></div>
     <div id="mapnav"></div>
     <div class="railtools">
+      <button id="btnHow">Cara bermain</button>
       <button id="btnSandbox">Sandbox</button>
       <button id="btnReport">Rapor saya</button>
       <button id="btnExport">Export jawaban (.json)</button>
@@ -261,12 +269,20 @@ var LEVELS = [
   { at: 350, t: "SEO Specialist" }, { at: 550, t: "AEO Strategist" },
   { at: 750, t: "GEO Architect" }, { at: 900, t: "Kepala Lab" }
 ];
+/* at: misi tempat badge itu didapat. how: syaratnya, ditampilkan di Cara
+   bermain dan sesudah misi dinilai. Syarat yang sebenarnya ada di tempat
+   award() dipanggil: kalau satu diubah, ubah juga yang lain. */
 var BADGES = [
-  { id: "intent", t: "Baca Intent" }, { id: "serp", t: "Tukang SERP" },
-  { id: "framework", t: "Framework Rapi" }, { id: "bluf", t: "Jawaban Duluan" },
-  { id: "snippet", t: "Ahli Snippet" }, { id: "voice", t: "Suara Manusia" },
-  { id: "citation", t: "Magnet Citation" }, { id: "entity", t: "Arsitek Entity" },
-  { id: "triple", t: "Lolos Tiga Engine" }, { id: "honest", t: "Pemasar Jujur" }
+  { id: "intent", t: "Baca Intent", at: "m1", how: "Misi 1 dengan nilai 80 atau lebih." },
+  { id: "serp", t: "Tukang SERP", at: "m2", how: "Misi 2 dengan nilai 80 atau lebih." },
+  { id: "framework", t: "Framework Rapi", at: "m3", how: "Misi 3 dengan nilai CrawlBot 70 atau lebih." },
+  { id: "bluf", t: "Jawaban Duluan", at: "m4", how: "Misi 4 dengan nilai SnippetBot 70 atau lebih." },
+  { id: "snippet", t: "Ahli Snippet", at: "m5", how: "Misi 5 dengan nilai 80 atau lebih." },
+  { id: "voice", t: "Suara Manusia", at: "m6", how: "Misi 6 dengan nilai VoiceBot 70 atau lebih." },
+  { id: "citation", t: "Magnet Citation", at: "m7", how: "Misi 7 dengan nilai SynthEngine 65 atau lebih." },
+  { id: "entity", t: "Arsitek Entity", at: "m8", how: "Misi 8 dengan nilai 70 atau lebih." },
+  { id: "triple", t: "Lolos Tiga Engine", at: "m9", how: "Misi 9 dengan nilai 70 atau lebih di ketiga engine." },
+  { id: "honest", t: "Pemasar Jujur", at: "m10", how: "Misi 10 dengan semua jawaban benar." }
 ];
 
 var PRESETS = [
@@ -308,11 +324,62 @@ function levelOf(xp) {
 function finish(id, score, data) {
   var prev = S.m[id] ? S.m[id].score : 0;
   var xp = Math.round(score);
+  var first = !S.m[id], xpBefore = S.xp, had = S.badges.slice();
   S.m[id] = { score: Math.max(prev, xp), attempts: ((S.m[id] && S.m[id].attempts) || 0) + 1, data: data || {}, at: Date.now() };
   S.xp = 0;
   for (var k in S.m) S.xp += S.m[k].score;
   S.log.push({ id: id, score: xp, at: Date.now() });
   save(); paintRail();
+  // Ditunda sebentar: badge dari misi ini diberikan sesudah finish().
+  setTimeout(function () { whyBox(id, xp, prev, xpBefore, first, had); }, 0);
+}
+/* ---------------- kenapa: apa yang baru terjadi ----------------
+   Sesudah sebuah misi dinilai, satu kotak di atas tombol misi berikutnya
+   menjelaskan XP, level, dan badge: apa yang berubah, dan kenapa tidak. */
+function whyLines(id, sc, prev, xpBefore, first, had) {
+  var m = missionById(id), now = S.m[id].score, lv = levelOf(S.xp), was = levelOf(xpBefore), nxt = null, L = [];
+  for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].at > S.xp) { nxt = LEVELS[i]; break; }
+  if (first) L.push("Nilai kali ini " + sc + ", jadi kamu dapat " + now + " XP dari misi ini.");
+  else if (sc > prev) L.push("Nilai kali ini " + sc + ", lebih tinggi dari nilai terbaikmu (" + prev + "). XP misi ini naik menjadi " + now + ".");
+  else L.push("Nilai kali ini " + sc + ". Nilai terbaikmu di misi ini " + prev + ", jadi XP misi ini tetap " + prev + ".");
+  L.push("Total XP: " + S.xp + ". " + (lv !== was ? "Naik level: dari " + was.t + " ke " + lv.t + "." : "Level: " + lv.t + ".") +
+    (nxt ? " Kurang " + (nxt.at - S.xp) + " XP lagi ke " + nxt.t + "." : ""));
+  BADGES.forEach(function (b) {
+    if (b.at !== id) return;
+    if (S.badges.indexOf(b.id) < 0) L.push("Badge " + b.t + " belum dapat. Syaratnya: " + b.how);
+    else L.push(had.indexOf(b.id) < 0 ? "Badge baru: " + b.t + "." : "Badge " + b.t + " sudah kamu punya.");
+  });
+  var n = MISSIONS[MISSIONS.indexOf(m) + 1];
+  if (first && n) L.push("Misi " + n.no + " sekarang terbuka.");
+  return L;
+}
+function whyBox(id, sc, prev, xpBefore, first, had) {
+  if (cur !== id || !S.m[id]) return;
+  var old = el("whybox"); if (old) old.parentNode.removeChild(old);
+  var box = document.createElement("div");
+  box.id = "whybox"; box.className = "tip whybox"; box.setAttribute("role", "status");
+  box.innerHTML = "<b>Yang baru terjadi</b><ul>" + whyLines(id, sc, prev, xpBefore, first, had).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") +
+    "</ul><small>Aturan lengkapnya ada di tombol Cara bermain.</small>";
+  var nb = el("btnNext") || el("btnReport2"), row = nb && nb.parentNode;
+  if (row && row.parentNode) row.parentNode.insertBefore(box, row); else el("stage").appendChild(box);
+}
+/* ---------------- cara bermain ---------------- */
+function howTo() {
+  var lv = levelOf(S.xp);
+  modal("<h2>Cara bermain</h2>" +
+    "<h3>Nilai dan XP</h3>" +
+    "<p>Tiap misi dinilai 0 sampai 100. Nilai itu menjadi XP misi tersebut. Total XP adalah jumlah XP semua misi, paling banyak " + (MISSIONS.length * 100) + ".</p>" +
+    "<p>Misi boleh diulang. Yang dihitung nilai terbaikmu, jadi XP tidak pernah turun.</p>" +
+    "<h3>Level</h3><p>Level naik saat total XP mencapai angka ini:</p><ul class=\"how\">" + LEVELS.map(function (l) {
+      return "<li" + (l === lv ? ' class="on"' : "") + "><b>" + l.at + " XP</b> " + esc(l.t) + (l === lv ? " (levelmu sekarang)" : "") + "</li>";
+    }).join("") + "</ul>" +
+    "<h3>Badge</h3><p>Tiap badge punya satu syarat:</p><ul class=\"how\">" + BADGES.map(function (b) {
+      var got = S.badges.indexOf(b.id) >= 0;
+      return "<li" + (got ? ' class="on"' : "") + "><b>" + esc(b.t) + "</b> " + esc(b.how) + (got ? " (sudah dapat)" : "") + "</li>";
+    }).join("") + "</ul>" +
+    "<h3>Misi terkunci</h3><p>Misi berikutnya terbuka setelah misi sebelumnya dinilai, berapa pun nilainya.</p>" +
+    "<h3>Tersimpan di mana</h3><p>Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export jawaban, lalu Import jawaban di perangkat baru.</p>" +
+    '<div class="btnrow" style="margin-top:18px"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
 }
 
 /* ---------------- dom helpers ---------------- */
@@ -1508,6 +1575,7 @@ document.addEventListener("click", function (e) {
   var b = e.target.closest("button[data-go]");
   if (b && !b.disabled) { go(b.getAttribute("data-go")); el("stage").focus(); }
 });
+el("btnHow").onclick = howTo;
 el("btnSandbox").onclick = sandbox;
 el("btnReport").onclick = report;
 el("btnTeacher").onclick = teacher;
