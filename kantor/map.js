@@ -39,6 +39,35 @@ var KantorMap = (function () {
      setting, so that one switch serves both offices (KANTOR.md, section 9). */
   var SOUND = { key: "agensi-pemasaran-suara", off: "mati", on: "nyala" };
 
+  /* ---- The guest book (KANTOR.md, section 6.1) ------------------------------
+     There are no accounts: the student writes a name, an NPM, a class and
+     picks an avatar, and the device remembers it under GUEST.key. Nothing is
+     sent anywhere, and nothing is written into a lab's own save.
+     GUEST.later is remembered for the tab only: "Nanti saja" was chosen, so
+     reception does not ask again during this visit.
+     TICKS is where the task board keeps what the student ticked. Both keys are
+     also written in the root index.html, which shows the tasks on the menu. */
+  var GUEST = { key: "kantor-lab-bisnis-tamu", later: "kantor-lab-bisnis-tamu-nanti" };
+  var TICKS = "kantor-lab-bisnis-tugas";
+  // What the guest book holds, from its saved text: { nama, npm, kelas, avatar }, or null when nobody has signed.
+  function guest(raw) {
+    var g = null;
+    try { g = JSON.parse(raw); } catch (e) { g = null; }
+    if (!g || typeof g !== "object" || g.v !== 1 || typeof g.nama !== "string" || !g.nama.trim()) return null;
+    return { nama: g.nama.trim(), npm: typeof g.npm === "string" ? g.npm.trim() : "", kelas: typeof g.kelas === "string" ? g.kelas : "",
+             avatar: AVATARS.indexOf(g.avatar) >= 0 ? g.avatar : AVATAR };
+  }
+  /* Checks what the student wrote. classes: the classes of the menu.
+     { ok: true, value: what to save } or { ok: false, error: what to tell the student } */
+  function signGuest(entry, classes) {
+    var nama = String(entry.nama || "").replace(/\s+/g, " ").trim(), npm = String(entry.npm || "").replace(/\s+/g, " ").trim();
+    if (!nama) return { ok: false, error: "Tulis namamu dulu." };
+    if (nama.length > 60) return { ok: false, error: "Nama terlalu panjang. Paling banyak 60 huruf." };
+    if (npm.length > 20) return { ok: false, error: "NPM terlalu panjang. Paling banyak 20 angka." };
+    return { ok: true, value: { v: 1, nama: nama, npm: npm, kelas: (classes || []).indexOf(entry.kelas) >= 0 ? entry.kelas : "",
+                                avatar: AVATARS.indexOf(entry.avatar) >= 0 ? entry.avatar : AVATAR } };
+  }
+
   /* The background music: not a recording but a tune the page plays itself
      (kantor/music.js). The file is asked for after the student's first touch,
      and only when sound is on. It counts as a sound file in the budget. */
@@ -49,20 +78,117 @@ var KantorMap = (function () {
      brings them there. It is used once, and not when it is older than `hours`. */
   var BACK = { key: "kantor-lab-bisnis-kembali", hours: 6 };
 
+  /* ---- Progress readers (KANTOR.md, section 6.3) ---------------------------
+     Each lab keeps its progress on the device under its own key, in its own
+     shape. A reader takes what a lab has saved and says how far the student is:
+       { state, done, total, line, nama, npm }
+       state  "belum" (nothing yet), "jalan" (under way), "selesai" (finished),
+              or "rusak" (it cannot be read: damaged, or of a version that the
+              reader does not know)
+       line   what the board and the lab's card say, in the lab's own words
+     A reader only reads: it never changes what it is given, and nothing here
+     writes to a lab's save. The numbers of missions and the like are facts
+     about each lab; tests.js checks them against the lab's own page. */
+  function told(state, done, total, parts, s) {
+    return { state: state, done: done, total: total, line: state === "belum" ? "Belum mulai" : parts.filter(Boolean).join(" \u00b7 "),
+             nama: typeof s.nama === "string" ? s.nama.trim() : "", npm: typeof s.npm === "string" ? s.npm.trim() : "" };
+  }
+  function howMany(list) { return Array.isArray(list) ? list.length : 0; }
+
+  // Five labs share one shape: { v: 1, xp, badges: [...], m: { id: { score, attempts } } }, with ids like "m1" to "m10".
+  function missions(prefix, total, thing, points) {
+    return function (s) {
+      if (s.v !== 1 || !s.m || typeof s.m !== "object") return null;
+      var done = 0, sum = 0, any = false;
+      for (var id in s.m) {
+        var e = s.m[id];
+        if (!e || typeof e !== "object") continue;
+        any = true;
+        if (typeof e.score === "number") sum += e.score;
+      }
+      for (var k = 1; k <= total; k++) {
+        var m = s.m[prefix + k];
+        if (m && (m.attempts >= 1 || m.score > 0)) done++;          // tried and scored; an entry that only holds a hint is not done
+      }
+      var started = any || !!s.nama || !!s.brand || !!s.mitra || !!s.usaha;
+      return told(done >= total ? "selesai" : started ? "jalan" : "belum", done, total,
+                  [done + " dari " + total + " " + thing, sum + " " + points, howMany(s.badges) ? howMany(s.badges) + " lencana" : ""], s);
+    };
+  }
+  // Lab Analitik & Pre-Post: { v: 1, step: 1 to 4, nama, kasus, pre: { start }, ... }. The fourth stage is the report.
+  function stages(s) {
+    if (s.v !== 1 || typeof s.step !== "number" || s.step < 1) return null;
+    var step = Math.min(4, Math.floor(s.step));
+    var started = step > 1 || !!s.nama || !!s.kasus || !!s.kanal || !!(s.pre && s.pre.start);
+    return told(step >= 4 ? "selesai" : started ? "jalan" : "belum", step >= 4 ? 4 : step - 1, 4, ["Tahap " + step + " dari 4"], s);
+  }
+  // Studio UMKM: { versi: 1, mitraId, skor: {...}, misiKe: 0 to 9, selesai, lencana: [...] }. It exists only once a partner is taken on.
+  function umkm(s) {
+    if (s.versi !== 1 || !s.mitraId || !s.skor || typeof s.skor !== "object" || typeof s.misiKe !== "number") return null;
+    var done = s.selesai ? 10 : Math.max(0, Math.min(10, Math.floor(s.misiKe)));
+    return told(s.selesai ? "selesai" : "jalan", done, 10, [done + " dari 10 misi", howMany(s.lencana) ? howMany(s.lencana) + " lencana" : ""], s);
+  }
+  // Laci Kas Kecil: { v: 2, tahap, ev: requests dealt with, plan: [the week's requests], sp: Surat Peringatan so far }.
+  function kas(s) {
+    if (s.v !== 2 || typeof s.tahap !== "string") return null;
+    var total = howMany(s.plan) || 20, ev = typeof s.ev === "number" ? s.ev : 0;
+    var done = s.tahap === "selesai" ? total : Math.max(0, Math.min(total, Math.floor(ev)));
+    var sp = typeof s.sp === "number" && s.sp > 0 ? "SP " + s.sp : "";
+    if (s.tahap === "dipecat") return told("jalan", done, total, ["Diberhentikan", done + " dari " + total + " permintaan", sp], s);
+    var started = s.tahap !== "mulai" || done > 0 || !!s.nama;
+    return told(s.tahap === "selesai" ? "selesai" : started ? "jalan" : "belum", done, total, [done + " dari " + total + " permintaan", sp], s);
+  }
+  // Hitung Kios: { v: 1, hasil: { r1: { bintang: 1 to 3 }, ... r6 } }.
+  function kios(s) {
+    if (s.v !== 1 || !s.hasil || typeof s.hasil !== "object") return null;
+    var done = 0, stars = 0;
+    for (var k = 1; k <= 6; k++) {
+      var h = s.hasil["r" + k];
+      if (h && typeof h === "object") { done++; stars += typeof h.bintang === "number" ? Math.max(0, Math.min(3, h.bintang)) : 0; }
+    }
+    return told(done >= 6 ? "selesai" : done > 0 || s.nama ? "jalan" : "belum", done, 6, [done + " dari 6 ronde", stars + " dari 18 bintang"], s);
+  }
+  // Where each lab keeps its progress, and how to read it.
+  var PROGRESS = {
+    "copywriting-seo/":          { key: "labtigaengine.v1",  total: 10, read: missions("m", 10, "misi", "XP") },
+    "analitik-prepost/":         { key: "labanalitik.v1",    total: 4,  read: stages },
+    "pemasaran-digital/":        { key: "studioumkm.v1",     total: 10, read: umkm },
+    "perancangan-web/":          { key: "ruangrancang.v1",   total: 8,  read: missions("r", 8, "misi", "poin") },
+    "perancangan-web-lanjutan/": { key: "studiokode.v1",     total: 10, read: missions("k", 10, "tantangan", "poin") },
+    "kesekretariatan/":          { key: "mejasekretaris.v1", total: 7,  read: missions("t", 7, "tugas", "poin") },
+    "kas-kecil/":                { key: "laciKasKecil.v2",   total: 20, read: kas },
+    "kewirausahaan/":            { key: "ruangusaha.v1",     total: 10, read: missions("w", 10, "misi", "poin") },
+    "hitung-kios/":              { key: "hitungKios.v1",     total: 6,  read: kios }
+  };
+  /* How far the student is in a lab. raw is the text the lab keeps on the
+     device (null when it keeps nothing). null when the lab has no reader. */
+  function progress(lab, raw) {
+    var p = PROGRESS[lab];
+    if (!p) return null;
+    if (raw === null || raw === undefined || raw === "") return told("belum", 0, p.total, [], {});
+    var broken = { state: "rusak", done: 0, total: p.total, line: "Belum bisa dibaca", nama: "", npm: "" }, s, r;
+    try { s = JSON.parse(raw); } catch (e) { return broken; }
+    if (!s || typeof s !== "object" || Array.isArray(s)) return broken;
+    try { r = p.read(s); } catch (e) { r = null; }
+    return r || broken;
+  }
+
   /* ---- Where files are ---------------------------------------------------
      Models that Agensi Pemasaran already ships are used from its folder, not
      copied: a phone then downloads each file once for both offices. Models
      that only this building uses are in kantor/assets/ and are named in OWN. */
   var SHARED = "agensi-pemasaran/assets/", HERE = "kantor/assets/";
-  var OWN = ["city/building-e", "city/detail-awning-wide", "nature/tree", "nature/hedge", "market/fence"];
+  var OWN = ["city/building-e", "city/detail-awning-wide", "nature/tree", "nature/hedge", "market/fence",
+             "people/character-female-b", "people/character-female-d", "people/character-male-b", "people/character-male-d", "people/character-male-f"];
   function file(model) {
     return (OWN.indexOf(model) >= 0 ? HERE : SHARED) + model + ".glb";
   }
-  /* A kit's picture file is fetched once, too. The City Kit and Mini Market
-     models kept here ask for a picture beside them; they are given the
-     pictures that Agensi Pemasaran already ships (they are the same files). */
+  /* A kit's picture file is fetched once, too. The City Kit, Mini Market and
+     Mini Characters models kept here ask for a picture beside them; they are
+     given the pictures that Agensi Pemasaran already ships (the same files). */
   function address(url) {
-    return url.replace(HERE + "city/Textures/", SHARED + "city/Textures/").replace(HERE + "market/Textures/", SHARED + "Textures/");
+    return url.replace(HERE + "city/Textures/", SHARED + "city/Textures/").replace(HERE + "market/Textures/", SHARED + "Textures/")
+              .replace(HERE + "people/Textures/", SHARED + "Textures/");
   }
 
   /* How big every model is: [west, bottom, north, east, top, south] of the
@@ -104,6 +230,11 @@ var KantorMap = (function () {
     "market/fence": [-0.5, 0, -0.075, 0.075, 0.379, 0.075],
     "nature/hedge": [-0.5, 0, 0.2, 0.5, 0.4, 0.5],
     "nature/tree": [-0.5387, 0, -0.551, 0.5502, 1.9309, 0.5577],
+    "people/character-female-b": [-0.3836, 0, -0.2109, 0.3836, 0.7234, 0.2076],
+    "people/character-female-d": [-0.3836, 0, -0.2919, 0.3836, 0.7755, 0.2076],
+    "people/character-male-b": [-0.3836, 0, -0.1629, 0.3836, 0.6613, 0.2266],
+    "people/character-male-d": [-0.3836, 0, -0.1724, 0.3836, 0.7218, 0.1676],
+    "people/character-male-f": [-0.3836, 0, -0.1724, 0.3836, 0.6713, 0.1676],
     "pottedPlant": [-0.106, 0, -0.1207, 0.106, 0.654, 0.1207],
     "rugDoormat": [0, 0, -0.237, 0.4293, 0.01, 0],
     "rugRectangle": [0, 0, -0.92, 1.57, 0.01, 0],
@@ -117,7 +248,13 @@ var KantorMap = (function () {
   // Under a tree it is the trunk that is in the way, not the crown: the part of the footprint that blocks.
   var SLIM = { "nature/tree": 0.2 };
 
-  var AVATAR = "character-female-a";     // until the guest book lets the student choose (task 17)
+  var AVATAR = "character-female-a";     // the avatar until the student chooses one in the guest book; the biggest of the six files
+  /* The six avatars of the guest book. Only the chosen one's model is ever
+     downloaded; for choosing there is a small picture of each (64 × 64, from
+     the kit). None of them is used for anybody else in the building. */
+  var AVATARS = ["character-female-a", "people/character-female-b", "people/character-female-d",
+                 "people/character-male-b", "people/character-male-d", "people/character-male-f"];
+  function avatarPicture(name) { return HERE + "avatars/" + name.split("/").pop() + ".png"; }
   var PERSON = 0.8, SPEED = 2.3;         // how tall a person is, and how fast the avatar walks
 
   /* ---- What each load needs ----------------------------------------------
@@ -464,7 +601,7 @@ var KantorMap = (function () {
   }
   // The name of every model the building uses, each once (this needs no sizes).
   function allModels() {
-    var out = [AVATAR];
+    var out = AVATARS.slice();
     Object.keys(SCENES).forEach(function (id) {
       var lists = [SCENES[id].outside || []];
       zones(id).forEach(function (r) { lists.push(r.things || [], r.people || []); });
@@ -637,7 +774,9 @@ var KantorMap = (function () {
   var api = { LIMITS: LIMITS, SCRIPTS: SCRIPTS, PAGE: PAGE, OWN: OWN, file: file, address: address, loads: loads,
               SIZES: SIZES, AVATAR: AVATAR, PERSON: PERSON, SPEED: SPEED, everything: everything, persons: persons, blocks: blocksOf, middle: middle, allModels: allModels, boards: boards, stations: stations, TOP: TOP,
               SCENES: SCENES, scene: scene, zones: zones, room: room, zoneOf: zoneOf, inside: inside, openings: openings,
-              RADIUS: RADIUS, CELL: CELL, floor: floor, SOUND: SOUND, walls: walls, WALL: WALL, signs: signs, shapes: shapes, BACK: BACK, MUSIC: MUSIC };
+              RADIUS: RADIUS, CELL: CELL, floor: floor, SOUND: SOUND, walls: walls, WALL: WALL, signs: signs, shapes: shapes, BACK: BACK, MUSIC: MUSIC,
+              PROGRESS: PROGRESS, progress: progress,
+              AVATARS: AVATARS, avatarPicture: avatarPicture, GUEST: GUEST, TICKS: TICKS, guest: guest, signGuest: signGuest };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   return api;
 })();

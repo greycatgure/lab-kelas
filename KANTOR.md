@@ -101,7 +101,7 @@ the lab.
 | `analitik-prepost/` | Lab Analitik & Pre-Post | Copywriting dan SEO · 5BDB | `labanalitik.v1` | step reached, out of 4 |
 | `pemasaran-digital/` | Studio UMKM | Pemasaran Digital · 3NF | `studioumkm.v1` | mission reached, out of 10; finished or not (shape differs from the others; to be read in task 18) |
 | `perancangan-web/` | Ruang Rancang | Perancangan Web · 5NB | `ruangrancang.v1` | missions with a score, out of 8; XP; badges |
-| `perancangan-web-lanjutan/` | Studio Kode | Perancangan Web · 5NB | `studiokode.v1` | challenges with a score, out of 7; XP; badges |
+| `perancangan-web-lanjutan/` | Studio Kode | Perancangan Web · 5NB | `studiokode.v1` | challenges with a score, out of 10; XP; badges |
 | `kesekretariatan/` | Meja Sekretaris | Kesekretariatan 2 · D3 Administrasi Bisnis | `mejasekretaris.v1` | tasks with a score, out of 7; XP; badges |
 | `kas-kecil/` | Laci Kas Kecil | Kesekretariatan 2 · D3 Administrasi Bisnis | `laciKasKecil.v2` | stage of the week (mulai … selesai, or dipecat); Surat Peringatan count |
 | `kewirausahaan/` | Ruang Usaha | Manajemen dan Kewirausahaan · D3 Teknik Komputer | `ruangusaha.v1` | missions with a score, out of 10; XP; badges |
@@ -120,6 +120,10 @@ Other facts that shape the design:
 - **Five labs share one save shape** (`xp`, `badges`, `m` with a score per
   mission): Lab Tiga Engine, Ruang Rancang, Studio Kode, Meja Sekretaris and
   Ruang Usaha. One reader covers all five; the other four need one each.
+- **Correction (9 Oct 2026):** an earlier version of this table said Studio
+  Kode has 7 challenges. It has 10, as the menu says; the count was mine and
+  it was wrong. The readers' numbers are now checked by a test against each
+  lab's own page and against the menu.
 
 ---
 
@@ -267,6 +271,12 @@ There are no accounts in any lab today, so "login" is a guest book.
   as now.
 - **Can be skipped** ("Nanti saja"): the building works without it; the
   boards then show every class.
+- **As built (task 17):** reception brings the book out by itself the first
+  time an unsigned visitor arrives, once a visit; after that it is opened by
+  tapping it. Only the name is required. The form sits at the top of the
+  screen, so the phone's keyboard does not cover the fields. The six avatars
+  are `character-female-a`, `-b`, `-d` and `character-male-b`, `-d`, `-f` of
+  the Mini Characters kit; none of them is anybody else in the building.
 
 ### 6.2 Papan tugas (this week's tasks)
 
@@ -288,6 +298,13 @@ There are no accounts in any lab today, so "login" is a guest book.
   lab's save whether a task is done.
 - **Also on the menu page**: with 3D off, the same list appears above the
   cards, so the task board does not depend on 3D.
+- **As built (task 20):** the block is `var TUGAS = [...]` under the heading
+  `PAPAN TUGAS`, and it ships empty: with no task in force the menu shows no
+  list and the board says "Belum ada tugas untuk minggu ini." A task's
+  `kelas` is the beginning of a class as `DAFTAR LAB` writes it ("5BDB"
+  matches "5BDB · STr Bisnis Digital"); `""` means every class. The rule for
+  which tasks show lives in the menu page only (`tugasUntuk`), and the office
+  asks the menu page: one place, so they cannot disagree.
 
 ### 6.3 Papan kemajuan (the student's own progress)
 
@@ -300,6 +317,12 @@ There are no accounts in any lab today, so "login" is a guest book.
 - **This device only.** A student who works on two phones sees two different
   boards, exactly as with the labs today. The board says so.
 - **Ke sana** on every row.
+- **As built (tasks 18 and 19):** the readers are in `kantor/map.js`
+  (`PROGRESS`), one per save shape. The same line is shown on each lab's
+  card, and the card is made again when a lab is closed. Agensi Pemasaran is
+  not on the board: it is not in the menu, and its progress is in its own
+  page. A lab on the street is reached by **Ke sana** too: the avatar goes
+  out through the door first.
 
 ---
 
@@ -650,11 +673,14 @@ Not tried yet: a real phone (tasks 33 and 46), and how fast it draws there.
   **Test:** a way exists from the street start to every door and every thing
   to tap; a spot inside a wall leads to the nearest reachable square; a
   walled-in start gives no way, without an error.
-- [ ] **7. Furniture format and the "no sealed corners" check.** The
+- [x] **7. Furniture format and the "no sealed corners" check.** The
   `[model, x, z, turn, y, size]` lists, with footprints from a table of model
   sizes read from the GLB files.
   **Test:** in every room at least 95% of open squares can be reached from
   its door; the test names the room and prints its grid when not.
+  **Done 9 Oct 2026.** The format and the table of sizes came with Slice 1;
+  now the check also draws the failing room (`#` in the way, `.` reached,
+  `x` sealed off), and a test seals a room on purpose to see it fail.
 - [ ] **8. Which rooms are awake.** A function from the avatar's position to
   the state of every room (section 8.3).
   **Test:** at the front door only reception is waking; in the middle of the
@@ -699,23 +725,36 @@ Not tried yet: a real phone (tasks 33 and 46), and how fast it draws there.
 - [x] **16. The room.** The desk and receptionist, a sofa, the three objects
   to tap (buku tamu, papan tugas, papan kemajuan), the corridor.
   **Test:** all three reachable; reception stays under 500 KB.
-- [ ] **17. Buku tamu.** Nama, NPM, kelas, avatar; kept on the device; filled
+- [x] **17. Buku tamu.** Nama, NPM, kelas, avatar; kept on the device; filled
   in from a lab's save when one has a name; "Nanti saja".
   **Test:** a reload remembers; an empty name is refused with a plain
   message; no network request carries the name or NPM; no lab's save changes
   (checked by comparing every save before and after).
-- [ ] **18. Progress readers.** One reader per save shape (section 3), in
+  **Done 9 Oct 2026.** In the preview: the book comes out on arrival, filled
+  in from a lab's save; an empty name gets "Tulis namamu dulu." and nothing
+  is saved; after signing, the strip shows name and class, the chosen
+  avatar's file is the only thing fetched, no address asked for contains the
+  name or NPM, every lab's save is as it was, and a reload remembers.
+- [x] **18. Progress readers.** One reader per save shape (section 3), in
   `map.js`.
   **Test:** for each lab, three saved examples (new, half-way, finished) give
   the expected line; a damaged save and a save of another version give
   "belum bisa dibaca"; no reader changes its input.
-- [ ] **19. Papan kemajuan.** The pop-up with one row per lab and **Ke sana**.
+  **Done 9 Oct 2026.** 27 examples (three per lab), nine damaged or foreign
+  saves per lab, and the numbers of missions checked against each lab's page.
+- [x] **19. Papan kemajuan.** The pop-up with one row per lab and **Ke sana**.
   **Test:** in the browser, with the examples of task 18 placed on the
   device, the rows match; **Ke sana** walks the avatar to the right door.
-- [ ] **20. Papan tugas.** The `PAPAN TUGAS` block in `index.html`, the
+  **Done 9 Oct 2026.** In the preview, with two labs' saves on the device:
+  the rows match, **Lihat semua lab** shows all nine, and **Ke sana** walks
+  the avatar to the right lab, also to the kiosk out on the street.
+- [x] **20. Papan tugas.** The `PAPAN TUGAS` block in `index.html`, the
   pop-up, ticks on the device, and the same list on the menu page.
   **Test:** only tasks of the student's class and of today's week are shown;
   a tick survives a reload; with 3D off the menu shows the same tasks.
+  **Done 9 Oct 2026.** In the preview with three tasks put in by script: the
+  board shows the class's two, soonest first; a tick survives a reload and is
+  the same tick on the menu page; other classes' tasks are not shown.
 
 ### F. The rooms
 

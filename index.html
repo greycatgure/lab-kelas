@@ -50,6 +50,16 @@ main{max-width:880px; margin:0 auto; padding:30px 22px 70px}
 .kantor button:focus{outline-color:#fff}
 .kantor .kecil{font-family:var(--sans); font-size:.9rem; margin:11px 0 0}
 
+.tugas{background:var(--card); border:1px solid var(--rule); border-radius:4px; padding:15px 19px 9px; margin:0 0 28px}
+.tugas h3{margin:0 0 4px; font-size:1.15rem}
+.tugas ul{list-style:none; margin:0; padding:0}
+.tugas li{display:flex; gap:12px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--rule)}
+.tugas li:first-child{border-top:0}
+.tugas input{flex:none; width:28px; height:28px; margin:1px 0 0}
+.tugas a{font-family:var(--sans); font-weight:700; font-size:1.05rem}
+.tugas p{margin:1px 0 2px; font-size:.96rem}
+.tugas small{font-family:var(--sans); font-size:.86rem; color:var(--ink-soft)}
+
 .note{background:#E6E9DC; border-radius:4px; padding:16px 20px; font-size:.95rem; margin:30px 0 14px}
 .note h3{margin:0 0 6px; font-size:1.05rem}
 .note ul{margin:6px 0 0; padding-left:20px}
@@ -77,6 +87,8 @@ footer p{max-width:62ch}
     <button type="button" id="kantor-masuk">Masuk ke Kantor Lab Bisnis</button>
     <p class="kecil" id="kantor-pesan" role="status">Perlu internet dan sekitar 1,5 MB data saat pertama dibuka. Menu di bawah tetap bisa dipakai.</p>
   </section>
+
+  <div id="tugas"></div>
 
   <div id="labs"></div>
 
@@ -198,6 +210,83 @@ var LABS = [
   }
 ];
 
+/* =======================================================================
+   PAPAN TUGAS
+   Tugas minggu ini, per kelas. Tampil di halaman ini (di atas daftar lab)
+   dan di papan tugas di resepsionis Kantor Lab Bisnis. Kalau tidak ada
+   tugas yang sedang berlaku, bagian ini tidak tampil.
+
+   MENAMBAH TUGAS: salin satu blok { ... } ke dalam TUGAS, ubah isinya.
+
+   kelas  : kelas yang mendapat tugas, ditulis seperti awal tulisan kelas
+            di DAFTAR LAB, misalnya "5BDB". "" berarti semua kelas.
+   mulai  : hari pertama tugas tampil, ditulis "TTTT-BB-HH"
+   sampai : hari terakhir tugas tampil, ditulis "TTTT-BB-HH"
+   lab    : folder lab, sama dengan path di DAFTAR LAB
+   teks   : apa yang harus dikerjakan
+
+   Contoh:
+     { kelas: "5BDB", mulai: "2026-10-12", sampai: "2026-10-18",
+       lab: "copywriting-seo/",
+       teks: "Selesaikan Misi 4 dan 5. Kumpulkan lewat Export jawaban." },
+
+   Mahasiswa menandai sendiri tugas yang sudah dikerjakan. Tanda itu, dan
+   kelas yang ia tulis di buku tamu kantor, hanya tersimpan di perangkatnya.
+   ======================================================================= */
+var TUGAS = [
+];
+
+var KUNCI_TAMU = "kantor-lab-bisnis-tamu", KUNCI_TUGAS = "kantor-lab-bisnis-tugas";
+
+/* Tugas yang berlaku untuk satu kelas pada satu hari, urut dari yang paling
+   dekat batas waktunya. kelas "" = semua kelas; hari kosong = hari ini. */
+function tugasUntuk(kelas, hari) {
+  var BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  var d = new Date(), out = [];
+  hari = hari || d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+  kelas = String(kelas || "").replace(/\s+/g, " ").trim().toLowerCase();
+  for (var i = 0; i < TUGAS.length; i++) {
+    var t = TUGAS[i], k = String(t.kelas || "").replace(/\s+/g, " ").trim().toLowerCase(), lab = null;
+    if (!t.mulai || !t.sampai || hari < t.mulai || hari > t.sampai) continue;
+    // "5BDB" cocok dengan kelas "5BDB \u00b7 STr Bisnis Digital"
+    if (kelas && k && kelas !== k && kelas.indexOf(k + " ") !== 0) continue;
+    for (var j = 0; j < LABS.length; j++) if (LABS[j].path === t.lab) lab = LABS[j];
+    if (!lab) continue;
+    var kunci = [t.kelas, t.mulai, t.sampai, t.lab, t.teks].join("|"), sidik = 5381;
+    for (var c = 0; c < kunci.length; c++) sidik = ((sidik * 33) ^ kunci.charCodeAt(c)) >>> 0;
+    var b = t.sampai.split("-");
+    out.push({ id: "t" + sidik.toString(36), kelas: t.kelas || "", lab: t.lab, nama: lab.nm, teks: String(t.teks || ""),
+               sampai: t.sampai, batas: "sampai " + Number(b[2]) + " " + BULAN[Number(b[1]) - 1] });
+  }
+  out.sort(function (a, b) { return a.sampai < b.sampai ? -1 : a.sampai > b.sampai ? 1 : 0; });
+  return out;
+}
+
+/* Menggambar daftar tugas di atas daftar lab. Dipanggil lagi setiap kali
+   mahasiswa kembali dari kantor, karena kelas dan tandanya bisa berubah. */
+function gambarTugas() {
+  var wadah = document.getElementById("tugas");
+  function baca(kunci) { try { return JSON.parse(localStorage.getItem(kunci)) || {}; } catch (e) { return {}; } }
+  function aman(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  var tamu = baca(KUNCI_TAMU), kelas = typeof tamu.kelas === "string" ? tamu.kelas : "";
+  var daftar = tugasUntuk(kelas), tanda = baca(KUNCI_TUGAS), out = "";
+  for (var i = 0; i < daftar.length; i++) {
+    var t = daftar[i];
+    out += '<li><input type="checkbox" data-id="' + t.id + '" aria-label="Sudah dikerjakan"' + (tanda[t.id] ? " checked" : "") + ">" +
+      '<div><a href="' + aman(t.lab) + '">' + t.nama + "</a><p>" + aman(t.teks) + "</p><small>" + t.batas +
+      (!kelas && t.kelas ? " &middot; " + aman(t.kelas) : "") + "</small></div></li>";
+  }
+  wadah.innerHTML = out ? '<section class="tugas"><h3>Tugas minggu ini' + (kelas ? " &middot; " + aman(kelas) : "") + "</h3><ul>" + out + "</ul></section>" : "";
+  wadah.onchange = function (e) {
+    var id = e.target && e.target.getAttribute && e.target.getAttribute("data-id");
+    if (!id) return;
+    var t = baca(KUNCI_TUGAS);
+    if (e.target.checked) t[id] = true; else delete t[id];
+    try { localStorage.setItem(KUNCI_TUGAS, JSON.stringify(t)); } catch (err) { /* mode Private: tanda tidak tersimpan */ }
+  };
+}
+gambarTugas();
+
 (function () {
   function esc(s) {
     return String(s == null ? "" : s).replace(/&(?!amp;|rarr;|mdash;|nbsp;|#)/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -267,6 +356,7 @@ var LABS = [
     sibuk = false;
     ingat("tidak");
     pesan.textContent = PESAN[alasan] || PESAN.awal;
+    gambarTugas();
   }
   function masuk() {
     if (sibuk) return;
@@ -275,7 +365,7 @@ var LABS = [
     var siap = window.KantorOffice ? Promise.resolve() : muat(BERKAS[0]).then(function () { return muat(BERKAS[1]); });
     siap.then(function () {
       pesan.textContent = PESAN.awal;
-      return window.KantorOffice.start({ labs: LABS, tutup: tutup });
+      return window.KantorOffice.start({ labs: LABS, tugas: tugasUntuk, tutup: tutup });
     }).then(function (jalan) {
       if (jalan) ingat("ya");          // diingat hanya kalau kantornya benar-benar terbuka
     }).catch(function () { tutup("gagal"); });

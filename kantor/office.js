@@ -20,7 +20,7 @@ var KantorOffice = (function () {
 
   var M = window.KantorMap;
   var opts = null, root = null, view = null, msg = null;
-  var whole = false, viewBtn = null, soundBtn = null, cover = null;
+  var whole = false, viewBtn = null, soundBtn = null, cover = null, whoName = null, whoLine = null;
 
   /* ---- The page around the picture --------------------------------------- */
 
@@ -49,6 +49,27 @@ var KantorOffice = (function () {
     ".kt-sheet p.kt-small{font-family:inherit; font-size:.88rem; color:#17202B}" +
     ".kt-sheet .kt-x{position:absolute; right:4px; top:4px; min-width:44px; min-height:44px; padding:0; border:0; background:none; font:inherit; font-size:1.5rem; line-height:1; color:#17202B; cursor:pointer}" +
     ".kt-go{display:block; width:100%; min-height:48px; margin-top:4px; padding:8px 14px; font:inherit; font-weight:700; font-size:1.05rem; background:#17202B; color:#fff; border:0; border-radius:6px; cursor:pointer}" +
+    ".kt-sheet.kt-up{top:8px; bottom:auto}" +
+    ".kt-body{max-height:44vh; overflow:auto; -webkit-overflow-scrolling:touch; margin:0 -4px 10px; padding:0 4px}" +
+    ".kt-f{display:block; margin:0 0 10px; font-size:.88rem; color:#4A5563}" +
+    ".kt-f input,.kt-f select{display:block; width:100%; min-height:44px; margin-top:3px; padding:8px 10px; font:inherit; font-size:16px; color:#17202B; background:#fff; border:1px solid #8E9685; border-radius:5px}" +
+    ".kt-av{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px}" +
+    ".kt-av button{width:46px; height:46px; padding:1px; background:#fff; border:2px solid #CDD1C2; border-radius:8px; cursor:pointer}" +
+    ".kt-av button[aria-pressed=\"true\"]{border-color:#2547C8; background:#E4E9FA}" +
+    ".kt-av img{display:block; width:100%; height:100%}" +
+    ".kt-sheet p.kt-err{min-height:1.3em; margin:0 0 6px; font-family:inherit; font-size:.92rem; color:#A32020}" +
+    ".kt-two{display:flex; gap:8px}" +
+    ".kt-two .kt-go{flex:1}" +
+    ".kt-go.kt-alt{background:#fff; color:#17202B; border:1px solid #8E9685}" +
+    ".kt-row{display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid #E1E3D8}" +
+    ".kt-row:first-child{border-top:0}" +
+    ".kt-rt{flex:1; min-width:0}" +
+    ".kt-rt b{display:block; font-size:1rem}" +
+    ".kt-rt span{display:block; font-size:.88rem; color:#4A5563}" +
+    ".kt-bar{height:6px; margin-top:5px; background:#E6E9DC; border-radius:3px; overflow:hidden}" +
+    ".kt-bar i{display:block; height:100%; background:#2547C8}" +
+    ".kt-row .kt-btn{min-width:74px}" +
+    ".kt-row input{flex:none; width:28px; height:28px; margin:0}" +
     ".kt-lab{position:absolute; left:0; top:0; right:0; bottom:0; z-index:10; display:flex; flex-direction:column; background:#F1F2EC}" +
     ".kt-labbar{flex:none; display:flex; align-items:center; gap:12px; height:44px; padding:0 12px 0 0; background:#17202B; color:#E7EAE2}" +
     ".kt-labbar .kt-btn{height:44px; min-width:96px; border:0; border-radius:0; background:#F2C14E; font-weight:700}" +
@@ -83,8 +104,11 @@ var KantorOffice = (function () {
     root.setAttribute("role", "dialog");
     root.setAttribute("aria-label", "Kantor Lab Bisnis");
     var top = el("div", "kt-top"), who = el("div", "kt-who");
-    who.appendChild(el("b", "", "Kantor Lab Bisnis"));
-    who.appendChild(el("span", "", "Tamu"));
+    whoName = el("b");
+    whoLine = el("span");
+    who.appendChild(whoName);
+    who.appendChild(whoLine);
+    showWho();
     top.appendChild(who);
     top.appendChild(button("Menu biasa", function () { close("menu"); }));
     view = el("div", "kt-view");
@@ -118,14 +142,17 @@ var KantorOffice = (function () {
   }
 
   /* ---- The pop-up over the picture ----------------------------------------
-     One at a time, at the bottom: a small line, a title, a text, a line of
-     details, and at most one button. popup(null) puts it away. */
-  var sheet = null, sheetFor = null;
+     One at a time, at the bottom: a small line, a title, a text, lines of
+     details, a body (a list or a form), and one or two buttons.
+     popup(null) puts it away. A pop-up with a form sits at the top instead,
+     so that the phone's keyboard does not cover what is being typed. */
+  var sheet = null, sheetFor = null, sheetUp = false;
   function popup(c) {
     if (sheet) { view.removeChild(sheet); sheet = null; }
     sheetFor = c ? c.room || null : null;
+    sheetUp = !!(c && c.top);
     if (!c || !view) return;
-    sheet = el("div", "kt-sheet");
+    sheet = el("div", "kt-sheet" + (c.top ? " kt-up" : ""));
     sheet.setAttribute("role", "region");
     sheet.setAttribute("aria-label", c.title);
     var x = el("button", "kt-x", "\u00d7");
@@ -138,13 +165,209 @@ var KantorOffice = (function () {
     if (c.text) sheet.appendChild(el("p", "", c.text));
     if (c.small) sheet.appendChild(el("p", "kt-small", c.small));
     if (c.note) sheet.appendChild(el("p", "kt-small", c.note));
-    if (c.action) {
-      var go = el("button", "kt-go", c.action.label);
-      go.type = "button";
-      go.onclick = c.action.run;
-      sheet.appendChild(go);
-    }
+    if (c.progress) sheet.appendChild(el("p", "kt-small", c.progress));
+    if (c.body) sheet.appendChild(c.body);
+    var buttons = el("div", "kt-two");
+    [c.second, c.action].forEach(function (a, k) {
+      if (!a) return;
+      var b = el("button", "kt-go" + (k === 0 ? " kt-alt" : ""), a.label);
+      b.type = "button";
+      b.onclick = a.run;
+      buttons.appendChild(b);
+    });
+    if (buttons.firstChild) sheet.appendChild(buttons);
     view.appendChild(sheet);
+  }
+
+  /* ---- The guest book, and what the device remembers -------------------------
+     Reception's "login" (KANTOR.md, section 6.1): a name, an NPM, a class and
+     an avatar, kept on this device only. Nothing is sent anywhere, and the
+     labs' own saves are only ever read. */
+  var avatarName = M.AVATAR, wanted = null;
+
+  function stored(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  function guest() { return M.guest(stored(M.GUEST.key)); }
+  // The classes of the menu, each once, in the menu's order.
+  function classes() {
+    var out = [];
+    ((opts && opts.labs) || []).forEach(function (l) { var k = l.kelas ? plain(l.kelas) : ""; if (k && out.indexOf(k) < 0) out.push(k); });
+    return out;
+  }
+  function showWho() {
+    var g = guest();
+    whoName.textContent = g ? g.nama : "Kantor Lab Bisnis";
+    whoLine.textContent = g ? g.kelas || "Semua kelas" : "Tamu";
+  }
+  // How far the student is in a lab, read from what that lab keeps on the device.
+  function progressOf(lab) {
+    var p = M.PROGRESS[lab];
+    return p ? M.progress(lab, stored(p.key)) : null;
+  }
+  // A name the student has already given to one of the labs, to start the guest book with.
+  function nameFromLabs() {
+    var out = { nama: "", npm: "" };
+    Object.keys(M.PROGRESS).forEach(function (lab) {
+      var p = progressOf(lab);
+      if (p && p.nama && !out.nama) { out.nama = p.nama; out.npm = p.npm; }
+    });
+    return out;
+  }
+  function roomOf(lab) {
+    var found = null;
+    Object.keys(M.SCENES).forEach(function (id) { M.SCENES[id].rooms.forEach(function (r) { if (r.lab === lab) found = M.room(r.id); }); });
+    return found;
+  }
+  // Another avatar: its model is fetched, and it takes the place of the one on screen.
+  function setAvatar(name) {
+    if (name === avatarName || !avatar) return;
+    avatarName = name;
+    model(name).then(function () {
+      if (!stage || !avatar || avatarName !== name) return;
+      var old = avatar.group, walking = path.length > 0;
+      avatar = character(name);
+      avatar.group.position.copy(old.position);
+      avatar.group.rotation.y = old.rotation.y;
+      avatar.play(walking ? "walk" : "idle");
+      stage.remove(old);
+      stage.add(avatar.group);
+    }, function () { /* it could not be fetched: the avatar stays as it is */ });
+  }
+
+  function field(label, input) {
+    var l = el("label", "kt-f", label);
+    l.appendChild(input);
+    return l;
+  }
+  function guestBook() {
+    // Asked once a visit: after this, reception does not bring the book out by itself again.
+    try { sessionStorage.setItem(M.GUEST.later, "1"); } catch (e) { /* private mode */ }
+    var g = guest(), found = g || nameFromLabs(), pick = g ? g.avatar : avatarName;
+    var body = el("div", "kt-body"), nama = el("input"), npm = el("input"), kelas = el("select"), av = el("div", "kt-av"), err = el("p", "kt-err");
+    nama.type = "text"; nama.maxLength = 60; nama.autocomplete = "name"; nama.value = found.nama;
+    npm.type = "text"; npm.maxLength = 20; npm.inputMode = "numeric"; npm.autocomplete = "off"; npm.value = found.npm;
+    [""].concat(classes()).forEach(function (k) {
+      var o = el("option", "", k || "Semua kelas");
+      o.value = k;
+      kelas.appendChild(o);
+    });
+    kelas.value = g ? g.kelas : "";
+    av.setAttribute("role", "group");
+    av.setAttribute("aria-label", "Tokoh");
+    M.AVATARS.forEach(function (name, i) {
+      var b = el("button"), img = el("img");
+      b.type = "button";
+      b.setAttribute("aria-label", "Tokoh " + (i + 1));
+      b.setAttribute("aria-pressed", String(name === pick));
+      img.src = M.avatarPicture(name);
+      img.alt = "";
+      img.width = 64; img.height = 64;
+      b.appendChild(img);
+      b.onclick = function () {
+        pick = name;
+        [].forEach.call(av.children, function (c, k) { c.setAttribute("aria-pressed", String(M.AVATARS[k] === pick)); });
+      };
+      av.appendChild(b);
+    });
+    err.setAttribute("role", "alert");
+    body.appendChild(field("Nama", nama));
+    body.appendChild(field("NPM", npm));
+    body.appendChild(field("Kelas", kelas));
+    body.appendChild(el("p", "kt-small", "Pilih tokohmu"));
+    body.appendChild(av);
+    body.appendChild(err);
+    popup({ top: true, kicker: "Resepsionis", title: "Buku tamu",
+            text: "Tulis namamu, supaya papan di resepsionis menampilkan tugas dan kemajuan untuk kelasmu. Isinya hanya disimpan di perangkat ini.",
+            body: body,
+            second: { label: g ? "Batal" : "Nanti saja", run: function () { popup(null); } },
+            action: { label: "Simpan", run: function () {
+              var r = M.signGuest({ nama: nama.value, npm: npm.value, kelas: kelas.value, avatar: pick }, classes());
+              if (!r.ok) { err.textContent = r.error; nama.focus(); return; }
+              try { localStorage.setItem(M.GUEST.key, JSON.stringify(r.value)); }
+              catch (e) { err.textContent = "Browser menolak menyimpan. Pakai tab biasa, jangan Private atau Incognito."; return; }
+              showWho();
+              setAvatar(r.value.avatar);
+              popup({ kicker: "Resepsionis", title: "Selamat datang, " + r.value.nama + ".",
+                      text: "Namamu sudah dicatat. Papan tugas dan papan kemajuan ada di sisi kanan resepsionis." });
+            } } });
+  }
+
+  /* ---- The two boards -----------------------------------------------------------
+     Papan kemajuan: one row per lab of the student's class (every lab when no
+     class is chosen), read from what each lab keeps on this device.
+     Papan tugas: this week's tasks for the class, as the lecturer wrote them
+     in the menu page; the student ticks what is done, and the device keeps
+     the ticks. Every row has Ke sana, which walks the avatar to that lab. */
+  function progressBoard(all) {
+    var g = guest(), kelas = !all && g ? g.kelas : "", body = el("div", "kt-body");
+    ((opts && opts.labs) || []).forEach(function (lab) {
+      var p = progressOf(lab.path), room = roomOf(lab.path);
+      if (lab.soon || !p || !room || (kelas && plain(lab.kelas || "") !== kelas)) return;
+      var r = el("div", "kt-row"), t = el("div", "kt-rt"), bar = el("div", "kt-bar"), fill = el("i");
+      t.appendChild(el("b", "", plain(lab.nm)));
+      t.appendChild(el("span", "", p.line));
+      fill.style.width = Math.round(100 * p.done / (p.total || 1)) + "%";
+      fill.style.background = lab.c;
+      bar.setAttribute("role", "img");
+      bar.setAttribute("aria-label", p.done + " dari " + p.total);
+      bar.appendChild(fill);
+      t.appendChild(bar);
+      r.appendChild(t);
+      r.appendChild(button("Ke sana", function () { goTo(room.id); }));
+      body.appendChild(r);
+    });
+    popup({ kicker: "Resepsionis", title: "Papan kemajuan",
+            text: "Kemajuanmu di perangkat ini" + (kelas ? ", untuk kelas " + kelas : "") + ". Di HP atau laptop lain, isinya bisa berbeda.",
+            body: body, second: kelas ? { label: "Lihat semua lab", run: function () { progressBoard(true); } } : null });
+  }
+  function ticks() {
+    try { return JSON.parse(stored(M.TICKS)) || {}; } catch (e) { return {}; }
+  }
+  function taskBoard() {
+    var g = guest(), kelas = g ? g.kelas : "", list = opts && opts.tugas ? opts.tugas(kelas) : [], done = ticks(), body = el("div", "kt-body");
+    list.forEach(function (t) {
+      var r = el("div", "kt-row"), box = el("input"), text = el("div", "kt-rt"), room = roomOf(t.lab);
+      box.type = "checkbox";
+      box.checked = !!done[t.id];
+      box.setAttribute("aria-label", "Sudah dikerjakan: " + plain(t.nama));
+      box.onchange = function () {
+        var d = ticks();
+        if (box.checked) d[t.id] = true; else delete d[t.id];
+        try { localStorage.setItem(M.TICKS, JSON.stringify(d)); } catch (e) { /* private mode: the tick is not kept */ }
+      };
+      text.appendChild(el("b", "", plain(t.nama)));
+      text.appendChild(el("span", "", t.teks));
+      text.appendChild(el("span", "", t.batas + (!kelas && t.kelas ? " \u00b7 " + t.kelas : "")));
+      r.appendChild(box);
+      r.appendChild(text);
+      if (room) r.appendChild(button("Ke sana", function () { goTo(room.id); }));
+      body.appendChild(r);
+    });
+    popup({ kicker: "Resepsionis", title: "Papan tugas",
+            text: list.length ? "Tugas minggu ini" + (kelas ? " untuk kelas " + kelas : ", semua kelas") + ". Beri tanda kalau sudah kamu kerjakan."
+                              : "Belum ada tugas untuk minggu ini.",
+            body: list.length ? body : null });
+  }
+  /* Ke sana: walk to a lab's room. In the other scene (the kiosk is on the
+     street), the avatar first goes through the door, then walks on. */
+  function goTo(roomId) {
+    var room = M.room(roomId);
+    if (!room || !avatar || !now || busy) return;
+    popup(null);
+    if (whole) setWhole(false);
+    if (room.scene !== now.id) {
+      var exit = M.SCENES[now.id].exits.filter(function (e) { return e.to === room.scene; })[0];
+      if (!exit) return;
+      wanted = roomId;
+      if (!built[exit.to] || !built[exit.to].furnished) fetchScene(exit.to);
+      walkTo(exit.stand[0], exit.stand[1], function () { face(exit.at[0], exit.at[1]); go(exit); });
+      return;
+    }
+    wanted = null;
+    var t = M.stations(now.id).filter(function (x) { return x.room === roomId && x.lab; })[0];
+    if (t) { walkTo(t.stand[0], t.stand[1], function () { face(t.at[0], t.at[1]); use(t); }); return; }
+    // A room without a thing to tap yet: to a spot well inside its door; its card shows on the way in.
+    var o = M.openings(now.id).filter(function (x) { return x.room === roomId; })[0];
+    if (o) walkTo(o.x + (o.x - o.beyond[0]) * 3, o.z + (o.z - o.beyond[1]) * 3, null);
   }
 
   function setWhole(on) {
@@ -233,7 +456,7 @@ var KantorOffice = (function () {
     endMusic();
     stop();
     document.body.removeChild(root);
-    root = null; view = null; msg = null; viewBtn = null; soundBtn = null; cover = null; sheet = null;
+    root = null; view = null; msg = null; viewBtn = null; soundBtn = null; cover = null; sheet = null; whoName = null; whoLine = null;
     document.documentElement.className = document.documentElement.className.replace(/ ?\bkt-on\b/g, "");
     if (opts && opts.tutup) opts.tutup(reason);
   }
@@ -646,6 +869,8 @@ var KantorOffice = (function () {
       enter(exit.to, back.stand[0], back.stand[1]);
       avatar.group.rotation.y = Math.atan2(back.stand[0] - back.at[0], back.stand[1] - back.at[1]);
       cover.style.opacity = "0";
+      // On the way to a lab (Ke sana): walk on. Otherwise: whatever arriving here brings.
+      if (wanted) goTo(wanted); else entered(zone);
     }, 280);
   }
 
@@ -690,6 +915,7 @@ var KantorOffice = (function () {
     return { room: room.id, kicker: plain(lab.mk + (lab.kelas ? " \u00b7 " + lab.kelas : "")), title: plain(lab.nm), text: plain(lab.desc),
              small: lab.soon ? "Segera" : lab.meta ? plain(lab.meta) : "",
              note: room.wing && !lab.soon ? "Dibuka di halaman sendiri. Untuk kembali ke kantor, tekan tombol Kembali di HP." : "",
+             progress: progressOf(room.lab) ? "Kemajuanmu di perangkat ini: " + progressOf(room.lab).line : "",
              action: lab.soon ? null : { label: "Buka lab", run: function () { openLab(room, lab); } } };
   }
   /* ---- A lab, opened ---------------------------------------------------------
@@ -730,7 +956,10 @@ var KantorOffice = (function () {
     if (!byHistory) {
       try { if (history.state && history.state.kantorLab) history.back(); } catch (e) { /* nothing to undo */ }
     }
-    var go = sheet && sheet.querySelector(".kt-go");
+    // The lab may have saved new progress: its card is made again.
+    var room = sheetFor && M.room(sheetFor);
+    if (room && room.lab) popup(labCard(room));
+    var go = sheet && sheet.querySelector(".kt-go:not(.kt-alt)");
     if (go) go.focus();
   }
   function wentBack() { closeLab(true); }
@@ -775,14 +1004,22 @@ var KantorOffice = (function () {
     var room = M.room(id), card = room && room.lab ? labCard(room) : null;
     if (card) popup(card);
     else if (sheetFor) popup(null);          // the card of the room just left
+    // Reception brings out the guest book for someone who has not signed, once a visit.
+    if (id === "resepsionis" && !sheet && !guest()) {
+      var asked = null;
+      try { asked = sessionStorage.getItem(M.GUEST.later); } catch (e) { asked = "1"; }
+      if (!asked) guestBook();
+    }
   }
 
-  /* A thing to tap was reached. A lab room's opens the lab's card. Reception's
-     three open their own pop-ups in later tasks (the guest book, the task
-     board, the progress board); for now each says that it is coming. */
+  /* A thing to tap was reached. A lab room's opens the lab's card; reception's
+     three open the guest book, the task board and the progress board. */
   function use(t) {
     avatar.play("interact-right");
     setTimeout(function () { if (avatar && !path.length) avatar.play("idle"); }, 900);
+    if (t.id === "buku-tamu") { guestBook(); return; }
+    if (t.id === "papan-tugas") { taskBoard(); return; }
+    if (t.id === "papan-kemajuan") { progressBoard(false); return; }
     var card = t.lab ? labCard(M.room(t.room)) : null;
     popup(card || { kicker: nameOf(M.room(t.room)), title: t.label, text: "Bagian ini segera dibuka." });
   }
@@ -799,6 +1036,7 @@ var KantorOffice = (function () {
     var exit = hit.object.userData && hit.object.userData.exit, station = hit.object.userData && hit.object.userData.station;
     if (whole) setWhole(false);
     popup(null);
+    wanted = null;
     if (station) {
       walkTo(station.stand[0], station.stand[1], function () { face(station.at[0], station.at[1]); use(station); });
     } else if (exit) {
@@ -840,7 +1078,7 @@ var KantorOffice = (function () {
     camera.lookAt(focus);
     // When a pop-up covers the lower part of the picture, the view is shifted
     // so that the avatar stays visible above it.
-    var insetWant = sheet && lastH ? Math.min(0.5, sheet.offsetHeight / lastH) / 2 : 0;
+    var insetWant = sheet && !sheetUp && lastH ? Math.min(0.5, sheet.offsetHeight / lastH) / 2 : 0;
     inset += (insetWant - inset) * Math.min(1, dt * 4);
     if (lastW) {
       if (inset > 0.004) camera.setViewOffset(lastW, lastH, 0, lastH * inset, lastW, lastH);
@@ -945,7 +1183,7 @@ var KantorOffice = (function () {
     sun.position.set(3, 8, 5);
     stage.add(sun);
 
-    avatar = character(M.AVATAR);
+    avatar = character(avatarName);
     stage.add(avatar.group);
     avatarShadow = shadow();
     stage.add(avatarShadow);
@@ -985,7 +1223,11 @@ var KantorOffice = (function () {
     window.addEventListener("popstate", wentBack);
     window.addEventListener("pageshow", shownAgain);
     document.addEventListener("visibilitychange", tune);
-    var mine = root, first = M.loads().first, total = M.SCRIPTS.length + first.length;
+    // The avatar the student chose in the guest book takes the place of the usual one in the first load.
+    var signed = guest();
+    avatarName = signed ? signed.avatar : M.AVATAR;
+    wanted = null;
+    var mine = root, first = M.loads().first.map(function (m) { return m === M.AVATAR ? avatarName : m; }), total = M.SCRIPTS.length + first.length;
     function line(done) { if (root === mine) msg.textContent = "Memuat kantor… " + done + " dari " + total; }
     line(0);
     return scripts().then(function () {
@@ -1009,6 +1251,8 @@ var KantorOffice = (function () {
     window.kantorOffice = function debug() {
       var out = { open: !!root, message: msg ? msg.textContent : null, stored: Object.keys(store), loaded: Object.keys(lib), models: models };
       out.music = { sound: audio ? audio.state : null, time: audio ? audio.currentTime : null, wanted: wantsMusic(), player: player ? player.state() : null };
+      out.guest = root ? guest() : null; out.avatar = avatarName; out.strip = whoName ? [whoName.textContent, whoLine.textContent] : null;
+      out.goTo = goTo;
       if (!renderer || !avatar || !now) return out;
       var rect = renderer.domElement.getBoundingClientRect();
       out.scene = now.id; out.zone = zone; out.whole = whole;
@@ -1017,6 +1261,8 @@ var KantorOffice = (function () {
       out.busy = busy; out.furnished = now.furnished; out.paused = paused;
       out.lab = labEl ? { name: labEl.querySelector("b").textContent, src: labEl.querySelector("iframe").getAttribute("src") } : null;
       out.popup = sheet ? { room: sheetFor, title: sheet.querySelector("h2").textContent, text: [].map.call(sheet.querySelectorAll("p"), function (n) { return n.textContent; }),
+                            rows: [].map.call(sheet.querySelectorAll(".kt-row"), function (r) { return [].map.call(r.querySelectorAll("b, span"), function (n) { return n.textContent; }); }),
+                            buttons: [].map.call(sheet.querySelectorAll(".kt-go"), function (b) { return b.textContent; }), up: sheetUp,
                             button: sheet.querySelector(".kt-go") ? sheet.querySelector(".kt-go").textContent : null } : null;
       out.calls = renderer.info.render.calls;
       out.triangles = renderer.info.render.triangles;

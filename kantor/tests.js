@@ -406,8 +406,12 @@
      they draw into #labs, and which files they ask for. */
 
   // storage: what the device remembers. Gives { labs: the HTML drawn, asked: files asked for, click(): press the button, pesan }.
-  function runMenu(html, storage) {
+  function runMenu(html, storage, tugas) {
     var scripts = [], re = /<script(\s[^>]*)?>([\s\S]*?)<\/script>/g, m;
+    if (tugas) {
+      if (html.indexOf("var TUGAS = [\n];") < 0) throw new Error("the empty TUGAS list was not found in index.html");
+      html = html.replace("var TUGAS = [\n];", "var TUGAS = " + JSON.stringify(tugas) + ";");
+    }
     while ((m = re.exec(html))) scripts.push(m[2]);
     var nodes = {}, asked = [];
     function node(id) { return nodes[id] || (nodes[id] = { id: id, innerHTML: "", textContent: "", style: {} }); }
@@ -421,7 +425,7 @@
     context.window = context;
     vm.runInNewContext(scripts.join("\n;\n"), context);
     return { labs: node("labs").innerHTML, asked: asked, pesan: function () { return node("kantor-pesan").textContent; },
-             click: function () { node("kantor-masuk").onclick(); } };
+             click: function () { node("kantor-masuk").onclick(); }, page: context, node: node, storage: storage };
   }
   var MENU = text("index.html");
 
@@ -515,6 +519,7 @@
   test("models: kantor/assets holds the building's own models and their pictures, all in use, and nothing else", function () {
     var needed = [];
     KantorMap.OWN.forEach(function (m) { filesOf([m]).forEach(function (f) { if (f.indexOf("kantor/assets/") === 0 && needed.indexOf(f) < 0) needed.push(f); }); });
+    KantorMap.AVATARS.forEach(function (a) { needed.push(KantorMap.avatarPicture(a)); });          // the small pictures for choosing an avatar
     equal(filesUnder("kantor/assets"), needed.sort(), "files in kantor/assets");
     KantorMap.OWN.forEach(function (m) { ok(KantorMap.allModels().indexOf(m) >= 0, "kept in kantor/assets but used nowhere: " + m); });
   });
@@ -695,6 +700,28 @@
     }
     return out;
   }
+  // A room as squares, for a failing test to show: # in the way, . reached from the front door, x open but sealed off.
+  function drawRoom(sceneId, zoneId) {
+    var s = KantorMap.SCENES[sceneId], f = KantorMap.floor(sceneId), r = KantorMap.room(zoneId).rect, start = f.nearest(s.start[0], s.start[1]);
+    var seen = new Uint8Array(f.cols * f.rows), queue = [start], head = 0, lines = [];
+    seen[start] = 1;
+    while (head < queue.length) {
+      var c = queue[head++], ci = c % f.cols, cj = (c - ci) / f.cols;
+      for (var dj = -1; dj <= 1; dj++) for (var di = -1; di <= 1; di++) {
+        var ni = ci + di, nj = cj + dj, n = nj * f.cols + ni;
+        if ((!di && !dj) || ni < 0 || nj < 0 || ni >= f.cols || nj >= f.rows || !f.open[n] || seen[n]) continue;
+        if (di && dj && (!f.open[cj * f.cols + ni] || !f.open[nj * f.cols + ci])) continue;
+        seen[n] = 1; queue.push(n);
+      }
+    }
+    for (var j = 0; j < f.rows; j++) {
+      if (f.z(j) < r[1] || f.z(j) > r[3]) continue;
+      var line = "      ";
+      for (var i = 0; i < f.cols; i++) { if (f.x(i) < r[0] || f.x(i) > r[2]) continue; var k = j * f.cols + i; line += !f.open[k] ? "#" : seen[k] ? "." : "x"; }
+      lines.push(line);
+    }
+    return lines.join("\n");
+  }
   // Checks a room's things to tap: each can be walked to from the front door, and one stands next to it.
   function checkStations(roomId, ids) {
     var s = KantorMap.SCENES.gedung, f = KantorMap.floor("gedung"), door = s.exits[0].stand, r = KantorMap.room(roomId);
@@ -741,7 +768,7 @@
     KantorMap.zones("gedung").forEach(function (z) {
       var r = got[z.id];
       ok(r && r[1] > 100, "no open floor in " + z.id);
-      ok(r[0] / r[1] >= 0.95, z.id + ": only " + Math.round(100 * r[0] / r[1]) + "% of its open floor can be reached");
+      ok(r[0] / r[1] >= 0.95, z.id + ": only " + Math.round(100 * r[0] / r[1]) + "% of its open floor can be reached\n" + drawRoom("gedung", z.id));
     });
     var street = reachable("jalan");
     KantorMap.zones("jalan").forEach(function (z) { ok(street[z.id][0] / street[z.id][1] >= 0.95, z.id + " on the street: sealed corners"); });
@@ -1015,6 +1042,282 @@
     ["tune();\n    });", "paused = true;\n    tune();", "prev = performance.now();\n    tune();", 'document.addEventListener("visibilitychange", tune)', "endMusic();"].forEach(function (w) {
       ok(OFFICE.indexOf(w) >= 0, "the music is not told about: " + w.replace(/\s+/g, " "));
     });
+  });
+
+  /* ---- Task 7: the check shows the room when it fails ------------------------- */
+
+  test("furniture: a sealed corner is found, and the failing room is drawn", function () {
+    var room = KantorMap.room("kas-kecil"), saved = room.things;
+    try {
+      // A row of cupboards right across the room, wall to wall: everything south of it is cut off.
+      room.things = [-2.1, -1.2, -0.3, 0.6, 1.5, 2.1].map(function (x) { return ["bookcaseClosedWide", x, 1.0, 0, 0, 1.2]; });
+      var got = reachable("gedung")["kas-kecil"], picture = drawRoom("gedung", "kas-kecil");
+      ok(got[0] / got[1] < 0.95, "the sealed-off strip was not noticed: " + got[0] + " of " + got[1]);
+      ok(picture.indexOf("x") >= 0 && picture.indexOf("#") >= 0 && picture.indexOf(".") >= 0, "the drawing does not show sealed squares, furniture and free floor");
+      equal(picture.split("\n").length, 25, "rows in the drawing of a room 5 deep");
+    } finally { room.things = saved; }
+    ok(drawRoom("gedung", "kas-kecil").indexOf("x") < 0, "the room as built has a sealed square");
+  });
+
+  /* ---- Task 18: progress readers ---------------------------------------------- */
+
+  function frozen(o) {
+    if (o && typeof o === "object") { Object.keys(o).forEach(function (k) { frozen(o[k]); }); Object.freeze(o); }
+    return o;
+  }
+  // For every lab: a save as the lab first writes it, one half-way, one finished; and what the reader must say of each.
+  var SAVES = {
+    "copywriting-seo/": [
+      [{ v: 1, brand: null, xp: 0, badges: [], m: {}, art: {}, log: [], started: 1 }, "belum", 0, "Belum mulai"],
+      [{ v: 1, brand: { nama: "Sepatu" }, xp: 190, badges: ["intent", "serp"], m: { m1: { score: 80, attempts: 1 }, m2: { score: 60, attempts: 3 }, m3: { score: 50, attempts: 1 }, m4: { score: 0, attempts: 1 } }, art: {}, log: [] }, "jalan", 4, "4 dari 10 misi · 190 XP · 2 lencana"],
+      [{ v: 1, brand: {}, xp: 900, badges: ["a", "b", "c", "d", "e", "f"], m: { m1: { score: 90, attempts: 1 }, m2: { score: 90, attempts: 1 }, m3: { score: 90, attempts: 1 }, m4: { score: 90, attempts: 1 }, m5: { score: 90, attempts: 1 }, m6: { score: 90, attempts: 1 }, m7: { score: 90, attempts: 1 }, m8: { score: 90, attempts: 1 }, m9: { score: 90, attempts: 1 }, m10: { score: 90, attempts: 2 } } }, "selesai", 10, "10 dari 10 misi · 900 XP · 6 lencana"]
+    ],
+    "analitik-prepost/": [
+      [{ v: 1, nama: "", npm: "", kasus: "", kanal: "", pre: { start: "", end: "" }, post: { start: "", end: "" }, changes: {}, confound: {}, catatan: "", step: 1 }, "belum", 0, "Belum mulai"],
+      [{ v: 1, nama: "Sari", npm: "0612", kasus: "blog", kanal: "gsc", pre: { start: "2026-09-01", end: "2026-09-14" }, post: { start: "", end: "" }, changes: {}, confound: {}, catatan: "", step: 3 }, "jalan", 2, "Tahap 3 dari 4"],
+      [{ v: 1, nama: "Sari", npm: "0612", kasus: "blog", kanal: "gsc", pre: { start: "a", end: "b" }, post: { start: "c", end: "d" }, changes: {}, confound: {}, catatan: "x", step: 4 }, "selesai", 4, "Tahap 4 dari 4"]
+    ],
+    "pemasaran-digital/": [
+      [{ versi: 1, nama: "Sari", kelas: "3NF", mitraId: "pempek", misiKe: 0, langkahKe: 0, skor: { a: { p: 0, m: 0 } }, riwayat: [], lencana: [], feed: [], selesai: false }, "jalan", 0, "0 dari 10 misi"],
+      [{ versi: 1, nama: "Sari", kelas: "3NF", mitraId: "kopi", misiKe: 4, langkahKe: 2, skor: { a: { p: 8, m: 10 } }, riwayat: [], lencana: ["x", "y"], selesai: false }, "jalan", 4, "4 dari 10 misi · 2 lencana"],
+      [{ versi: 1, nama: "Sari", kelas: "3NF", mitraId: "songket", misiKe: 9, langkahKe: 0, skor: { a: { p: 9, m: 10 } }, riwayat: [], lencana: ["x", "y", "z"], selesai: true }, "selesai", 10, "10 dari 10 misi · 3 lencana"]
+    ],
+    "perancangan-web/": [
+      [{ v: 1, nama: "", npm: "", mitra: "", xp: 0, badges: [], m: {}, cur: null }, "belum", 0, "Belum mulai"],
+      [{ v: 1, nama: "Budi", npm: "0613", mitra: "Toko", xp: 150, badges: ["konsep"], m: { r1: { score: 80, attempts: 1 }, r2: { score: 70, attempts: 2 } }, cur: "r3" }, "jalan", 2, "2 dari 8 misi · 150 poin · 1 lencana"],
+      [{ v: 1, nama: "Budi", npm: "0613", mitra: "Toko", xp: 640, badges: [], m: { r1: { score: 80, attempts: 1 }, r2: { score: 80, attempts: 1 }, r3: { score: 80, attempts: 1 }, r4: { score: 80, attempts: 1 }, r5: { score: 80, attempts: 1 }, r6: { score: 80, attempts: 1 }, r7: { score: 80, attempts: 1 }, r8: { score: 80, attempts: 1 } }, cur: null }, "selesai", 8, "8 dari 8 misi · 640 poin"]
+    ],
+    "perancangan-web-lanjutan/": [
+      [{ v: 1, nama: "", npm: "", xp: 0, badges: [], m: {}, cur: null }, "belum", 0, "Belum mulai"],
+      // k3 was only opened for a hint, and k10 only begun: neither is done.
+      [{ v: 1, nama: "Budi", npm: "0613", xp: 170, badges: ["kerangka"], m: { k1: { score: 90, runs: 2, hint: 0 }, k2: { score: 80, runs: 5, hint: 1 }, k3: { score: 0, runs: 0, hint: 1, data: {} }, k10: { score: 0, runs: 0, hint: 0, data: { pecah: 1 } } }, cur: "k3" }, "jalan", 2, "2 dari 10 tantangan · 170 poin · 1 lencana"],
+      [{ v: 1, nama: "Budi", npm: "0613", xp: 800, badges: [], m: { k1: { score: 80 }, k2: { score: 80 }, k3: { score: 80 }, k4: { score: 80 }, k5: { score: 80 }, k6: { score: 80 }, k7: { score: 80 }, k8: { score: 80 }, k9: { score: 80 }, k10: { score: 80 } }, cur: null }, "selesai", 10, "10 dari 10 tantangan · 800 poin"]
+    ],
+    "kesekretariatan/": [
+      [{ v: 1, nama: "", npm: "", xp: 0, badges: [], m: {}, cur: null }, "belum", 0, "Belum mulai"],
+      [{ v: 1, nama: "Rina", npm: "0614", xp: 255, badges: ["sumber", "dinas"], m: { t1: { score: 90, attempts: 1 }, t2: { score: 85, attempts: 1 }, t3: { score: 80, attempts: 2 } }, cur: "t4" }, "jalan", 3, "3 dari 7 tugas · 255 poin · 2 lencana"],
+      [{ v: 1, nama: "Rina", npm: "0614", xp: 630, badges: ["lengkap"], m: { t1: { score: 90, attempts: 1 }, t2: { score: 90, attempts: 1 }, t3: { score: 90, attempts: 1 }, t4: { score: 90, attempts: 1 }, t5: { score: 90, attempts: 1 }, t6: { score: 90, attempts: 1 }, t7: { score: 90, attempts: 1 } }, cur: null }, "selesai", 7, "7 dari 7 tugas · 630 poin · 1 lencana"]
+    ],
+    "kas-kecil/": [
+      [{ v: 2, nama: "", npm: "", mode: "kerja", seed: 0, plan: [], ev: 0, tahap: "mulai", laci: {}, voucher: [], log: [], sp: 0, spAlasan: [], rep: 100, badges: [], minggu: 1 }, "belum", 0, "Belum mulai"],
+      [{ v: 2, nama: "Rina", npm: "0614", mode: "kerja", seed: 7, plan: new Array(20).fill({ hari: 0 }), ev: 9, tahap: "hari", laci: {}, sp: 1, spAlasan: ["x"], rep: 80 }, "jalan", 9, "9 dari 20 permintaan · SP 1"],
+      [{ v: 2, nama: "Rina", npm: "0614", mode: "kerja", seed: 7, plan: new Array(20).fill({ hari: 0 }), ev: 20, tahap: "selesai", laci: {}, sp: 0, rep: 100 }, "selesai", 20, "20 dari 20 permintaan"]
+    ],
+    "kewirausahaan/": [
+      [{ v: 1, nama: "", npm: "", usaha: "", xp: 0, badges: [], m: {}, cur: null }, "belum", 0, "Belum mulai"],
+      [{ v: 1, nama: "Doni", npm: "0615", usaha: "Servis laptop", xp: 0, badges: [], m: {}, cur: "w1" }, "jalan", 0, "0 dari 10 misi · 0 poin"],
+      [{ v: 1, nama: "Doni", npm: "0615", usaha: "Servis laptop", xp: 850, badges: ["konsep", "mindset"], m: { w1: { score: 85, attempts: 1 }, w2: { score: 85, attempts: 1 }, w3: { score: 85, attempts: 1 }, w4: { score: 85, attempts: 1 }, w5: { score: 85, attempts: 1 }, w6: { score: 85, attempts: 1 }, w7: { score: 85, attempts: 1 }, w8: { score: 85, attempts: 1 }, w9: { score: 85, attempts: 1 }, w10: { score: 85, attempts: 1 } }, cur: null }, "selesai", 10, "10 dari 10 misi · 850 poin · 2 lencana"]
+    ],
+    "hitung-kios/": [
+      [{ v: 1, nama: "", npm: "", seed: 12345, hasil: {}, buka: 1 }, "belum", 0, "Belum mulai"],
+      [{ v: 1, nama: "Doni", npm: "0615", seed: 12345, hasil: { r1: { bintang: 3, salah: 0, hint: 0, terakhir: 3 }, r2: { bintang: 2, salah: 2, hint: 1, terakhir: 1 } }, buka: 3 }, "jalan", 2, "2 dari 6 ronde · 5 dari 18 bintang"],
+      [{ v: 1, nama: "Doni", npm: "0615", seed: 12345, hasil: { r1: { bintang: 3 }, r2: { bintang: 3 }, r3: { bintang: 2 }, r4: { bintang: 3 }, r5: { bintang: 1 }, r6: { bintang: 3 } }, buka: 6 }, "selesai", 6, "6 dari 6 ronde · 15 dari 18 bintang"]
+    ]
+  };
+
+  test("progress: every lab of the menu has a reader, under the key the lab itself saves to", function () {
+    equal(Object.keys(KantorMap.PROGRESS).sort(), menuLabs().map(function (l) { return l.path; }).sort(), "labs with a reader");
+    equal(Object.keys(SAVES).sort(), Object.keys(KantorMap.PROGRESS).sort(), "labs with saved examples in this test");
+    Object.keys(KantorMap.PROGRESS).forEach(function (lab) {
+      ok(new RegExp("(KEY|KUNCI) = \"" + KantorMap.PROGRESS[lab].key.replace(/\./g, "\\.") + "\"").test(text(lab + "index.html")), lab + " does not save under " + KantorMap.PROGRESS[lab].key);
+    });
+    equal(KantorMap.progress("agensi-pemasaran/", null), null, "a lab without a reader");
+  });
+  test("progress: the numbers of missions, stages and rounds are those of the labs' own pages", function () {
+    function ids(lab, prefix) {
+      var found = {}, re = new RegExp("\\bid: ?\"" + prefix + "(\\d+)\"", "g"), m, page = text(lab + "index.html");
+      while ((m = re.exec(page))) found[m[1]] = true;
+      return Object.keys(found).map(Number).sort(function (a, b) { return a - b; });
+    }
+    [["copywriting-seo/", "m"], ["perancangan-web/", "r"], ["perancangan-web-lanjutan/", "k"], ["kesekretariatan/", "t"], ["kewirausahaan/", "w"]].forEach(function (c) {
+      var n = KantorMap.PROGRESS[c[0]].total, want = [];
+      for (var k = 1; k <= n; k++) want.push(k);
+      equal(ids(c[0], c[1]), want, "ids of " + c[0]);
+    });
+    var analitik = text("analitik-prepost/index.html");
+    ok(analitik.indexOf('data-s="4"') >= 0 && analitik.indexOf('data-s="5"') < 0, "Lab Analitik does not have four stages");
+    equal((text("kas-kecil/index.html").match(/orang ke-' \+ \(\(S\.ev % 4\) \+ 1\) \+ " dari 4 hari ini/g) || []).length, 1, "Laci Kas Kecil: four people a day");
+    menuLabs().forEach(function (l) {
+      var said = /^(\d+) (misi|tantangan|tugas|tahap|ronde|permintaan)/.exec(l.meta);
+      ok(said && Number(said[1]) === KantorMap.PROGRESS[l.path].total, l.path + ": the menu says " + l.meta + ", the reader counts " + KantorMap.PROGRESS[l.path].total);
+    });
+  });
+  test("progress: a new, a half-way and a finished save of every lab are read as they should be", function () {
+    Object.keys(SAVES).forEach(function (lab) {
+      SAVES[lab].forEach(function (c, i) {
+        var got = KantorMap.progress(lab, JSON.stringify(c[0]));
+        equal([got.state, got.done, got.total, got.line], [c[1], c[2], KantorMap.PROGRESS[lab].total, c[3]], lab + ", example " + (i + 1));
+        ok(got.done >= 0 && got.done <= got.total, lab + ": " + got.done + " of " + got.total);
+      });
+      equal(SAVES[lab].map(function (c) { return c[1]; })[2], "selesai", lab + ": the last example is a finished one");
+    });
+  });
+  test("progress: nothing saved is 'Belum mulai'; a damaged save, or one of another version, is 'Belum bisa dibaca'", function () {
+    Object.keys(KantorMap.PROGRESS).forEach(function (lab) {
+      var total = KantorMap.PROGRESS[lab].total;
+      [null, undefined, ""].forEach(function (raw) { equal(KantorMap.progress(lab, raw), { state: "belum", done: 0, total: total, line: "Belum mulai", nama: "", npm: "" }, lab + " with nothing saved"); });
+      var other = JSON.parse(JSON.stringify(SAVES[lab][1][0]));
+      if ("versi" in other) other.versi = 9; else other.v = 9;
+      ["{", "tidak", "null", "42", "[]", "\"teks\"", "{}", JSON.stringify(other), JSON.stringify({ v: SAVES[lab][1][0].v, versi: SAVES[lab][1][0].versi })].forEach(function (raw) {
+        equal(KantorMap.progress(lab, raw), { state: "rusak", done: 0, total: total, line: "Belum bisa dibaca", nama: "", npm: "" }, lab + " with " + raw.slice(0, 30));
+      });
+    });
+  });
+  test("progress: a reader gives the name and NPM a lab holds, and never changes what it reads", function () {
+    equal([KantorMap.progress("kas-kecil/", JSON.stringify(SAVES["kas-kecil/"][1][0])).nama, KantorMap.progress("kas-kecil/", JSON.stringify(SAVES["kas-kecil/"][1][0])).npm], ["Rina", "0614"], "name and NPM in Laci Kas Kecil");
+    equal(KantorMap.progress("pemasaran-digital/", JSON.stringify(SAVES["pemasaran-digital/"][1][0])).nama, "Sari", "name in Studio UMKM");
+    equal(KantorMap.progress("copywriting-seo/", JSON.stringify(SAVES["copywriting-seo/"][1][0])).nama, "", "Lab Tiga Engine asks for no name");
+    Object.keys(SAVES).forEach(function (lab) {
+      SAVES[lab].forEach(function (c) {
+        var before = JSON.stringify(c[0]);
+        KantorMap.PROGRESS[lab].read(frozen(JSON.parse(before)));          // changing a frozen save would throw
+        equal(JSON.stringify(c[0]), before, lab + ": the example itself");
+      });
+    });
+    ok(!/localStorage|sessionStorage/.test(code("kantor/map.js")), "map.js touches the device's storage");
+  });
+  test("progress: odd saves do not break a reader", function () {
+    equal(KantorMap.progress("hitung-kios/", JSON.stringify({ v: 1, hasil: { r1: { bintang: 9 }, r2: null, r9: { bintang: 3 }, x: 1 } })).line, "1 dari 6 ronde · 3 dari 18 bintang", "stars are capped, unknown rounds ignored");
+    equal(KantorMap.progress("kas-kecil/", JSON.stringify({ v: 2, tahap: "dipecat", ev: 14, plan: new Array(20).fill(0), sp: 3, nama: "A" })).line, "Diberhentikan · 14 dari 20 permintaan · SP 3", "dismissed");
+    equal(KantorMap.progress("kas-kecil/", JSON.stringify({ v: 2, tahap: "hari", ev: 99, plan: new Array(20).fill(0) })).done, 20, "more requests than the week has");
+    equal(KantorMap.progress("analitik-prepost/", JSON.stringify({ v: 1, step: 7 })).line, "Tahap 4 dari 4", "a stage beyond the last");
+    equal(KantorMap.progress("pemasaran-digital/", JSON.stringify({ versi: 1, mitraId: "kopi", skor: {}, misiKe: 25 })).done, 10, "a mission beyond the last");
+    equal(KantorMap.progress("copywriting-seo/", JSON.stringify({ v: 1, m: { m1: null, m2: "x", m3: { score: "banyak" }, m99: { score: 50, attempts: 1 } } })).line, "0 dari 10 misi · 50 XP", "entries that are not missions");
+  });
+
+  /* ---- Task 17: the guest book -------------------------------------------------- */
+
+  var CLASSES = menuLabs().map(function (l) { return decoded(l.kelas); }).filter(function (k, i, all) { return k && all.indexOf(k) === i; });
+
+  test("guest book: an empty name is refused with a plain message; a good entry is tidied and kept", function () {
+    equal(KantorMap.signGuest({ nama: "", npm: "0612", kelas: "", avatar: KantorMap.AVATAR }, CLASSES), { ok: false, error: "Tulis namamu dulu." }, "no name");
+    equal(KantorMap.signGuest({ nama: "   ", npm: "", kelas: "" }, CLASSES).ok, false, "a name of spaces");
+    equal(KantorMap.signGuest({ nama: new Array(62).join("a") }, CLASSES).error, "Nama terlalu panjang. Paling banyak 60 huruf.", "a very long name");
+    equal(KantorMap.signGuest({ nama: "Sari", npm: new Array(22).join("1") }, CLASSES).error, "NPM terlalu panjang. Paling banyak 20 angka.", "a very long NPM");
+    equal(KantorMap.signGuest({ nama: "  Sari   Dewi ", npm: " 0612 ", kelas: CLASSES[0], avatar: KantorMap.AVATARS[3] }, CLASSES),
+          { ok: true, value: { v: 1, nama: "Sari Dewi", npm: "0612", kelas: CLASSES[0], avatar: KantorMap.AVATARS[3] } }, "a good entry");
+    equal(KantorMap.signGuest({ nama: "Sari", kelas: "kelas lain", avatar: "character-female-c" }, CLASSES).value,
+          { v: 1, nama: "Sari", npm: "", kelas: "", avatar: KantorMap.AVATAR }, "a class the menu does not have, an avatar that is not one of the six");
+    ok(CLASSES.length === 5 && CLASSES[0] === "5BDB · STr Bisnis Digital", "the classes of the menu: " + JSON.stringify(CLASSES));
+  });
+  test("guest book: what is saved is read back; anything else means nobody has signed", function () {
+    var saved = JSON.stringify(KantorMap.signGuest({ nama: "Sari", npm: "0612", kelas: CLASSES[1], avatar: KantorMap.AVATARS[2] }, CLASSES).value);
+    equal(KantorMap.guest(saved), { nama: "Sari", npm: "0612", kelas: CLASSES[1], avatar: KantorMap.AVATARS[2] }, "a saved entry");
+    [null, undefined, "", "{", "null", "[]", "42", JSON.stringify({ v: 2, nama: "Sari" }), JSON.stringify({ v: 1, nama: "  " }), JSON.stringify({ v: 1 })].forEach(function (raw) {
+      equal(KantorMap.guest(raw), null, "from " + raw);
+    });
+    equal(KantorMap.guest(JSON.stringify({ v: 1, nama: "Sari", avatar: "tidak-ada" })).avatar, KantorMap.AVATAR, "an avatar that no longer exists");
+  });
+  test("guest book: six avatars, each with its model and a small picture, none of them anybody else in the building", function () {
+    equal(KantorMap.AVATARS.length, 6, "avatars");
+    equal(KantorMap.AVATARS[0], KantorMap.AVATAR, "the first is the one a visitor has before choosing");
+    var others = [];
+    SCENE_IDS.forEach(function (id) { KantorMap.persons(id).forEach(function (p) { others.push(p.model); }); });
+    var biggest = 0;
+    KantorMap.AVATARS.forEach(function (a) {
+      ok(fs.existsSync(path.join(ROOT, KantorMap.file(a))), "no model for " + a);
+      ok(diskSize(KantorMap.avatarPicture(a)) < 3 * 1024, "the picture of " + a + " is not small");
+      ok(others.indexOf(a) < 0, a + " is also somebody who works in the building");
+      equal(filesOf([a])[1], "agensi-pemasaran/assets/Textures/colormap.png", "the picture file used by " + a);
+      biggest = Math.max(biggest, diskSize(KantorMap.file(a)));
+    });
+    equal(diskSize(KantorMap.file(KantorMap.AVATAR)), biggest, "the first load is counted with the biggest avatar");
+  });
+  test("guest book: the office writes only its own three notes on the device, never a lab's save, and sends nothing", function () {
+    var office = code("kantor/office.js");
+    equal((office.match(/localStorage\.setItem\(([^,]+),/g) || []).map(function (c) { return c.slice(21, -1); }).sort(), ["M.GUEST.key", "M.SOUND.key", "M.TICKS"], "what the office saves under");
+    equal((office.match(/sessionStorage\.setItem\(([^,]+),/g) || []).map(function (c) { return c.slice(23, -1); }).sort(), ["M.BACK.key", "M.GUEST.later"], "what it notes for the tab");
+    ok(!/localStorage\.(removeItem|clear)/.test(office), "the office deletes something from the device");
+    var keys = Object.keys(KantorMap.PROGRESS).map(function (l) { return KantorMap.PROGRESS[l].key; });
+    [KantorMap.GUEST.key, KantorMap.TICKS, KantorMap.SOUND.key].forEach(function (k) { ok(keys.indexOf(k) < 0, k + " is a lab's own key"); });
+    ok(!/\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\.submit\(/.test(office), "the office can send something over the network");
+    ok(MENU.indexOf('KUNCI_TAMU = "' + KantorMap.GUEST.key + '"') >= 0 && MENU.indexOf('KUNCI_TUGAS = "' + KantorMap.TICKS + '"') >= 0, "the menu page and map.js name the notes differently");
+  });
+  test("guest book: reception brings it out once a visit, at the top of the screen, with Simpan and Nanti saja", function () {
+    ok(/if \(id === "resepsionis" && !sheet && !guest\(\)\)/.test(OFFICE) && /if \(!asked\) guestBook\(\);/.test(OFFICE), "reception does not ask an unsigned visitor");
+    ok(/function guestBook\(\) \{[\s\S]{0,200}sessionStorage\.setItem\(M\.GUEST\.later, "1"\)/.test(OFFICE), "it would be brought out again and again");
+    ['popup({ top: true, kicker: "Resepsionis", title: "Buku tamu"', 'label: g ? "Batal" : "Nanti saja"', 'label: "Simpan"', 'if (t.id === "buku-tamu") { guestBook(); return; }'].forEach(function (w) {
+      ok(OFFICE.indexOf(w) >= 0, "not found in office.js: " + w);
+    });
+    ok(/\.kt-f input,\.kt-f select\{[^}]*min-height:44px[^}]*font-size:16px/.test(OFFICE), "the fields are small, or an iPhone would zoom in on them");
+  });
+
+  /* ---- Tasks 19 and 20: the progress board and the task board ---------------------- */
+
+  var TASKS = [
+    { kelas: "5BDB", mulai: "2026-10-12", sampai: "2026-10-18", lab: "copywriting-seo/", teks: "Selesaikan Misi 4 dan 5. Kumpulkan lewat Export jawaban." },
+    { kelas: "5BDB", mulai: "2026-10-12", sampai: "2026-10-14", lab: "analitik-prepost/", teks: "Isi tahap 1 dengan data <asli>." },
+    { kelas: "D3 Teknik Komputer", mulai: "2026-10-01", sampai: "2026-10-31", lab: "hitung-kios/", teks: "Ronde 1 sampai 3." },
+    { kelas: "", mulai: "2026-10-15", sampai: "2026-10-15", lab: "kas-kecil/", teks: "Untuk semua kelas, satu hari saja." },
+    { kelas: "5BDB", mulai: "2026-10-12", sampai: "2026-10-18", lab: "tidak-ada/", teks: "Lab yang tidak ada di menu." },
+    { kelas: "5NB", mulai: "2026-11-01", sampai: "2026-11-07", lab: "perancangan-web/", teks: "Bulan depan." }
+  ];
+  function labsOf(list) { return list.map(function (t) { return t.lab; }); }
+
+  test("tasks: the menu ships without tasks, and then shows no task list", function () {
+    var page = runMenu(MENU, {});
+    equal(page.page.TUGAS, [], "TUGAS in index.html");
+    equal(page.node("tugas").innerHTML, "", "the task list on the menu");
+    equal(page.page.tugasUntuk("", "2026-10-15"), [], "tasks");
+  });
+  test("tasks: a task shows from its first day to its last, for its class, soonest deadline first", function () {
+    var f = runMenu(MENU, {}, TASKS).page.tugasUntuk, bdb = "5BDB · STr Bisnis Digital";
+    equal(labsOf(f(bdb, "2026-10-12")), ["analitik-prepost/", "copywriting-seo/"], "5BDB on the first day");
+    equal(labsOf(f(bdb, "2026-10-14")), ["analitik-prepost/", "copywriting-seo/"], "on the last day of the shorter task");
+    equal(labsOf(f(bdb, "2026-10-15")), ["kas-kecil/", "copywriting-seo/"], "the day after, with the task for every class");
+    equal(labsOf(f(bdb, "2026-10-18")), ["copywriting-seo/"], "on the last day");
+    equal(labsOf(f(bdb, "2026-10-19")), [], "the day after the last");
+    equal(labsOf(f(bdb, "2026-10-11")), [], "the day before the first");
+    equal(labsOf(f("D3 Teknik Komputer", "2026-10-13")), ["hitung-kios/"], "another class, written in full");
+    equal(labsOf(f("5NB · D3 Administrasi Bisnis", "2026-10-13")), [], "a class with nothing this week");
+    equal(labsOf(f("D3 Administrasi Bisnis", "2026-10-13")), [], "a class whose name is only the end of another's");
+    equal(labsOf(f("", "2026-10-13")), ["analitik-prepost/", "copywriting-seo/", "hitung-kios/"], "no class chosen: every class's tasks");
+    ok(labsOf(f("", "2026-10-13")).indexOf("tidak-ada/") < 0, "a task for a lab the menu does not have is shown");
+  });
+  test("tasks: each has the lab's name from the menu, a deadline in words, and an id that stays the same", function () {
+    var f = runMenu(MENU, {}, TASKS).page.tugasUntuk, a = f("5BDB · STr Bisnis Digital", "2026-10-13"), again = f("", "2026-10-13");
+    equal([a[1].nama, a[1].teks, a[1].batas, a[1].kelas, a[1].sampai], ["Lab Tiga Engine", TASKS[0].teks, "sampai 18 Okt", "5BDB", "2026-10-18"], "the task for Lab Tiga Engine");
+    equal(a[0].nama, "Lab Analitik &amp; Pre-Post", "the name as the menu writes it");
+    ok(/^t[0-9a-z]+$/.test(a[0].id) && a[0].id !== a[1].id, "ids: " + a[0].id + ", " + a[1].id);
+    equal([again[0].id, again[1].id], [a[0].id, a[1].id], "the same tasks asked for another way");
+    equal(f("", "2026-01-05").length + f("", "2026-08-09").length, 0, "other months");
+  });
+  test("tasks: the menu page lists them for the class in the guest book, with what was ticked; ticking is kept on the device", function () {
+    var realDate = Date, storage = {};
+    storage[KantorMap.GUEST.key] = JSON.stringify({ v: 1, nama: "Sari", npm: "", kelas: "5BDB · STr Bisnis Digital", avatar: KantorMap.AVATAR });
+    var page = runMenu(MENU, storage, [{ kelas: "5BDB", mulai: "2000-01-01", sampai: "2999-12-31", lab: "copywriting-seo/", teks: "Selesaikan <b>Misi 4</b> & 5." },
+                                       { kelas: "5NB", mulai: "2000-01-01", sampai: "2999-12-31", lab: "perancangan-web/", teks: "Untuk kelas lain." }]);
+    var html = page.node("tugas").innerHTML, id = page.page.tugasUntuk("5BDB")[0].id;
+    ok(html.indexOf("Tugas minggu ini &middot; 5BDB · STr Bisnis Digital") >= 0, "the heading: " + html.slice(0, 120));
+    ok(html.indexOf('<a href="copywriting-seo/">Lab Tiga Engine</a>') >= 0 && html.indexOf("sampai 31 Des") >= 0, "the lab's link or the deadline is missing");
+    ok(html.indexOf("Selesaikan &lt;b&gt;Misi 4&lt;/b&gt; &amp; 5.") >= 0, "the text is not shown safely");
+    ok(html.indexOf("Untuk kelas lain") < 0, "another class's task is shown");
+    ok(html.indexOf('data-id="' + id + '"') >= 0 && html.indexOf(" checked") < 0, "the box to tick");
+    page.node("tugas").onchange({ target: { checked: true, getAttribute: function () { return id; } } });
+    equal(JSON.parse(page.storage[KantorMap.TICKS]), (function () { var o = {}; o[id] = true; return o; })(), "what the device keeps after a tick");
+    page.page.gambarTugas();
+    ok(page.node("tugas").innerHTML.indexOf(" checked") >= 0, "the tick is not shown when the list is drawn again");
+    page.node("tugas").onchange({ target: { checked: false, getAttribute: function () { return id; } } });
+    equal(JSON.parse(page.storage[KantorMap.TICKS]), {}, "after taking the tick away");
+    equal(runMenu(MENU, storage, TASKS).asked, [], "with tasks on the menu, the page still asks for no file");
+    ok(Date === realDate, "the clock");
+  });
+  test("tasks: whatever the lecturer has written in TUGAS is well formed", function () {
+    var menu = menuLabs().map(function (l) { return l.path; });
+    runMenu(MENU, {}).page.TUGAS.forEach(function (t, i) {
+      ok(menu.indexOf(t.lab) >= 0, "task " + (i + 1) + " names a lab the menu does not have: " + t.lab);
+      ok(/^\d{4}-\d{2}-\d{2}$/.test(t.mulai) && /^\d{4}-\d{2}-\d{2}$/.test(t.sampai) && t.mulai <= t.sampai, "task " + (i + 1) + ": dates " + t.mulai + " to " + t.sampai);
+      ok(typeof t.teks === "string" && t.teks.trim(), "task " + (i + 1) + " has no text");
+    });
+  });
+  test("boards: the office is handed the menu's tasks, shows each lab's progress, and can walk the avatar to a lab", function () {
+    ok(MENU.indexOf("KantorOffice.start({ labs: LABS, tugas: tugasUntuk, tutup: tutup })") >= 0, "the office is not given the tasks");
+    ['if (t.id === "papan-tugas") { taskBoard(); return; }', 'if (t.id === "papan-kemajuan") { progressBoard(false); return; }', 'button("Ke sana", function () { goTo(room.id); })',
+     '"Kemajuanmu di perangkat ini"', '"Belum ada tugas untuk minggu ini."', 'label: "Lihat semua lab"', '"Kemajuanmu di perangkat ini: " + progressOf(room.lab).line'].forEach(function (w) {
+      ok(OFFICE.indexOf(w) >= 0, "not found in office.js: " + w);
+    });
+    ok(/if \(wanted\) goTo\(wanted\); else entered\(zone\);/.test(OFFICE), "Ke sana stops at the door to the other scene");
+    equal(KantorMap.stations("gedung").filter(function (t) { return t.room === "resepsionis"; }).map(function (t) { return t.id; }), ["buku-tamu", "papan-tugas", "papan-kemajuan"], "reception's three");
   });
 
   /* ---- Report ------------------------------------------------------------ */
