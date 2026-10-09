@@ -66,6 +66,13 @@ ol.steps li{counter-increment:s; position:relative; padding-left:38px; margin-bo
 ol.steps li:before{content:counter(s); position:absolute; left:0; top:2px; width:25px; height:25px; background:var(--amber); color:#fff; font-family:var(--mono); font-size:.8rem; display:grid; place-items:center; border-radius:50%}
 .note{background:#E6E9DC; border-radius:3px; padding:12px 16px; font-size:.94rem; margin-bottom:20px; max-width:70ch}
 .note b{font-family:var(--sans)}
+.whybox{border-left:4px solid var(--ink)}
+.whybox ul{margin:6px 0 8px; padding-left:20px}
+.whybox li{margin:3px 0}
+.whybox small{font-family:var(--sans); color:var(--ink-soft)}
+ul.how{padding-left:20px; margin:0 0 14px}
+ul.how li{margin:4px 0}
+ul.how li.on{color:#1B6B4A}
 
 .card{background:var(--card); border:1px solid var(--rule); border-radius:4px; padding:16px 18px; margin-bottom:16px}
 .card>h3:first-child{margin-top:0}
@@ -197,6 +204,7 @@ input[type=range]{width:100%; accent-color:var(--amber)}
     <div class="who" id="who"></div>
     <div id="nav"></div>
     <div class="tools">
+      <button id="btnHow">Cara bermain</button>
       <button id="btnRubrik">Bobot &amp; Sub-CPMK</button>
       <button id="btnPanduan">Panduan istilah</button>
       <button id="btnRapor">Rapor saya</button>
@@ -761,11 +769,72 @@ function wireNext(m) {
   if (el("bNext") && n) el("bNext").onclick = function () { go(n.id); };
   if (el("bRapor")) el("bRapor").onclick = rapor;
 }
+/* ---------------- kenapa: apa yang baru terjadi ----------------
+   Sesudah sebuah misi dinilai, satu kotak di atas tombol misi berikutnya
+   menjelaskan poin, level, nilai akhir, dan badge: apa yang berubah, dan
+   kenapa tidak. b adalah keadaan sebelum misi ini dinilai. */
+var BADGE_MIN = 75;   /* nilai paling rendah untuk badge sebuah misi */
+function whyLines(m, sc, b) {
+  var now = S.m[m.id].score, lv = levelOf(S.xp), was = levelOf(b.xp), nxt = null, L = [], bd = null, all = null;
+  for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].at > S.xp) { nxt = LEVELS[i]; break; }
+  for (var j = 0; j < BADGES.length; j++) {
+    if (BADGES[j].id === m.badge) bd = BADGES[j];
+    if (BADGES[j].id === "lengkap") all = BADGES[j];
+  }
+  if (b.first) L.push("Nilai kali ini " + sc + ", jadi kamu dapat " + now + " poin dari misi ini.");
+  else if (sc > b.prev) L.push("Nilai kali ini " + sc + ", lebih tinggi dari nilai terbaikmu (" + b.prev + "). Poin misi ini naik menjadi " + now + ".");
+  else L.push("Nilai kali ini " + sc + ". Nilai terbaikmu di misi ini " + b.prev + ", jadi poin misi ini tetap " + b.prev + ".");
+  L.push("Total poin: " + S.xp + ". " + (lv !== was ? "Naik level: dari " + was.t + " ke " + lv.t + "." : "Level: " + lv.t + ".") +
+    (nxt ? " Kurang " + (nxt.at - S.xp) + " poin lagi ke " + nxt.t + "." : ""));
+  L.push("Misi ini berbobot " + m.bobot + "%. Nilai akhir terbobotmu sekarang " + nilaiAkhir() + ".");
+  if (bd) {
+    if (!inArr(S.badges, bd.id)) L.push("Badge " + bd.t + " belum dapat. Syaratnya: nilai " + BADGE_MIN + " atau lebih di misi ini.");
+    else L.push(inArr(b.had, bd.id) ? "Badge " + bd.t + " sudah kamu punya." : "Badge baru: " + bd.t + ".");
+  }
+  if (all && inArr(S.badges, all.id) && !inArr(b.had, all.id)) L.push("Badge baru: " + all.t + ". Semua misi sudah kamu kerjakan.");
+  var n = MISSIONS[MISSIONS.indexOf(m) + 1];
+  if (b.first && n) L.push("Misi " + n.no + " sekarang terbuka.");
+  return L;
+}
+function whyBox(m, sc, b) {
+  if (cur !== m.id || !S.m[m.id] || !el("after")) return;
+  var old = el("whybox"); if (old) old.parentNode.removeChild(old);
+  var box = document.createElement("div");
+  box.id = "whybox"; box.className = "note whybox"; box.setAttribute("role", "status");
+  box.innerHTML = "<b>Yang baru terjadi</b><ul>" + whyLines(m, sc, b).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") +
+    "</ul><small>Aturan lengkapnya ada di tombol Cara bermain.</small>";
+  el("after").parentNode.insertBefore(box, el("after"));
+}
+/* ---------------- cara bermain ---------------- */
+function howTo() {
+  var lv = levelOf(S.xp), all = null;
+  function badgeOf(id) { for (var i = 0; i < BADGES.length; i++) if (BADGES[i].id === id) return BADGES[i]; return null; }
+  all = badgeOf("lengkap");
+  modal("<h2>Cara bermain</h2>" +
+    "<h3>Nilai dan poin</h3>" +
+    "<p>Tiap misi dinilai 0 sampai 100. Nilai itu menjadi poin misi tersebut. Total poin adalah jumlah poin semua misi, paling banyak " + (MISSIONS.length * 100) + ".</p>" +
+    "<p>Misi boleh diulang. Yang dihitung nilai terbaikmu, jadi poin tidak pernah turun.</p>" +
+    "<h3>Nilai akhir terbobot</h3>" +
+    "<p>Tiap misi punya bobot, dan jumlah semua bobot 100%. Nilai akhir terbobot adalah nilai tiap misi dikali bobotnya, lalu dijumlah. Misi yang belum dikerjakan dihitung nol. Rinciannya ada di Rapor saya.</p>" +
+    "<h3>Level</h3><p>Level naik saat total poin mencapai angka ini:</p><ul class=\"how\">" + LEVELS.map(function (l) {
+      return "<li" + (l === lv ? ' class="on"' : "") + "><b>" + l.at + " poin</b> " + esc(l.t) + (l === lv ? " (levelmu sekarang)" : "") + "</li>";
+    }).join("") + "</ul>" +
+    "<h3>Badge</h3><p>Tiap misi punya satu badge. Syaratnya: nilai " + BADGE_MIN + " atau lebih di misi itu.</p><ul class=\"how\">" + MISSIONS.map(function (m) {
+      var b = badgeOf(m.badge), got = b && inArr(S.badges, b.id);
+      return b ? "<li" + (got ? ' class="on"' : "") + "><b>" + esc(b.t) + "</b> Misi " + m.no + (got ? " (sudah dapat)" : "") + "</li>" : "";
+    }).join("") + (all ? "<li" + (inArr(S.badges, all.id) ? ' class="on"' : "") + "><b>" + esc(all.t) + "</b> Semua misi sudah dikerjakan, berapa pun nilainya." +
+      (inArr(S.badges, all.id) ? " (sudah dapat)" : "") + "</li>" : "") + "</ul>" +
+    "<h3>Misi terkunci</h3><p>Misi berikutnya terbuka setelah misi sebelumnya dinilai, berapa pun nilainya.</p>" +
+    "<h3>Tersimpan di mana</h3><p>Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export jawaban, lalu Import jawaban di perangkat baru.</p>" +
+    '<div class="btnrow"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
+}
 function done(m, sc, data, at) {
+  var before = { prev: S.m[m.id] ? S.m[m.id].score : 0, first: !S.m[m.id], xp: S.xp, had: S.badges.slice() };
   finish(m.id, sc, data);
-  if (m.badge && sc >= (at || 75)) award(m.badge);
+  if (m.badge && sc >= (at || BADGE_MIN)) award(m.badge);
   save(); paintRail();
   el("after").hidden = false; wireNext(m);
+  whyBox(m, Math.round(sc), before);
 }
 function go(id) {
   cur = id; S.cur = id; save();
@@ -1362,6 +1431,7 @@ document.addEventListener("click", function (e) {
   var b = e.target.closest("button[data-go]");
   if (b && !b.disabled) { go(b.getAttribute("data-go")); el("stage").focus(); }
 });
+el("btnHow").onclick = howTo;
 el("btnRubrik").onclick = rubrik;
 el("btnPanduan").onclick = panduan;
 el("btnRapor").onclick = rapor;

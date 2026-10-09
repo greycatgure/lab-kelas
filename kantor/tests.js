@@ -1997,6 +1997,82 @@
     ok(/esc\(t\)/.test(boxFn), "the lines are put on the page unescaped");
   });
 
+  /* Ruang Rancang, Ruang Usaha and Meja Sekretaris are built alike: every
+     mission has a weight and one badge, given at 75 or more. Meja Sekretaris
+     calls its missions "tugas". */
+  [["perancangan-web/", "Misi", 8], ["kewirausahaan/", "Misi", 10], ["kesekretariatan/", "Tugas", 7]].forEach(function (c) {
+    var lab = c[0], Word = c[1], word = c[1].toLowerCase(), count = c[2], name = lab.replace("/", "");
+    function run(page, S, MISSIONS) {
+      var src = [part(page, /var LEVELS = \[[\s\S]*?\n\];/, "LEVELS"), part(page, /var BADGES = \[[\s\S]*?\n\];/, "BADGES"), part(page, /var BADGE_MIN = \d+;/, "BADGE_MIN"),
+                 part(page, /function levelOf\(xp\) \{[\s\S]*?\n\}/, "levelOf"), part(page, /function inArr\([\s\S]*?\}/, "inArr"),
+                 part(page, /function nilaiAkhir\(\) \{[\s\S]*?\n\}/, "nilaiAkhir"), part(page, /function whyLines\([\s\S]*?\n\}/, "whyLines")].join("\n");
+      var box = { S: S, MISSIONS: MISSIONS };
+      vm.runInNewContext(src + "\nthis.whyLines = whyLines; this.BADGES = BADGES; this.LEVELS = LEVELS; this.BADGE_MIN = BADGE_MIN;", box);
+      return box;
+    }
+    // The lab's own missions, as far as these tests need them: id, no, bobot, badge.
+    function missions(page) {
+      var out = [], re = /\n  id: "(\w+)", blok: \d+, no: (\d+), bobot: (\d+)[\s\S]*?\n  badge: "(\w+)"/g, m;
+      while ((m = re.exec(page))) out.push({ id: m[1], no: Number(m[2]), bobot: Number(m[3]), badge: m[4] });
+      return out;
+    }
+    test("labs: " + name + " has Cara bermain, and what it says is what the lab does", function () {
+      var page = text(lab + "index.html"), M = missions(page);
+      ok(/<button id="btnHow">Cara bermain<\/button>/.test(page) && /el\("btnHow"\)\.onclick = howTo;/.test(page), "no button for Cara bermain");
+      var how = part(page, /function howTo\(\) \{[\s\S]*?\n\}/, "howTo");
+      ["<h2>Cara bermain</h2>", "<h3>Nilai dan poin</h3>", "<h3>Nilai akhir terbobot</h3>", "<h3>Level</h3>", "<h3>Badge</h3>", "<h3>" + Word + " terkunci</h3>", "<h3>Tersimpan di mana</h3>"].forEach(function (h) {
+        ok(how.indexOf(h) >= 0, "Cara bermain has no part " + h);
+      });
+      ok(/LEVELS\.map/.test(how) && /MISSIONS\.map/.test(how) && /BADGE_MIN/.test(how), "levels, badges or the mark for a badge are written out by hand");
+      equal(M.length, count, "missions read from the page");
+      equal(M.reduce(function (t, m) { return t + m.bobot; }, 0), 100, "the weights add up to 100, as Cara bermain says");
+      var box = run(page, { xp: 0, badges: [], m: {} }, M);
+      equal(box.BADGES.map(function (b) { return b.id; }), M.map(function (m) { return m.badge; }).concat(["lengkap"]), "one badge for each mission, and one for all of them");
+      // The mark for a badge: one number, used by done() and said by Cara bermain; no mission asks for another.
+      equal(box.BADGE_MIN, 75, "the mark for a badge");
+      ok(/if \(m\.badge && sc >= \((at|badgeAt) \|\| BADGE_MIN\)\) award\(m\.badge\);/.test(page), "done() does not use that number");
+      (page.match(/\n\s+done\(m, [^\n]*/g) || []).forEach(function (call) { ok(/done\(m, sc, (data|\{[^{}]*\})\);/.test(call), "a mission sets its own mark for the badge:" + call); });
+      var finish = part(page, /function finish\(id, score, data\) \{[\s\S]*?\n\}/, "finish");
+      ok(/score: Math\.max\(prev, Math\.round\(score\)\)/.test(finish) && /for \(var k in S\.m\) S\.xp \+= S\.m\[k\]\.score;/.test(finish), "finish() no longer keeps the best mark and adds them up");
+      ok(/=== MISSIONS\.length\) award\("lengkap"\);/.test(finish), "the badge for all missions is not given when all are done");
+      ok(/function unlocked\(i\) \{ return i === 0 \? true : !!S\.m\[MISSIONS\[i - 1\]\.id\]; \}/.test(page), "a mission no longer opens once the one before is marked");
+      ok(/if \(r\) t \+= r\.score \* m\.bobot \/ 100;/.test(part(page, /function nilaiAkhir\(\) \{[\s\S]*?\n\}/, "nilaiAkhir")), "the weighted mark is no longer mark times weight");
+    });
+    test("labs: " + name + " says what just happened after a " + word + ", and why not", function () {
+      var page = text(lab + "index.html"), M = missions(page), a = M[0], b = M[1], z = M[M.length - 1];
+      var L1 = "Level: " , S, lines, box;
+      // the first time, under 75: points, the weighted mark, the badge not given and why, the next one opens
+      S = { xp: 60, badges: [], m: {} }; S.m[a.id] = { score: 60 };
+      box = run(page, S, M);
+      var badge = function (id) { return box.BADGES.filter(function (x) { return x.id === id; })[0].t; };
+      lines = box.whyLines(a, 60, { prev: 0, first: true, xp: 0, had: [] });
+      equal(lines[0], "Nilai kali ini 60, jadi kamu dapat 60 poin dari " + word + " ini.", "the first time");
+      equal(lines[1], "Total poin: 60. Level: " + box.LEVELS[0].t + ". Kurang " + (box.LEVELS[1].at - 60) + " poin lagi ke " + box.LEVELS[1].t + ".", "points and level");
+      equal(lines[2], Word + " ini berbobot " + a.bobot + "%. Nilai akhir terbobotmu sekarang " + Math.round(60 * a.bobot / 100 * 10) / 10 + ".", "the weighted mark");
+      equal(lines[3], "Badge " + badge(a.badge) + " belum dapat. Syaratnya: nilai 75 atau lebih di " + word + " ini.", "the badge not given");
+      equal(lines[4], Word + " " + b.no + " sekarang terbuka.", "the next one");
+      equal(lines.length, 5, "lines");
+      // again, higher: the badge comes; again, lower: nothing is lost
+      S = { xp: 88, badges: [a.badge], m: {} }; S.m[a.id] = { score: 88 };
+      lines = run(page, S, M).whyLines(a, 88, { prev: 60, first: false, xp: 60, had: [] });
+      equal([lines[0], lines[3], lines.length], ["Nilai kali ini 88, lebih tinggi dari nilai terbaikmu (60). Poin " + word + " ini naik menjadi 88.", "Badge baru: " + badge(a.badge) + ".", 4], "a higher mark");
+      lines = run(page, S, M).whyLines(a, 50, { prev: 88, first: false, xp: 88, had: [a.badge] });
+      equal([lines[0], lines[3]], ["Nilai kali ini 50. Nilai terbaikmu di " + word + " ini 88, jadi poin " + word + " ini tetap 88.", "Badge " + badge(a.badge) + " sudah kamu punya."], "a lower mark");
+      // the last one: a level gained, and the badge for all of them
+      S = { xp: 0, badges: M.map(function (m) { return m.badge; }).concat(["lengkap"]), m: {} };
+      M.forEach(function (m) { S.m[m.id] = { score: 80 }; S.xp += 80; });
+      lines = run(page, S, M).whyLines(z, 80, { prev: 0, first: true, xp: S.xp - 80, had: S.badges.slice(0, -2) });
+      equal(lines.slice(3), ["Badge baru: " + badge(z.badge) + ".", "Badge baru: " + badge("lengkap") + ". Semua " + word + " sudah kamu kerjakan."], "the last one");
+      ok(/^Total poin: \d+\. (Naik level: dari .+ ke .+\.|Level: .+\.)/.test(lines[1]), "the level line");
+      // The box: made after the badge is given, over the button to the next one, and only on this mission's page.
+      var done = part(page, /function done\(m, sc, data, \w+\) \{[\s\S]*?\n\}/, "done");
+      ok(/var before = \{ prev: S\.m\[m\.id\] \? S\.m\[m\.id\]\.score : 0, first: !S\.m\[m\.id\], xp: S\.xp, had: S\.badges\.slice\(\) \};\n  finish\(/.test(done), "what was there before is not noted before finish()");
+      ok(done.indexOf("award(m.badge);") < done.indexOf("whyBox(m, Math.round(sc), before);"), "the box is made before the badge is given");
+      var boxFn = part(page, /function whyBox\([\s\S]*?\n\}/, "whyBox");
+      ok(/if \(cur !== m\.id \|\| !S\.m\[m\.id\] \|\| !el\("after"\)\) return;/.test(boxFn) && /el\("after"\)\.parentNode\.insertBefore\(box, el\("after"\)\);/.test(boxFn) && /esc\(t\)/.test(boxFn), "where the box goes, or its lines are unescaped");
+    });
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;
