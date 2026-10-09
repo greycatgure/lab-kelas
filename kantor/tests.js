@@ -2233,6 +2233,41 @@
     ok(end.indexOf("var kenapa = kenapaBintang(b, A.salah, A.hint, lama, A.i);") < end.indexOf('S.hasil["r" + A.i] = {') && /id="kenapa"/.test(end) && /esc\(x\)/.test(end), "the lines are made after the round is saved, or are not shown");
   });
 
+  /* Studio UMKM moves the partner's numbers by the week's share of points. It
+     showed the numbers going up or down, but never said by what rule. This
+     lab says "Anda" to the student, and so do the new texts. */
+  test("labs: Studio UMKM has Cara bermain, and its weekly report says why the partner's numbers moved", function () {
+    var page = text("pemasaran-digital/index.html");
+    ok(/<button class="btn btn-kecil" id="btnCara">Cara bermain<\/button>/.test(page) && /document\.getElementById\("btnCara"\)\.onclick=caraBermain;/.test(page), "no button for Cara bermain");
+    var how = part(page, /function caraBermain\(\)\{[\s\S]*?\n\}/, "caraBermain"), week = part(page, /function layarHasilMinggu\(\)\{[\s\S]*?\n\}/, "layarHasilMinggu");
+    ["Cara bermain</h2>", ">Poin</h3>", ">Akun mitra</h3>", ">Lencana</h3>", ">Mengulang minggu</h3>", ">Nilai simulasi</h3>", ">Tersimpan di mana</h3>"].forEach(function (h) {
+      ok(how.indexOf(h) >= 0, "Cara bermain has no part " + h);
+    });
+    ok(!/\b[Kk]amu\b/.test(how) && /\bAnda\b/.test(how), "this lab says Anda; the new text does not");
+    // The rules of the week, as the lab has them, and as Cara bermain says them.
+    ok(/S\.metrik\.er \+ \(rasio-0\.55\)\*0\.9/.test(week) && /S\.metrik\.pesanan \+ \(rasio-0\.4\)\*9/.test(week) && /S\.metrik\.konsistensi \+ \(rasio-0\.5\)\*28/.test(week), "how the partner's numbers move changed");
+    ok(/S\.metrik\.pengikut \+= Math\.round\(basis\*\(0\.3\+1\.5\*rasio\)\);/.test(week), "followers no longer always grow");
+    ok(/di atas 55%/.test(how) && /di atas 40%/.test(how) && /di atas 50%/.test(how) && /Pengikut selalu bertambah/.test(how), "Cara bermain gives other limits");
+    ok(/if\(rasio>=0\.8\)\{ const nm="Lencana "\+mi\.judul;/.test(week) && /Syaratnya: 80% poin minggu itu atau lebih/.test(how), "the badge of a week");
+    ok(/if\(S\._petunjuk\)\{ dapat=dapat\*0\.75;/.test(page) && /\(!mi\.ujian && l\.petunjuk\)/.test(page) && /memotong 25% poin langkah itu\. Di minggu ujian tidak ada petunjuk/.test(how), "the cost of a hint");
+    ok(/function huruf\(n\)\{ return n>=86\?"A":n>=76\?"B\+":n>=71\?"B":n>=66\?"C\+":n>=56\?"C":n>=41\?"D":"E"; \}/.test(page) && /A mulai 86, B\+ mulai 76, B mulai 71, C\+ mulai 66, C mulai 56, D mulai 41, dan E di bawah itu/.test(how), "the letters of the final mark");
+    ok(/total \+= pct\*BOBOT\[k\]\/100;/.test(page), "the final mark is no longer share times weight");
+    ok(/r\.forEach\(x=>\{ if\(S\.skor\[x\.sub\]\)\{S\.skor\[x\.sub\]\.p-=x\.dapat; S\.skor\[x\.sub\]\.m-=x\.maks;\} \}\);/.test(page), "repeating a week no longer takes the week's points away first");
+    // The lines of a week, from the lab's own function.
+    var box = {};
+    vm.runInNewContext(part(page, /function kenapaMinggu\([\s\S]*?\n\}/, "kenapaMinggu") + "\nthis.f = kenapaMinggu;", box);
+    var before = { er: 1.2, pesanan: 4, konsistensi: 35 };
+    equal(box.f(0.6, "Brief", before, { er: 1.2, pesanan: 6, konsistensi: 38 }),
+      ["Minggu ini Anda mendapat 60% poin. Angka akun mitra bergerak mengikuti persentase itu.", "Pengikut selalu bertambah. Makin tinggi persentase poin, makin banyak tambahannya.",
+       "Engagement rate tetap. Batasnya 55% poin: di atas itu naik, di bawah itu turun.", "Pesanan per minggu naik. Batasnya 40% poin.", "Konsistensi merek naik. Batasnya 50% poin.",
+       "Lencana Brief belum dapat. Syaratnya: 80% poin minggu ini atau lebih."], "a middling week");
+    equal(box.f(0.8, "Brief", before, { er: 1.4, pesanan: 8, konsistensi: 43 }).slice(-1), ["Lencana Brief didapat, karena poin minggu ini 80% atau lebih."], "a good week");
+    equal(box.f(0.2, "Brief", before, { er: 0.9, pesanan: 2, konsistensi: 27 }).slice(2, 5).map(function (l) { return l.split(".")[0]; }), ["Engagement rate turun", "Pesanan per minggu turun", "Konsistensi merek turun"], "a poor week");
+    // Up or down is read from the numbers themselves, so it cannot disagree with the table under it.
+    ok(/kenapaMinggu\(rasio, mi\.judul, lama, S\.metrik\)\.map\(x=>`<li>\$\{esc\(x\)\}<\/li>`\)/.test(week), "the report does not show the lines, or shows them unescaped");
+    ok(week.indexOf("const lama={...S.metrik};") < week.indexOf("S.metrik.pengikut +="), "the numbers from before the week are not kept");
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;
