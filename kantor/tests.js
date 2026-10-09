@@ -2143,6 +2143,66 @@
     ok(/if \(cur !== t\.id \|\| !S\.m\[t\.id\] \|\| !el\("after"\)\) return;/.test(boxFn) && /esc\(x\)/.test(boxFn), "where the box goes, or its lines are unescaped");
   });
 
+  /* Laci Kas Kecil explains every decision while it is played. What was
+     missing is how the week's mark is put together, and its badges, whose
+     conditions were only in a tooltip that a phone never shows. */
+  test("labs: Laci Kas Kecil has Cara bermain, and its numbers are the ones the lab marks with", function () {
+    var page = text("kas-kecil/index.html");
+    ok(/<button id="btnHow">Cara bermain<\/button>/.test(page) && /el\("btnHow"\)\.onclick = howTo;/.test(page), "no button for Cara bermain");
+    var how = part(page, /function howTo\(\) \{[\s\S]*?\n\}/, "howTo"), skor = part(page, /function skor\(\) \{[\s\S]*?\n\}/, "skor"), rapor = part(page, /function rapor\(\) \{[\s\S]*?\n\}/, "rapor");
+    ["<h2>Cara bermain</h2>", "<h3>Nilai akhir</h3>", "<h3>Potongan</h3>", "<h3>Predikat</h3>", "<h3>Reputasi</h3>", "<h3>Badge</h3>", "<h3>Tersimpan di mana</h3>"].forEach(function (h) {
+      ok(how.indexOf(h) >= 0, "Cara bermain has no part " + h);
+    });
+    // The three parts of the mark and the two deductions, as skor() has them.
+    ok(/\(S\.plan\.length \* 10\) \* 50\)/.test(skor) && /var maks = 4 \* 2 \+ 4 \+ 5;/.test(skor) && /\/ maks \* 30\)/.test(skor) && /S\.rep \/ 100 \* 20\)/.test(skor), "the three parts of the mark changed");
+    ok(/keputusan 50, pembukuan 30, dan reputasi 20/.test(how) && /Ada 17 hitungan/.test(how) && /0 sampai 100, dibagi 5/.test(how), "Cara bermain gives other parts");
+    ok(/Math\.min\(30, Math\.round\(\(S\.ditanggung \|\| 0\) \/ 25000\)\)/.test(skor) && /var potSp = S\.sp \* 12;/.test(skor), "the deductions changed");
+    ok(/1 poin tiap Rp25\.000, paling banyak 30 poin\. Tiap surat peringatan memotong 12 poin\./.test(how), "Cara bermain gives other deductions");
+    // What a request is worth.
+    ok(/poin \+= 5;\s*if \(v\.jumlah === e\.jumlah\) \{ poin \+= 3;/.test(page) && /if \(v\.kat === e\.kat\) \{ poin \+= 2;/.test(page) && /poin \+= 5;\s*if \(alasan === alasanBenar\) \{ poin \+= 5;/.test(page), "what a request is worth changed");
+    ok(/Bayar yang benar: 5, jumlah tepat 3, kelompok tepat 2\. Tolak yang benar: 5, alasan tepat 5\./.test(how), "Cara bermain gives other points for a request");
+    // The cap by warnings, and the grades.
+    ok(/var batasNilai = S\.sp >= 2 \? 74 : S\.sp === 1 \? 89 : 100;/.test(rapor) && /Satu surat: nilai paling tinggi 89\. Dua surat: paling tinggi 74\. Tiga surat: kamu diberhentikan\./.test(how), "the cap by warnings");
+    ok(/var akhir = S\.sp >= 3;/.test(page), "three warnings no longer end the job");
+    [[90, "A", "Pemegang Kas Teladan"], [75, "B", "Pemegang Kas Andal"], [60, "C", "Masih Perlu Teliti"]].forEach(function (g) {
+      ok(new RegExp("t >= " + g[0] + " \\? \\{ h: \"" + g[1] + "\", nm: \"" + g[2] + "\"").test(rapor), "grade " + g[1] + " in the report");
+      ok(how.indexOf("<b>" + g[1] + "</b> " + g[0] + " ke atas: " + g[2]) >= 0, "grade " + g[1] + " in Cara bermain");
+    });
+    ok(/\{ h: "D", nm: "Ulangi Minggu Ini"/.test(rapor) && /<b>D<\/b> di bawah 60: Ulangi Minggu Ini/.test(how), "grade D");
+    // Reputation.
+    ok(/rep: 100, repSp: false/.test(page) && /ubahRep\(\+2\);/.test(page) && /ubahRep\(-18, /.test(page) && /ubahRep\(-15, /.test(page) && /ubahRep\(-5\);/.test(page) && /if \(S\.rep < 40 && !S\.repSp\)/.test(page), "how reputation moves changed");
+    ok(/Reputasi mulai dari 100\. Naik 2 tiap pembayaran yang benar\. Turun 18 kalau pengeluaran sah ditolak, 15 kalau orang yang harus dibayar menunggu terlalu lama, dan 5 kalau uang yang dibayar kurang\./.test(how) && /di bawah 40, kamu mendapat surat peringatan/.test(how), "Cara bermain says otherwise about reputation");
+    ok(/BADGES\.map/.test(how), "the badges are written out by hand instead of read from the lab's own list");
+  });
+  test("labs: Laci Kas Kecil's report says where the mark comes from, and why each badge did or did not come", function () {
+    var page = text("kas-kecil/index.html");
+    function run(S, points) {
+      var src = [part(page, /var BADGES = \[[\s\S]*?\n\];/, "BADGES"), part(page, /function dariMana\([\s\S]*?\n\}/, "dariMana"), part(page, /function badgeLines\(\) \{[\s\S]*?\n\}/, "badgeLines")].join("\n");
+      var box = { S: S, poinTotal: function () { return points; }, rp: function (n) { return "Rp" + String(n).replace(/\B(?=(\d{3})+$)/g, "."); } };
+      vm.runInNewContext(src + "\nthis.dariMana = dariMana; this.badgeLines = badgeLines;", box);
+      return box;
+    }
+    var plan = []; for (var i = 0; i < 20; i++) plan.push({});
+    // a clean week
+    equal(run({ plan: plan, rep: 90, sp: 0, ditanggung: 0, badges: [] }, 180).dariMana({ kep: 45, buk: 25, rep: 18, pot: 0, potSp: 0, total: 88, benar: 14, maks: 17 }, 100, false),
+      ["Keputusan 45/50: kamu mengumpulkan 180 dari 200 poin keputusan.", "Pembukuan 25/30: 14 dari 17 hitungan benar.", "Reputasi 18/20: reputasi akhirmu 90 dari 100."], "a clean week");
+    // a loss, one warning, and the cap that comes with it
+    equal(run({ plan: plan, rep: 100, sp: 1, ditanggung: 60000, badges: [] }, 200).dariMana({ kep: 50, buk: 30, rep: 20, pot: 2, potSp: 12, total: 86, benar: 17, maks: 17 }, 89, false).slice(3),
+      ["Kerugian −2: uang pribadi yang hilang Rp60.000. Tiap Rp25.000 memotong 1 poin, paling banyak 30.", "Surat peringatan −12: 1 surat, masing-masing 12 poin."], "deductions, under the cap");
+    equal(run({ plan: plan, rep: 100, sp: 2, ditanggung: 0, badges: [] }, 200).dariMana({ kep: 50, buk: 30, rep: 20, pot: 0, potSp: 24, total: 76, benar: 17, maks: 17 }, 74, false).slice(-1),
+      ["Nilai 76 dibatasi menjadi 74, karena ada 2 surat peringatan."], "the cap");
+    equal(run({ plan: plan, rep: 30, sp: 3, ditanggung: 0, badges: [] }, 50).dariMana({ kep: 13, buk: 0, rep: 6, pot: 0, potSp: 36, total: 0, benar: 0, maks: 17 }, 74, true).slice(-1),
+      ["Kamu diberhentikan karena tiga surat peringatan. Nilai tetap dihitung, tapi predikatnya Diberhentikan."], "dismissed");
+    var lines = run({ plan: plan, badges: ["bersih"] }, 0).badgeLines();
+    equal([lines.length, lines[4], lines[0]], [7, "Badge Tanpa SP: dapat. Selesai seminggu tanpa satu pun surat peringatan.", "Badge Tahan Godaan belum dapat. Syaratnya: menolak semua permintaan pinjam."], "badges");
+    // The report works the lines out before the mark is capped, and shows them and the badges' conditions.
+    var rapor = part(page, /function rapor\(\) \{[\s\S]*?\n\}/, "rapor");
+    ok(rapor.indexOf("var asal = dariMana(sk, batasNilai, dipecat);") > 0 && rapor.indexOf("var asal = dariMana(") < rapor.indexOf("sk.total = t;"), "the lines are worked out after the mark was capped");
+    ok(rapor.indexOf("tutupBadge();") < rapor.indexOf("badgeLines()"), "the badges' lines are made before the badges are given");
+    ok(/<h3>Dari mana nilai ini<\/h3>/.test(rapor) && /id="badgeWhy"/.test(rapor) && (rapor.match(/esc\(x\)/g) || []).length === 2, "the report does not show both lists, escaped");
+    ok(/benar: items\.filter\(Boolean\)\.length, maks: maks \};/.test(page), "skor() does not hand over how many checks were right");
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;

@@ -95,6 +95,9 @@ main{max-width:1060px; margin:0 auto; padding:20px 16px 70px}
 .card{background:var(--card); border:1px solid var(--rule); border-radius:5px; padding:14px 16px; margin-bottom:14px}
 .card>h3:first-child{margin-top:0}
 .hint{font-family:var(--mono); font-size:.72rem; color:var(--ink-soft); margin:-4px 0 10px}
+ul.how{padding-left:20px; margin:0 0 12px; font-size:.93rem}
+ul.how li{margin:4px 0}
+ul.how li.on{color:#1B6B4A}
 .btn{font-family:var(--sans); font-size:.98rem; background:var(--ink); color:#fff; border:0; padding:9px 18px; border-radius:3px; cursor:pointer}
 .btn:hover{background:#0E151D}
 .btn.go{background:var(--good)} .btn.go:hover{background:#22533A}
@@ -285,6 +288,7 @@ input[type=text]{width:100%; font-family:var(--serif); font-size:1rem; padding:8
   <div class="wm">LACI KAS KECIL<span>minggu pertama &middot; pt maju bersama</span></div>
   <div class="hud" id="hud"></div>
   <div class="tools">
+    <button id="btnHow">Cara bermain</button>
     <button id="btnSop">Buku aturan</button>
     <button id="btnRapor">Rapor</button>
     <button id="btnExport">Export</button>
@@ -1230,7 +1234,53 @@ function skor() {
   var rep = Math.round(S.rep / 100 * 20);
   var pot = Math.min(30, Math.round((S.ditanggung || 0) / 25000));
   var potSp = S.sp * 12;   /* setiap surat peringatan memotong 12 poin */
-  return { kep: kep, buk: buk, rep: rep, pot: pot, potSp: potSp, total: Math.max(0, kep + buk + rep - pot - potSp) };
+  return { kep: kep, buk: buk, rep: rep, pot: pot, potSp: potSp, total: Math.max(0, kep + buk + rep - pot - potSp),
+    benar: items.filter(Boolean).length, maks: maks };
+}
+/* ---------------- dari mana nilai ini, dan cara bermain ----------------
+   Rapor menjelaskan tiap bagian nilai: dari mana angkanya, apa yang
+   memotongnya, dan kenapa sebuah badge belum dapat. Angka di kalimat-kalimat
+   ini harus sama dengan yang dipakai skor() dan rapor().
+   sk: hasil skor() sebelum dibatasi. batas: nilai tertinggi yang diizinkan
+   jumlah surat peringatan. */
+function dariMana(sk, batas, dipecat) {
+  var L = [];
+  L.push("Keputusan " + sk.kep + "/50: kamu mengumpulkan " + poinTotal() + " dari " + (S.plan.length * 10) + " poin keputusan.");
+  L.push("Pembukuan " + sk.buk + "/30: " + sk.benar + " dari " + sk.maks + " hitungan benar.");
+  L.push("Reputasi " + sk.rep + "/20: reputasi akhirmu " + S.rep + " dari 100.");
+  if (sk.pot) L.push("Kerugian \u2212" + sk.pot + ": uang pribadi yang hilang " + rp(S.ditanggung || 0) + ". Tiap Rp25.000 memotong 1 poin, paling banyak 30.");
+  if (sk.potSp) L.push("Surat peringatan \u2212" + sk.potSp + ": " + S.sp + " surat, masing-masing 12 poin.");
+  if (sk.total > batas) L.push("Nilai " + sk.total + " dibatasi menjadi " + batas + ", karena ada " + S.sp + " surat peringatan.");
+  if (dipecat) L.push("Kamu diberhentikan karena tiga surat peringatan. Nilai tetap dihitung, tapi predikatnya Diberhentikan.");
+  return L;
+}
+function badgeLines() {
+  return BADGES.map(function (b) {
+    return S.badges.indexOf(b.id) >= 0 ? "Badge " + b.t + ": dapat. " + b.d + "." : "Badge " + b.t + " belum dapat. Syaratnya: " + b.d.charAt(0).toLowerCase() + b.d.slice(1) + ".";
+  });
+}
+function howTo() {
+  modal("<h2>Cara bermain</h2>" +
+    "<h3>Nilai akhir</h3>" +
+    "<p>Nilai akhir paling tinggi 100. Isinya tiga bagian: keputusan 50, pembukuan 30, dan reputasi 20.</p>" +
+    '<ul class="how">' +
+    "<li><b>Keputusan</b> Tiap permintaan bernilai sampai 10 poin. Bayar yang benar: 5, jumlah tepat 3, kelompok tepat 2. Tolak yang benar: 5, alasan tepat 5. Keputusan keliru atau terlalu lama: 0.</li>" +
+    "<li><b>Pembukuan</b> Ada 17 hitungan saat tutup kas harian dan dua pemeriksaan. Makin banyak yang benar, makin tinggi nilainya.</li>" +
+    "<li><b>Reputasi</b> Reputasi akhirmu, 0 sampai 100, dibagi 5.</li></ul>" +
+    "<h3>Potongan</h3>" +
+    "<p>Uang pribadi yang hilang memotong 1 poin tiap Rp25.000, paling banyak 30 poin. Tiap surat peringatan memotong 12 poin.</p>" +
+    "<p>Surat peringatan juga membatasi nilai. Satu surat: nilai paling tinggi 89. Dua surat: paling tinggi 74. Tiga surat: kamu diberhentikan.</p>" +
+    '<h3>Predikat</h3><ul class="how"><li><b>A</b> 90 ke atas: Pemegang Kas Teladan</li><li><b>B</b> 75 ke atas: Pemegang Kas Andal</li>' +
+    "<li><b>C</b> 60 ke atas: Masih Perlu Teliti</li><li><b>D</b> di bawah 60: Ulangi Minggu Ini</li></ul>" +
+    "<h3>Reputasi</h3>" +
+    "<p>Reputasi mulai dari 100. Naik 2 tiap pembayaran yang benar. Turun 18 kalau pengeluaran sah ditolak, 15 kalau orang yang harus dibayar menunggu terlalu lama, dan 5 kalau uang yang dibayar kurang.</p>" +
+    "<p>Kalau reputasi turun di bawah 40, kamu mendapat surat peringatan.</p>" +
+    '<h3>Badge</h3><p>Badge diberikan di akhir minggu, saat rapor dibuka.</p><ul class="how">' + BADGES.map(function (b) {
+      var got = S.badges.indexOf(b.id) >= 0;
+      return "<li" + (got ? ' class="on"' : "") + "><b>" + esc(b.t) + "</b> " + esc(b.d) + "." + (got ? " (sudah dapat)" : "") + "</li>";
+    }).join("") + "</ul>" +
+    "<h3>Tersimpan di mana</h3><p>Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export, lalu Import di perangkat baru.</p>" +
+    '<div class="row"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
 }
 function tutupBadge() {
   var tegas = true, atasan = false, teliti = true, pas = true, adaPinjam = false;
@@ -1257,6 +1307,7 @@ function rapor() {
   /* surat peringatan membatasi predikat: SP1 paling tinggi B, SP2 paling tinggi C */
   var batasNilai = S.sp >= 2 ? 74 : S.sp === 1 ? 89 : 100;
   var t = Math.min(sk.total, batasNilai);
+  var asal = dariMana(sk, batasNilai, dipecat);   /* dibuat sebelum nilai dibatasi */
   var m = dipecat ? { h: "\u2715", nm: "Diberhentikan", c: "var(--bad)" } : t >= 90 ? { h: "A", nm: "Pemegang Kas Teladan", c: "var(--good)" } :
     t >= 75 ? { h: "B", nm: "Pemegang Kas Andal", c: "var(--info)" } : t >= 60 ? { h: "C", nm: "Masih Perlu Teliti", c: "var(--amber)" } : { h: "D", nm: "Ulangi Minggu Ini", c: "var(--bad)" };
   sk.total = t;
@@ -1267,7 +1318,10 @@ function rapor() {
     '<p style="margin:4px 0 0">Keputusan ' + sk.kep + "/50 \u00b7 pembukuan " + sk.buk + "/30 \u00b7 reputasi " + sk.rep + "/20" + (sk.pot ? ' \u00b7 <b style="color:var(--bad)">kerugian \u2212' + sk.pot + "</b>" : "") +
     (sk.potSp ? ' \u00b7 <b style="color:var(--bad)">surat peringatan \u2212' + sk.potSp + "</b>" : "") + "</p>" +
     '<p style="margin:4px 0 0">Surat peringatan: <b>' + S.sp + "</b> \u00b7 uang pribadi yang hilang: <b>" + rp(S.ditanggung || 0) + "</b></p></div></div>" +
-    '<div class="card"><h3>Badge</h3><div class="badges">' + BADGES.map(function (b) { return '<span class="badge' + (S.badges.indexOf(b.id) >= 0 ? " on" : "") + '" title="' + esc(b.d) + '">' + esc(b.t) + "</span>"; }).join("") + "</div></div>" +
+    '<div class="card" id="asal"><h3>Dari mana nilai ini</h3><ul class="how">' + asal.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") +
+    '</ul><p class="hint" style="margin:0">Aturan lengkapnya ada di tombol Cara bermain.</p></div>' +
+    '<div class="card"><h3>Badge</h3><div class="badges">' + BADGES.map(function (b) { return '<span class="badge' + (S.badges.indexOf(b.id) >= 0 ? " on" : "") + '" title="' + esc(b.d) + '">' + esc(b.t) + "</span>"; }).join("") + "</div>" +
+    '<ul class="how" id="badgeWhy" style="margin-top:10px">' + badgeLines().map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>" +
     (S.spAlasan.length ? '<div class="card"><h3>Surat peringatan yang diterima</h3><ol>' + S.spAlasan.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("") + "</ol></div>" : "") +
     '<div class="card"><h3>Laporan untuk dikumpulkan</h3><textarea class="rep" id="repT" rows="12"></textarea>' +
     '<div class="row"><button class="btn amb" id="bCp">Copy laporan</button><button class="btn ghost" onclick="window.print()">Cetak / PDF</button>' +
@@ -1332,6 +1386,7 @@ function jalur() {
 load();
 el("modal").addEventListener("click", function (e) { if (e.target === el("modal")) closeModal(); });
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
+el("btnHow").onclick = howTo;
 el("btnSop").onclick = function () { bacaSop(false); };
 el("btnRapor").onclick = function () { if (S.tahap === "selesai" || S.tahap === "dipecat") rapor(); else toast("Rapor tersedia setelah pemeriksaan Jumat sore."); };
 el("btnExport").onclick = exportDialog;
