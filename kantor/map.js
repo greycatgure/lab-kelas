@@ -39,6 +39,11 @@ var KantorMap = (function () {
      setting, so that one switch serves both offices (KANTOR.md, section 9). */
   var SOUND = { key: "agensi-pemasaran-suara", off: "mati", on: "nyala" };
 
+  /* The background music: not a recording but a tune the page plays itself
+     (kantor/music.js). The file is asked for after the student's first touch,
+     and only when sound is on. It counts as a sound file in the budget. */
+  var MUSIC = "kantor/music.js";
+
   /* The note left for this tab when the student goes to a lab that opens as
      its own page (the wing of Agensi Pemasaran): where they were, so that Back
      brings them there. It is used once, and not when it is older than `hours`. */
@@ -126,7 +131,7 @@ var KantorMap = (function () {
     var out = { first: unique([AVATAR].concat(everything("jalan").map(function (p) { return p.model; }))),
                 later: unique(persons("jalan").map(function (p) { return p.model; })),
                 reception: unique(of("gedung", function (z) { return z === null || z === "koridor" || z === "resepsionis"; })),
-                rooms: {}, sounds: [] };
+                rooms: {}, sounds: [MUSIC] };
     SCENES.gedung.rooms.forEach(function (r) {
       if (r.id !== "resepsionis") out.rooms[r.id] = unique(of("gedung", function (z) { return z === r.id; }));
     });
@@ -632,7 +637,7 @@ var KantorMap = (function () {
   var api = { LIMITS: LIMITS, SCRIPTS: SCRIPTS, PAGE: PAGE, OWN: OWN, file: file, address: address, loads: loads,
               SIZES: SIZES, AVATAR: AVATAR, PERSON: PERSON, SPEED: SPEED, everything: everything, persons: persons, blocks: blocksOf, middle: middle, allModels: allModels, boards: boards, stations: stations, TOP: TOP,
               SCENES: SCENES, scene: scene, zones: zones, room: room, zoneOf: zoneOf, inside: inside, openings: openings,
-              RADIUS: RADIUS, CELL: CELL, floor: floor, SOUND: SOUND, walls: walls, WALL: WALL, signs: signs, shapes: shapes, BACK: BACK };
+              RADIUS: RADIUS, CELL: CELL, floor: floor, SOUND: SOUND, walls: walls, WALL: WALL, signs: signs, shapes: shapes, BACK: BACK, MUSIC: MUSIC };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   return api;
 })();

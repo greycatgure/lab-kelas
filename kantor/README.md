@@ -8,6 +8,7 @@ folder utama) lewat tombol **Masuk ke Kantor Lab Bisnis**. Rancangannya ada di
 | --- | --- |
 | `map.js` | Denah gedung sebagai data: ruangan, pintu, perabot, batas ukuran unduhan, dan cara tokoh berjalan. Tidak berisi gambar. |
 | `office.js` | Gambar 3D-nya: memuat model, berjalan, kamera, dan kotak yang muncul di atas gambar. |
+| `music.js` | Musik latar. Bukan rekaman: lagunya ditulis sebagai not, lalu dimainkan sendiri oleh halaman. Dimuat setelah sentuhan pertama, dan hanya kalau suara menyala. |
 | `tests.js` | Tes. Jalankan `node kantor/tests.js` dari folder utama. |
 | `labs.sha256` | Sidik berkas sembilan lab, supaya ketahuan kalau ada lab yang berubah. Setelah sengaja mengubah lab: `node kantor/tests.js --record-labs`. |
 | `tools/` | Alat bantu untuk yang mengembangkan (membaca ukuran model). Tidak dimuat di HP mahasiswa. |
@@ -15,6 +16,14 @@ folder utama) lewat tombol **Masuk ke Kantor Lab Bisnis**. Rancangannya ada di
 
 Setelah menambah atau membuang model di `map.js`, jalankan
 `node kantor/tools/sizes.js`, lalu `node kantor/tests.js`.
+
+## Musik
+
+Musik latar kantor mengikuti tombol **Suara: nyala / mati** dan berhenti
+sendiri selama sebuah lab dibuka. Lagunya dibuat untuk kantor ini, jadi tidak
+ada yang perlu dikreditkan. Untuk mengubahnya, sunting not di `music.js`
+(`MELODY` untuk melodi, `BARS` untuk akor tiap birama, `BPM` untuk tempo,
+`LEVEL` untuk keras-pelannya), lalu jalankan tes.
 
 ## Kredit
 

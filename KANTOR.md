@@ -466,6 +466,30 @@ All from Kenney Interface Sounds (CC0), converted from OGG to small WAV files
 - **The conversion becomes a kept tool** (task 4). The picks above are by
   name only: nobody has listened to the four new ones yet.
 
+### Background music (added 9 Oct 2026, on request)
+
+The office has a quiet tune in the background. It is **not a recording**: no
+kit in `models/` has music, and a minute of recorded music would be several
+times the 150 KB allowed for all sounds. So the tune is written as notes in
+`kantor/music.js` (about 9 KB) and the page plays it itself with the
+browser's own sound. That also means nothing to convert for old iPhones, and
+a loop without a seam.
+
+- **The tune**: 16 bars in C major, about 42 seconds, then round again. A
+  plucked melody over a bass, soft chords and a light tick. It was written
+  for this building; there is nothing to credit and nothing to license.
+- **One switch.** It follows **Suara: nyala / mati**, with the click sounds
+  to come. There is no separate switch for music.
+- **When it plays**: after the student's first touch (phones require one),
+  with sound on, while the office is what they are looking at. It is quiet
+  while a lab is open and while the page is hidden, and it comes in softly
+  again afterwards.
+- **How loud**: well below a click. Measured from a rendering of the whole
+  loop: peaks at 0,23 of full scale, so it cannot clip.
+- **Only when wanted**: `music.js` is asked for after that first touch, and
+  not at all with sound off.
+- **Not in Agensi Pemasaran.** That game has its own sounds and no music.
+
 ---
 
 ## 10. Files and code
@@ -792,6 +816,16 @@ screenshot and say it is recognisable **(needs you)**.
   **Test:** each event plays its sound once (counted by script); all sound
   files together are under 150 KB; muting in the office mutes Agensi
   Pemasaran and the other way round.
+- [x] **42b. Background music (added on request, 9 Oct 2026).** A tune the
+  page plays itself, from `kantor/music.js`; see section 9.
+  **Test:** the tune's notes are checked (16 bars, in key, one melody note at
+  a time, each bar starting on a note of its chord); a pretend sound device
+  shows that notes are handed over just ahead of time, never late, and that
+  the loop comes round; pause hands over nothing. In the browser: nothing is
+  set up before a touch or with sound off; the music stops while a lab is
+  open and while the page is hidden, and starts again after; a rendering of
+  the loop does not clip and has no silent second.
+  **Still yours:** whether it sounds pleasant, and loud enough, on a phone.
 - [ ] **43. Listen (needs you).** On a phone, with sound on.
   **Test:** you say each of the eight suits its moment, or name a
   replacement.

@@ -885,6 +885,138 @@
     ok(!b.problems.length, b.problems.join("; "));
   });
 
+  /* ---- Background music (KANTOR.md section 9, task 42b) ----------------------- */
+
+  var Music = require("./music.js");
+
+  // A pretend AudioContext: it plays nothing, and remembers what it was asked to play.
+  function FakeAudio() {
+    var self = this;
+    this.currentTime = 0; this.sampleRate = 22050; this.destination = { name: "speaker" }; this.started = []; this.gains = [];
+    function param(v) {
+      return { value: v, events: [],
+               setValueAtTime: function (x, t) { this.events.push(["set", x, t]); },
+               linearRampToValueAtTime: function (x, t) { this.events.push(["line", x, t]); },
+               exponentialRampToValueAtTime: function (x, t) { if (!(x > 0)) throw new Error("a fade to exactly zero, which browsers refuse"); this.events.push(["exp", x, t]); },
+               setTargetAtTime: function (x, t) { this.events.push(["target", x, t]); },
+               cancelScheduledValues: function (t) { this.events.push(["cancel", t]); } };
+    }
+    function begin(kind, node, t) {
+      if (t < self.currentTime) throw new Error("a note handed over for a moment that has passed");
+      self.started.push({ kind: kind, t: t, asked: self.currentTime, freq: node.frequency ? node.frequency.value : 0, wave: node.type });
+    }
+    this.createGain = function () { var g = { gain: param(1), connect: function (to) { this.to = to; } }; self.gains.push(g); return g; };
+    this.createOscillator = function () { return { frequency: param(440), connect: function () {}, start: function (t) { begin("note", this, t); }, stop: function () {} }; };
+    this.createBiquadFilter = function () { return { frequency: param(350), connect: function () {} }; };
+    this.createBuffer = function (channels, length) { var d = new Float32Array(length); return { getChannelData: function () { return d; } }; };
+    this.createBufferSource = function () { return { connect: function () {}, start: function (t) { begin("tick", this, t); } }; };
+  }
+  // Lets time pass in small steps, as the page's timer would.
+  function runMusic(ctx, player, seconds) {
+    for (var end = ctx.currentTime + seconds; ctx.currentTime < end; ) { ctx.currentTime += 0.15; player.schedule(); }
+  }
+  var MELODY_NOTES = Music.MELODY.reduce(function (n, bar) { return n + bar.length; }, 0);
+
+  test("music: the tune is 16 bars of 8 steps, about 42 seconds, and every bar has a chord", function () {
+    equal([Music.BARS.length, Music.PER_BAR, Music.STEPS, Music.MELODY.length], [16, 8, 128, 16], "bars, steps in a bar, steps, bars of melody");
+    var seconds = Music.STEPS * Music.STEP;
+    ok(seconds > 38 && seconds < 46, "the loop is " + seconds.toFixed(1) + " seconds");
+    Music.BARS.forEach(function (name, bar) {
+      [].concat(name).forEach(function (n) { ok(Music.CHORDS[n] && Music.CHORDS[n].keys.length === 3, "bar " + (bar + 1) + " names a chord that is not written: " + n); });
+    });
+  });
+  test("music: the melody stays in C major, in a comfortable range, one note at a time, inside its bar", function () {
+    Music.MELODY.forEach(function (bar, b) {
+      var free = 0;
+      bar.forEach(function (m) {
+        ok([0, 2, 4, 5, 7, 9, 11].indexOf(m[1] % 12) >= 0, "bar " + (b + 1) + ": note " + m[1] + " is not in C major");
+        ok(m[1] >= 67 && m[1] <= 81, "bar " + (b + 1) + ": note " + m[1] + " is out of range");
+        ok(m[0] >= free && m[2] >= 1 && m[0] + m[2] <= Music.PER_BAR, "bar " + (b + 1) + ": a note overlaps another or runs out of the bar");
+        free = m[0] + m[2];
+      });
+      ok(bar.length >= 2 && bar[0][0] === 0, "bar " + (b + 1) + " does not begin with a note");
+    });
+  });
+  test("music: each bar's first melody note belongs to the bar's chord, and the bass plays the chord's root", function () {
+    Music.BARS.forEach(function (name, b) {
+      var chord = Music.CHORDS[[].concat(name)[0]], first = Music.MELODY[b][0][1];
+      ok(chord.keys.some(function (k) { return k % 12 === first % 12; }), "bar " + (b + 1) + " begins on " + first + ", which is not in its chord");
+      var bass = Music.at(b * Music.PER_BAR).filter(function (n) { return n.voice === "bas"; });
+      equal(bass.map(function (n) { return n.note; }), [chord.bass], "bass on the first beat of bar " + (b + 1));
+      ok(chord.keys.some(function (k) { return k % 12 === chord.bass % 12; }) && chord.bass >= 45 && chord.bass <= 55, "the bass of bar " + (b + 1) + " is not the chord's root, or too low for a phone's speaker");
+    });
+  });
+  test("music: at() gives the notes of a step, loops, and never asks for many at once", function () {
+    equal(Music.at(Music.STEPS), Music.at(0), "the step after the last is the first");
+    equal(Music.at(-1), Music.at(Music.STEPS - 1), "the step before the first is the last");
+    var all = 0, most = 0, voices = {};
+    for (var k = 0; k < Music.STEPS; k++) { all += Music.at(k).length; most = Math.max(most, Music.at(k).length); Music.at(k).forEach(function (n) { voices[n.voice] = (voices[n.voice] || 0) + 1; }); }
+    equal(voices, { bas: 48, melodi: MELODY_NOTES, kunci: 96, tik: 32 }, "notes per voice in one loop");
+    ok(most <= 6 && all < 300, most + " at once, " + all + " in a loop");
+    equal(Math.round(Music.hertz(69)), 440, "A is 440 Hz");
+    equal(Math.round(Music.hertz(60) * 10) / 10, 261.6, "middle C");
+  });
+  test("music: the player hands notes over a little ahead, never for a moment that has passed, and the loop comes round", function () {
+    var ctx = new FakeAudio(), p = new Music.Player(ctx);
+    equal(ctx.started.length, 0, "notes before start()");
+    p.start();
+    try {
+      runMusic(ctx, p, 2 * Music.STEPS * Music.STEP + 2);          // two loops; a note for the past would have thrown
+      var first = ctx.started[0].t;
+      ok(first >= Music.AHEAD && first < Music.AHEAD + 0.2, "the first note is at " + first);
+      ok(ctx.started.every(function (n) { return n.t - n.asked >= 0 && n.t - n.asked <= Music.AHEAD + 1e-9; }), "a note was handed over more than " + Music.AHEAD + " s ahead");
+      var sines = ctx.started.filter(function (n) { return n.wave === "sine"; }), loop = Music.STEPS * Music.STEP;
+      var inFirst = sines.filter(function (n) { return n.t < first + loop - 1e-6; }), inSecond = sines.filter(function (n) { return n.t >= first + loop - 1e-6 && n.t < first + 2 * loop - 1e-6; });
+      equal([inFirst.length, inSecond.length], [MELODY_NOTES, MELODY_NOTES], "melody notes in the first and the second loop");
+      equal(inSecond.map(function (n) { return Math.round(n.freq); }), inFirst.map(function (n) { return Math.round(n.freq); }), "the second loop plays the same notes");
+      equal(Math.round(inFirst[0].freq), Math.round(Music.hertz(Music.MELODY[0][0][1])), "it begins with the first note of the melody");
+      ctx.started.forEach(function (n, i) { if (i) ok(n.t >= ctx.started[i - 1].t - 1e-9, "notes handed over out of order"); });
+      ok(ctx.started.every(function (n) { var k = (n.t - first) / Music.STEP; return Math.abs(k - Math.round(k)) < 1e-6; }), "a note that is off the beat");
+    } finally { p.stop(); }
+  });
+  test("music: it comes in softly, is never louder than its level, and pause makes it quiet at once", function () {
+    var ctx = new FakeAudio(), p = new Music.Player(ctx), master = ctx.gains[0];
+    equal([master.gain.value, master.to.name], [0, "speaker"], "silent until started, and connected to the speaker");
+    p.start();
+    try {
+      var ramps = master.gain.events.filter(function (e) { return e[0] === "line" || e[0] === "set"; });
+      equal(ramps.map(function (e) { return e[1]; }), [0, Music.LEVEL], "from silence up to its level");
+      ok(Music.LEVEL > 0.05 && Music.LEVEL <= 0.2, "its level is " + Music.LEVEL);
+      runMusic(ctx, p, 3);
+      var before = ctx.started.length;
+      p.pause();
+      equal(master.gain.events[master.gain.events.length - 1].slice(0, 2), ["target", 0], "the last thing asked of the volume");
+      runMusic(ctx, p, 3);
+      equal(ctx.started.length, before, "notes handed over while paused");
+      equal(p.state().playing, false, "playing");
+      // Starting again: nothing new before the notes handed over earlier have passed, unheard.
+      var when = ctx.currentTime;
+      p.start();
+      ok(ctx.started.slice(before).every(function (n) { return n.t >= when + Music.AHEAD; }), "it starts again on top of what was handed over before the pause");
+      p.start();
+      equal(p.state().playing, true, "playing again; a second start() changes nothing");
+    } finally { p.stop(); }
+  });
+  test("music: it is a tune the page plays, not a recording: one small file, counted as sound, and no audio file anywhere in kantor/", function () {
+    equal(KantorMap.loads().sounds, ["kantor/music.js"], "sound files");
+    equal(KantorMap.MUSIC, "kantor/music.js", "the music's file");
+    ok(diskSize("kantor/music.js") < 20 * 1024, "music.js is " + Math.round(diskSize("kantor/music.js") / 1024) + " KB");
+    var b = budget(loadFiles(), diskSize);
+    ok(b.sounds > 0 && b.sounds < KantorMap.LIMITS.sounds && !b.problems.length, "sounds: " + Math.round(b.sounds / 1024) + " KB; " + b.problems.join("; "));
+    equal(filesUnder("kantor").filter(function (f) { return /\.(wav|mp3|ogg|m4a|aac|flac)$/i.test(f); }), [], "audio files in kantor/");
+  });
+  test("music: it waits for a touch, follows the Suara switch, and is quiet while a lab is open or the page is hidden", function () {
+    ok(/function wantsMusic\(\) \{ return !!root && !muted\(\) && !labEl && !document\.hidden; \}/.test(OFFICE), "the rule for when music plays");
+    equal((OFFICE.match(/new AC\(\)/g) || []).length, 1, "places where sound is switched on");
+    ok(/function touched\(\) \{\s*if \(!root \|\| muted\(\)\) return;[\s\S]{0,400}new AC\(\)/.test(OFFICE), "sound is switched on without a touch, or with sound off");
+    ok(/root\.addEventListener\(type, touched, true\)/.test(OFFICE), "touches in the office are not listened for");
+    equal((OFFICE.match(/ownScript\(M\.MUSIC\)/g) || []).length, 1, "places where music.js is asked for");
+    ok(MENU.indexOf("music") < 0, "the menu page asks for the music itself");
+    ["tune();\n    });", "paused = true;\n    tune();", "prev = performance.now();\n    tune();", 'document.addEventListener("visibilitychange", tune)', "endMusic();"].forEach(function (w) {
+      ok(OFFICE.indexOf(w) >= 0, "the music is not told about: " + w.replace(/\s+/g, " "));
+    });
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;

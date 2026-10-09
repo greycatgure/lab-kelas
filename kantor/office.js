@@ -98,6 +98,8 @@ var KantorOffice = (function () {
     soundBtn = button("", function () {
       try { localStorage.setItem(M.SOUND.key, muted() ? M.SOUND.on : M.SOUND.off); } catch (e) { /* private mode */ }
       showSound();
+      touched();
+      tune();
     });
     showSound();
     side.appendChild(viewBtn);
@@ -111,6 +113,8 @@ var KantorOffice = (function () {
     // the picture can scroll or be read out. It comes back as it was.
     document.documentElement.className += " kt-on";
     document.body.appendChild(root);
+    // Phones allow sound only after a touch: every touch in the office may be the one that starts the music.
+    ["pointerdown", "touchend", "click"].forEach(function (type) { root.addEventListener(type, touched, true); });
   }
 
   /* ---- The pop-up over the picture ----------------------------------------
@@ -154,11 +158,79 @@ var KantorOffice = (function () {
   }
   function showSound() { soundBtn.textContent = muted() ? "Suara: mati" : "Suara: nyala"; }
 
+  /* ---- Music ----------------------------------------------------------------
+     A quiet tune in the background, played by the page itself (kantor/music.js:
+     no recording, nothing to download but that small file). It follows the
+     Suara switch. It plays only while the office is what the student is
+     looking at: not while a lab is open, not while the page is hidden.
+     Phones allow sound only after a touch, so nothing happens before one. */
+  var audio = null, player = null, musicAsked = false;
+
+  function wantsMusic() { return !!root && !muted() && !labEl && !document.hidden; }
+  // Switch the sound on (after a pause, a phone call, or when the first touch was too early for the phone).
+  function wake() {
+    if (!audio || audio.state === "running" || audio.state === "closed") return;
+    try { var p = audio.resume(); if (p && p.catch) p.catch(function () { /* not yet: the next touch tries again */ }); } catch (e) { /* the same */ }
+  }
+  // This building's own script, from its own folder.
+  function ownScript(url) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = url;
+      s.onload = resolve;
+      s.onerror = function () { reject(new Error(url)); };
+      document.head.appendChild(s);
+    });
+  }
+  // A touch somewhere in the office. The first one, with sound on, sets the music up.
+  function touched() {
+    if (!root || muted()) return;
+    if (!audio) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;                                   // a browser without it: no music, no harm
+      try { audio = new AC(); } catch (e) { audio = null; return; }
+    }
+    if (wantsMusic()) wake();
+    if (!player && !musicAsked) {
+      musicAsked = true;
+      var mine = audio;
+      (window.KantorMusic ? Promise.resolve() : ownScript(M.MUSIC)).then(function () {
+        if (audio !== mine || !window.KantorMusic) return;       // the office was closed meanwhile
+        player = new window.KantorMusic.Player(audio);
+        tune();
+      }, function () { musicAsked = false; });                  // no music this time; a later touch tries again
+    }
+    tune();
+  }
+  // Make the music match what is going on: playing, or quiet.
+  function tune() {
+    if (!player || !audio) return;
+    if (wantsMusic()) {
+      wake();
+      player.start();
+    } else {
+      player.pause();
+      // Once it has faded, the sound is switched off altogether, to spare the battery.
+      var mine = audio;
+      setTimeout(function () {
+        if (audio !== mine || wantsMusic() || audio.state !== "running") return;
+        try { var p = audio.suspend(); if (p && p.catch) p.catch(function () { /* no harm */ }); } catch (e) { /* no harm */ }
+      }, 400);
+    }
+  }
+  function endMusic() {
+    if (player) player.stop();
+    if (audio && audio.close) { try { audio.close(); } catch (e) { /* already closed */ } }
+    audio = null; player = null; musicAsked = false;
+  }
+
   function close(reason) {
     if (!root) return;
     closeLab();
     window.removeEventListener("popstate", wentBack);
     window.removeEventListener("pageshow", shownAgain);
+    document.removeEventListener("visibilitychange", tune);
+    endMusic();
     stop();
     document.body.removeChild(root);
     root = null; view = null; msg = null; viewBtn = null; soundBtn = null; cover = null; sheet = null;
@@ -642,6 +714,7 @@ var KantorOffice = (function () {
     labEl.appendChild(frame);
     root.appendChild(labEl);
     paused = true;
+    tune();
     // One step of history for the lab, so that Back leads to the office and not away from the page.
     try { history.pushState({ kantorLab: lab.path }, ""); } catch (e) { /* no history: the strip still works */ }
     back.focus();
@@ -653,6 +726,7 @@ var KantorOffice = (function () {
     labEl = null;
     paused = false;
     prev = performance.now();
+    tune();
     if (!byHistory) {
       try { if (history.state && history.state.kantorLab) history.back(); } catch (e) { /* nothing to undo */ }
     }
@@ -910,6 +984,7 @@ var KantorOffice = (function () {
     open();
     window.addEventListener("popstate", wentBack);
     window.addEventListener("pageshow", shownAgain);
+    document.addEventListener("visibilitychange", tune);
     var mine = root, first = M.loads().first, total = M.SCRIPTS.length + first.length;
     function line(done) { if (root === mine) msg.textContent = "Memuat kantor… " + done + " dari " + total; }
     line(0);
@@ -933,6 +1008,7 @@ var KantorOffice = (function () {
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
     window.kantorOffice = function debug() {
       var out = { open: !!root, message: msg ? msg.textContent : null, stored: Object.keys(store), loaded: Object.keys(lib), models: models };
+      out.music = { sound: audio ? audio.state : null, time: audio ? audio.currentTime : null, wanted: wantsMusic(), player: player ? player.state() : null };
       if (!renderer || !avatar || !now) return out;
       var rect = renderer.domElement.getBoundingClientRect();
       out.scene = now.id; out.zone = zone; out.whole = whole;
