@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Percobaan 3D — D (satu peta besar)</title>
+<meta name="robots" content="noindex">
+<style>
+/* Trial D: the same office as trial C, but as ONE map. All six rooms and the
+   corridor are built at once, the avatar walks from room to room through the
+   door openings, and the camera follows it. Built from Kenney's GLB models:
+   Furniture Kit for walls and furniture, Mini Characters for the people. Models: Kenney (www.kenney.nl),
+   CC0. Only the models used here are in trial/models/. */
+:root{ --paper:#F1F2EC; --ink:#17202B; --ink-soft:#4A5563;
+  --sans:"Arial Narrow","Helvetica Neue Condensed","Liberation Sans Narrow",system-ui,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular","Consolas","Liberation Mono",monospace; }
+*{box-sizing:border-box}
+html,body{margin:0; padding:0}
+body{background:var(--paper); color:var(--ink); font-family:Georgia,serif; font-size:16px; line-height:1.5; overflow-x:hidden}
+header{background:var(--ink); color:#E7EAE2; padding:12px 16px; display:flex; justify-content:space-between; align-items:baseline; gap:10px}
+header h1{font-family:var(--sans); font-size:1.15rem; margin:0}
+header a{color:#C9D0C6; font-family:var(--sans); font-size:.95rem; padding:8px 0}
+#fps{position:fixed; right:8px; top:52px; z-index:5; font-family:var(--mono); font-size:.8rem; background:#17202Bcc; color:#fff; padding:4px 8px; border-radius:3px}
+.room-name{font-family:var(--sans); font-weight:700; font-size:1.5rem; text-align:center; margin:14px 0 0}
+.say{font-family:var(--sans); text-align:center; color:var(--ink-soft); margin:2px 0 0; min-height:1.5em}
+#stage{height:430px; position:relative; overflow:hidden}
+#view{position:absolute; left:8px; top:8px; z-index:2; min-height:44px; padding:8px 12px; font-family:var(--sans); font-size:.9rem; background:rgba(251,251,247,.94); border:1px solid #8E9685; border-radius:5px; color:var(--ink); cursor:pointer}
+.tag3d.room{background:rgba(251,251,247,.92); color:var(--ink); border:1px solid #8E9685}
+#stage canvas{display:block; width:100%; height:100%; touch-action:manipulation; cursor:pointer}
+#wait{position:absolute; left:0; right:0; top:42%; text-align:center; font-family:var(--sans); color:var(--ink-soft)}
+.notes{max-width:560px; margin:6px auto 30px; padding:0 16px; font-size:.95rem}
+.notes h2{font-family:var(--sans); font-size:1.05rem; margin:14px 0 4px}
+.notes li{margin-bottom:4px}
+.credit{font-size:.85rem; color:var(--ink-soft)}
+.tag3d{position:absolute; transform:translate(-50%,-100%); pointer-events:none; white-space:nowrap; font-family:var(--sans); font-weight:700; font-size:.8rem; line-height:1.2; background:rgba(23,32,43,.86); color:#fff; padding:2px 7px; border-radius:3px}
+.tag3d.st{background:#2547C8; font-size:.86rem}
+</style>
+</head>
+<body>
+<header><h1>Percobaan 3D — D (satu peta)</h1><a href="c.html">&larr; Buka percobaan C</a></header>
+<div id="fps">– fps</div>
+
+<p class="room-name" id="name">Koridor</p>
+<p class="say" id="say">Memuat…</p>
+
+<div id="stage"><button id="view" type="button" hidden>Lihat seluruh kantor</button><div id="wait">Memuat model…</div></div>
+
+<div class="notes">
+  <h2>Yang perlu dicoba di HP</h2>
+  <ul>
+    <li>Ketuk lantai di ruangan mana pun. Tokoh mencari jalan sendiri lewat pintu dan koridor, dan kamera mengikutinya.</li>
+    <li>Tekan <b>Lihat seluruh kantor</b> untuk melihat semua ruangan sekaligus, lalu ketuk ruangan yang dituju.</li>
+    <li>Ketuk benda yang bertanda biru. Tokoh berjalan ke sana.</li>
+    <li>Lihat angka fps di kanan atas. Di atas 30 itu baik. Di sini gambar digambar terus, karena tokohnya selalu bergerak.</li>
+    <li>Coba dengan data seluler: berapa lama sampai ruangan muncul? <span id="load"></span></li>
+  </ul>
+  <p>Dibanding percobaan C: tidak ada pergantian ruangan. Semua ruangan digambar sekaligus, jadi HP bekerja lebih berat, dan dinding di antara ruangan dibuat rendah supaya tidak menutupi pandangan. Yang diunduh lebih banyak: Three.js, pembaca model, dan <span id="count">…</span>.</p>
+  <p class="credit">Model 3D: Furniture Kit dan Mini Characters oleh Kenney (www.kenney.nl), lisensi CC0.</p>
+</div>
+
+<script>var T0 = performance.now();</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
+        integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"
+        integrity="sha384-fljlqkjWlmSFjkESkQvm77heIZpoWmXEOzlCA7kOpGUH+95Zk0yGfQieWM2q136E" crossorigin="anonymous"></script>
+<script>
+(function () {
+  "use strict";
+
+  var stage = document.getElementById("stage"), wait = document.getElementById("wait"), viewBtn = document.getElementById("view");
+  function say(text) { document.getElementById("say").textContent = text; }
+  if (!window.THREE || !THREE.GLTFLoader) { wait.textContent = "3D tidak bisa dimuat di HP ini, atau internet sedang mati."; say(""); return; }
+
+  /* ---- The map ----------------------------------------------------------
+     x runs west to east, z north to south. The corridor runs along z = 0,
+     from x = −7.5 to 7.5, two units deep. Three rooms of 5 × 5 lie north of
+     it and three south of it.
+
+         Lobi Klien   Lab Riset   Studio Konten      z = −6 … −1
+         ─────────────── koridor ───────────────      z = −1 …  1
+         Meja Iklan   Ruang Tim   Aula Pasar          z =  1 …  6
+
+     Only the outer north and west walls are full height. Every wall between
+     rooms is low, or it would hide the room behind it from this camera.
+     A room's furniture is written in the room's own coordinates (−2.5 … 2.5)
+     exactly as in trial C:  [model, x, z, turn, y, size]. */
+  var HALF = 2.5, CORR = 1, WEST = -7.5, EAST = 7.5, NORTH = -6, SOUTH = 6;
+  var PERSON = 0.8, SPEED = 2.3, RADIUS = 0.2, TOP = 0.475, LOW = 0.3;
+  var ROOMS = {
+    lobi: { name: "Lobi Klien", cx: -5, row: "n", floor: 0xCDBE9C, windows: { n: [1], w: [2] },
+      station: { at: [-0.9, -1.0], stand: [-0.9, -0.35], label: "Penawaran", name: "meja resepsionis" },
+      things: [ ["rugRectangle", 0.5, 1.0, 0, 0, 1.2], ["desk", -0.9, -1.0, 0, 0, 1.25], ["computerScreen", -1.15, -1.08, 0, TOP, 1.2],
+                ["kitchenBar", -2.15, 0.3, 90, 0, 1.4], ["kitchenCoffeeMachine", -2.15, 0.3, 90, 0.59],
+                ["loungeSofa", 1.8, 1.3, -90, 0, 1.3], ["tableCoffee", 0.9, 1.3, 90], ["pottedPlant", -2.1, 2.0, 0, 0, 1.5],
+                ["lampRoundFloor", 2.15, -0.4, 0, 0, 1.2] ],
+      people: [ ["character-male-c", -0.9, -1.7, 0] ] },
+    riset: { name: "Lab Riset", cx: 0, row: "n", floor: 0xAFC3BE, windows: { n: [2], w: [] },
+      station: { at: [-1.0, -1.5], stand: [-1.0, -0.85], label: "Riset", name: "meja riset" },
+      things: [ ["desk", -1.0, -1.5, 0, 0, 1.25], ["computerScreen", -1.25, -1.58, 0, TOP, 1.2], ["laptop", -0.65, -1.45, 0, TOP, "w0.3"],
+                ["chairDesk", -1.0, -2.05, 0, 0, 1.1],
+                ["desk", 1.1, 0.9, 90, 0, 1.25], ["computerScreen", 1.18, 1.1, 90, TOP, 1.2], ["books", 1.1, 0.6, 20, TOP, 1.6],
+                ["chairDesk", 1.75, 0.9, -90, 0, 1.1],
+                ["bookcaseOpen", -2.2, 0.6, 90, 0, 1.4], ["bookcaseOpen", -2.2, 1.2, 90, 0, 1.4], ["pottedPlant", 2.1, -1.9, 0, 0, 1.5],
+                ["cardboardBoxClosed", -2.1, 2.0, 15, 0, 1.3] ],
+      people: [] },
+    studio: { name: "Studio Konten", cx: 5, row: "n", floor: 0xD8C1A8, windows: { n: [1, 3], w: [] },
+      station: { at: [-0.9, 0.3], stand: [-0.9, 0.95], label: "Sudut pesan", name: "kamera", height: 0.75 },
+      things: [ ["rugRound", -0.9, -1.2, 0, 0, 2.1], ["tableRound", -0.9, -1.3, 0, 0, "w0.75"], ["kitchenCoffeeMachine", -1.0, -1.3, 0, 0.4],
+                ["plantSmall1", -0.65, -1.2, 0, 0.4, 1.8],
+                ["lampSquareFloor", -2.0, -0.6, 0, 0, 1.5], ["lampSquareFloor", 0.3, -0.6, 0, 0, 1.5],
+                ["camera", -0.9, 0.3, 0],
+                ["cabinetTelevision", -2.2, 1.4, 90, 0, 1.3], ["televisionModern", -2.22, 1.4, 90, 0.4, 1.3],
+                ["chairModernCushion", 1.5, 1.2, 200, 0, "h0.6"], ["cardboardBoxClosed", 2.0, -1.9, 10, 0, 1.4],
+                ["cardboardBoxClosed", 1.65, -2.1, -20, 0, 1.1] ],
+      people: [] },
+    iklan: { name: "Meja Iklan", cx: -5, row: "s", floor: 0xB9B7C6, windows: { n: [], w: [1, 3] },
+      station: { at: [-1.0, -1.2], stand: [-0.75, -0.35], label: "Budget iklan", name: "meja iklan" },
+      things: [ ["deskCorner", -1.1, -1.2, 0, 0, 1.25], ["computerScreen", -1.55, -1.75, 20, TOP, 1.2], ["computerScreen", -1.05, -1.82, 0, TOP, 1.2],
+                ["computerScreen", -0.55, -1.75, -20, TOP, 1.2], ["computerKeyboard", -1.05, -1.5, 0, TOP, "w0.35"],
+                ["chairDesk", 0.1, -0.7, -60, 0, 1.1],
+                ["televisionModern", -2.42, 1.0, 90, 0.55, 2.2], ["speaker", -2.2, -0.2, 90, 0, 1.1], ["speaker", -2.2, 2.2, 90, 0, 1.1],
+                ["bookcaseClosedWide", 0.6, -2.25, 0, 0, 1.2], ["pottedPlant", 2.1, 2.1, 0, 0, 1.5] ],
+      people: [] },
+    tim: { name: "Ruang Tim", cx: 0, row: "s", floor: 0xB5C9AE, windows: { n: [], w: [] },
+      station: { at: [0, 0.3], stand: [0.95, 1.35], label: "Segmen sasaran", name: "meja tim" },
+      things: [ ["rugRounded", 0, 0.3, 0, 0, 1.6], ["tableCross", 0, 0.3, 0, 0, "w1.3"], ["laptop", -0.2, 0.25, 30, 0.53, "w0.3"],
+                ["books", 0.3, 0.4, -15, 0.53, 1.6],
+                ["chairCushion", 0, -0.5, 0, 0, "h0.62"], ["chairCushion", 0, 1.1, 180, 0, "h0.62"],
+                ["chairCushion", -1.0, 0.3, 90, 0, "h0.62"], ["chairCushion", 1.0, 0.3, -90, 0, "h0.62"],
+                ["bookcaseClosedWide", -1.4, -2.25, 0, 0, 1.3], ["cabinetTelevision", -2.2, 1.6, 90, 0, 1.3],
+                ["televisionModern", -2.22, 1.6, 90, 0.4, 1.4], ["pottedPlant", 2.1, 2.1, 0, 0, 1.5] ],
+      people: [ ["character-male-a", -1.6, -0.9, 50] ] },
+    pasar: { name: "Aula Pasar", cx: 5, row: "s", floor: 0xBFB5CE, windows: { n: [], w: [] },
+      station: { at: [-0.6, -2.1], stand: [-0.6, -1.25], label: "Hasil", name: "papan hasil", height: 1.45 },
+      things: [ ["cabinetTelevisionDoors", -0.6, -2.2, 0, 0, 1.6], ["televisionModern", -0.6, -2.25, 0, 0.5, 2.4],
+                ["speaker", -2.0, -2.15, 0, 0, 1.3], ["speaker", 0.4, -2.15, 0, 0, 1.3],
+                ["bench", -1.2, 0.3, 180, 0, 1.4], ["bench", -0.6, 0.3, 180, 0, 1.4], ["bench", 0.0, 0.3, 180, 0, 1.4],
+                ["bench", -1.2, 1.3, 180, 0, 1.4], ["bench", -0.6, 1.3, 180, 0, 1.4], ["bench", 0.0, 1.3, 180, 0, 1.4],
+                ["sideTableDrawers", 1.6, 0.6, -90, 0, 1.1], ["pottedPlant", 2.1, 2.1, 0, 0, 1.5] ],
+      people: [] }
+  };
+  // In the corridor, in map coordinates.
+  var CORRIDOR = { floor: 0xCFC7B3,
+    things: [ ["rugRectangle", -5, 0, 0, 0, 1.1], ["rugRectangle", 2.6, 0, 0, 0, 1.1], ["benchCushion", 6.1, -0.74, 180, 0, 1.4],
+              ["benchCushion", 6.65, -0.74, 180, 0, 1.4], ["pottedPlant", -7.1, 0.65, 0, 0, 1.5], ["coatRackStanding", -7.1, -0.6, 0, 0, 1.15] ] };
+  /* Decoration, on top of the furniture each room needs. Same notation.
+     signs: [picture, x, y, z, width, height, turn] — a flat picture drawn in
+     the page itself (no image file), hung on a wall or put on a screen. */
+  var DECOR = {
+    lobi: { things: [ ["stoolBar", -1.62, 0.05, 90, 0, 1.2], ["stoolBar", -1.62, 0.6, 90, 0, 1.2], ["kitchenBar", -2.15, 0.9, 90, 0, 1.4],
+                      ["radio", -2.15, 0.95, 90, 0.59, 0.9], ["kitchenFridgeSmall", -2.12, -0.55, 90, 0, 1.3],
+                      ["kitchenMicrowave", -2.12, -0.55, 90, 0.78], ["plantSmall2", -0.5, -1.05, 0, TOP, 1.7],
+                      ["pillowBlue", 1.95, 0.95, -90, 0.36, 1.4], ["lampRoundTable", 0.9, 1.05, 0, 0.23],
+                      ["bookcaseOpenLow", 0.9, -2.25, 0, 0, 1.4], ["plantSmall3", 0.75, -2.25, 0, 0.56, 1.8], ["books", 1.05, -2.25, 10, 0.56, 1.5],
+                      ["rugDoormat", 0, 2.2, 0, 0, 1.7] ],
+            people: [ ["character-female-c", 1.72, 1.45, -90, "sit", 0.04] ],
+            signs: [ ["kopi", 0.55, 0.92, -2.44, 1.7, 0.5, 0] ] },
+    riset: { things: [ ["plantSmall1", -0.55, -1.72, 0, TOP, 1.7], ["trashcan", -1.8, -1.35, 0, 0, 1.0], ["rugSquare", -0.9, -0.5, 0, 0, 1.5],
+                       ["bookcaseOpenLow", 2.22, 2.0, -90, 0, 1.4], ["televisionVintage", 2.22, 2.0, -90, 0.56, 0.9],
+                       ["cardboardBoxClosed", -1.7, 2.05, -10, 0, 1.2], ["cardboardBoxClosed", -2.05, 2.0, 15, 0.36, 1.0],
+                       ["pottedPlant", -2.1, -0.45, 0, 0, 1.3], ["lampSquareTable", 1.05, 1.45, 0, TOP], ["rugDoormat", 0, 2.2, 0, 0, 1.7] ],
+             people: [], signs: [ ["data", 1.45, 0.85, -2.44, 1.3, 0.62, 0] ] },
+    studio: { things: [ ["bear", -0.72, -1.5, 20, 0.36, 0.6], ["pillowBlue", 0.9, 1.95, 30, 0, 1.6], ["pillowBlue", 1.25, 2.1, -20, 0, 1.6],
+                        ["loungeChair", 1.85, -0.5, -90, 0, 1.1], ["speakerSmall", -2.22, 1.95, 90, 0.4], ["rugSquare", -0.9, 0.85, 0, 0, 1.25],
+                        ["radio", 1.95, -1.9, -20, 0.39, 0.8], ["rugDoormat", 0, 2.2, 0, 0, 1.7] ],
+              people: [], signs: [ ["studio", 0, 0.98, -2.44, 0.95, 0.36, 0] ] },
+    iklan: { things: [ ["lampSquareTable", -1.72, -0.95, 0, TOP], ["trashcan", -0.25, -2.1, 0, 0, 1.0], ["rugSquare", -0.75, -0.15, 0, 0, 1.6],
+                       ["speakerSmall", 0.25, -2.25, 0, 0.95], ["plantSmall2", 0.95, -2.25, 0, 0.95, 1.8],
+                       ["loungeChair", 1.5, 1.5, 215, 0, 1.1], ["cardboardBoxClosed", 2.1, 0.3, 20, 0, 1.2], ["rugDoormat", 2, -2.2, 0, 0, 1.7] ],
+             people: [], signs: [ ["promo", -2.24, 1.1, 1.0, 1.28, 0.74, 90] ] },
+    tim: { things: [ ["plantSmall1", 0.05, 0.1, 0, 0.535, 1.9], ["bear", -1.4, -2.25, 10, 1.03, 0.55], ["lampSquareFloor", -2.2, -1.5, 0, 0, 1.4],
+                     ["pillowBlue", 1.0, 0.3, -90, 0.3, 1.2], ["rugDoormat", 2, -2.2, 0, 0, 1.7] ],
+           people: [], signs: [ ["target", -2.1, 0.74, 1.6, 0.8, 0.46, 90] ] },
+    pasar: { things: [ ["rugRound", -0.6, -1.15, 0, 0, 1.7], ["lampSquareFloor", 2.2, -1.0, 0, 0, 1.4], ["bear", 1.6, 0.6, -90, 0.42, 0.6],
+                       ["bench", -1.2, 2.15, 180, 0, 1.4], ["bench", -0.6, 2.15, 180, 0, 1.4], ["bench", 0.0, 2.15, 180, 0, 1.4],
+                       ["plantSmall3", -1.05, -2.2, 0, 0.5, 1.8], ["rugDoormat", 2, -2.2, 0, 0, 1.7] ],
+             people: [], signs: [ ["hasil", -0.6, 1.08, -2.06, 1.42, 0.84, 0] ] }
+  };
+  var CORRIDOR_DECOR = [ ["bench", -2.2, -0.74, 180, 0, 1.4], ["bench", -1.65, -0.74, 180, 0, 1.4], ["pottedPlant", 2.5, -0.72, 0, 0, 1.4],
+                         ["bookcaseOpenLow", -0.6, 0.76, 180, 0, 1.4], ["plantSmall2", -0.75, 0.76, 0, 0.56, 1.8], ["books", -0.45, 0.76, 15, 0.56, 1.5],
+                         ["trashcan", 4.6, 0.74, 0, 0, 1.0], ["cardboardBoxClosed", -5.6, 0.72, 15, 0, 1.2], ["cardboardBoxClosed", -6.0, 0.74, -10, 0, 1.0],
+                         ["rugSquare", 6.2, 0, 0, 0, 1.3], ["lampSquareFloor", 7.2, -0.75, 0, 0, 1.4], ["pottedPlant", 3.6, -0.72, 0, 0, 1.2] ];
+  // Someone who walks up and down: the points of a round trip, in map coordinates.
+  var WALKER = { name: "character-male-e", pause: 2.5,
+                 points: [ [-6.3, -0.15], [6.6, 0.1], [7, 0.5], [7, 1.6], [6.9, 3.0], [7, 1.6], [7, 0.5], [6.6, 0.1] ] };
+
+  var IDS = Object.keys(ROOMS);
+  IDS.forEach(function (id) {
+    var r = ROOMS[id];
+    r.things = r.things.concat(DECOR[id].things);
+    r.people = r.people.concat(DECOR[id].people);
+    r.signs = DECOR[id].signs;
+    r.cz = r.row === "n" ? -(CORR + HALF) : CORR + HALF;
+    // The opening onto the corridor: in the middle of a north room's south side,
+    // near the east end of a south room's north side.
+    r.gap = r.row === "n" ? [r.cx, -CORR] : [r.cx + 2, CORR];
+    r.inner = [r.gap[0], r.gap[1] + (r.row === "n" ? -0.6 : 0.6)];
+    r.outer = [r.gap[0], r.gap[1] + (r.row === "n" ? 0.5 : -0.5)];
+  });
+
+  var MODELS = ["wall", "wallWindow", "character-female-a"];
+  function need(name) { if (name !== "camera" && MODELS.indexOf(name) < 0) MODELS.push(name); }
+  IDS.forEach(function (id) {
+    ROOMS[id].things.forEach(function (t) { need(t[0]); });
+    ROOMS[id].people.forEach(function (p) { need(p[0]); });
+  });
+  CORRIDOR.things = CORRIDOR.things.concat(CORRIDOR_DECOR);
+  CORRIDOR.things.forEach(function (t) { need(t[0]); });
+  need(WALKER.name);
+  document.getElementById("count").textContent = MODELS.length + " model dan satu gambar tekstur (sekitar 1,9 MB)";
+
+  var renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
+  catch (e) { wait.textContent = "3D tidak bisa dimuat di HP ini."; say(""); return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  stage.appendChild(renderer.domElement);
+  var tags = document.createElement("div");
+  stage.appendChild(tags);
+
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xD5D9CE);
+  var camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9A9486, 0.62));
+  var sun = new THREE.DirectionalLight(0xffffff, 0.42);
+  sun.position.set(3, 8, 5);
+  scene.add(sun);
+
+  /* ---- Loading ---------------------------------------------------------- */
+
+  var loader = new THREE.GLTFLoader(), lib = {}, done = 0;
+  function loadOne(name) {
+    return new Promise(function (resolve, reject) {
+      loader.load("models/" + name + ".glb", function (gltf) {
+        lib[name] = gltf;
+        done++;
+        wait.textContent = "Memuat model " + done + " dari " + MODELS.length + "…";
+        resolve();
+      }, undefined, function () { reject(new Error(name)); });
+    });
+  }
+
+  // The one thing the kit has no model for: a camera on a tripod, from boxes.
+  function cameraOnTripod() {
+    var g = new THREE.Group(), dark = new THREE.MeshLambertMaterial({ color: 0x2B3440 });
+    function box(w, h, d, x, y, z, m) { var b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m || dark); b.position.set(x, y, z); g.add(b); }
+    box(0.05, 0.5, 0.05, 0, 0.25, 0);
+    box(0.26, 0.03, 0.26, 0, 0.015, 0);
+    box(0.24, 0.16, 0.16, 0, 0.58, 0);
+    box(0.1, 0.1, 0.12, 0, 0.58, -0.13, new THREE.MeshLambertMaterial({ color: 0x8FA3B5 }));
+    return g;
+  }
+
+  // A copy of a model, wrapped so that it turns around the middle of its own
+  // footprint and stands on the floor (or at height y).
+  function piece(name, x, z, turn, y, size) {
+    var inner = name === "camera" ? cameraOnTripod() : lib[name].scene.clone();
+    var box = new THREE.Box3().setFromObject(inner);
+    inner.position.x -= (box.min.x + box.max.x) / 2;
+    inner.position.z -= (box.min.z + box.max.z) / 2;
+    inner.position.y -= box.min.y;
+    var scale = 1;
+    if (typeof size === "number") scale = size;
+    else if (typeof size === "string") {
+      var want = Number(size.slice(1));
+      scale = want / (size.charAt(0) === "h" ? box.max.y - box.min.y : Math.max(box.max.x - box.min.x, box.max.z - box.min.z));
+    }
+    var g = new THREE.Group();
+    g.add(inner);
+    g.scale.setScalar(scale);
+    g.rotation.y = (turn || 0) * Math.PI / 180;
+    g.position.set(x, y || 0, z);
+    return g;
+  }
+
+  /* Pictures for walls and screens, drawn on a small canvas in the page. */
+  var PICTURES = {
+    kopi: function (g, w, h) {
+      g.fillStyle = "#5C3519"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#F2C14E"; g.beginPath(); g.arc(h * 0.5, h * 0.62, h * 0.26, Math.PI, 0); g.fill();
+      g.fillRect(h * 0.16, h * 0.64, h * 0.68, h * 0.06);
+      g.fillStyle = "#FBF3DE"; g.font = "bold " + h * 0.42 + "px Arial Narrow, Arial, sans-serif"; g.textBaseline = "middle";
+      g.fillText("KOPI SENJA", h * 1.0, h * 0.54);
+    },
+    data: function (g, w, h) {
+      g.fillStyle = "#FBFBF7"; g.fillRect(0, 0, w, h);
+      g.strokeStyle = "#CDD1C2"; g.lineWidth = 2;
+      for (var i = 1; i < 4; i++) { g.beginPath(); g.moveTo(0, h * i / 4); g.lineTo(w, h * i / 4); g.stroke(); }
+      g.strokeStyle = "#2547C8"; g.lineWidth = 6; g.beginPath();
+      [0.75, 0.6, 0.66, 0.42, 0.48, 0.25, 0.18].forEach(function (y, k) { if (k) g.lineTo(w * (0.08 + k * 0.14), h * y); else g.moveTo(w * 0.08, h * y); });
+      g.stroke();
+      g.fillStyle = "#17202B"; g.font = "bold " + h * 0.16 + "px Arial Narrow, Arial, sans-serif"; g.fillText("DATA", w * 0.06, h * 0.2);
+    },
+    studio: function (g, w, h) {
+      g.fillStyle = "#A32A1B"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#fff"; g.font = "bold " + h * 0.6 + "px Arial Narrow, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText("STUDIO", w / 2, h * 0.55);
+    },
+    promo: function (g, w, h) {
+      g.fillStyle = "#F2C14E"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#A32A1B"; g.fillRect(0, 0, w * 0.38, h);
+      g.fillStyle = "#fff"; g.font = "bold " + h * 0.3 + "px Arial Narrow, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText("-25%", w * 0.19, h * 0.5);
+      g.fillStyle = "#5C3519"; g.font = "bold " + h * 0.24 + "px Arial Narrow, Arial, sans-serif";
+      g.fillText("PROMO", w * 0.69, h * 0.36); g.fillText("KOPI", w * 0.69, h * 0.68);
+    },
+    target: function (g, w, h) {
+      g.fillStyle = "#FBFBF7"; g.fillRect(0, 0, w, h);
+      ["#A32A1B", "#FBFBF7", "#A32A1B"].forEach(function (c, k) { g.fillStyle = c; g.beginPath(); g.arc(w * 0.26, h * 0.5, h * (0.4 - k * 0.13), 0, Math.PI * 2); g.fill(); });
+      g.fillStyle = "#17202B"; g.font = "bold " + h * 0.22 + "px Arial Narrow, Arial, sans-serif"; g.textBaseline = "middle";
+      g.fillText("SEGMEN", w * 0.5, h * 0.36); g.fillText("SASARAN", w * 0.5, h * 0.66);
+    },
+    hasil: function (g, w, h) {
+      g.fillStyle = "#17202B"; g.fillRect(0, 0, w, h);
+      [["#2547C8", 0.35], ["#1B6B4A", 0.55], ["#F2C14E", 0.8], ["#A32A1B", 0.45], ["#8FA3B5", 0.62]].forEach(function (b, k) {
+        g.fillStyle = b[0]; g.fillRect(w * (0.1 + k * 0.17), h * (0.9 - b[1] * 0.7), w * 0.11, h * b[1] * 0.7);
+      });
+      g.fillStyle = "#fff"; g.font = "bold " + h * 0.14 + "px Arial Narrow, Arial, sans-serif"; g.fillText("PERINGKAT KELAS", w * 0.08, h * 0.16);
+    }
+  };
+  function picture(kind, w, h) {
+    var c = document.createElement("canvas");
+    c.width = 256; c.height = Math.round(256 * h / w);
+    PICTURES[kind](c.getContext("2d"), c.width, c.height);
+    var tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+  }
+  // A soft round shadow, so that people look as if they stand on the floor.
+  function shadow() {
+    var m = new THREE.Mesh(new THREE.CircleGeometry(0.2, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.16, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = 0.015;
+    return m;
+  }
+
+  function character(name) {
+    var gltf = lib[name], model = gltf.scene, height = 0;
+    model.traverse(function (o) {
+      if (o.isMesh) {
+        o.frustumCulled = false;
+        o.geometry.computeBoundingBox();
+        height = Math.max(height, o.geometry.boundingBox.max.y - Math.min(0, o.geometry.boundingBox.min.y));
+      }
+    });
+    var g = new THREE.Group();
+    g.add(model);
+    g.scale.setScalar(PERSON / (height || 1));
+    var mixer = new THREE.AnimationMixer(model), clips = {};
+    gltf.animations.forEach(function (c) { clips[c.name] = mixer.clipAction(c); });
+    return { group: g, mixer: mixer, clips: clips, now: null,
+      play: function (clip) {
+        if (this.now === clip || !clips[clip]) return;
+        if (this.now) clips[this.now].fadeOut(0.18);
+        clips[clip].reset().fadeIn(0.18).play();
+        this.now = clip;
+      } };
+  }
+
+  /* ---- Building the whole office once ----------------------------------- */
+
+  var world = new THREE.Group(), ground, taps = [], blocks = [], people = [], labels = [], pins = [], pieces = 0;
+  scene.add(world);
+
+  function add(o) { world.add(o); pieces++; return o; }
+  function plane(w, d, colour, x, z) {
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ color: colour }));
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, 0, z);
+    world.add(m);
+  }
+  // One wall piece, 1 wide. low = a low wall between rooms.
+  function wall(name, x, z, alongZ, low) {
+    var g = piece(name, x, z, alongZ ? 90 : 0);
+    if (low) g.scale.y = LOW;
+    add(g);
+  }
+  function tapBox(w, h, d, x, y, z, data) {
+    var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ visible: false }));
+    m.position.set(x, y, z);
+    m.userData = data;
+    world.add(m);
+    taps.push(m);
+  }
+  function thing(t, ox, oz) {
+    var g = add(piece(t[0], t[1] + ox, t[2] + oz, t[3], t[4], t[5]));
+    var b = new THREE.Box3().setFromObject(g);
+    // Furniture standing on the floor is in the way; rugs and things on desks are not.
+    if (!t[4] && b.max.y > 0.15) blocks.push([b.min.x, b.max.x, b.min.z, b.max.z]);
+  }
+
+  function build() {
+    ground = new THREE.Mesh(new THREE.PlaneGeometry(EAST - WEST, SOUTH - NORTH), new THREE.MeshBasicMaterial({ visible: false }));
+    ground.rotation.x = -Math.PI / 2;
+    world.add(ground);
+    // The ground around the building.
+    var outside = new THREE.Mesh(new THREE.PlaneGeometry(EAST - WEST + 7, SOUTH - NORTH + 7), new THREE.MeshLambertMaterial({ color: 0xB9C4AE }));
+    outside.rotation.x = -Math.PI / 2;
+    outside.position.set(0.4, -0.03, 0.4);
+    world.add(outside);
+    plane(EAST - WEST, CORR * 2, CORRIDOR.floor, 0, 0);
+    CORRIDOR.things.forEach(function (t) { thing(t, 0, 0); });
+
+    // The west end of the corridor is part of the full-height outer wall.
+    wall("wall", WEST, -0.5, true); wall("wall", WEST, 0.5, true);
+
+    IDS.forEach(function (id) {
+      var r = ROOMS[id], north = r.cz - HALF, south = r.cz + HALF, west = r.cx - HALF, outerWest = west === WEST;
+      plane(HALF * 2, HALF * 2, r.floor, r.cx, r.cz);
+
+      for (var i = 0; i < 5; i++) {
+        var x = west + 0.5 + i, z = north + 0.5 + i;
+        // North side: the outer wall for the north row, a low wall with one opening for the south row.
+        if (r.row === "n") wall(r.windows.n.indexOf(i) >= 0 ? "wallWindow" : "wall", x, north, false);
+        else if (Math.abs(x - r.gap[0]) > 0.1) wall("wall", x, north, false, true);
+        // South side of a north room: a low wall with one opening. South rooms are open to the viewer.
+        if (r.row === "n" && Math.abs(x - r.gap[0]) > 0.1) wall("wall", x, south, false, true);
+        // West side: the outer wall for the first column, a low wall between rooms.
+        if (outerWest) wall(r.windows.w.indexOf(i) >= 0 ? "wallWindow" : "wall", west, z, true);
+        else wall("wall", west, z, true, true);
+      }
+
+      r.things.forEach(function (t) { thing(t, r.cx, r.cz); });
+      r.people.forEach(function (p) {
+        var c = character(p[0]), sitting = p[4] === "sit";
+        c.group.position.set(p[1] + r.cx, p[5] || 0, p[2] + r.cz);
+        c.group.rotation.y = p[3] * Math.PI / 180;
+        c.play(p[4] || "idle");
+        c.fidget = !sitting;
+        world.add(c.group);
+        people.push(c);
+        if (!sitting) {
+          var sh = shadow();
+          sh.position.x = p[1] + r.cx; sh.position.z = p[2] + r.cz;
+          world.add(sh);
+          blocks.push([p[1] + r.cx - 0.2, p[1] + r.cx + 0.2, p[2] + r.cz - 0.2, p[2] + r.cz + 0.2]);
+        }
+      });
+      r.signs.forEach(function (g) {
+        var m = picture(g[0], g[4], g[5]);
+        m.position.set(g[1] + r.cx, g[2], g[3] + r.cz);
+        m.rotation.y = g[6] * Math.PI / 180;
+        world.add(m);
+      });
+
+      var s = r.station, top = s.height || 0.9, sx = s.at[0] + r.cx, sz = s.at[1] + r.cz;
+      tapBox(1.2, top + 0.3, 1.0, sx, (top + 0.3) / 2, sz, { station: id });
+      var pin = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.18, 4), new THREE.MeshLambertMaterial({ color: 0x2547C8 }));
+      pin.rotation.x = Math.PI;
+      pin.position.set(sx, top + 0.2, sz);
+      pin.userData.base = top + 0.2;
+      world.add(pin);
+      pins.push(pin);
+
+      // A room's name: on top of the outer wall for the north row, at the open
+      // front edge for the south row (a label on the corridor would hide the avatar).
+      labels.push({ text: r.name, cls: " room", room: id,
+                    at: r.row === "n" ? new THREE.Vector3(r.cx, 1.42, north) : new THREE.Vector3(r.cx, 0, south + 0.15) });
+      labels.push({ text: s.label, cls: " st", at: new THREE.Vector3(sx, top + 0.42, sz), station: id });
+    });
+
+    labels.forEach(function (l) {
+      l.el = document.createElement("div");
+      l.el.className = "tag3d" + l.cls;
+      l.el.textContent = l.text;
+      tags.appendChild(l.el);
+    });
+  }
+
+  /* ---- Where the avatar may walk ---------------------------------------- */
+
+  function zoneOf(x, z) {
+    for (var i = 0; i < IDS.length; i++) {
+      var r = ROOMS[IDS[i]];
+      if (Math.abs(x - r.cx) <= HALF && Math.abs(z - r.cz) <= HALF) return IDS[i];
+    }
+    return "koridor";
+  }
+  function free(x, z) {
+    var ok = Math.abs(z) <= CORR - RADIUS && x >= WEST + RADIUS && x <= EAST - RADIUS, i;
+    for (i = 0; i < IDS.length && !ok; i++) {
+      var r = ROOMS[IDS[i]];
+      ok = (Math.abs(x - r.cx) <= HALF - RADIUS && Math.abs(z - r.cz) <= HALF - RADIUS) ||
+           (Math.abs(x - r.gap[0]) <= 0.5 - RADIUS && Math.abs(z - r.gap[1]) <= RADIUS + 0.05);   // in the door opening
+    }
+    if (!ok) return false;
+    for (i = 0; i < blocks.length; i++) {
+      var b = blocks[i];
+      if (x > b[0] - RADIUS && x < b[1] + RADIUS && z > b[2] - RADIUS && z < b[3] + RADIUS) return false;
+    }
+    return true;
+  }
+  /* Finding a way. The floor is cut into squares of 0.2; a square is open
+     when the avatar may stand on its middle. The way is the shortest chain of
+     open squares (a breadth-first search), then straightened: every point the
+     avatar can walk to in a straight line from an earlier one is dropped. */
+  var CELL = 0.2, COLS = Math.round((EAST - WEST) / CELL), ROWS = Math.round((SOUTH - NORTH) / CELL), open = null;
+  function cx(i) { return WEST + (i + 0.5) * CELL; }
+  function cz(j) { return NORTH + (j + 0.5) * CELL; }
+  function scan() {
+    open = new Uint8Array(COLS * ROWS);
+    for (var j = 0; j < ROWS; j++) for (var i = 0; i < COLS; i++) open[j * COLS + i] = free(cx(i), cz(j)) ? 1 : 0;
+  }
+  // The open square nearest to a point.
+  function nearest(x, z) {
+    var i0 = Math.max(0, Math.min(COLS - 1, Math.floor((x - WEST) / CELL))), j0 = Math.max(0, Math.min(ROWS - 1, Math.floor((z - NORTH) / CELL)));
+    var best = -1, bestD = Infinity;
+    for (var ring = 0; ring < 20 && best < 0; ring++) {
+      for (var j = j0 - ring; j <= j0 + ring; j++) for (var i = i0 - ring; i <= i0 + ring; i++) {
+        if (i < 0 || j < 0 || i >= COLS || j >= ROWS || !open[j * COLS + i]) continue;
+        var d = (cx(i) - x) * (cx(i) - x) + (cz(j) - z) * (cz(j) - z);
+        if (d < bestD) { bestD = d; best = j * COLS + i; }
+      }
+    }
+    return best;
+  }
+  function clear(x0, z0, x1, z1) {
+    var d = Math.sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0)), n = Math.ceil(d / 0.08);
+    for (var k = 1; k < n; k++) if (!free(x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n)) return false;
+    return true;
+  }
+  // The points to walk through from where the avatar is to (x, z); empty when there is no way.
+  function route(x, z) {
+    var p = avatar.group.position, start = nearest(p.x, p.z), goal = nearest(x, z);
+    if (start < 0 || goal < 0) return [];
+    var from = new Int32Array(COLS * ROWS).fill(-1), queue = [start], head = 0;
+    from[start] = start;
+    while (head < queue.length && from[goal] < 0) {
+      var c = queue[head++], ci = c % COLS, cj = (c - ci) / COLS;
+      for (var dj = -1; dj <= 1; dj++) for (var di = -1; di <= 1; di++) {
+        var ni = ci + di, nj = cj + dj, n = nj * COLS + ni;
+        if ((!di && !dj) || ni < 0 || nj < 0 || ni >= COLS || nj >= ROWS || !open[n] || from[n] >= 0) continue;
+        if (di && dj && (!open[cj * COLS + ni] || !open[nj * COLS + ci])) continue;   // no cutting corners
+        from[n] = c;
+        queue.push(n);
+      }
+    }
+    if (from[goal] < 0) return [];
+    var cells = [];
+    for (var at = goal; at !== start; at = from[at]) cells.push(at);
+    cells.reverse();
+    var points = cells.map(function (k) { return [cx(k % COLS), cz(Math.floor(k / COLS))]; });
+    if (free(x, z)) points.push([x, z]);
+    // Straighten.
+    var out = [], hx = p.x, hz = p.z, k = 0;
+    while (k < points.length) {
+      var far = k;
+      for (var m = points.length - 1; m > k; m--) if (clear(hx, hz, points[m][0], points[m][1])) { far = m; break; }
+      out.push(points[far]);
+      hx = points[far][0]; hz = points[far][1];
+      k = far + 1;
+    }
+    return out;
+  }
+
+  var avatar = null, marker, path = [], after = null, stuck = 0, zone = "koridor";
+  var HINT = "Ketuk lantai di ruangan mana pun. Tokoh mencari jalannya sendiri.";
+
+  function walkTo(x, z, then) {
+    x = Math.max(WEST + RADIUS + 0.02, Math.min(EAST - RADIUS - 0.02, x));
+    z = Math.max(NORTH + RADIUS + 0.02, Math.min(SOUTH - RADIUS - 0.02, z));
+    path = route(x, z);
+    after = then || null;
+    stuck = 0;
+    if (!path.length) { arrive(); return; }
+    var end = path[path.length - 1];
+    marker.position.x = end[0]; marker.position.z = end[1];
+    marker.visible = !then;
+    avatar.play("walk");
+  }
+  function arrive() {
+    var then = after;
+    path = []; after = null; marker.visible = false;
+    avatar.play("idle");
+    if (then) then(); else say(HINT);
+  }
+
+  var ray = new THREE.Raycaster(), point = new THREE.Vector2();
+  renderer.domElement.addEventListener("click", function (e) {
+    if (!avatar) return;
+    var rect = renderer.domElement.getBoundingClientRect();
+    point.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    point.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    ray.setFromCamera(point, camera);
+    var hit = ray.intersectObjects(taps.concat([ground]))[0];
+    if (!hit) return;
+    var id = hit.object.userData && hit.object.userData.station;
+    if (id) {
+      var r = ROOMS[id], s = r.station;
+      say("Berjalan ke " + s.name + " di " + r.name + "…");
+      walkTo(s.stand[0] + r.cx, s.stand[1] + r.cz, function () {
+        avatar.group.rotation.y = Math.atan2(s.at[0] + r.cx - avatar.group.position.x, s.at[1] + r.cz - avatar.group.position.z);
+        avatar.play("interact-right");
+        setTimeout(function () { if (!path.length) avatar.play("idle"); }, 900);
+        say("Di permainan, layar " + s.label + " terbuka di sini.");
+      });
+    } else {
+      var to = zoneOf(hit.point.x, hit.point.z);
+      say(to === zone ? "Berjalan…" : "Berjalan ke " + (to === "koridor" ? "koridor" : ROOMS[to].name) + "…");
+      walkTo(hit.point.x, hit.point.z, null);
+    }
+  });
+
+  /* ---- The camera: follow the avatar, or show the whole office ----------- */
+
+  var whole = false, focus = new THREE.Vector3(-5, 0.4, 0), dist = 14, DIR = new THREE.Vector3(7.5, 6.9, 7.5).normalize();
+  viewBtn.onclick = function () {
+    whole = !whole;
+    viewBtn.textContent = whole ? "Ikuti tokoh" : "Lihat seluruh kantor";
+  };
+  function resize() {
+    var w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  function aim(dt) {
+    var aspect = camera.aspect, vfov = camera.fov * Math.PI / 180;
+    // How far back the camera must be to show a ball of this radius.
+    function back(radius) {
+      var half = Math.min(vfov / 2, Math.atan(Math.tan(vfov / 2) * aspect));
+      return radius / Math.sin(half);
+    }
+    var wantDist = whole ? back(9.3) : back(3.6);
+    var want = whole ? new THREE.Vector3(0, 0.3, 0.3) : new THREE.Vector3(avatar.group.position.x, 0.4, avatar.group.position.z);
+    var k = Math.min(1, dt * 4);
+    focus.lerp(want, k);
+    dist += (wantDist - dist) * k;
+    camera.position.copy(focus).addScaledVector(DIR, dist);
+    camera.lookAt(focus);
+    camera.updateMatrixWorld();
+  }
+
+  function place() {
+    var w = stage.clientWidth, h = stage.clientHeight, v = new THREE.Vector3();
+    labels.forEach(function (l) {
+      // Room names always; the label of a thing to tap only in the room the avatar is in.
+      var show = l.room || (l.station === zone && !whole);
+      if (show) {
+        v.copy(l.at).project(camera);
+        var x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h;
+        show = v.z < 1 && x > -20 && x < w + 20 && y > 16 && y < h;
+        // A label just past the edge is pulled back in, not cut off.
+        if (show) { l.el.style.left = Math.max(48, Math.min(w - 48, x)).toFixed(1) + "px"; l.el.style.top = y.toFixed(1) + "px"; }
+      }
+      l.el.style.display = show ? "" : "none";
+    });
+  }
+
+  /* ---- Life in the office ------------------------------------------------ */
+
+  var walker = null, avatarShadow = null;
+  function startWalker() {
+    walker = character(WALKER.name);
+    walker.at = 0; walker.wait = 0;
+    walker.group.position.set(WALKER.points[0][0], 0, WALKER.points[0][1]);
+    walker.shadow = shadow();
+    walker.play("walk");
+    world.add(walker.group); world.add(walker.shadow);
+  }
+  function moveWalker(dt) {
+    var p = walker.group.position;
+    if (walker.wait > 0) {
+      walker.wait -= dt;
+      if (walker.wait <= 0) walker.play("walk");
+    } else {
+      var t = WALKER.points[(walker.at + 1) % WALKER.points.length], dx = t[0] - p.x, dz = t[1] - p.z;
+      var d = Math.sqrt(dx * dx + dz * dz), move = 1.3 * dt;
+      if (d <= move) {
+        p.x = t[0]; p.z = t[1];
+        walker.at = (walker.at + 1) % WALKER.points.length;
+        // A rest at both ends of the round trip.
+        if (walker.at === 0 || walker.at === 4) { walker.wait = WALKER.pause; walker.play("idle"); }
+      } else {
+        p.x += dx / d * move; p.z += dz / d * move;
+        walker.group.rotation.y = Math.atan2(dx, dz);
+      }
+    }
+    walker.shadow.position.x = p.x; walker.shadow.position.z = p.z;
+    walker.mixer.update(dt);
+  }
+  // Now and then, someone standing still nods or waves a hand.
+  var fidgetIn = 3;
+  function fidget(dt) {
+    fidgetIn -= dt;
+    if (fidgetIn > 0) return;
+    fidgetIn = 3 + Math.random() * 3;
+    var standing = people.filter(function (c) { return c.fidget; });
+    if (!standing.length) return;
+    var c = standing[Math.floor(Math.random() * standing.length)];
+    c.play(Math.random() < 0.5 ? "emote-yes" : "interact-right");
+    setTimeout(function () { c.play("idle"); }, 1400);
+  }
+
+  /* ---- Every frame ------------------------------------------------------ */
+
+  var frames = 0, lastFps = performance.now(), prev = lastFps, fps = document.getElementById("fps"), first = true;
+  function tick(now) {
+    var dt = Math.min(0.05, Math.max(0, (now - prev) / 1000));
+    prev = now;
+
+    if (path.length) {
+      var p = avatar.group.position, t = path[0], dx = t[0] - p.x, dz = t[1] - p.z;
+      var d = Math.sqrt(dx * dx + dz * dz), move = SPEED * dt;
+      if (d <= move || d < 0.001) {
+        p.x = t[0]; p.z = t[1];
+        path.shift();
+        stuck = 0;
+        if (!path.length) arrive();
+      } else {
+        var nx = p.x + dx / d * move, nz = p.z + dz / d * move;
+        // Slide along furniture and walls instead of walking through them.
+        if (free(nx, nz)) { p.x = nx; p.z = nz; stuck = 0; }
+        else if (free(nx, p.z) && Math.abs(dx) > 0.02) { p.x = nx; stuck++; }
+        else if (free(p.x, nz) && Math.abs(dz) > 0.02) { p.z = nz; stuck++; }
+        else stuck += 5;
+        avatar.group.rotation.y = Math.atan2(dx, dz);
+        if (stuck > 90) {                 // cannot get closer to this point
+          if (path.length > 1) { path.shift(); stuck = 0; } else arrive();
+        }
+      }
+      var here = zoneOf(p.x, p.z);
+      if (here !== zone) {
+        zone = here;
+        document.getElementById("name").textContent = zone === "koridor" ? "Koridor" : ROOMS[zone].name;
+      }
+    }
+
+    avatar.mixer.update(dt);
+    avatarShadow.position.x = avatar.group.position.x; avatarShadow.position.z = avatar.group.position.z;
+    people.forEach(function (c) { c.mixer.update(dt); });
+    moveWalker(dt);
+    fidget(dt);
+    pins.forEach(function (pin, k) {
+      pin.position.y = pin.userData.base + Math.sin(now / 320 + k) * 0.045;
+      pin.rotation.y = now / 700;
+    });
+    aim(dt);
+    place();
+    renderer.render(scene, camera);
+
+    if (first) {
+      first = false;
+      document.getElementById("load").textContent = "(Di sini: " + (Math.round((now - T0) / 100) / 10).toFixed(1).replace(".", ",") + " detik.)";
+    }
+    frames++;
+    if (now - lastFps >= 1000) {
+      fps.textContent = Math.round(frames * 1000 / (now - lastFps)) + " fps · " + renderer.info.render.calls + " gambar";
+      frames = 0; lastFps = now;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  Promise.all(MODELS.map(loadOne)).then(function () {
+    wait.parentNode.removeChild(wait);
+    build();
+    scan();
+
+    avatar = character("character-female-a");
+    avatar.group.position.set(-5, 0, 0.3);
+    avatar.play("idle");
+    scene.add(avatar.group);
+    avatarShadow = shadow();
+    scene.add(avatarShadow);
+    startWalker();
+
+    marker = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.16, 20), new THREE.MeshBasicMaterial({ color: 0x17202B }));
+    marker.rotation.x = -Math.PI / 2;
+    marker.position.y = 0.02;
+    marker.visible = false;
+    scene.add(marker);
+
+    viewBtn.hidden = false;
+    say(HINT);
+    requestAnimationFrame(tick);
+
+    // For checking the page by script.
+    window.TRIAL = {
+      avatar: avatar, models: MODELS, rooms: ROOMS, pieces: function () { return pieces; },
+      zone: function () { return zone; },
+      walking: function () { return path.length > 0; },
+      calls: function () { return renderer.info.render.calls; },
+      onScreen: function (x, z) {
+        var v = new THREE.Vector3(x, 0, z).project(camera), r = renderer.domElement.getBoundingClientRect();
+        return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height];
+      },
+      free: free, pathLength: function () { return path.length; }
+    };
+  }).catch(function (e) {
+    wait.textContent = "Model " + (e && e.message ? e.message + " " : "") + "tidak bisa dimuat.";
+    say("");
+  });
+})();
+</script>
+</body>
+</html>

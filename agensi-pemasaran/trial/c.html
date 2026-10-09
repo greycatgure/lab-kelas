@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Percobaan 3D — C (model Kenney)</title>
+<meta name="robots" content="noindex">
+<style>
+/* Trial C: the whole office of the game (a corridor and six rooms), built
+   from Kenney's GLB models instead of boxes: Furniture Kit for walls and
+   furniture, Mini Characters for the people, with their animations. Models: Kenney (www.kenney.nl),
+   CC0. Only the models used here are in trial/models/. */
+:root{ --paper:#F1F2EC; --ink:#17202B; --ink-soft:#4A5563;
+  --sans:"Arial Narrow","Helvetica Neue Condensed","Liberation Sans Narrow",system-ui,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular","Consolas","Liberation Mono",monospace; }
+*{box-sizing:border-box}
+html,body{margin:0; padding:0}
+body{background:var(--paper); color:var(--ink); font-family:Georgia,serif; font-size:16px; line-height:1.5; overflow-x:hidden}
+header{background:var(--ink); color:#E7EAE2; padding:12px 16px; display:flex; justify-content:space-between; align-items:baseline; gap:10px}
+header h1{font-family:var(--sans); font-size:1.15rem; margin:0}
+header a{color:#C9D0C6; font-family:var(--sans); font-size:.95rem; padding:8px 0}
+#fps{position:fixed; right:8px; top:52px; z-index:5; font-family:var(--mono); font-size:.8rem; background:#17202Bcc; color:#fff; padding:4px 8px; border-radius:3px}
+.room-name{font-family:var(--sans); font-weight:700; font-size:1.5rem; text-align:center; margin:14px 0 0}
+.say{font-family:var(--sans); text-align:center; color:var(--ink-soft); margin:2px 0 0; min-height:1.5em}
+#stage{height:400px; position:relative; overflow:hidden}
+#stage canvas{display:block; width:100%; height:100%; touch-action:manipulation; cursor:pointer}
+#wait{position:absolute; left:0; right:0; top:42%; text-align:center; font-family:var(--sans); color:var(--ink-soft)}
+.notes{max-width:560px; margin:6px auto 30px; padding:0 16px; font-size:.95rem}
+.notes h2{font-family:var(--sans); font-size:1.05rem; margin:14px 0 4px}
+.notes li{margin-bottom:4px}
+.credit{font-size:.85rem; color:var(--ink-soft)}
+.tag3d{position:absolute; transform:translate(-50%,-100%); pointer-events:none; white-space:nowrap; font-family:var(--sans); font-weight:700; font-size:.8rem; line-height:1.2; background:rgba(23,32,43,.86); color:#fff; padding:2px 7px; border-radius:3px}
+.tag3d.st{background:#2547C8; font-size:.86rem}
+</style>
+</head>
+<body>
+<header><h1>Percobaan 3D — C (model Kenney)</h1><a href="d.html">Buka percobaan D &rarr;</a></header>
+<div id="fps">– fps</div>
+
+<p class="room-name" id="name">Koridor</p>
+<p class="say" id="say">Memuat…</p>
+
+<div id="stage"><div id="wait">Memuat model…</div></div>
+
+<div class="notes">
+  <h2>Yang perlu dicoba di HP</h2>
+  <ul>
+    <li>Ketuk beberapa titik di lantai. Apakah tokoh berjalan dengan halus?</li>
+    <li>Ketuk pintu. Tokoh berjalan ke sana, lalu ruangan berganti. Ada koridor dan enam ruangan.</li>
+    <li>Di tiap ruangan, ketuk benda yang bertanda biru. Tokoh berjalan ke sana.</li>
+    <li>Lihat angka fps di kanan atas. Di atas 30 itu baik. Di sini gambar digambar terus, karena tokohnya selalu bergerak.</li>
+    <li>Coba dengan data seluler: berapa lama sampai ruangan muncul? <span id="load"></span></li>
+  </ul>
+  <p>Dibanding percobaan B: semua ruangan, perabot, dan tokohnya memakai model jadi, dan tokohnya punya gerakan berdiri dan berjalan. Yang diunduh lebih banyak: Three.js, pembaca model, dan <span id="count">…</span>.</p>
+  <p class="credit">Model 3D: Furniture Kit dan Mini Characters oleh Kenney (www.kenney.nl), lisensi CC0.</p>
+</div>
+
+<script>var T0 = performance.now();</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
+        integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"
+        integrity="sha384-fljlqkjWlmSFjkESkQvm77heIZpoWmXEOzlCA7kOpGUH+95Zk0yGfQieWM2q136E" crossorigin="anonymous"></script>
+<script>
+(function () {
+  "use strict";
+
+  var stage = document.getElementById("stage"), wait = document.getElementById("wait");
+  function say(text) { document.getElementById("say").textContent = text; }
+  if (!window.THREE || !THREE.GLTFLoader) { wait.textContent = "3D tidak bisa dimuat di HP ini, atau internet sedang mati."; say(""); return; }
+
+  /* The whole office of the game, built from Kenney's models: a corridor and
+     six rooms. A room is 5 × 5 wall pieces, from −2.5 to 2.5. One wall piece is
+     1 wide and 1.29 high; a person is about 0.8 high.
+
+       doors    { to, wall: "n" or "w", i }   i = which of the five wall pieces
+       windows  wall pieces with a window: { n: [...], w: [...] }
+       things   [model, x, z, turn in degrees, y, size]
+                size: a number is a plain scale; "h0.6" or "w1.2" makes the
+                model that high or that wide
+       people   [character, x, z, turn, animation]
+       station  the thing to tap in the room; stand = where the avatar goes
+     Every model is placed by the middle of its own footprint. */
+  var HALF = 2.5, SIZE = 5, PERSON = 0.8, SPEED = 1.9, RADIUS = 0.2, TOP = 0.475;   // TOP: a desk's surface
+  var NAMES = { koridor: "Koridor", lobi: "Lobi Klien", riset: "Lab Riset", studio: "Studio Konten",
+                iklan: "Meja Iklan", tim: "Ruang Tim", pasar: "Aula Pasar" };
+  var SHORT = { koridor: "Koridor", lobi: "Lobi", riset: "Riset", studio: "Studio", iklan: "Iklan", tim: "Tim", pasar: "Pasar" };
+  var BACK = [ { to: "koridor", wall: "n", i: 3 } ];
+  var ROOMS = {
+    koridor: { floor: 0xCFC7B3, start: [0.6, 0.8],
+      doors: [ { to: "lobi", wall: "n", i: 0 }, { to: "riset", wall: "n", i: 2 }, { to: "studio", wall: "n", i: 4 },
+               { to: "iklan", wall: "w", i: 0 }, { to: "tim", wall: "w", i: 2 }, { to: "pasar", wall: "w", i: 4 } ],
+      windows: { n: [], w: [] },
+      things: [ ["rugRounded", 0.3, 0.4, 0, 0, 1.7], ["benchCushion", 2.15, -0.1, -90, 0, 1.4], ["benchCushion", 2.15, 0.5, -90, 0, 1.4], ["pottedPlant", 2.1, 2.1, 0, 0, 1.5],
+                ["coatRackStanding", 2.1, -1.7, 0, 0, 1.15], ["lampRoundFloor", -2.1, 2.1, 0, 0, 1.2] ],
+      people: [] },
+    lobi: { floor: 0xCDBE9C, doors: BACK, windows: { n: [1], w: [2] },
+      station: { at: [-0.9, -1.0], stand: [-0.9, -0.35], label: "Penawaran", name: "meja resepsionis" },
+      things: [ ["rugRectangle", 0.5, 1.0, 0, 0, 1.2], ["desk", -0.9, -1.0, 0, 0, 1.25], ["computerScreen", -1.15, -1.08, 0, TOP, 1.2],
+                ["kitchenBar", -2.15, 0.3, 90, 0, 1.4], ["kitchenCoffeeMachine", -2.15, 0.3, 90, 0.59],
+                ["loungeSofa", 1.8, 1.5, -90, 0, 1.3], ["tableCoffee", 0.9, 1.5, 90], ["pottedPlant", -2.1, 2.1, 0, 0, 1.5],
+                ["lampRoundFloor", 2.15, -0.4, 0, 0, 1.2] ],
+      people: [ ["character-male-c", -0.9, -1.7, 0, "idle"] ] },
+    riset: { floor: 0xAFC3BE, doors: BACK, windows: { n: [2], w: [1, 3] },
+      station: { at: [-1.0, -1.5], stand: [-1.0, -0.85], label: "Riset", name: "meja riset" },
+      things: [ ["desk", -1.0, -1.5, 0, 0, 1.25], ["computerScreen", -1.25, -1.58, 0, TOP, 1.2], ["laptop", -0.65, -1.45, 0, TOP, "w0.3"],
+                ["chairDesk", -1.0, -2.05, 0, 0, 1.1],
+                ["desk", 0.9, 1.0, 90, 0, 1.25], ["computerScreen", 0.98, 1.2, 90, TOP, 1.2], ["books", 0.9, 0.7, 20, TOP, 1.6],
+                ["chairDesk", 1.55, 1.0, -90, 0, 1.1],
+                ["bookcaseOpen", -2.2, 0.9, 90, 0, 1.4], ["bookcaseOpen", -2.2, 1.5, 90, 0, 1.4], ["pottedPlant", 2.1, -1.9, 0, 0, 1.5],
+                ["cardboardBoxClosed", -2.1, 2.15, 15, 0, 1.3] ],
+      people: [] },
+    studio: { floor: 0xD8C1A8, doors: BACK, windows: { n: [], w: [3] },
+      station: { at: [-0.9, 0.3], stand: [-0.9, 0.95], label: "Sudut pesan", name: "kamera", height: 0.75 },
+      things: [ ["rugRound", -0.9, -1.2, 0, 0, 2.1], ["tableRound", -0.9, -1.3, 0, 0, "w0.75"], ["kitchenCoffeeMachine", -1.0, -1.3, 0, 0.4],
+                ["plantSmall1", -0.65, -1.2, 0, 0.4, 1.8],
+                ["lampSquareFloor", -2.0, -0.6, 0, 0, 1.5], ["lampSquareFloor", 0.3, -0.6, 0, 0, 1.5],
+                ["camera", -0.9, 0.3, 0],
+                ["cabinetTelevision", -2.2, 1.5, 90, 0, 1.3], ["televisionModern", -2.22, 1.5, 90, 0.4, 1.3],
+                ["chairModernCushion", 1.3, 1.4, 200, 0, "h0.6"], ["cardboardBoxClosed", 2.0, -1.9, 10, 0, 1.4],
+                ["cardboardBoxClosed", 1.65, -2.1, -20, 0, 1.1] ],
+      people: [] },
+    iklan: { floor: 0xB9B7C6, doors: BACK, windows: { n: [1], w: [] },
+      station: { at: [-1.0, -1.2], stand: [-0.75, -0.35], label: "Budget iklan", name: "meja iklan" },
+      things: [ ["deskCorner", -1.1, -1.2, 0, 0, 1.25], ["computerScreen", -1.55, -1.75, 20, TOP, 1.2], ["computerScreen", -1.05, -1.82, 0, TOP, 1.2],
+                ["computerScreen", -0.55, -1.75, -20, TOP, 1.2], ["computerKeyboard", -1.05, -1.5, 0, TOP, "w0.35"],
+                ["chairDesk", 0.1, -0.7, -60, 0, 1.1],
+                ["televisionModern", -2.42, 1.0, 90, 0.55, 2.2], ["speaker", -2.2, -0.2, 90, 0, 1.1], ["speaker", -2.2, 2.2, 90, 0, 1.1],
+                ["bookcaseClosedWide", 1.2, -2.28, 0, 0, 1.2], ["pottedPlant", 2.1, 2.1, 0, 0, 1.5] ],
+      people: [] },
+    tim: { floor: 0xB5C9AE, doors: BACK, windows: { n: [1], w: [0, 4] },
+      station: { at: [0, 0.3], stand: [0.95, 1.35], label: "Segmen sasaran", name: "meja tim" },
+      things: [ ["rugRounded", 0, 0.3, 0, 0, 1.6], ["tableCross", 0, 0.3, 0, 0, "w1.3"], ["laptop", -0.2, 0.25, 30, 0.53, "w0.3"],
+                ["books", 0.3, 0.4, -15, 0.53, 1.6],
+                ["chairCushion", 0, -0.5, 0, 0, "h0.62"], ["chairCushion", 0, 1.1, 180, 0, "h0.62"],
+                ["chairCushion", -1.0, 0.3, 90, 0, "h0.62"], ["chairCushion", 1.0, 0.3, -90, 0, "h0.62"],
+                ["bookcaseClosedWide", -1.4, -2.28, 0, 0, 1.3], ["televisionModern", -2.42, 0.3, 90, 0.55, 2.0],
+                ["pottedPlant", 2.1, -1.9, 0, 0, 1.5] ],
+      people: [ ["character-male-c", -1.75, 1.5, 60, "idle"] ] },
+    pasar: { floor: 0xBFB5CE, doors: BACK, windows: { n: [], w: [1, 3] },
+      station: { at: [-0.6, -2.1], stand: [-0.6, -1.25], label: "Hasil", name: "papan hasil", height: 1.45 },
+      things: [ ["cabinetTelevisionDoors", -0.6, -2.2, 0, 0, 1.6], ["televisionModern", -0.6, -2.25, 0, 0.5, 2.4],
+                ["speaker", -2.0, -2.15, 0, 0, 1.3], ["speaker", 0.4, -2.15, 0, 0, 1.3],
+                ["bench", -1.2, 0.3, 180, 0, 1.4], ["bench", -0.6, 0.3, 180, 0, 1.4], ["bench", 0.0, 0.3, 180, 0, 1.4],
+                ["bench", -1.2, 1.3, 180, 0, 1.4], ["bench", -0.6, 1.3, 180, 0, 1.4], ["bench", 0.0, 1.3, 180, 0, 1.4],
+                ["sideTableDrawers", 1.6, 0.4, -90, 0, 1.1], ["pottedPlant", 2.1, 2.1, 0, 0, 1.5] ],
+      people: [] }
+  };
+  var MODELS = ["wall", "wallWindow", "wallDoorway", "doorway", "character-female-a", "character-male-c"];
+  Object.keys(ROOMS).forEach(function (id) {
+    ROOMS[id].things.forEach(function (t) { if (t[0] !== "camera" && MODELS.indexOf(t[0]) < 0) MODELS.push(t[0]); });
+  });
+  document.getElementById("count").textContent = MODELS.length + " model dan satu gambar tekstur (sekitar 1 MB)";
+
+  var renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
+  catch (e) { wait.textContent = "3D tidak bisa dimuat di HP ini."; say(""); return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  stage.appendChild(renderer.domElement);
+  var tags = document.createElement("div");
+  stage.appendChild(tags);
+
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xD5D9CE);
+  var camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9A9486, 0.62));
+  var sun = new THREE.DirectionalLight(0xffffff, 0.42);
+  sun.position.set(3, 8, 5);
+  scene.add(sun);
+
+  /* ---- Loading ---------------------------------------------------------- */
+
+  var loader = new THREE.GLTFLoader(), lib = {}, done = 0;
+  function loadOne(name) {
+    return new Promise(function (resolve, reject) {
+      loader.load("models/" + name + ".glb", function (gltf) {
+        lib[name] = gltf;
+        done++;
+        wait.textContent = "Memuat model " + done + " dari " + MODELS.length + "…";
+        resolve();
+      }, undefined, function () { reject(new Error(name)); });
+    });
+  }
+
+  // The one thing the kit has no model for: a camera on a tripod, from boxes.
+  function cameraOnTripod() {
+    var g = new THREE.Group(), dark = new THREE.MeshLambertMaterial({ color: 0x2B3440 });
+    function box(w, h, d, x, y, z, m) { var b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m || dark); b.position.set(x, y, z); g.add(b); }
+    box(0.05, 0.5, 0.05, 0, 0.25, 0);
+    box(0.26, 0.03, 0.26, 0, 0.015, 0);
+    box(0.24, 0.16, 0.16, 0, 0.58, 0);
+    box(0.1, 0.1, 0.12, 0, 0.58, -0.13, new THREE.MeshLambertMaterial({ color: 0x8FA3B5 }));
+    return g;
+  }
+
+  // A copy of a furniture model, wrapped so that it turns around the middle of
+  // its own footprint and stands on the floor (or at height y).
+  function piece(name, x, z, turn, y, size) {
+    var inner = name === "camera" ? cameraOnTripod() : lib[name].scene.clone();
+    var box = new THREE.Box3().setFromObject(inner);
+    inner.position.x -= (box.min.x + box.max.x) / 2;
+    inner.position.z -= (box.min.z + box.max.z) / 2;
+    inner.position.y -= box.min.y;
+    var scale = 1;
+    if (typeof size === "number") scale = size;
+    else if (typeof size === "string") {
+      var want = Number(size.slice(1));
+      scale = want / (size.charAt(0) === "h" ? box.max.y - box.min.y : Math.max(box.max.x - box.min.x, box.max.z - box.min.z));
+    }
+    var g = new THREE.Group();
+    g.add(inner);
+    g.scale.setScalar(scale);
+    g.rotation.y = (turn || 0) * Math.PI / 180;
+    g.position.set(x, y || 0, z);
+    return g;
+  }
+
+  // A character with its own animations, made PERSON high. Each character file
+  // is used as one figure, moved from room to room.
+  var cast = {};
+  function character(name) {
+    if (cast[name]) return cast[name];
+    var gltf = lib[name], model = gltf.scene, height = 0;
+    model.traverse(function (o) {
+      if (o.isMesh) {
+        o.frustumCulled = false;
+        o.geometry.computeBoundingBox();
+        height = Math.max(height, o.geometry.boundingBox.max.y - Math.min(0, o.geometry.boundingBox.min.y));
+      }
+    });
+    var g = new THREE.Group();
+    g.add(model);
+    g.scale.setScalar(PERSON / (height || 1));
+    var mixer = new THREE.AnimationMixer(model), clips = {};
+    gltf.animations.forEach(function (c) { clips[c.name] = mixer.clipAction(c); });
+    cast[name] = { group: g, mixer: mixer, clips: clips, now: null,
+      play: function (clip) {
+        if (this.now === clip || !clips[clip]) return;
+        if (this.now) clips[this.now].fadeOut(0.18);
+        clips[clip].reset().fadeIn(0.18).play();
+        this.now = clip;
+      } };
+    return cast[name];
+  }
+
+  /* ---- A room ----------------------------------------------------------- */
+
+  var room = new THREE.Group(), floor, taps = [], blocks = [], people = [], current = null, def = null;
+  scene.add(room);
+
+  function doorSpot(door, inside) {
+    var along = -2 + door.i, off = -HALF + (inside || 0.45);
+    return door.wall === "n" ? [along, off] : [off, along];
+  }
+  function tapBox(w, h, d, x, y, z, data) {
+    var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ visible: false }));
+    m.position.set(x, y, z);
+    m.userData = data;
+    room.add(m);
+    taps.push(m);
+  }
+
+  function build(id, from) {
+    def = ROOMS[id];
+    current = id;
+    while (room.children.length) room.remove(room.children[0]);
+    taps = []; blocks = []; people = [];
+
+    floor = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE), new THREE.MeshLambertMaterial({ color: def.floor }));
+    floor.rotation.x = -Math.PI / 2;
+    room.add(floor);
+
+    ["n", "w"].forEach(function (wall) {
+      for (var i = 0; i < 5; i++) {
+        var door = def.doors.filter(function (d) { return d.wall === wall && d.i === i; })[0];
+        var name = door ? "wallDoorway" : def.windows[wall].indexOf(i) >= 0 ? "wallWindow" : "wall";
+        var along = -2 + i;
+        room.add(wall === "n" ? piece(name, along, -HALF, 0) : piece(name, -HALF, along, 90));
+        if (door) {
+          room.add(wall === "n" ? piece("doorway", along, -HALF + 0.02, 0) : piece("doorway", -HALF + 0.02, along, 90));
+          if (wall === "n") tapBox(0.95, 1.4, 0.5, along, 0.7, -HALF + 0.25, { door: door });
+          else tapBox(0.5, 1.4, 0.95, -HALF + 0.25, 0.7, along, { door: door });
+        }
+      }
+    });
+
+    def.things.forEach(function (t) {
+      var g = piece(t[0], t[1], t[2], t[3], t[4], t[5]);
+      room.add(g);
+      var b = new THREE.Box3().setFromObject(g);
+      // Furniture standing on the floor is in the way; rugs and things on desks are not.
+      if (!t[4] && b.max.y > 0.15) blocks.push([b.min.x, b.max.x, b.min.z, b.max.z]);
+    });
+
+    def.people.forEach(function (p) {
+      var c = character(p[0]);
+      c.group.position.set(p[1], 0, p[2]);
+      c.group.rotation.y = p[3] * Math.PI / 180;
+      c.play(p[4] || "idle");
+      room.add(c.group);
+      people.push(c);
+      blocks.push([p[1] - 0.2, p[1] + 0.2, p[2] - 0.2, p[2] + 0.2]);
+    });
+
+    if (def.station) {
+      var s = def.station, top = s.height || 0.9;
+      tapBox(1.2, top + 0.3, 1.0, s.at[0], (top + 0.3) / 2, s.at[1], { station: true });
+      var pin = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.18, 4), new THREE.MeshLambertMaterial({ color: 0x2547C8 }));
+      pin.rotation.x = Math.PI;
+      pin.position.set(s.at[0], top + 0.2, s.at[1]);
+      room.add(pin);
+    }
+
+    var spot = def.start || doorSpot(def.doors[0], 0.75);
+    var back = def.doors.filter(function (d) { return d.to === from; })[0];
+    if (back) spot = doorSpot(back, 0.75);
+    if (avatar) {
+      avatar.group.position.set(spot[0], 0, spot[1]);
+      avatar.group.rotation.y = back && back.wall === "w" ? Math.PI / 2 : 0;
+    }
+    document.getElementById("name").textContent = NAMES[id];
+    label();
+  }
+
+  // Labels are plain HTML over the picture, so they stay sharp.
+  function label() {
+    if (!def) return;
+    var w = stage.clientWidth, h = stage.clientHeight, html = "";
+    function tag(x, y, z, text, cls) {
+      var v = new THREE.Vector3(x, y, z).project(camera);
+      // Keep labels of doors near the edge inside the picture.
+      var left = Math.max(30, Math.min(w - 30, (v.x + 1) / 2 * w));
+      html += '<div class="tag3d' + (cls || "") + '" style="left:' + left.toFixed(1) + "px;top:" + ((1 - v.y) / 2 * h).toFixed(1) + 'px">' + text + "</div>";
+    }
+    def.doors.forEach(function (d) {
+      var along = -2 + d.i;
+      if (d.wall === "n") tag(along, 1.2, -HALF, SHORT[d.to]); else tag(-HALF, 1.2, along, SHORT[d.to]);
+    });
+    if (def.station) tag(def.station.at[0], (def.station.height || 0.9) + 0.42, def.station.at[1], def.station.label, " st");
+    tags.innerHTML = html;
+  }
+
+  /* ---- Walking ---------------------------------------------------------- */
+
+  var avatar = null, marker, target = null, stuck = 0;
+
+  function free(x, z) {
+    if (Math.abs(x) > HALF - RADIUS || Math.abs(z) > HALF - RADIUS) return false;
+    for (var i = 0; i < blocks.length; i++) {
+      var b = blocks[i];
+      if (x > b[0] - RADIUS && x < b[1] + RADIUS && z > b[2] - RADIUS && z < b[3] + RADIUS) return false;
+    }
+    return true;
+  }
+
+  function walkTo(x, z, then) {
+    var m = HALF - RADIUS - 0.02;
+    target = { x: Math.max(-m, Math.min(m, x)), z: Math.max(-m, Math.min(m, z)), then: then || null };
+    stuck = 0;
+    marker.position.x = target.x; marker.position.z = target.z;
+    marker.visible = !then;
+    avatar.play("walk");
+  }
+
+  function arrive() {
+    var then = target.then;
+    target = null; marker.visible = false;
+    avatar.play("idle");
+    if (then) then();
+    else say(HINT);
+  }
+  var HINT = "Ketuk lantai untuk berjalan. Ketuk pintu untuk pindah ruangan.";
+
+  var ray = new THREE.Raycaster(), point = new THREE.Vector2();
+  renderer.domElement.addEventListener("click", function (e) {
+    if (!avatar) return;
+    var rect = renderer.domElement.getBoundingClientRect();
+    point.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    point.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    ray.setFromCamera(point, camera);
+    var hit = ray.intersectObjects(taps.concat([floor]))[0];
+    if (!hit) return;
+    var data = hit.object.userData || {};
+    if (data.door) {
+      var spot = doorSpot(data.door), to = data.door.to, from = current;
+      say("Berjalan ke pintu " + NAMES[to] + "…");
+      walkTo(spot[0], spot[1], function () {
+        build(to, from);
+        say("Kamu masuk ke " + NAMES[to] + ".");
+      });
+    } else if (data.station) {
+      var s = def.station;
+      say("Berjalan ke " + s.name + "…");
+      walkTo(s.stand[0], s.stand[1], function () {
+        avatar.group.rotation.y = Math.atan2(s.at[0] - avatar.group.position.x, s.at[1] - avatar.group.position.z);
+        avatar.play("interact-right");
+        setTimeout(function () { if (!target) avatar.play("idle"); }, 900);
+        say("Di permainan, layar " + s.label + " terbuka di sini.");
+      });
+    } else {
+      say("Berjalan…");
+      walkTo(hit.point.x, hit.point.z, null);
+    }
+  });
+
+  function resize() {
+    var w = stage.clientWidth, h = stage.clientHeight, aspect = w / h;
+    renderer.setSize(w, h, false);
+    var dist = 12.5, half = Math.asin(3.1 / dist);
+    camera.aspect = aspect;
+    camera.fov = (aspect >= 1 ? 2 * half : 2 * Math.atan(Math.tan(half) / aspect)) * 180 / Math.PI;
+    camera.position.set(7.5, 6.6, 7.5);
+    camera.lookAt(0, 0.45, 0);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();      // so that labels can be placed before the first frame is drawn
+    label();
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  /* ---- Every frame ------------------------------------------------------ */
+
+  var frames = 0, lastFps = performance.now(), prev = lastFps, fps = document.getElementById("fps"), first = true;
+  function tick(now) {
+    var dt = Math.min(0.05, Math.max(0, (now - prev) / 1000));
+    prev = now;
+
+    if (target) {
+      var p = avatar.group.position, dx = target.x - p.x, dz = target.z - p.z;
+      var dist = Math.sqrt(dx * dx + dz * dz), move = SPEED * dt;
+      if (dist <= move || dist < 0.001) {
+        p.x = target.x; p.z = target.z;
+        arrive();
+      } else {
+        var nx = p.x + dx / dist * move, nz = p.z + dz / dist * move;
+        // Slide along furniture instead of walking through it.
+        if (free(nx, nz)) { p.x = nx; p.z = nz; stuck = 0; }
+        else if (free(nx, p.z) && Math.abs(dx) > 0.02) { p.x = nx; stuck++; }
+        else if (free(p.x, nz) && Math.abs(dz) > 0.02) { p.z = nz; stuck++; }
+        else stuck += 5;
+        avatar.group.rotation.y = Math.atan2(dx, dz);
+        if (stuck > 90) arrive();        // cannot get closer: this is near enough
+      }
+    }
+
+    avatar.mixer.update(dt);
+    people.forEach(function (c) { c.mixer.update(dt); });
+    renderer.render(scene, camera);
+
+    if (first) {
+      first = false;
+      document.getElementById("load").textContent = "(Di sini: " + (Math.round((now - T0) / 100) / 10).toFixed(1).replace(".", ",") + " detik.)";
+    }
+    frames++;
+    if (now - lastFps >= 1000) { fps.textContent = Math.round(frames * 1000 / (now - lastFps)) + " fps"; frames = 0; lastFps = now; }
+    requestAnimationFrame(tick);
+  }
+
+  Promise.all(MODELS.map(loadOne)).then(function () {
+    wait.parentNode.removeChild(wait);
+    avatar = character("character-female-a");
+    avatar.play("idle");
+    scene.add(avatar.group);
+
+    marker = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.16, 20), new THREE.MeshBasicMaterial({ color: 0x17202B }));
+    marker.rotation.x = -Math.PI / 2;
+    marker.position.y = 0.02;
+    marker.visible = false;
+    scene.add(marker);
+
+    build("koridor", null);
+    say(HINT);
+    requestAnimationFrame(tick);
+
+    // For checking the page by script.
+    window.TRIAL = {
+      avatar: avatar, models: MODELS,
+      room: function () { return current; },
+      walking: function () { return !!target; },
+      go: function (id) { build(id, "koridor"); },
+      taps: function () {
+        var r = renderer.domElement.getBoundingClientRect();
+        return taps.map(function (t) {
+          var v = t.position.clone().project(camera);
+          return { to: t.userData.door ? t.userData.door.to : "station", x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
+        });
+      }
+    };
+  }).catch(function (e) {
+    wait.textContent = "Model " + (e && e.message ? e.message + " " : "") + "tidak bisa dimuat.";
+    say("");
+  });
+})();
+</script>
+</body>
+</html>

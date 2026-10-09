@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uji Kelas — Agensi Pemasaran</title>
+<meta name="robots" content="noindex">
+<style>
+:root{
+  --paper:#F1F2EC; --card:#FBFBF7; --ink:#17202B; --ink-soft:#4A5563; --rule:#CDD1C2;
+  --c:#2547C8; --good:#1B6B4A; --bad:#A32A1B; --warn:#F6E9DC;
+  --sans:"Arial Narrow","Helvetica Neue Condensed","Liberation Sans Narrow",system-ui,sans-serif;
+  --serif:Georgia,"Iowan Old Style","Palatino Linotype",serif;
+  --mono:ui-monospace,"SFMono-Regular","Consolas","Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--paper); color:var(--ink); font-family:var(--serif); font-size:17px; line-height:1.5; -webkit-text-size-adjust:100%}
+h1,h2,h3,button,label,th,.u-sans{font-family:var(--sans); letter-spacing:-.01em}
+h1,h2,h3{font-weight:700; line-height:1.15; margin:0}
+p{margin:0 0 .7em}
+:focus-visible{outline:3px solid var(--ink); outline-offset:2px}
+
+header{background:var(--ink); color:#E7EAE2; padding:16px 22px}
+header .in{max-width:1280px; margin:0 auto; display:flex; flex-wrap:wrap; gap:6px 18px; align-items:baseline}
+header h1{font-size:1.5rem}
+header .sub{font-family:var(--mono); font-size:.74rem; color:#9AA69B}
+main{max-width:1280px; margin:0 auto; padding:20px 22px 60px}
+
+.bar{display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; margin:0 0 16px}
+.bar h2{font-size:1.7rem; margin-right:auto}
+button{font-size:1rem; font-weight:700; padding:11px 18px; min-height:44px; border-radius:4px; border:2px solid var(--ink); background:var(--ink); color:#fff; cursor:pointer}
+button.ghost{background:transparent; color:var(--ink)}
+button.small{font-size:.86rem; padding:6px 10px; min-height:36px; border-width:1px; font-weight:400}
+select,input[type=number],input[type=text]{font:inherit; font-family:var(--sans); font-size:1rem; padding:8px 8px; min-height:42px; border:1px solid #8E9685; border-radius:4px; background:#fff; color:var(--ink); max-width:100%}
+input[type=number]{width:5.2em}
+label{font-size:.86rem; color:var(--ink-soft); display:block; margin-bottom:3px}
+
+.panel{background:var(--card); border:1px solid var(--rule); border-radius:4px; padding:16px 18px; margin-bottom:14px}
+.kartu{border-left:6px solid var(--c)}
+.kartu h3{font-size:1.3rem; margin:6px 0 4px}
+.kartu .hint{font-family:var(--sans); font-weight:700}
+.note{font-size:.9rem; color:var(--ink-soft)}
+
+.teams{display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:14px}
+.team{background:var(--card); border:1px solid var(--rule); border-top:5px solid var(--ink); border-radius:4px; padding:14px 16px}
+.team.cut{border-top-color:var(--bad)}
+.team h3{font-size:1.25rem}
+.team .money{font-family:var(--sans); font-size:.95rem; margin:2px 0 10px}
+.team .money b{font-size:1.05rem}
+.field{margin-bottom:9px}
+.field select{width:100%}
+.row{display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap}
+.row > div{flex:0 0 auto}
+.left{font-family:var(--sans); font-size:.95rem; margin-top:4px}
+.left.over{color:var(--bad); font-weight:700}
+.lock{display:flex; gap:8px; align-items:center; font-family:var(--sans); font-size:.98rem; color:var(--ink); margin:8px 0 0}
+.lock input{width:22px; height:22px}
+.errors{margin:8px 0 0; padding:8px 10px 8px 26px; background:var(--warn); border-radius:3px; font-size:.92rem; color:var(--bad)}
+.badge{display:inline-block; font-family:var(--mono); font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; background:var(--bad); color:#fff; padding:2px 7px; border-radius:3px; vertical-align:middle}
+.report{margin-top:10px; padding:10px 12px; background:#E6E9DC; border-radius:4px; font-size:.93rem}
+.report h4{font-family:var(--sans); margin:0 0 5px; font-size:1rem}
+.report ul{margin:4px 0 0; padding-left:18px}
+
+.wrap{overflow-x:auto}
+table{border-collapse:collapse; width:100%; font-family:var(--sans); font-size:1.12rem}
+th,td{padding:9px 10px; border-bottom:1px solid var(--rule); text-align:right; white-space:nowrap}
+th{font-size:.82rem; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-soft); font-weight:700; vertical-align:bottom}
+th:first-child,td:first-child{text-align:left}
+td.name{font-weight:700}
+td.pos{color:var(--good); font-weight:700}
+td.neg{color:var(--bad); font-weight:700}
+table.small{font-size:.95rem}
+table.small th,table.small td{padding:5px 8px}
+.two{display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px}
+.be{font-family:var(--sans); font-size:.95rem; color:var(--ink-soft); margin-top:8px}
+textarea{width:100%; height:180px; font-family:var(--mono); font-size:.8rem; margin-top:10px}
+@media (max-width:640px){ main{padding:14px 14px 50px} header{padding:14px} .bar h2{font-size:1.35rem} }
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>Uji Kelas — Agensi Pemasaran</h1>
+  <div class="sub">halaman dosen &middot; untuk proyektor &middot; tim menyebutkan keputusan, dosen mengetik</div>
+</div></header>
+<main id="app"></main>
+
+<script src="engine.js"></script>
+<script>
+/* Classroom paper test (PLAN.md task 19b). The lecturer types each team's five
+   decisions, the engine resolves the week, the results go on the projector.
+   Everything stays in this browser; nothing is sent anywhere. */
+(function () {
+  "use strict";
+
+  var D = Engine.DATA;
+  var KEY = "agensi-pemasaran-playtest-v1";
+  var CH = D.channels.map(function (c) { return c.id; });
+  var app = document.getElementById("app");
+  var state = load();
+  var openReports = {};   // team index -> true while its report is shown
+
+  /* ---- Helpers ---------------------------------------------------------- */
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function dots(x) {
+    return String(Math.abs(Math.round(x))).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  }
+  function rp(x) {
+    return (x < 0 ? "−" : "") + "Rp" + dots(x);
+  }
+  function dec(x, digits) {
+    return x.toFixed(digits).replace(".", ",");
+  }
+  function byId(list, id) {
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+  function copy(o) {
+    return JSON.parse(JSON.stringify(o));
+  }
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { return null; }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode: play on without saving */ }
+  }
+  function options(list, value, blank) {
+    var out = blank ? '<option value="">' + esc(blank) + "</option>" : "";
+    list.forEach(function (o) {
+      out += '<option value="' + esc(o.id) + '"' + (String(o.id) === String(value) ? " selected" : "") + ">" + esc(o.name) + "</option>";
+    });
+    return out;
+  }
+
+  /* ---- State ------------------------------------------------------------ */
+
+  function blankDraft() {
+    return { offer: "", research: "lewati", researchSegment: "", angle: "", segment: "",
+             spend: { sosial: 0, search: 0, influencer: 0 }, locked: true };
+  }
+
+  function start(names) {
+    state = {
+      view: "input", week: 1, names: names,
+      cards: Engine.newGame().cards,
+      teams: names.map(function () {
+        return { cash: D.budget.normal, kepuasan: D.kepuasan.start, cut: false, history: [],
+                 totalProfit: 0, totalCost: 0, totalConversions: 0 };
+      }),
+      draft: names.map(blankDraft),
+      log: []
+    };
+    openReports = {};
+    save();
+    render();
+  }
+
+  function decisionOf(i) {
+    var d = state.draft[i];
+    return { offer: d.offer, research: d.research, angle: d.angle, segment: d.segment,
+             spend: copy(d.spend), locked: !!d.locked };
+  }
+  function researchCost(i) {
+    return byId(D.research, state.draft[i].research).cost;
+  }
+  function planned(i) {
+    var d = state.draft[i];
+    return CH.reduce(function (sum, ch) { return sum + (d.spend[ch] || 0); }, 0) + researchCost(i);
+  }
+  function lastWeek() {
+    var last = state.log[state.log.length - 1];
+    if (!last) return null;
+    return { card: last.card, teams: last.decisions.map(function (d, i) {
+      return { id: i, name: state.names[i], decision: d };
+    }) };
+  }
+
+  /* ---- Setup ------------------------------------------------------------ */
+
+  var setupNames = ["Tim 1", "Tim 2", "Tim 3", "Tim 4", "Tim 5", "Tim 6", "Tim 7", "Tim 8"];
+  var setupCount = 6;
+
+  function renderSetup() {
+    var h = '<div class="panel"><h2>Mulai uji kelas</h2>' +
+      '<p class="note" style="margin-top:6px">Dosen mengetik keputusan setiap tim, lalu hasilnya tampil di proyektor. ' +
+      "Data hanya tersimpan di browser ini.</p>" +
+      '<div class="field"><label for="count">Jumlah tim</label><select id="count">';
+    for (var n = 4; n <= 8; n++) h += '<option value="' + n + '"' + (n === setupCount ? " selected" : "") + ">" + n + " tim</option>";
+    h += '</select></div><div class="teams">';
+    for (var i = 0; i < setupCount; i++) {
+      h += '<div class="field"><label for="name' + i + '">Nama tim ' + (i + 1) + '</label>' +
+           '<input type="text" id="name' + i + '" data-name="' + i + '" maxlength="24" value="' + esc(setupNames[i]) + '"></div>';
+    }
+    h += '</div><p style="margin-top:14px"><button id="go">Mulai minggu 1</button></p></div>';
+    app.innerHTML = h;
+
+    document.getElementById("count").onchange = function () { setupCount = Number(this.value); renderSetup(); };
+    Array.prototype.forEach.call(app.querySelectorAll("[data-name]"), function (el) {
+      el.oninput = function () { setupNames[Number(el.getAttribute("data-name"))] = el.value; };
+    });
+    document.getElementById("go").onclick = function () {
+      start(setupNames.slice(0, setupCount).map(function (s, i) { return s.trim() || "Tim " + (i + 1); }));
+    };
+  }
+
+  /* ---- Typing in a week ------------------------------------------------- */
+
+  function cardPanel(cardId, pickable) {
+    var card = byId(D.cards, cardId);
+    var h = '<div class="panel kartu"><div class="row"><div><label for="card">Kartu kejadian minggu ini</label>';
+    if (pickable) {
+      h += '<select id="card"><option value="0"' + (cardId ? "" : " selected") + ">Tanpa kartu</option>" + options(D.cards, cardId) + "</select>";
+    }
+    h += "</div></div>";
+    if (card) {
+      h += "<h3>" + esc(card.name) + "</h3><p>" + esc(card.story) + '</p><p class="hint">' + esc(card.hint) + "</p>";
+    } else {
+      h += '<h3>Tanpa kartu</h3><p class="note">Minggu biasa, tidak ada kejadian.</p>';
+    }
+    return h + "</div>";
+  }
+
+  function reportHtml(i) {
+    var d = state.draft[i], type = d.research;
+    if (type === "lewati") return "";
+    if ((type === "pelanggan" || type === "peta") && !d.researchSegment) {
+      return '<div class="report">Pilih dulu segmen yang mau diriset.</div>';
+    }
+    var r = Engine.buildReport({ type: type, segment: d.researchSegment, n: state.names.length, week: state.week,
+                                 cards: state.cards, lastWeek: lastWeek() });
+    var h = '<div class="report"><h4>' + esc(r.name) + (r.segmentName ? " — " + esc(r.segmentName) : "") + "</h4>";
+    if (type === "pelanggan") {
+      h += "<ul>" + r.angles.map(function (a) { return "<li>" + esc(a.name) + ": <b>" + esc(a.fit) + "</b></li>"; }).join("") + "</ul><ul>" +
+        r.offers.filter(function (o) { return o.id !== "tanpa"; }).map(function (o) {
+          return "<li>" + esc(o.name) + ": pesanan <b>" + (o.ordersPercent > 0 ? "+" : "−") + Math.abs(o.ordersPercent) + "%</b></li>";
+        }).join("") + "</ul>";
+    }
+    if (type === "pesaing") {
+      if (!r.teams) {
+        h += "<p>Belum ada data. Laporan ini baru berisi mulai minggu 2.</p>";
+      } else {
+        h += '<div class="wrap"><table class="small"><tr><th>Tim</th><th>Segmen</th>' +
+          D.channels.map(function (c) { return "<th>" + esc(c.name) + "</th>"; }).join("") + "</tr>" +
+          r.teams.map(function (t) {
+            return "<tr><td>" + esc(t.name) + "</td><td>" + (t.ranAds ? esc(t.segmentName) : "tidak beriklan") + "</td>" +
+              CH.map(function (ch) { return "<td>" + rp(t.spend[ch]) + "</td>"; }).join("") + "</tr>";
+          }).join("") + "</table></div>";
+      }
+    }
+    if (type === "kabar") {
+      if (!r.card) {
+        h += "<p>Ini minggu terakhir. Tidak ada kartu berikutnya.</p>";
+      } else {
+        h += "<p>Minggu " + r.nextWeek + ": <b>" + esc(r.card.name) + "</b>. " + esc(r.card.story) + " " +
+             esc(byId(D.cards, r.card.id).hint) + "</p>";
+      }
+    }
+    if (type === "peta") {
+      h += '<div class="wrap"><table class="small"><tr><th>Channel</th><th>Orang yang bisa dijangkau</th><th>Terisi minggu lalu</th></tr>' +
+        r.channels.map(function (c) {
+          return "<tr><td>" + esc(c.name) + "</td><td>" + dots(c.people) + "</td><td>" +
+            (c.filledPercentLastWeek === null ? "belum ada data" : c.filledPercentLastWeek + "%") + "</td></tr>";
+        }).join("") + "</table></div>";
+    }
+    return h + '<p class="note" style="margin:6px 0 0">Tunjukkan hanya kepada tim ini.</p></div>';
+  }
+
+  function teamBlock(i, errors) {
+    var t = state.teams[i], d = state.draft[i];
+    var left = t.cash - planned(i);
+    var streak = d.angle ? Engine.angleStreak(t.history, d.angle) : 1;
+    var needsSegment = d.research === "pelanggan" || d.research === "peta";
+
+    var h = '<div class="team' + (t.cut ? " cut" : "") + '" data-team="' + i + '">' +
+      "<h3>" + esc(state.names[i]) + (t.cut ? ' <span class="badge">masa percobaan</span>' : "") + "</h3>" +
+      '<div class="money">Budget <b>' + rp(t.cash) + "</b> &middot; Kepuasan klien <b>" + t.kepuasan + "</b></div>";
+
+    h += '<div class="field"><label>1. Penawaran</label><select data-f="offer">' + options(D.offers, d.offer, "— pilih —") + "</select></div>";
+
+    h += '<div class="field"><label>2. Riset</label><div class="row"><div style="flex:1 1 150px"><select data-f="research">' +
+      D.research.map(function (r) {
+        return '<option value="' + r.id + '"' + (r.id === d.research ? " selected" : "") + ">" + esc(r.name) +
+               (r.cost ? " — " + rp(r.cost) : "") + "</option>";
+      }).join("") + "</select></div>";
+    if (needsSegment) {
+      h += '<div style="flex:1 1 130px"><select data-f="researchSegment" aria-label="Segmen yang diriset">' +
+           options(D.segments, d.researchSegment, "— segmen —") + "</select></div>";
+    }
+    if (d.research !== "lewati") {
+      h += '<div><button class="small ghost" data-report="' + i + '">' + (openReports[i] ? "Tutup laporan" : "Lihat laporan") + "</button></div>";
+    }
+    h += "</div>" + (openReports[i] ? reportHtml(i) : "") + "</div>";
+
+    h += '<div class="field"><label>3. Sudut pesan</label><select data-f="angle">' + options(D.angles, d.angle, "— pilih —") + "</select>" +
+      (streak > 1 ? '<div class="note">Minggu ke-' + streak + " berturut-turut dengan pesan ini. Orang mulai bosan.</div>" : "") + "</div>";
+
+    h += '<div class="field"><label>4. Budget iklan (dalam juta rupiah, kelipatan 0,25)</label><div class="row">' +
+      D.channels.map(function (c) {
+        return '<div><label for="s' + i + c.id + '">' + esc(c.name) + '</label><input type="number" id="s' + i + c.id +
+               '" data-spend="' + c.id + '" min="0" step="0.25" inputmode="decimal" value="' + (d.spend[c.id] / 1e6) + '"></div>';
+      }).join("") + "</div>" +
+      '<div class="left' + (left < 0 ? " over" : "") + '">Sisa setelah iklan dan riset: ' + rp(left) + "</div></div>";
+
+    h += '<div class="field"><label>5. Segmen sasaran</label><select data-f="segment">' + options(D.segments, d.segment, "— pilih —") + "</select></div>";
+
+    h += '<label class="lock"><input type="checkbox" data-f="locked"' + (d.locked ? " checked" : "") + "> Keputusan dikunci</label>" +
+      (d.locked ? "" : '<div class="note">Tidak dikunci: tim ini tidak beriklan minggu ini.</div>');
+
+    if (errors && errors.length) {
+      h += '<ul class="errors">' + errors.map(function (e) { return "<li>" + esc(e.message) + "</li>"; }).join("") + "</ul>";
+    }
+    return h + "</div>";
+  }
+
+  function renderInput(errorsByTeam) {
+    var h = '<div class="bar"><h2>Minggu ' + state.week + " dari " + D.weeks + "</h2>" +
+      '<button class="small ghost" id="reset">Mulai ulang dari awal</button></div>' +
+      cardPanel(state.cards[state.week - 1], true) + '<div class="teams">';
+    state.names.forEach(function (_, i) { h += teamBlock(i, errorsByTeam && errorsByTeam[i]); });
+    h += '</div><p style="margin-top:18px"><button id="resolve">Hitung hasil minggu ' + state.week + "</button></p>";
+    if (errorsByTeam) h += '<p class="note" style="color:var(--bad)">Masih ada keputusan yang belum bisa dikunci. Lihat catatan merah di tiap tim.</p>';
+    app.innerHTML = h;
+
+    document.getElementById("card").onchange = function () {
+      state.cards[state.week - 1] = Number(this.value);
+      save(); renderInput();
+    };
+    document.getElementById("reset").onclick = function () {
+      if (confirm("Hapus permainan ini dan mulai dari awal?")) { state = null; save(); render(); }
+    };
+    document.getElementById("resolve").onclick = resolve;
+
+    Array.prototype.forEach.call(app.querySelectorAll("[data-team]"), function (block) {
+      var i = Number(block.getAttribute("data-team"));
+      Array.prototype.forEach.call(block.querySelectorAll("[data-f]"), function (el) {
+        el.onchange = function () {
+          var f = el.getAttribute("data-f");
+          state.draft[i][f] = el.type === "checkbox" ? el.checked : el.value;
+          if (f === "research") openReports[i] = false;
+          save(); renderInput();
+        };
+      });
+      Array.prototype.forEach.call(block.querySelectorAll("[data-spend]"), function (el) {
+        el.onchange = function () {
+          var juta = Number(String(el.value).replace(",", "."));
+          state.draft[i].spend[el.getAttribute("data-spend")] = isFinite(juta) ? Math.round(juta * 1e6) : 0;
+          save(); renderInput();
+        };
+      });
+      var rb = block.querySelector("[data-report]");
+      if (rb) rb.onclick = function () { openReports[i] = !openReports[i]; renderInput(); };
+    });
+  }
+
+  /* ---- Resolving -------------------------------------------------------- */
+
+  function resolve() {
+    var errors = {}, bad = false;
+    state.names.forEach(function (_, i) {
+      if (!state.draft[i].locked) return;
+      var check = Engine.checkDecisions(decisionOf(i), state.teams[i].cash);
+      if (!check.ok) { errors[i] = check.errors; bad = true; }
+    });
+    if (bad) { renderInput(errors); return; }
+
+    var card = state.cards[state.week - 1] || null;
+    var decisions = state.names.map(function (_, i) { return decisionOf(i); });
+    var results = Engine.resolveWeek({ n: state.names.length, card: card, teams: decisions.map(function (d, i) {
+      return { id: i, decision: d, history: state.teams[i].history };
+    }) });
+
+    var before = copy(state.teams);
+    var after = results.map(function (r, i) {
+      var t = state.teams[i];
+      var next = Engine.afterWeek(t, r, state.week);
+      t.cash = next.cash; t.kepuasan = next.kepuasan; t.cut = next.cut;
+      t.history.push(r.angle);
+      t.totalProfit += r.profit; t.totalCost += r.cost; t.totalConversions += r.conversions;
+      return next;
+    });
+
+    state.log.push({ week: state.week, card: card, decisions: decisions, results: results, before: before, after: after });
+    state.view = "results";
+    openReports = {};
+    save(); render();
+  }
+
+  function undo() {
+    var last = state.log.pop();
+    state.teams = last.before;
+    state.week = last.week;
+    state.view = "input";
+    save(); render();
+  }
+
+  function nextWeek() {
+    if (state.week >= D.weeks) { state.view = "end"; save(); render(); return; }
+    state.week += 1;
+    state.draft.forEach(function (d) { d.research = "lewati"; d.researchSegment = ""; d.locked = true; });
+    state.view = "input";
+    save(); render();
+  }
+
+  /* ---- Results ---------------------------------------------------------- */
+
+  function ranking() {
+    var rows = state.names.map(function (name, i) {
+      var t = state.teams[i];
+      return { id: i, totalProfit: t.totalProfit, kepuasan: t.kepuasan, cut: t.cut,
+               totalCost: t.totalCost, totalConversions: t.totalConversions };
+    });
+    return Engine.endOfGame(rows);
+  }
+
+  function rankingTable(withResult) {
+    var h = '<div class="wrap"><table><tr><th>Peringkat</th><th>Tim</th><th>Total profit</th><th>Kepuasan klien</th>' +
+            (withResult ? "<th>Hasil akhir</th>" : "") + "</tr>";
+    ranking().forEach(function (r) {
+      var t = state.teams[r.id];
+      h += "<tr><td>" + r.rank + '</td><td class="name" style="text-align:left">' + esc(state.names[r.id]) +
+        (t.cut && !withResult ? ' <span class="badge">kontrak diputus</span>' : "") + "</td>" +
+        '<td class="' + (t.totalProfit < 0 ? "neg" : "pos") + '">' + rp(t.totalProfit) + "</td><td>" + t.kepuasan + "</td>" +
+        (withResult ? '<td class="name">' + esc(r.resultName) + "</td>" : "") + "</tr>";
+    });
+    return h + "</table></div>";
+  }
+
+  function weekTable(entry) {
+    var h = '<div class="wrap"><table><tr><th>Tim</th><th>Reach</th><th>Klik</th><th>Konversi</th><th>Pendapatan</th>' +
+      "<th>Biaya pemasaran</th><th>CAC</th><th>ROAS</th><th>Profit</th><th>Kepuasan klien</th><th>Budget minggu depan</th></tr>";
+    entry.results.forEach(function (r, i) {
+      var a = entry.after[i], b = entry.before[i];
+      h += '<tr><td class="name">' + esc(state.names[i]) + (r.locked ? "" : ' <span class="badge">tidak dikunci</span>') + "</td>" +
+        "<td>" + dots(r.reach) + "</td><td>" + dots(r.clicks) + "</td><td>" + dots(r.conversions) + "</td>" +
+        "<td>" + rp(r.revenue) + "</td><td>" + rp(r.cost) + "</td>" +
+        "<td>" + (r.cac === null ? "–" : rp(r.cac)) + "</td><td>" + (r.roas === null ? "–" : dec(r.roas, 2)) + "</td>" +
+        '<td class="' + (r.profit < 0 ? "neg" : r.profit > 0 ? "pos" : "") + '">' + rp(r.profit) + "</td>" +
+        "<td>" + b.kepuasan + " → " + a.kepuasan + (a.cut && !b.cut ? ' <span class="badge">kontrak diputus</span>' : "") + "</td>" +
+        "<td>" + (entry.week >= D.weeks ? "–" : rp(a.budgetNext)) + "</td></tr>";
+    });
+    return h + "</table></div>";
+  }
+
+  function crowdLine(entry) {
+    return D.segments.map(function (s) {
+      var count = entry.results.filter(function (r) { return r.segment === s.id; }).length;
+      return esc(s.name) + ": <b>" + count + " tim</b>";
+    }).join(" &middot; ");
+  }
+
+  function breakEven(entry) {
+    var card = byId(D.cards, entry.card);
+    var hpp = card && card.effect.hpp !== undefined ? card.effect.hpp : D.hpp;
+    return "Balik modal tanpa promo minggu ini: ROAS " + dec(1 / (1 - hpp), 2) +
+           ". Di bawah itu, pendapatan belum menutup HPP dan biaya pemasaran.";
+  }
+
+  function renderResults() {
+    var entry = state.log[state.log.length - 1];
+    var last = entry.week >= D.weeks;
+    var h = '<div class="bar"><h2>Hasil minggu ' + entry.week + "</h2>" +
+      '<button class="small ghost" id="undo">Batalkan hasil minggu ini</button>' +
+      '<button class="small ghost" id="copy">Copy semua teks</button>' +
+      '<button id="next">' + (last ? "Lihat hasil akhir" : "Lanjut ke minggu " + (entry.week + 1)) + "</button></div>";
+    h += cardPanel(entry.card, false).replace('<label for="card">Kartu kejadian minggu ini</label>', '<label>Kartu kejadian minggu ini</label>');
+    h += '<div class="panel">' + weekTable(entry) + '<div class="be">' + breakEven(entry) + "</div></div>";
+    h += '<div class="two"><div class="panel"><h3 style="margin-bottom:8px">Peringkat sementara</h3>' + rankingTable(false) + "</div>" +
+         '<div class="panel"><h3 style="margin-bottom:8px">Pasar minggu ini</h3><p>Jumlah tim per segmen sasaran:</p><p class="u-sans" style="font-size:1.1rem">' +
+         crowdLine(entry) + '</p><p class="note">Makin banyak tim di satu segmen, makin mahal menjangkau orang di sana.</p></div></div>';
+    h += '<div id="copybox"></div>';
+    app.innerHTML = h;
+
+    document.getElementById("undo").onclick = function () {
+      if (confirm("Batalkan hasil minggu " + entry.week + " dan kembali ke keputusan tim?")) undo();
+    };
+    document.getElementById("next").onclick = nextWeek;
+    document.getElementById("copy").onclick = copyAll;
+  }
+
+  function renderEnd() {
+    var h = '<div class="bar"><h2>Hasil akhir setelah ' + D.weeks + " minggu</h2>" +
+      '<button class="small ghost" id="copy">Copy semua teks</button>' +
+      '<button class="small ghost" id="reset">Mulai ulang dari awal</button></div>' +
+      '<div class="panel">' + rankingTable(true) + "</div>" +
+      '<div class="panel"><h3 style="margin-bottom:8px">Profit per minggu</h3><div class="wrap"><table><tr><th>Tim</th>';
+    state.log.forEach(function (e) { h += "<th>M" + e.week + "</th>"; });
+    h += "</tr>";
+    state.names.forEach(function (name, i) {
+      h += '<tr><td class="name">' + esc(name) + "</td>";
+      state.log.forEach(function (e) {
+        var p = e.results[i].profit;
+        h += '<td class="' + (p < 0 ? "neg" : p > 0 ? "pos" : "") + '">' + rp(p) + "</td>";
+      });
+      h += "</tr>";
+    });
+    h += '</table></div></div><div id="copybox"></div>';
+    app.innerHTML = h;
+    document.getElementById("copy").onclick = copyAll;
+    document.getElementById("reset").onclick = function () {
+      if (confirm("Hapus permainan ini dan mulai dari awal?")) { state = null; save(); render(); }
+    };
+  }
+
+  /* ---- Copy as text ----------------------------------------------------- */
+
+  function allText() {
+    var lines = ["Uji Kelas — Agensi Pemasaran", ""];
+    state.log.forEach(function (e) {
+      var card = byId(D.cards, e.card);
+      lines.push("MINGGU " + e.week + " — kartu: " + (card ? card.name : "Tanpa kartu"));
+      e.results.forEach(function (r, i) {
+        var d = e.decisions[i];
+        var name = function (list, id) { var x = byId(list, id); return x ? x.name : "-"; };
+        lines.push("  " + state.names[i] + (r.locked ? "" : " (tidak dikunci)"));
+        lines.push("    Keputusan: " + name(D.offers, d.offer) + " | " + name(D.research, d.research) + " | " + name(D.angles, d.angle) +
+                   " | " + CH.map(function (ch) { return name(D.channels, ch) + " " + rp(d.spend[ch] || 0); }).join(", ") +
+                   " | " + name(D.segments, d.segment));
+        lines.push("    Hasil: Reach " + dots(r.reach) + ", Klik " + dots(r.clicks) + ", Konversi " + dots(r.conversions) +
+                   ", Pendapatan " + rp(r.revenue) + ", Biaya pemasaran " + rp(r.cost) +
+                   ", CAC " + (r.cac === null ? "-" : rp(r.cac)) + ", ROAS " + (r.roas === null ? "-" : dec(r.roas, 2)) +
+                   ", Profit " + rp(r.profit) + ", Kepuasan klien " + e.before[i].kepuasan + " -> " + e.after[i].kepuasan);
+      });
+      lines.push("");
+    });
+    lines.push("PERINGKAT");
+    ranking().forEach(function (r) {
+      lines.push("  " + r.rank + ". " + state.names[r.id] + " — total profit " + rp(state.teams[r.id].totalProfit) +
+                 ", Kepuasan klien " + state.teams[r.id].kepuasan +
+                 (state.view === "end" ? ", " + r.resultName : ""));
+    });
+    return lines.join("\n");
+  }
+
+  function copyAll() {
+    var text = allText();
+    var box = document.getElementById("copybox");
+    box.innerHTML = '<div class="panel"><p class="note" id="copynote">Menyalin…</p><textarea readonly></textarea></div>';
+    var ta = box.querySelector("textarea");
+    ta.value = text;
+    var note = document.getElementById("copynote");
+    function manual() { ta.focus(); ta.select(); note.textContent = "Teks sudah dipilih. Tekan Copy (Ctrl+C atau Cmd+C)."; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { note.textContent = "Teks sudah disalin. Tempel di catatan atau dokumen."; }, manual);
+    } else {
+      manual();
+    }
+  }
+
+  /* ---- Start ------------------------------------------------------------ */
+
+  function render() {
+    if (!state) renderSetup();
+    else if (state.view === "results") renderResults();
+    else if (state.view === "end") renderEnd();
+    else renderInput();
+    window.scrollTo(0, 0);
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "lab-kelas",
+      "runtimeExecutable": "/usr/local/bin/node",
+      "runtimeArgs": [
+        "/Users/bertbertliussaza/Downloads/lab-kelas 5/agensi-pemasaran/dev-server.js"
+      ],
+      "port": 8765
+    },
+    {
+      "name": "lab-kelas-hp",
+      "runtimeExecutable": "/usr/bin/env",
+      "runtimeArgs": [
+        "HOST=0.0.0.0",
+        "PORT=8766",
+        "/usr/local/bin/node",
+        "/Users/bertbertliussaza/Downloads/lab-kelas 5/agensi-pemasaran/dev-server.js"
+      ],
+      "port": 8766
+    }
+  ]
+}
