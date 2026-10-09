@@ -1074,8 +1074,25 @@ screenshot and say it is recognisable **(needs you)**.
   that word. The line does not show when the card comes from walking in.
   **Done 9 Oct 2026.** Tried in the browser with Lab Tiga Engine: closed
   untouched, then closed after a save was written while it was open.
-- [ ] **51. Agensi Pemasaran: Cara bermain again, and why a week went as it
+- [x] **51. Agensi Pemasaran: Cara bermain again, and why a week went as it
   did.**
+  **Test (in `agensi-pemasaran/tests.js`, now 97):** the rules the page
+  tells are the engine's own numbers; the step it names for a week is the
+  step the engine takes, at every edge; the lines for a good week, a loss,
+  an unlocked week, the top and the bottom of the scale, the end of the
+  contract, and the week before.
+  **Done 9 Oct 2026.** Cara bermain used to be four tips on walking, shown
+  once. It now also gives the rules of the game (the week, the budget, how
+  Kepuasan klien moves, next week's budget, winning and losing), and opens
+  again from a button, with 3D on and off. Under a week's results, Aula
+  Pasar says why Kepuasan klien moved, why next week's budget is what it
+  is, and what changed against the week before.
+  Three things to know. The page now holds the rules of GDD 8 (the client's
+  mood and the budget), beside the names it already held; it still holds
+  none of the market's hidden numbers, so why reach or clicks came out as
+  they did stays what Lab Riset sells. When a week's numbers do not follow
+  the rules (the stand-in data need not), no reason is made up. And
+  `agensi-pemasaran/` is still not in git, so this change is on disk only.
 - [x] **52. The nine labs: Cara bermain, and why.** One lab at a time. This
   changes the labs on purpose, so `labs.sha256` is recorded again after each.
   **Test:** for each lab, the numbers Cara bermain gives are compared with
