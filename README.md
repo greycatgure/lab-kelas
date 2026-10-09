@@ -53,6 +53,7 @@ untuk kantor ini dan dimainkan sendiri oleh halaman, jadi bukan rekaman.
 | Mini Market | Mesin kasir, lemari minuman, etalase roti, penjual kios, pagar antrean | `kantor/assets/market/`, `agensi-pemasaran/assets/` |
 | Furniture Kit | Meja, kursi, rak, dan perabot lain di semua ruangan | `agensi-pemasaran/assets/` |
 | Food Kit | Kopi, roti, dan kue di atas meja | `agensi-pemasaran/assets/food/` |
+| Interface Sounds | Suara klik, pintu, membuka dan menutup lab, tugas selesai (diubah dari OGG ke WAV supaya bisa diputar di semua HP) | `kantor/assets/sounds/`, `agensi-pemasaran/assets/sounds/` |
 
 Model yang juga dipakai lab Agensi Pemasaran tidak disalin: kantor memakainya
 langsung dari `agensi-pemasaran/assets/`, supaya HP mengunduhnya satu kali.

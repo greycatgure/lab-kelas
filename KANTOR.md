@@ -496,6 +496,12 @@ All from Kenney Interface Sounds (CC0), converted from OGG to small WAV files
   is open.
 - **The conversion becomes a kept tool** (task 4). The picks above are by
   name only: nobody has listened to the four new ones yet.
+- **As built (tasks 4 and 42):** the four already in use are played from
+  `agensi-pemasaran/assets/sounds/`, not copied; the four new ones are in
+  `kantor/assets/sounds/` as `buka`, `tutup`, `pintu` and `salah`. In the kit
+  the opening and closing sounds are quiet, so they are played at full
+  strength and the others at half. A room's card that is already showing
+  does not make the pop-up sound a second time.
 
 ### Background music (added 9 Oct 2026, on request)
 
@@ -675,13 +681,19 @@ furnished. With all of it:
   and with the whole office in view) and write both numbers into section 8.4.
   **Test:** passes with the empty lists; fails when a 4 MB file is added to
   the first load; section 8.4 shows the two measured numbers with their date.
-- [ ] **4. Sound tool.** `kantor/tools/sounds.html`: pick OGG files from
+- [x] **4. Sound tool.** `kantor/tools/sounds.html`: pick OGG files from
   `models/`, get WAV files (22 kHz, mono, silence trimmed) into
   `kantor/assets/sounds/`.
   **Test:** converting `click_003`, `confirmation_001`, `confirmation_004`
   and `maximize_006` gives files of the same sizes as the four in
   `agensi-pemasaran/assets/sounds/` (358, 12.826, 21.628 and 16.796 bytes),
   which were made from those same four.
+  **Done 9 Oct 2026.** The page needs something to write its files, so the
+  tool is two files: `node kantor/tools/sounds.js` serves `sounds.html` and
+  writes what the page hands back. Made again, the four sounds in use come
+  out at exactly their sizes; they were made by decoding at 22 kHz mono and
+  dropping the silence before the sound (samples up to 0,003). The four new
+  ones are 4 to 27 KB.
 
 ### B. The building as data (`map.js`)
 
@@ -831,10 +843,13 @@ screenshot and say it is recognisable **(needs you)**.
   **Test:** for each of the nine labs: it opens, shows the progress already
   on the device, and closing puts the avatar back where it was. The
   "labs unchanged" test still passes.
-- [ ] **32. Coming back.** The progress board is read again on return, with a
+- [x] **32. Coming back.** The progress board is read again on return, with a
   sound when something went up.
   **Test:** a save changed by script while the lab is open shows on the board
   after closing.
+  **Done 9 Oct 2026**, with task 42: the lab's card is made again on closing,
+  and when the lab saved more progress than before, the "done" sound plays
+  in place of the closing sound.
 - [ ] **33. Labs in the frame on real phones (needs you).** All nine, on an
   iPhone and an Android phone: scrolling, typing, Copy semua teks, Export.
   **Test:** a table of nine labs by two phones, every cell "baik" or a note.
@@ -917,10 +932,16 @@ screenshot and say it is recognisable **(needs you)**.
 
 ### J. Sounds
 
-- [ ] **42. Sounds.** The eight of section 9, the shared mute switch.
+- [x] **42. Sounds.** The eight of section 9, the shared mute switch.
   **Test:** each event plays its sound once (counted by script); all sound
   files together are under 150 KB; muting in the office mutes Agensi
   Pemasaran and the other way round.
+  **Done 9 Oct 2026.** All sounds and the music together are 102 KB. Counted
+  in the preview: a button 1 click; the front door 1; a pop-up 1; a refused
+  guest book 1; a signed one 1; a ticked task 1 (none for unticking); a lab
+  opening 1, closing 1, or the "done" sound when progress went up; and
+  nothing at all with **Suara: mati**. The sounds are fetched only after the
+  first touch. Not yet heard by anyone: that is task 43.
 - [x] **42b. Background music (added on request, 9 Oct 2026).** A tune the
   page plays itself, from `kantor/music.js`; see section 9.
   **Test:** the tune's notes are checked (16 bars, in key, one melody note at

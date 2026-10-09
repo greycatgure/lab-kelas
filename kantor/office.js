@@ -148,6 +148,7 @@ var KantorOffice = (function () {
     document.body.appendChild(root);
     // Phones allow sound only after a touch: every touch in the office may be the one that starts the music.
     ["pointerdown", "touchend", "click"].forEach(function (type) { root.addEventListener(type, touched, true); });
+    root.addEventListener("click", clicked, true);
   }
 
   /* ---- The pop-up over the picture ----------------------------------------
@@ -156,7 +157,8 @@ var KantorOffice = (function () {
      popup(null) puts it away. A pop-up with a form sits at the top instead,
      so that the phone's keyboard does not cover what is being typed. */
   var sheet = null, sheetFor = null, sheetUp = false;
-  function popup(c) {
+  function popup(c, quiet) {
+    if (c && !quiet) sound("kartu");
     if (sheet) { view.removeChild(sheet); sheet = null; }
     sheetFor = c ? c.room || null : null;
     sheetUp = !!(c && c.top);
@@ -290,13 +292,14 @@ var KantorOffice = (function () {
             second: { label: g ? "Batal" : "Nanti saja", run: function () { popup(null); } },
             action: { label: "Simpan", run: function () {
               var r = M.signGuest({ nama: nama.value, npm: npm.value, kelas: kelas.value, avatar: pick }, classes());
-              if (!r.ok) { err.textContent = r.error; nama.focus(); return; }
+              if (!r.ok) { err.textContent = r.error; sound("salah"); nama.focus(); return; }
               try { localStorage.setItem(M.GUEST.key, JSON.stringify(r.value)); }
               catch (e) { err.textContent = "Browser menolak menyimpan. Pakai tab biasa, jangan Private atau Incognito."; return; }
               showWho();
               setAvatar(r.value.avatar);
+              sound("tamu");
               popup({ kicker: "Resepsionis", title: "Selamat datang, " + r.value.nama + ".",
-                      text: "Namamu sudah dicatat. Papan tugas dan papan kemajuan ada di sisi kanan resepsionis." });
+                      text: "Namamu sudah dicatat. Papan tugas dan papan kemajuan ada di sisi kanan resepsionis." }, true);
             } } });
   }
 
@@ -340,7 +343,7 @@ var KantorOffice = (function () {
       box.setAttribute("aria-label", "Sudah dikerjakan: " + plain(t.nama));
       box.onchange = function () {
         var d = ticks();
-        if (box.checked) d[t.id] = true; else delete d[t.id];
+        if (box.checked) { d[t.id] = true; sound("selesai"); } else delete d[t.id];
         try { localStorage.setItem(M.TICKS, JSON.stringify(d)); } catch (e) { /* private mode: the tick is not kept */ }
       };
       text.appendChild(el("b", "", plain(t.nama)));
@@ -431,6 +434,7 @@ var KantorOffice = (function () {
       try { audio = new AC(); } catch (e) { audio = null; return; }
     }
     if (wantsMusic()) wake();
+    loadSounds();
     if (!player && !musicAsked) {
       musicAsked = true;
       var mine = audio;
@@ -462,6 +466,47 @@ var KantorOffice = (function () {
     if (player) player.stop();
     if (audio && audio.close) { try { audio.close(); } catch (e) { /* already closed */ } }
     audio = null; player = null; musicAsked = false;
+    buffers = {}; soundsAsked = false;
+  }
+
+  /* ---- Sounds ----------------------------------------------------------------
+     Eight short sounds from Kenney's Interface Sounds (map.js lists them and
+     says when each is heard). They share the music's sound device, so they
+     too wait for a touch and follow the Suara switch. A sound that has not
+     arrived yet, or cannot be played, is simply not heard. */
+  var buffers = {}, soundsAsked = false, played = {};
+  var LOUD = { buka: 1, tutup: 1 };          // quiet in the kit, so played at full strength; the others at half
+
+  function loadSounds() {
+    if (soundsAsked || !audio) return;
+    soundsAsked = true;
+    var mine = audio;
+    Object.keys(M.SOUNDS).forEach(function (name) {
+      fetch(M.SOUNDS[name]).then(function (r) {
+        if (!r.ok) throw new Error(name);
+        return r.arrayBuffer();
+      }).then(function (data) {
+        if (audio !== mine) return;
+        mine.decodeAudioData(data, function (b) { if (audio === mine) buffers[name] = b; }, function () { /* no sound, no harm */ });
+      }).catch(function () { /* no sound, no harm */ });
+    });
+  }
+  function sound(name) {
+    if (!audio || muted() || !buffers[name]) return;
+    try {
+      var src = audio.createBufferSource(), gain = audio.createGain();
+      src.buffer = buffers[name];
+      gain.gain.value = LOUD[name] || 0.5;
+      src.connect(gain);
+      gain.connect(audio.destination);
+      src.start(0);
+      played[name] = (played[name] || 0) + 1;
+    } catch (e) { /* no sound, no harm */ }
+  }
+  // Any button, link or box that is pressed clicks.
+  function clicked(e) {
+    var t = e.target;
+    if (t && t.closest && t.closest("button, a, select, input")) sound("klik");
   }
 
   function close(reason) {
@@ -956,7 +1001,7 @@ var KantorOffice = (function () {
           zn.state = "waking";
           models(needs).then(function () {
             if (built[st.id] === st && zn.state === "waking") furnishZone(st, key);
-          }, function () { if (zn.state === "waking") zn.state = "failed"; });
+          }, function () { if (zn.state === "waking") zn.state = "failed"; if (key === zone) sound("salah"); });
         }
       } else if (w === "wake" && zn.state === "resting") zn.state = "awake";
       else if (w === "rest" && zn.state === "awake") zn.state = "resting";
@@ -1016,6 +1061,7 @@ var KantorOffice = (function () {
   function go(exit) {
     if (busy) return;
     busy = true;
+    sound("pintu");
     cover.style.opacity = "1";
     var mine = root;
     setTimeout(function () {
@@ -1105,6 +1151,10 @@ var KantorOffice = (function () {
     labEl.appendChild(frame);
     root.appendChild(labEl);
     paused = true;
+    var before = progressOf(room.lab);
+    labEl.doneBefore = before ? before.done : 0;
+    labEl.lab = room.lab;
+    sound("buka");
     tune();
     // One step of history for the lab, so that Back leads to the office and not away from the page.
     try { history.pushState({ kantorLab: lab.path }, ""); } catch (e) { /* no history: the strip still works */ }
@@ -1113,17 +1163,20 @@ var KantorOffice = (function () {
   // byHistory: the student went Back, so the step of history is already gone.
   function closeLab(byHistory) {
     if (!labEl) return;
+    var after = progressOf(labEl.lab), wentUp = !!after && after.done > labEl.doneBefore;
     labEl.parentNode.removeChild(labEl);
     labEl = null;
     paused = false;
     prev = performance.now();
     tune();
+    // Back in the office: the closing sound, or the "done" sound when the lab saved more progress than before.
+    sound(wentUp ? "selesai" : "tutup");
     if (!byHistory) {
       try { if (history.state && history.state.kantorLab) history.back(); } catch (e) { /* nothing to undo */ }
     }
     // The lab may have saved new progress: its card is made again.
     var room = sheetFor && M.room(sheetFor);
-    if (room && room.lab) popup(labCard(room));
+    if (room && room.lab) popup(labCard(room), true);
     var go = sheet && sheet.querySelector(".kt-go:not(.kt-alt)");
     if (go) go.focus();
   }
@@ -1147,6 +1200,7 @@ var KantorOffice = (function () {
     function through() {
       busy = true;
       if (t) { face(t.at[0], t.at[1]); avatar.play("interact-right"); }
+      sound("pintu");
       cover.style.opacity = "1";
       try { sessionStorage.setItem(M.BACK.key, JSON.stringify({ room: room.id, at: Date.now() })); } catch (e) { /* private mode: Back then starts on the street */ }
       var mine = root;
@@ -1229,6 +1283,7 @@ var KantorOffice = (function () {
     if (t.id === "buku-tamu") { guestBook(); return; }
     if (t.id === "papan-tugas") { taskBoard(); return; }
     if (t.id === "papan-kemajuan") { progressBoard(false); return; }
+    if (t.lab && sheet && sheetFor === t.room) return;         // the room's card is already showing, from walking in
     var card = t.lab ? labCard(M.room(t.room)) : null;
     popup(card || { kicker: nameOf(M.room(t.room)), title: t.label, text: "Bagian ini segera dibuka." });
   }
@@ -1493,6 +1548,7 @@ var KantorOffice = (function () {
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
     window.kantorOffice = function debug() {
       var out = { open: !!root, message: msg ? msg.textContent : null, stored: Object.keys(store), loaded: Object.keys(lib), models: models };
+      out.sounds = { loaded: Object.keys(buffers).sort(), played: JSON.parse(JSON.stringify(played)) };
       out.music = { sound: audio ? audio.state : null, time: audio ? audio.currentTime : null, wanted: wantsMusic(), player: player ? player.state() : null };
       out.guest = root ? guest() : null; out.avatar = avatarName; out.strip = whoName ? [whoName.textContent, whoLine.textContent] : null;
       out.goTo = goTo;

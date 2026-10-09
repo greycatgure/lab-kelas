@@ -11,7 +11,7 @@ folder utama) lewat tombol **Masuk ke Kantor Lab Bisnis**. Rancangannya ada di
 | `music.js` | Musik latar. Bukan rekaman: lagunya ditulis sebagai not, lalu dimainkan sendiri oleh halaman. Dimuat setelah sentuhan pertama, dan hanya kalau suara menyala. |
 | `tests.js` | Tes. Jalankan `node kantor/tests.js` dari folder utama. |
 | `labs.sha256` | Sidik berkas sembilan lab, supaya ketahuan kalau ada lab yang berubah. Setelah sengaja mengubah lab: `node kantor/tests.js --record-labs`. |
-| `tools/` | Alat bantu untuk yang mengembangkan (membaca ukuran model). Tidak dimuat di HP mahasiswa. |
+| `tools/` | Alat bantu untuk yang mengembangkan: membaca ukuran model, dan mengubah suara dari paket Kenney menjadi WAV (`node kantor/tools/sounds.js`, lalu buka alamat yang ditampilkannya). Tidak dimuat di HP mahasiswa. |
 | `assets/` | Model 3D yang hanya dipakai kantor ini, dan enam gambar kecil untuk memilih tokoh. Model lain dipakai langsung dari `agensi-pemasaran/assets/`, jadi tidak diunduh dua kali. |
 
 Setelah menambah atau membuang model di `map.js`, jalankan
@@ -63,4 +63,5 @@ dilepas dengan lisensi Creative Commons Zero (CC0). Terima kasih, Kenney.
 | Platformer Kit | Pohon dan pagar tanaman di jalan | `assets/nature/` |
 | Mini Market | Pagar antrean di Laci Kas Kecil | `assets/market/` |
 | Mini Characters | Lima tokoh pilihan di buku tamu dan gambar kecilnya | `assets/people/`, `assets/avatars/` |
+| Interface Sounds | Suara membuka dan menutup lab, pintu, dan tanda salah (diubah dari OGG ke WAV supaya bisa diputar di semua HP) | `assets/sounds/` |
 | Furniture Kit, Mini Characters, Mini Market, Food Kit, City Kit (Commercial) | Perabot, tokoh, mesin kasir, kopi dan roti di meja kopi, dan gedung-gedung kecil | dipakai dari `agensi-pemasaran/assets/` (kreditnya ada di `agensi-pemasaran/README.md`) |

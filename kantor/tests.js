@@ -521,6 +521,7 @@
     var needed = [];
     KantorMap.OWN.forEach(function (m) { filesOf([m]).forEach(function (f) { if (f.indexOf("kantor/assets/") === 0 && needed.indexOf(f) < 0) needed.push(f); }); });
     KantorMap.AVATARS.forEach(function (a) { needed.push(KantorMap.avatarPicture(a)); });          // the small pictures for choosing an avatar
+    Object.keys(KantorMap.SOUNDS).forEach(function (k) { if (KantorMap.SOUNDS[k].indexOf("kantor/assets/") === 0) needed.push(KantorMap.SOUNDS[k]); });   // the sounds made for this building
     equal(filesUnder("kantor/assets"), needed.sort(), "files in kantor/assets");
     KantorMap.OWN.forEach(function (m) { ok(KantorMap.allModels().indexOf(m) >= 0, "kept in kantor/assets but used nowhere: " + m); });
   });
@@ -1028,13 +1029,14 @@
       equal(p.state().playing, true, "playing again; a second start() changes nothing");
     } finally { p.stop(); }
   });
-  test("music: it is a tune the page plays, not a recording: one small file, counted as sound, and no audio file anywhere in kantor/", function () {
-    equal(KantorMap.loads().sounds, ["kantor/music.js"], "sound files");
+  test("music: it is a tune the page plays, not a recording: one small file, counted as sound, and no audio file of it anywhere in kantor/", function () {
+    equal(KantorMap.loads().sounds[0], "kantor/music.js", "the first of the sound files");
     equal(KantorMap.MUSIC, "kantor/music.js", "the music's file");
     ok(diskSize("kantor/music.js") < 20 * 1024, "music.js is " + Math.round(diskSize("kantor/music.js") / 1024) + " KB");
     var b = budget(loadFiles(), diskSize);
     ok(b.sounds > 0 && b.sounds < KantorMap.LIMITS.sounds && !b.problems.length, "sounds: " + Math.round(b.sounds / 1024) + " KB; " + b.problems.join("; "));
-    equal(filesUnder("kantor").filter(function (f) { return /\.(wav|mp3|ogg|m4a|aac|flac)$/i.test(f); }), [], "audio files in kantor/");
+    var own = Object.keys(KantorMap.SOUNDS).map(function (k) { return KantorMap.SOUNDS[k]; }).filter(function (f) { return f.indexOf("kantor/") === 0; }).sort();
+    equal(filesUnder("kantor").filter(function (f) { return /\.(wav|mp3|ogg|m4a|aac|flac)$/i.test(f); }), own, "audio files in kantor/: the short sounds, and no music");
   });
   test("music: it waits for a touch, follows the Suara switch, and is quiet while a lab is open or the page is hidden", function () {
     ok(/function wantsMusic\(\) \{ return !!root && !muted\(\) && !labEl && !document\.hidden; \}/.test(OFFICE), "the rule for when music plays");
@@ -1043,9 +1045,10 @@
     ok(/root\.addEventListener\(type, touched, true\)/.test(OFFICE), "touches in the office are not listened for");
     equal((OFFICE.match(/ownScript\(M\.MUSIC\)/g) || []).length, 1, "places where music.js is asked for");
     ok(MENU.indexOf("music") < 0, "the menu page asks for the music itself");
-    ["tune();\n    });", "paused = true;\n    tune();", "prev = performance.now();\n    tune();", 'document.addEventListener("visibilitychange", tune)', "endMusic();"].forEach(function (w) {
+    ["tune();\n    });", "prev = performance.now();\n    tune();", 'document.addEventListener("visibilitychange", tune)', "endMusic();"].forEach(function (w) {
       ok(OFFICE.indexOf(w) >= 0, "the music is not told about: " + w.replace(/\s+/g, " "));
     });
+    ok(/paused = true;[\s\S]{0,220}tune\(\);/.test(/function openLab\(room, lab\) \{[\s\S]*?\n  \}\n/.exec(OFFICE)[0]), "the music is not told that a lab has opened");
   });
 
   /* ---- Task 7: the check shows the room when it fails ------------------------- */
@@ -1235,7 +1238,9 @@
     ok(!/localStorage\.(removeItem|clear)/.test(office), "the office deletes something from the device");
     var keys = Object.keys(KantorMap.PROGRESS).map(function (l) { return KantorMap.PROGRESS[l].key; });
     [KantorMap.GUEST.key, KantorMap.TICKS, KantorMap.SOUND.key].forEach(function (k) { ok(keys.indexOf(k) < 0, k + " is a lab's own key"); });
-    ok(!/\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\.submit\(/.test(office), "the office can send something over the network");
+    ok(!/XMLHttpRequest|sendBeacon|WebSocket|EventSource|\.submit\(/.test(office), "the office can send something over the network");
+    // The one thing it fetches by hand is a sound file, by its address in map.js, and it sends nothing along.
+    equal(office.match(/\bfetch\([^)]*\)/g), ["fetch(M.SOUNDS[name])"], "what the office fetches");
     ok(MENU.indexOf('KUNCI_TAMU = "' + KantorMap.GUEST.key + '"') >= 0 && MENU.indexOf('KUNCI_TUGAS = "' + KantorMap.TICKS + '"') >= 0, "the menu page and map.js name the notes differently");
   });
   test("guest book: reception brings it out once a visit, at the top of the screen, with Simpan and Nanti saja", function () {
@@ -1527,7 +1532,7 @@
     ['button("Perabot belum termuat \\u00b7 Coba lagi", retry)', 'now.zones[key].state === "failed") now.zones[key].state = "shell"', 'addEventListener("webglcontextlost", lostPicture)',
      'removeEventListener("webglcontextlost", lostPicture)'].forEach(function (w) { ok(OFFICE.indexOf(w) >= 0, "not found in office.js: " + w); });
     ok(/function lostPicture\(e\) \{[\s\S]{0,120}close\("gagal"\);/.test(OFFICE), "a lost picture leaves a dead screen");
-    ok(/models\(needs\)\.then\([\s\S]{0,200}function \(\) \{ if \(zn\.state === "waking"\) zn\.state = "failed"; \}\)/.test(OFFICE), "a failed fetch is not caught");
+    ok(/models\(needs\)\.then\([\s\S]{0,200}function \(\) \{ if \(zn\.state === "waking"\) zn\.state = "failed";/.test(OFFICE), "a failed fetch is not caught");
   });
 
   /* ---- Task 34: the way out, and a way straight in --------------------------------- */
@@ -1557,6 +1562,61 @@
     ok(/own\.onclick = function \(\) \{\s*try \{ sessionStorage\.setItem\(M\.BACK\.key, JSON\.stringify\(\{ room: room\.id, at: Date\.now\(\) \}\)\)/.test(open), "Back would start on the street");
     ok(/\.kt-labbar a\{[^}]*height:44px/.test(OFFICE), "the link is too low to tap");
     equal(changedLabs(read), [], "labs changed: an old bookmark to a lab's own page must open what it always opened");
+  });
+
+  /* ---- Tasks 4, 42 and 32: sounds ----------------------------------------------------- */
+
+  // What a WAV file says of itself: [sample rate, channels, bits a sample, seconds].
+  function wavOf(file) {
+    var b = read(file);
+    ok(b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WAVE", file + " is not a WAV file");
+    return [b.readUInt32LE(24), b.readUInt16LE(22), b.readUInt16LE(34), (b.length - 44) / 2 / b.readUInt32LE(24)];
+  }
+
+  test("sounds: eight of them, small WAV files every phone can play, under 150 KB with the music", function () {
+    equal(Object.keys(KantorMap.SOUNDS), ["klik", "kartu", "selesai", "tamu", "buka", "tutup", "pintu", "salah"], "the sounds");
+    var total = diskSize(KantorMap.MUSIC);
+    Object.keys(KantorMap.SOUNDS).forEach(function (k) {
+      var f = KantorMap.SOUNDS[k], w = wavOf(f);
+      equal(w.slice(0, 3), [22050, 1, 16], "the kind of file of " + f);
+      ok(w[3] > 0.005 && w[3] < 0.8, k + " is " + w[3].toFixed(2) + " seconds long");
+      total += diskSize(f);
+    });
+    ok(total < KantorMap.LIMITS.sounds, "all sounds together are " + Math.round(total / 1024) + " KB");
+    equal(KantorMap.loads().sounds.length, 9, "sound files in the budget: the music and the eight");
+    ok(budget(loadFiles(), diskSize).first < 1.8 * 1024 * 1024, "the first load with the sounds");
+  });
+  test("sounds: four are the files Agensi Pemasaran ships, used in place; four were made for this building by the tool", function () {
+    var agensi = JSON.parse(/\/\*SOUNDS\*\/([\s\S]*?)\/\*END-SOUNDS\*\//.exec(text("agensi-pemasaran/index.html"))[1]);
+    var shared = Object.keys(KantorMap.SOUNDS).map(function (k) { return KantorMap.SOUNDS[k]; }).filter(function (f) { return f.indexOf("agensi-pemasaran/assets/sounds/") === 0; });
+    equal(shared.map(function (f) { return path.basename(f, ".wav"); }).sort(), agensi.slice().sort(), "the shared ones are exactly Agensi Pemasaran's");
+    var tool = text("kantor/tools/sounds.html"), make = vm.runInNewContext("(" + /var MAKE = (\{[^}]*\});/.exec(tool)[1] + ")"), used = vm.runInNewContext("(" + /var IN_USE = (\{[^}]*\});/.exec(tool)[1] + ")");
+    equal(Object.keys(make).map(function (n) { return "kantor/assets/sounds/" + n + ".wav"; }).sort(), filesUnder("kantor/assets/sounds"), "what the tool makes is what is in kantor/assets/sounds");
+    equal(make, { buka: "open_001", tutup: "close_001", pintu: "switch_002", salah: "error_004" }, "which sounds of the kit, as section 9 names them");
+    equal(used, { click: "click_003", selesai: "confirmation_001", kunci: "confirmation_004", kartu: "maximize_006" }, "the four already in use, for the tool's check");
+    // The tool's check: made again, the four in use come out at these sizes.
+    equal(agensi.map(function (n) { return diskSize("agensi-pemasaran/assets/sounds/" + n + ".wav"); }).sort(function (a, b) { return a - b; }), [358, 12826, 16796, 21628], "sizes of the four in use");
+    ok(/var RATE = 22050, QUIET = 0\.003;/.test(tool) && /POST/.test(tool) && /"127\.0\.0\.1"/.test(text("kantor/tools/sounds.js")), "the tool's settings, or it listens beyond this machine");
+  });
+  test("sounds: each is heard at its moment, waits for a touch and follows the Suara switch", function () {
+    ok(/function sound\(name\) \{\s*if \(!audio \|\| muted\(\) \|\| !buffers\[name\]\) return;/.test(OFFICE), "a sound could play with sound off or before a touch");
+    ok(/function loadSounds\(\) \{\s*if \(soundsAsked \|\| !audio\) return;/.test(OFFICE) && /if \(wantsMusic\(\)\) wake\(\);\s*loadSounds\(\);/.test(OFFICE), "the sounds are asked for before a touch");
+    [['root.addEventListener("click", clicked, true)', "a button"], ['if (c && !quiet) sound("kartu");', "a pop-up"], ['d[t.id] = true; sound("selesai");', "a task ticked"],
+     ['sound("tamu");', "the guest book signed"], ['sound("buka");', "a lab opening"], ['sound(wentUp ? "selesai" : "tutup");', "coming back from a lab"],
+     ['sound("pintu");', "a door"], ['err.textContent = r.error; sound("salah");', "a refusal"], ['if (key === zone) sound("salah");', "a room that cannot be fetched"]].forEach(function (c) {
+      ok(OFFICE.indexOf(c[0]) >= 0, "no sound for " + c[1]);
+    });
+    equal((OFFICE.match(/sound\("pintu"\)/g) || []).length, 2, "doors with a sound: the front door and the wing's");
+    var played = {};
+    (OFFICE.match(/sound\("([a-z]+)"\)/g) || []).forEach(function (c) { played[c.slice(7, -2)] = true; });
+    ["selesai", "tutup"].forEach(function (n) { played[n] = true; });
+    equal(Object.keys(played).sort(), Object.keys(KantorMap.SOUNDS).sort(), "every sound is used, and no sound that is not listed");
+  });
+  test("sounds: coming back from a lab, more progress than before is the 'done' sound, and the card is made again", function () {
+    var open = /function openLab\(room, lab\) \{[\s\S]*?\n  \}\n/.exec(OFFICE)[0], close = /function closeLab\(byHistory\) \{[\s\S]*?\n  \}\n/.exec(OFFICE)[0];
+    ok(/labEl\.doneBefore = before \? before\.done : 0;/.test(open), "what was done before is not noted");
+    ok(/var after = progressOf\(labEl\.lab\), wentUp = !!after && after\.done > labEl\.doneBefore;/.test(close), "progress is not compared");
+    ok(close.indexOf("popup(labCard(room), true);") >= 0, "the card is not made again, or it makes the pop-up sound on top");
   });
 
   /* ---- Report ------------------------------------------------------------ */
