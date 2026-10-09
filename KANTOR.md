@@ -879,12 +879,18 @@ screenshot and say it is recognisable **(needs you)**.
   whole-office view draws 139 things a frame, against the limit of 150: the
   next furnished room will pass it unless far rooms are drawn as shells in
   that view (task 41).
-- [ ] **36. Shared files.** Models both offices use are loaded from
+- [x] **36. Shared files.** Models both offices use are loaded from
   `agensi-pemasaran/assets/`.
   **Test:** no file exists in both `kantor/assets/` and
   `agensi-pemasaran/assets/`; after walking the building, opening the wing
   downloads only the files the building did not already have (checked in the
   browser's network list).
+  **Done 9 Oct 2026, as far as it can be here.** A test shows that no file is
+  kept twice, and that every shared model and kit picture is asked for at
+  the very address Agensi Pemasaran asks for, so a browser that has one has
+  the other. The second half of this test, the network list, cannot be read
+  on the local test server, which tells the browser to keep nothing; it is
+  to be looked at on the published site (task 48).
 - [ ] **37. A link back (needs your go-ahead).** **← Kantor Lab Bisnis**
   inside Agensi Pemasaran. This changes that lab.
   **Test:** Agensi Pemasaran's own 95 tests still pass; the link returns to
@@ -905,10 +911,16 @@ screenshot and say it is recognisable **(needs you)**.
   most 150 draw calls along the corridor and 157 anywhere.
   One difference from the first wording: walking to a room also wakes its
   neighbours within 8 units, not that room alone.
-- [ ] **39. The student's rooms first.** Quiet loading of the class's rooms
+- [x] **39. The student's rooms first.** Quiet loading of the class's rooms
   once reception is awake.
   **Test:** after ten idle seconds in reception as a 5BDB student, that
   class's rooms are awake and no other room's files were requested.
+  **Done 9 Oct 2026.** One difference from the first wording: the rooms are
+  made ready (their models fetched), not awake, and the rooms near the front
+  door wake by the 8-unit rule whatever the class. In the preview, after six
+  seconds in reception: as a 5NB student Ruang Rancang and Studio Kode were
+  ready; as a 5BDB student Lab Tiga Engine was, and Studio Kode's files had
+  not been asked for; with no guest book nothing was fetched ahead.
 - [x] **40. Slow phones and lost connections.** The switch-off below 18
   frames a second, back to the menu with a message; "Coba lagi" for models.
   **Test:** at 10 frames a second the menu appears with the message and the

@@ -1007,6 +1007,27 @@ var KantorOffice = (function () {
       else if (w === "rest" && zn.state === "awake") zn.state = "resting";
       if (zn.group) zn.group.visible = zn.state === "awake" && (!whole || key === "luar" || key === hall || key === zone);
     });
+    ahead(st);
+  }
+  /* The student's own rooms first (KANTOR.md, section 8.3): once reception is
+     furnished and nothing else is being fetched, the models of the rooms of
+     the student's class are asked for quietly, one room at a time. Nothing is
+     drawn for it; the room is simply ready when the student walks up to it.
+     Without a class in the guest book, nothing is fetched ahead. */
+  var aheadBusy = false, aheadDone = {};
+  function ahead(st) {
+    if (st.id !== "gedung" || aheadBusy || !st.zones.resepsionis || st.zones.resepsionis.state !== "awake") return;
+    if (Object.keys(st.zones).some(function (key) { return st.zones[key].state === "waking"; })) return;
+    var g = guest();
+    if (!g || !g.kelas) return;
+    var next = M.SCENES.gedung.rooms.filter(function (r) {
+      var lab = labOf(r);
+      return lab && plain(lab.kelas || "") === g.kelas && st.zones[r.id].state === "shell" && !aheadDone[r.id];
+    })[0];
+    if (!next) return;
+    aheadBusy = true;
+    aheadDone[next.id] = true;
+    models(M.zoneModels("gedung", next.id)).then(function () { aheadBusy = false; }, function () { aheadBusy = false; });
   }
   /* A room whose models could not be fetched (the connection dropped) stays a
      shell, and everything else goes on. When that is the room the avatar is
@@ -1483,7 +1504,7 @@ var KantorOffice = (function () {
     DIR = new THREE.Vector3(7.5, 6.9, 7.5).normalize();
     ray = new THREE.Raycaster();
     point = new THREE.Vector2();
-    lastW = 0; lastH = 0; inset = 0; built = {}; now = null;
+    lastW = 0; lastH = 0; inset = 0; built = {}; now = null; aheadBusy = false; aheadDone = {};
     renderer.domElement.addEventListener("click", tap);
     renderer.domElement.addEventListener("webglcontextlost", lostPicture);
     speed = { scene: null, warm: 0, frames: 0, time: 0, judged: {} };

@@ -1619,6 +1619,35 @@
     ok(close.indexOf("popup(labCard(room), true);") >= 0, "the card is not made again, or it makes the pop-up sound on top");
   });
 
+  /* ---- Tasks 36 and 39: shared files, and the student's rooms first ------------------- */
+
+  test("shared: a model both offices use is asked for at the very same address by both, and so are the kits' pictures", function () {
+    var agensi = JSON.parse(/\/\*ASSETS\*\/([\s\S]*?)\/\*END-ASSETS\*\//.exec(text("agensi-pemasaran/index.html"))[1]);
+    // Agensi Pemasaran's page is in agensi-pemasaran/ and asks for "assets/<name>.glb": from the root, that is this address.
+    ok(text("agensi-pemasaran/index.html").indexOf('loader.load("assets/" + name + ".glb"') >= 0, "Agensi Pemasaran asks for its models some other way");
+    var theirs = agensi.map(function (n) { return "agensi-pemasaran/assets/" + n + ".glb"; }), both = 0;
+    KantorMap.allModels().forEach(function (m) {
+      if (KantorMap.OWN.indexOf(m) >= 0) { ok(agensi.indexOf(m) < 0, m + " is kept here although Agensi Pemasaran ships it"); return; }
+      ok(theirs.indexOf(KantorMap.file(m)) >= 0, KantorMap.file(m) + " is not an address Agensi Pemasaran asks for");
+      both++;
+    });
+    ok(both > 40, "models shared by the two offices: " + both);
+    // Pictures: every picture file the building needs from a kit Agensi Pemasaran ships is that kit's file in its folder.
+    var pictures = {};
+    KantorMap.allModels().forEach(function (m) { filesOf([m]).slice(1).forEach(function (f) { pictures[f] = true; }); });
+    equal(Object.keys(pictures).sort(), ["agensi-pemasaran/assets/Textures/colormap.png", "agensi-pemasaran/assets/city/Textures/colormap.png",
+          "agensi-pemasaran/assets/food/Textures/colormap.png", "kantor/assets/nature/Textures/colormap.png"], "picture files the building asks for");
+  });
+  test("ahead: the rooms of the student's class are fetched quietly once reception is furnished, one at a time, and only with a class", function () {
+    var ahead = /function ahead\(st\) \{[\s\S]*?\n  \}\n/.exec(OFFICE)[0];
+    ok(/st\.zones\.resepsionis\.state !== "awake"\) return;/.test(ahead), "it does not wait for reception");
+    ok(/state === "waking"; \}\)\) return;/.test(ahead) && /if \(st\.id !== "gedung" \|\| aheadBusy/.test(ahead), "it fetches while something else is being fetched, or several rooms at once");
+    ok(/if \(!g \|\| !g\.kelas\) return;/.test(ahead) && /plain\(lab\.kelas \|\| ""\) === g\.kelas/.test(ahead), "it fetches for a visitor without a class, or rooms of other classes");
+    ok(ahead.indexOf("furnishZone") < 0 && /models\(M\.zoneModels\("gedung", next\.id\)\)/.test(ahead), "it draws the rooms instead of only fetching their models");
+    // Every class of the menu has rooms in the building or on the street.
+    CLASSES.forEach(function (k) { ok(menuLabs().some(function (l) { return decoded(l.kelas) === k; }), "no lab for " + k); });
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;
