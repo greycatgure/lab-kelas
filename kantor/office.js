@@ -937,7 +937,53 @@ var KantorOffice = (function () {
   function peopleOf(st) {
     var out = [];
     Object.keys(st.zones).forEach(function (key) { var zn = st.zones[key]; if (zn.state === "awake" && zn.group.visible) out = out.concat(zn.people); });
+    if (st.id === "gedung") pool.forEach(function (c) { if (c.room && c.char.group.visible) out.push(c.char); });
     return out;
+  }
+
+  /* ---- Colleagues (KANTOR.md, section 5) ---------------------------------------
+     Three figures share the whole building. Each sits in one of the furnished
+     lab rooms nearest the avatar, on a chair that is already there; when the
+     avatar moves on, they turn up in the rooms it comes to. Their files are
+     fetched last of all, one at a time, and the building is complete without
+     them. */
+  var pool = [], poolBusy = false, poolGaveUp = false;
+
+  function colleagues(st) {
+    if (st.id !== "gedung" || !avatar) return;
+    var p = avatar.group.position;
+    // The furnished rooms that have a seat for a colleague, nearest first.
+    var rooms = M.SCENES.gedung.rooms.filter(function (r) { return r.colleague && st.zones[r.id].state === "awake"; }).map(function (r) {
+      var mid = M.middle(r.rect);
+      return { id: r.id, d: (mid[0] - p.x) * (mid[0] - p.x) + (mid[1] - p.z) * (mid[1] - p.z) };
+    }).sort(function (a, b) { return a.d - b.d; }).slice(0, M.POOL.length).map(function (r) { return r.id; });
+    pool.forEach(function (c) { if (c.room && rooms.indexOf(c.room) < 0) { c.room = null; c.char.group.visible = false; } });
+    rooms.forEach(function (id) {
+      if (pool.some(function (c) { return c.room === id; })) return;
+      var free = pool.filter(function (c) { return !c.room; })[0];
+      if (!free) return;
+      var room = M.room(id), o = M.middle(room.rect), seat = room.colleague;
+      free.room = id;
+      free.char.group.position.set(o[0] + seat[0], seat[4] || 0, o[1] + seat[1]);
+      free.char.group.rotation.y = seat[2] * Math.PI / 180;
+      free.char.play(seat[3] || "idle");
+    });
+    // In the whole-office view a room drawn as a shell shows nobody.
+    pool.forEach(function (c) { if (c.room) c.char.group.visible = !!st.zones[c.room].group && st.zones[c.room].group.visible; });
+    // One more colleague is fetched when a room is waiting for one and nothing else is being fetched.
+    var waking = Object.keys(st.zones).some(function (key) { return st.zones[key].state === "waking"; });
+    if (pool.length < M.POOL.length && rooms.length > pool.length && !poolBusy && !poolGaveUp && !aheadBusy && !waking) {
+      var name = M.POOL[pool.length];
+      poolBusy = true;
+      model(name).then(function () {
+        poolBusy = false;
+        if (built.gedung !== st) return;
+        var ch = character(name);
+        ch.group.visible = false;
+        st.group.add(ch.group);
+        pool.push({ char: ch, room: null });
+      }, function () { poolBusy = false; poolGaveUp = true; });         // no colleagues this time; the building is whole without them
+    }
   }
 
   // Put one zone's furniture in: its models have all arrived.
@@ -1015,6 +1061,7 @@ var KantorOffice = (function () {
       if (zn.group) zn.group.visible = zn.state === "awake" && (!whole || key === "luar" || key === "nanti" || key === hall || key === zone);
     });
     ahead(st);
+    colleagues(st);
   }
   /* The student's own rooms first (KANTOR.md, section 8.3): once reception is
      furnished and nothing else is being fetched, the models of the rooms of
@@ -1520,7 +1567,7 @@ var KantorOffice = (function () {
     DIR = new THREE.Vector3(7.5, 6.9, 7.5).normalize();
     ray = new THREE.Raycaster();
     point = new THREE.Vector2();
-    lastW = 0; lastH = 0; inset = 0; built = {}; now = null; aheadBusy = false; aheadDone = {};
+    lastW = 0; lastH = 0; inset = 0; built = {}; now = null; aheadBusy = false; aheadDone = {}; pool = []; poolBusy = false; poolGaveUp = false;
     renderer.domElement.addEventListener("click", tap);
     renderer.domElement.addEventListener("webglcontextlost", lostPicture);
     speed = { scene: null, warm: 0, frames: 0, time: 0, judged: {} };
@@ -1595,6 +1642,7 @@ var KantorOffice = (function () {
       out.x = avatar.group.position.x; out.z = avatar.group.position.z;
       out.walking = path.length > 0;
       out.busy = busy; out.furnished = has(now, zone); out.paused = paused;
+      out.colleagues = pool.map(function (c) { return c.room; });
       out.car = now.traffic ? { x: now.traffic.x, waiting: now.traffic.wait > 0 } : null;
       out.retry = retryBtn ? retryBtn.style.display !== "none" : false; out.judged = Object.keys(speed.judged);
       out.zones = {}; Object.keys(now.zones).forEach(function (key) { out.zones[key] = now.zones[key].state + (now.zones[key].group && !now.zones[key].group.visible ? " (hidden)" : ""); });

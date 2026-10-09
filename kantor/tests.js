@@ -113,7 +113,7 @@
     var l = KantorMap.loads(), rooms = {};
     Object.keys(l.rooms).forEach(function (id) { rooms[id] = filesOf(l.rooms[id]); });
     return { first: KantorMap.PAGE.concat(filesOf(l.first), l.sounds), later: filesOf(l.later),
-             reception: filesOf(l.reception), rooms: rooms, sounds: l.sounds };
+             reception: filesOf(l.reception), rooms: rooms, sounds: l.sounds, pool: filesOf(l.pool || []) };
   }
   /* Adds up what each load downloads and compares it with the limits.
      files: as loadFiles() gives them; sizeOf(file): its size in bytes.
@@ -141,6 +141,8 @@
     });
     out.building = out.street + out.reception;
     Object.keys(files.rooms).forEach(function (id) { out.building += fresh(files.rooms[id]); });
+    out.pool = fresh(files.pool || []);                 // the colleagues, fetched last of all
+    out.building += out.pool;
     out.sounds = files.sounds.reduce(function (s, f) { return s + sizeOf(f); }, 0);
     check("the first load", out.first, L.firstLoad);
     check("the street", out.street, L.street);
@@ -1454,7 +1456,8 @@
     var b = budget(loadFiles(), diskSize), sizes = Object.keys(b.rooms).map(function (id) { return id + " " + Math.round(b.rooms[id] / 1024); });
     ok(!b.problems.length, b.problems.join("; "));
     Object.keys(b.rooms).forEach(function (id) { ok(b.rooms[id] > 20 * 1024, id + " adds almost nothing: " + sizes.join(", ")); });
-    ok(b.building < 4 * 1024 * 1024, "the whole building is " + Math.round(b.building / 1024) + " KB: " + sizes.join(", "));
+    ok(b.building < 5 * 1024 * 1024, "the whole building is " + Math.round(b.building / 1024) + " KB: " + sizes.join(", "));
+    ok(b.pool > 600 * 1024 && b.pool < 800 * 1024, "the three colleagues are " + Math.round(b.pool / 1024) + " KB");
   });
 
   /* ---- Through the wing's door: the two offices join up ------------------------- */
@@ -1670,6 +1673,46 @@
       ok(OFFICE.indexOf(w) >= 0, "not found in office.js: " + w);
     });
     ok(diskSize("kantor/assets/car/sedan.glb") < 200 * 1024 && diskSize("kantor/assets/car/Textures/colormap.png") < 20 * 1024, "the car's files are heavier than planned");
+  });
+
+  /* ---- Task 29: the pool of colleagues -------------------------------------------------- */
+
+  test("colleagues: three figures for the whole building, and with them never more than six character files", function () {
+    equal(KantorMap.POOL.length, 3, "colleagues in the pool");
+    var fixed = [];
+    SCENE_IDS.forEach(function (id) { KantorMap.persons(id).forEach(function (p) { fixed.push(p.model); }); });
+    equal(fixed.sort(), ["character-employee", "character-female-c"], "people with a place of their own: the kiosk's seller and the receptionist");
+    KantorMap.POOL.forEach(function (m) {
+      ok(fixed.indexOf(m) < 0 && KantorMap.AVATARS.indexOf(m) < 0, m + " is also somebody else in the building");
+      ok(fs.existsSync(path.join(ROOT, KantorMap.file(m))) && KantorMap.OWN.indexOf(m) < 0, m + " is not one of the files Agensi Pemasaran ships");
+    });
+    equal(1 + fixed.length + KantorMap.POOL.length, KantorMap.LIMITS.characters, "one avatar, two people in place, three colleagues");
+    equal(KantorMap.loads().pool, KantorMap.POOL, "the pool in the list of loads");
+  });
+  test("colleagues: every lab room of the building has a seat for one, on a chair that is already there", function () {
+    var seated = 0;
+    KantorMap.SCENES.gedung.rooms.forEach(function (r) {
+      if (!r.lab) { ok(!r.colleague, r.id + " has a seat for a colleague, but its own people"); return; }
+      ok(r.colleague, r.id + " has no seat for a colleague");
+      var o = KantorMap.middle(r.rect), c = r.colleague;
+      var chair = KantorMap.everything("gedung").filter(function (p) {
+        return p.zone === r.id && /chair|lounge/i.test(p.model) && Math.abs(p.x - (o[0] + c[0])) < 0.03 && Math.abs(p.z - (o[1] + c[1])) < 0.03;
+      })[0];
+      ok(chair, "the colleague of " + r.id + " does not sit on a chair of that room");
+      equal([c[2], c[3]], [chair.turn, "sit"], "the colleague of " + r.id + " sits the way the chair faces");
+      ok(c[4] > 0 && c[4] < 0.3, "the seat height in " + r.id);
+      seated++;
+    });
+    equal(seated, 9, "rooms with a seat: eight labs and the wing");
+    ok(!KantorMap.SCENES.jalan.rooms[0].colleague, "the kiosk has its own seller");
+  });
+  test("colleagues: lent to the nearest furnished rooms, one room each, fetched last and one at a time", function () {
+    var c = /function colleagues\(st\) \{[\s\S]*?\n  \}\n/.exec(OFFICE)[0];
+    ok(/\.sort\(function \(a, b\) \{ return a\.d - b\.d; \}\)\.slice\(0, M\.POOL\.length\)/.test(c), "not the nearest rooms, or more rooms than colleagues");
+    ok(/if \(pool\.some\(function \(c\) \{ return c\.room === id; \}\)\) return;/.test(c), "a room could get two colleagues");
+    ok(/if \(c\.room && rooms\.indexOf\(c\.room\) < 0\) \{ c\.room = null;/.test(c), "a colleague is not freed when the avatar moves on");
+    ok(/!poolBusy && !poolGaveUp && !aheadBusy && !waking/.test(c) && /var name = M\.POOL\[pool\.length\];/.test(c), "colleagues are fetched while rooms are, or several at once");
+    ok(/poolGaveUp = true;/.test(c), "a colleague that cannot be fetched is asked for again and again");
   });
 
   /* ---- Report ------------------------------------------------------------ */

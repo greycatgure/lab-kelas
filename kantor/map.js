@@ -228,6 +228,9 @@ var KantorMap = (function () {
     "character-employee": [-0.3903, 0, -0.2109, 0.3903, 0.7234, 0.1905],
     "character-female-a": [-0.5494, 0, -0.2919, 0.5494, 0.7755, 0.2076],
     "character-female-c": [-0.3836, 0, -0.2919, 0.3836, 0.7755, 0.2076],
+    "character-male-a": [-0.3836, 0, -0.1724, 0.3836, 0.6713, 0.1676],
+    "character-male-c": [-0.3836, 0, -0.188, 0.3836, 0.7928, 0.2726],
+    "character-male-e": [-0.3836, 0, -0.1724, 0.3836, 0.676, 0.1696],
     "city/building-e": [-0.82, 0, -0.5039, 0.82, 0.893, 0.5039],
     "city/detail-awning-wide": [-0.4, 0, 0.1, 0.4, 0.4, 0.2479],
     "city/detail-parasol-a": [-0.1732, 0, -0.2, 0.1732, 0.45, 0.2],
@@ -288,6 +291,13 @@ var KantorMap = (function () {
   var AVATARS = ["character-female-a", "people/character-female-b", "people/character-female-d",
                  "people/character-male-b", "people/character-male-d", "people/character-male-f"];
   function avatarPicture(name) { return HERE + "avatars/" + name.split("/").pop() + ".png"; }
+  /* The pool of colleagues (KANTOR.md, section 5): three figures, lent to the
+     rooms nearest the avatar. A room says where its colleague sits with
+     `colleague: [x, z, turn, animation, y]`, always on a chair that is already
+     there, so that nobody new is in the way. With the avatar, the
+     receptionist and the kiosk's seller that makes six character files at
+     most. They are fetched last of all, one at a time. */
+  var POOL = ["character-male-a", "character-male-c", "character-male-e"];
   var PERSON = 0.8, SPEED = 2.3;         // how tall a person is, and how fast the avatar walks
 
   /* ---- What each load needs ----------------------------------------------
@@ -301,7 +311,7 @@ var KantorMap = (function () {
     var out = { first: unique([AVATAR].concat(everything("jalan").filter(function (p) { return p.zone !== "nanti"; }).map(function (p) { return p.model; }))),
                 later: unique(persons("jalan").map(function (p) { return p.model; }).concat(zoneModels("jalan", "nanti"))),
                 reception: unique(of("gedung", function (z) { return z === null || z === "koridor" || z === "resepsionis"; })),
-                rooms: {}, sounds: [MUSIC].concat(Object.keys(SOUNDS).map(function (k) { return SOUNDS[k]; })) };
+                pool: POOL.slice(), rooms: {}, sounds: [MUSIC].concat(Object.keys(SOUNDS).map(function (k) { return SOUNDS[k]; })) };
     SCENES.gedung.rooms.forEach(function (r) {
       if (r.id !== "resepsionis") out.rooms[r.id] = unique(of("gedung", function (z) { return z === r.id; }));
     });
@@ -353,6 +363,8 @@ var KantorMap = (function () {
                 size: a number is a plain scale; "h0.6" or "w1.2" makes the
                 model that high or that wide
        people   [character, x, z, turn, animation, y]
+       colleague  [x, z, turn, animation, y]: where one of the pool's three
+                colleagues sits when this room is among the nearest
        signs    [picture, x, y, z, width, height, turn]: a flat picture drawn by
                 the page, hung on a wall (a scene has such a list too)
        shapes   [west, east, bottom, top, north, south, colour]: plain boxes drawn
@@ -438,6 +450,7 @@ var KantorMap = (function () {
                     ["laptop", -0.55, -0.6, 180, TOP, "w0.3"], ["laptop", 0.5, -0.62, 180, TOP, "w0.3"], ["books", 0.0, -0.55, 20, TOP, 1.6],
                     ["chairDesk", -0.5, -1.25, 0, 0, 1.1], ["chairDesk", 0.45, -1.25, 0, 0, 1.1],
                     ["bookcaseOpen", -2.2, 0.6, 90, 0, 1.4], ["bookcaseOpen", -2.2, 1.2, 90, 0, 1.4], ["pottedPlant", 2.15, 2.0, 0, 0, 1.4], ["lampSquareFloor", 2.2, -2.1, 0, 0, 1.4] ],
+          colleague: [-0.5, -1.25, 0, "sit", 0.1],
           stations: [ { id: "meja-tulis", lab: true, at: [0, -0.6], stand: [0, 0.1], label: "Meja tulis", height: 0.7 } ] },
         { id: "analitik-prepost", lab: "analitik-prepost/", rect: [-7.5, -6, -2.5, -1], floor: 0xB4CCBF,
           doors: [ { side: "s", at: -5, width: 1, to: "koridor" } ],
@@ -447,6 +460,7 @@ var KantorMap = (function () {
           things: [ ["rugSquare", -0.25, -1.3, 0, 0, 1.5], ["desk", -1.3, 0.3, 0, 0, 1.25], ["computerScreen", -1.5, 0.22, 12, TOP, 1.2], ["computerScreen", -1.1, 0.22, -12, TOP, 1.2],
                     ["chairDesk", -1.3, 0.95, 180, 0, 1.1], ["desk", 1.2, 0.3, 0, 0, 1.25], ["computerScreen", 1.0, 0.22, 12, TOP, 1.2], ["computerScreen", 1.4, 0.22, -12, TOP, 1.2],
                     ["chairDesk", 1.2, 0.95, 180, 0, 1.1], ["bookcaseClosedWide", 1.9, -2.25, 0, 0, 1.2], ["pottedPlant", -2.15, -2.05, 0, 0, 1.4] ],
+          colleague: [1.2, 0.95, 180, "sit", 0.1],
           stations: [ { id: "papan-data", lab: true, at: [-0.25, -2.38], stand: [-0.25, -1.7], label: "Papan data", height: 1.3, tap: [2.9, 0.5] } ] },
         { id: "pemasaran-digital", lab: "pemasaran-digital/", rect: [-2.5, -6, 2.5, -1], floor: 0xB9C2DE,
           doors: [ { side: "s", at: 0, width: 1, to: "koridor" } ],
@@ -460,6 +474,7 @@ var KantorMap = (function () {
                     ["lampSquareFloor", -2.2, -0.9, 0, 0, 1.5], ["lampSquareFloor", -0.3, -0.9, 0, 0, 1.5],
                     ["tableRound", 1.35, 0.4, 0, 0, "w0.75"], ["laptop", 1.35, 0.35, 200, 0.35, "w0.3"], ["chairCushion", 1.35, -0.3, 0, 0, "h0.62"], ["chairCushion", 2.05, 0.4, -90, 0, "h0.62"],
                     ["cardboardBoxClosed", 2.05, -1.9, 10, 0, 1.3], ["food/bag", 1.7, -2.0, -15, 0, "h0.34"], ["pottedPlant", -2.15, 2.0, 0, 0, 1.4] ],
+          colleague: [1.35, -0.3, 0, "sit", 0.1],
           stations: [ { id: "meja-mitra", lab: true, at: [1.35, 0.4], stand: [0.55, 0.4], label: "Meja mitra", height: 0.6 } ] },
         { id: "perancangan-web", lab: "perancangan-web/", rect: [2.5, -6, 7.5, -1], floor: 0xAFC9CE,
           doors: [ { side: "s", at: 5, width: 1, to: "koridor" } ],
@@ -469,6 +484,7 @@ var KantorMap = (function () {
           things: [ ["rugRounded", 0, 0.1, 0, 0, 1.5], ["tableCross", 0, 0.1, 0, 0, "w1.4"], ["laptop", -0.3, 0.05, 20, 0.58, "w0.3"], ["books", 0.35, 0.2, -15, 0.58, 1.6],
                     ["chairCushion", 0, -0.7, 0, 0, "h0.62"], ["chairCushion", -1.05, 0.1, 90, 0, "h0.62"], ["chairCushion", 1.05, 0.1, -90, 0, "h0.62"],
                     ["cabinetTelevision", -2.2, 1.5, 90, 0, 1.3], ["televisionModern", -2.22, 1.5, 90, 0.4, 1.4], ["bookcaseOpenLow", 2.2, -1.2, -90, 0, 1.4], ["pottedPlant", 2.15, 2.0, 0, 0, 1.4] ],
+          colleague: [-1.05, 0.1, 90, "sit", 0.1],
           stations: [ { id: "meja-rancang", lab: true, at: [0, 0.1], stand: [0, 0.9], label: "Meja rancang", height: 0.75 } ] },
         { id: "perancangan-web-lanjutan", lab: "perancangan-web-lanjutan/", rect: [7.5, -6, 12.5, -1], floor: 0xA9BEC4,
           doors: [ { side: "s", at: 10, width: 1, to: "koridor" } ],
@@ -481,6 +497,7 @@ var KantorMap = (function () {
                     ["desk", -1.5, 0.55, 0, 0, 1.25], ["desk", -0.58, 0.55, 0, 0, 1.25], ["computerScreen", -1.5, 0.47, 0, TOP, 1.2], ["computerScreen", -0.58, 0.47, 0, TOP, 1.2],
                     ["computerKeyboard", -1.5, 0.7, 0, TOP, "w0.35"], ["computerKeyboard", -0.58, 0.7, 0, TOP, "w0.35"], ["chairDesk", -1.5, 1.2, 180, 0, 1.1],
                     ["desk", 1.45, -1.9, 0, 0, 1.25], ["laptop", 1.45, -1.85, 180, TOP, "w0.3"], ["trashcan", 2.2, 0.4, 0, 0, 1.0], ["pottedPlant", 2.15, 2.0, 0, 0, 1.4] ],
+          colleague: [-1.5, -0.7, 180, "sit", 0.1],
           stations: [ { id: "meja-kode", lab: true, at: [-0.58, 0.55], stand: [-0.58, 1.25], label: "Meja kode", height: 0.85 } ] },
         /* The wing of Agensi Pemasaran: in this map only its hall. On the outer
            west wall is the wing's door, with the sign of the game's client, Kopi
@@ -508,6 +525,7 @@ var KantorMap = (function () {
                     [-2.4, -2.392, 0.6, 0.9, -0.22, 0.22, 0xFBF3DE], [-2.4, -2.37, 0.47, 0.54, 0.27, 0.34, 0xF2C14E] ],
           signs: [ ["kopi", -2.42, 1.42, 0, 1.9, 0.56, 90] ],
           // The tap takes the whole door and the sign; the marker floats in front of the door, below the sign.
+          colleague: [1.95, 0.9, -90, "sit", 0.1],
           stations: [ { id: "pintu-sayap", lab: true, at: [-2.36, 0], stand: [-1.75, 0], label: "Pintu Agensi", height: 1.5, pin: 0.74, tap: [0.6, 1.2] } ] },
         // The front office: both rooms open onto reception, not onto the corridor.
         /* Laci Kas Kecil: the cashier's window. The till in the middle, with the
@@ -525,6 +543,7 @@ var KantorMap = (function () {
                     ["cardboardBoxClosed", 2.1, 1.3, 15, 0, 1.3], ["cardboardBoxClosed", 2.15, 0.85, -10, 0, 1.0], ["pottedPlant", 2.15, 2.15, 0, 0, 1.4],
                     ["trashcan", -2.2, -0.75, 0, 0, 1.0], ["lampSquareFloor", -2.25, -2.2, 0, 0, 1.4] ],
           boards: [ { picture: "kas", x: 1.05, z: -2.32, w: 1.5, h: 0.5, base: 0.85 } ],
+          colleague: [-1.55, 0.7, -90, "sit", 0.1],
           stations: [ { id: "laci-kas", lab: true, at: [-0.3, -0.4], stand: [-0.3, -1.25], label: "Laci kas", height: 0.75 } ] },
         /* Reception, 10 wide. West of the opening onto the corridor: the desk, the
            receptionist behind it and the guest book on it. East of the opening, along
@@ -552,6 +571,7 @@ var KantorMap = (function () {
           boards: [ { picture: "kertas", opts: { title: "KALENDER", kind: "kalender" }, x: 0.95, z: -2.32, w: 0.95, h: 0.7, base: 0.6 },
                     { picture: "kertas", opts: { title: "PETA DINAS", kind: "peta" }, x: 2.0, z: -2.32, w: 0.9, h: 0.7, base: 0.6 } ],
           shapes: [ [1.6, 2.2, 0, 0.55, 0.75, 1.25, 0xE4E6DE], [1.58, 2.22, 0.55, 0.6, 0.73, 1.27, 0x59616E], [1.5, 1.62, 0.3, 0.33, 0.85, 1.15, 0xFBFBF7] ],
+          colleague: [-0.9, 1.6, 150, "sit", 0.1],
           stations: [ { id: "meja-sekretaris", lab: true, at: [0.3, 0.2], stand: [0.3, 0.9], label: "Meja sekretaris", height: 0.7 } ] },
         { id: "kewirausahaan", lab: "kewirausahaan/", rect: [7.5, 1, 12.5, 6], floor: 0xD9BDB2,
           doors: [ { side: "n", at: 8.5, width: 1, to: "koridor" } ],
@@ -561,6 +581,7 @@ var KantorMap = (function () {
                     ["bookcaseOpen", 2.2, -0.9, -90, 0, 1.4], ["cardboardBoxClosed", 1.9, 1.8, 10, 0, 1.4], ["cardboardBoxClosed", 2.15, 1.3, -15, 0, 1.2],
                     ["cardboardBoxClosed", 1.95, 1.75, 30, 0.39, 1.0], ["cardboardBoxClosed", 1.4, 2.1, 0, 0, 1.1], ["pottedPlant", -2.15, 2.15, 0, 0, 1.4] ],
           boards: [ { picture: "kertas", opts: { title: "BUSINESS MODEL CANVAS", kind: "bmc" }, x: 0.9, z: -2.32, w: 1.9, h: 0.95, base: 0.42 } ],
+          colleague: [1.05, 0.4, -90, "sit", 0.1],
           stations: [ { id: "meja-usaha", lab: true, at: [0.2, 0.4], stand: [0.2, 1.2], label: "Meja usaha", height: 0.65 } ] }
       ],
       outside: [], flats: [], signs: [],
@@ -713,7 +734,7 @@ var KantorMap = (function () {
   }
   // The name of every model the building uses, each once (this needs no sizes).
   function allModels() {
-    var out = AVATARS.slice();
+    var out = AVATARS.concat(POOL);
     Object.keys(SCENES).forEach(function (id) {
       var lists = [SCENES[id].outside || [], SCENES[id].later || [], SCENES[id].traffic ? [[SCENES[id].traffic.model]] : []];
       zones(id).forEach(function (r) { lists.push(r.things || [], r.people || []); });
@@ -922,7 +943,7 @@ var KantorMap = (function () {
               SCENES: SCENES, scene: scene, zones: zones, room: room, zoneOf: zoneOf, inside: inside, openings: openings,
               RADIUS: RADIUS, CELL: CELL, floor: floor, SOUND: SOUND, walls: walls, WALL: WALL, signs: signs, shapes: shapes, BACK: BACK, MUSIC: MUSIC, SOUNDS: SOUNDS,
               PROGRESS: PROGRESS, progress: progress, NEAR: NEAR, FAR: FAR, wanted: wanted, zoneModels: zoneModels,
-              AVATARS: AVATARS, avatarPicture: avatarPicture, GUEST: GUEST, TICKS: TICKS, guest: guest, signGuest: signGuest };
+              AVATARS: AVATARS, avatarPicture: avatarPicture, POOL: POOL, GUEST: GUEST, TICKS: TICKS, guest: guest, signGuest: signGuest };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   return api;
 })();

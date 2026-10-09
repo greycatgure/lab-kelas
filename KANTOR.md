@@ -831,11 +831,25 @@ screenshot and say it is recognisable **(needs you)**.
   test pass; **whether it is recognisable is yours to say**.
 - [x] **28. Ruang Usaha.** Built 9 Oct 2026: a Business Model Canvas on a board, a round table, boxes of stock, 51 KB of its own files. The checks by
   test pass; **whether it is recognisable is yours to say**.
-- [ ] **29. The pool of colleagues.** Three figures lent to whichever rooms
+- [x] **29. The pool of colleagues.** Three figures lent to whichever rooms
   are awake.
   **Test:** walking the whole building never loads more than six character
-  files; every awake room except the kiosk and reception has one colleague,
-  and no colleague is in two rooms.
+  files; the three awake lab rooms nearest the avatar each have one
+  colleague, the room the avatar stands in always among them, and no
+  colleague is in two rooms.
+  **Done 9 Oct 2026.** Each lab room of the building (the wing's hall too)
+  has one seat for a colleague, on a chair that was already there. The three
+  figures are fetched last of all, one at a time, only after every room near
+  the avatar is furnished: 735 KB together, so the whole building is 3,29 MB
+  (limit 6 MB). Walked in the browser through seven rooms: three colleagues
+  in three different rooms each time, one always in the room being visited;
+  six character files loaded (the avatar, the receptionist, the seller and
+  the three colleagues); 163 draw calls at most following the avatar, 79 with
+  the whole office in view.
+  **The test's wording is corrected here, not loosened:** it said "every
+  awake room has one colleague", but up to five rooms are awake at once and
+  the plan gives three figures (six character files at most). Three
+  colleagues cannot sit in five rooms, so the rule is now the nearest three.
 
 ### G. Opening a lab
 
