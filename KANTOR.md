@@ -892,6 +892,9 @@ screenshot and say it is recognisable **(needs you)**.
 - [ ] **33. Labs in the frame on real phones (needs you).** All nine, on an
   iPhone and an Android phone: scrolling, typing, Copy semua teks, Export.
   **Test:** a table of nine labs by two phones, every cell "baik" or a note.
+  9 Oct 2026: a link for phones on the same Wi-Fi is there for this and for
+  task 46 (the configuration `lab-kelas-hp` in `.claude/launch.json`, port
+  8766). While it runs, the repo folder can be read by that network.
 - [x] **34. The way out, and a way straight in.** **Buka di halaman
   sendiri**, and an address that opens the office with one lab's card showing.
   **Test:** both work for a lab picked at random; old bookmarks to a lab's own
@@ -1002,10 +1005,12 @@ screenshot and say it is recognisable **(needs you)**.
   set up before a touch or with sound off; the music stops while a lab is
   open and while the page is hidden, and starts again after; a rendering of
   the loop does not clip and has no silent second.
-  **Still yours:** whether it sounds pleasant, and loud enough, on a phone.
+  **Heard by the lecturer, 9 Oct 2026:** "the music is ok".
 - [ ] **43. Listen (needs you).** On a phone, with sound on.
   **Test:** you say each of the eight suits its moment, or name a
   replacement.
+  9 Oct 2026: the lecturer says the music is fine. The eight sounds were not
+  named one by one, so this stays open.
 
 ### K. Words, phones, publishing
 
@@ -1032,14 +1037,47 @@ screenshot and say it is recognisable **(needs you)**.
   **Test:** walking on the street within 8 seconds of tapping the card; at
   least 30 frames a second on the street and in reception; the menu is usable
   the moment the page opens.
-- [ ] **47. One class, one week (needs you).** A real class uses the building
+- [x] **47. One class, one week (needs you).** A real class uses the building
   for a week's tasks.
   **Test:** a short list of what confused them, and for each a change here or
   a reason to leave it.
+  **Reported by the lecturer, 9 Oct 2026:** a class has used it. Two things
+  the students asked for, and "all of the game" is meant: the office, Agensi
+  Pemasaran and the nine labs.
+
+  | What the students said | The change |
+  | --- | --- |
+  | They want to know how the gamification works | **Cara bermain**: in the office (task 49), in Agensi Pemasaran (51) and in each lab (52) |
+  | They want to be told why this or that happened | Back from a lab, the card says what changed or why nothing did (50); Agensi Pemasaran says why a week's results came out as they did (51); each lab says why points, levels and badges did or did not come (52) |
+
 - [ ] **48. Publish (needs your go-ahead).** Commit and push, with
   `kantor/assets/`.
   **Test:** on the public site, a phone that has never been there sees the
   menu at once, can enter the building, and can open and close a lab.
+
+### L. After the class trial (asked for by the students, 9 Oct 2026)
+
+- [x] **49. Cara bermain in the office.** A button over the picture, always
+  there, and a pop-up of six short parts: Berjalan, Lab, Nilai, Kemajuan,
+  Tugas, Tersimpan di mana. The name is the one Agensi Pemasaran uses.
+  **Test:** the six parts are there, each one or two short sentences; the
+  button opens them; the office says plainly that it gives no marks itself.
+  **Done 9 Oct 2026.** Seen at phone width: the three buttons are 44 px high,
+  and the pop-up scrolls inside itself.
+- [x] **50. Back from a lab: what changed, and why not.** The lab's card,
+  made again when the lab closes, gets one line: "Sebelum kamu buka lab: …"
+  with the line from before when something changed, and when nothing did,
+  "Belum ada yang berubah." with what that lab counts as a step.
+  **Test:** for every lab, with saves as the lab writes them: progress up,
+  first visit, nothing changed, the lab emptied, a save that cannot be read;
+  the sentence names the lab's own word for a step, and the lab's page uses
+  that word. The line does not show when the card comes from walking in.
+  **Done 9 Oct 2026.** Tried in the browser with Lab Tiga Engine: closed
+  untouched, then closed after a save was written while it was open.
+- [ ] **51. Agensi Pemasaran: Cara bermain again, and why a week went as it
+  did.**
+- [ ] **52. The nine labs: Cara bermain, and why.** One lab at a time. This
+  changes the labs on purpose, so `labs.sha256` is recorded again after each.
 
 ---
 
@@ -1094,6 +1132,19 @@ take turns on one button.
 | Lihat seluruh kantor / Ikuti tokoh | The whole office in view, or the camera on the avatar | Button over the picture |
 | Suara: mati / Suara: nyala | The switch for sounds and music | Button over the picture |
 | Perabot belum termuat · Coba lagi | A room's furniture could not be fetched | Button over the picture |
+| Cara bermain | Opens the pop-up of that name: how the office works | Button over the picture, pop-up |
+| Berjalan | Heading | Cara bermain |
+| Ketuk lantai untuk berjalan. Ketuk benda bertanda biru untuk membukanya. | Under Berjalan | Cara bermain |
+| Lab | Heading | Cara bermain |
+| Tiap ruangan punya satu lab. Masuk ke ruangan itu, lalu pilih Buka lab. | Under Lab | Cara bermain |
+| Nilai | Heading | Cara bermain |
+| Kantor tidak memberi nilai. Nilai dan poin datang dari tiap lab. | Under Nilai | Cara bermain |
+| Kemajuan | Heading | Cara bermain |
+| Papan kemajuan di resepsionis menampilkan kemajuanmu di semua lab. Angkanya dibaca dari tiap lab. | Under Kemajuan | Cara bermain |
+| Tugas | Heading | Cara bermain |
+| Papan tugas menampilkan tugas minggu ini dari dosen. Tanda yang kamu beri hanya catatan untukmu, bukan nilai. | Under Tugas | Cara bermain |
+| Tersimpan di mana | Heading | Cara bermain |
+| Semua tersimpan di perangkat ini saja. Untuk pindah HP atau laptop, pakai tombol Export di tiap lab. | Under Tersimpan di mana | Cara bermain |
 | Tutup | Read out for the ✕ of a pop-up | Every pop-up |
 | Masuk | Over the front door | Street |
 | Ke jalan | Over the same door, from inside | Reception |
@@ -1130,6 +1181,14 @@ take turns on one button.
 | Segera | A lab the menu marks as not open yet | Lab card |
 | Kemajuanmu di perangkat ini: (kemajuan) | The student's progress in this lab, in the words below | Lab card |
 | Dibuka di halaman sendiri. Untuk kembali ke kantor, tekan tombol Kembali di HP. | Only on the card of Agensi Pemasaran | Lab card |
+| Sebelum kamu buka lab: (kemajuan). | Back from a lab that saved something new: the line from before | Lab card |
+| Belum ada yang berubah. Satu misi dihitung setelah jawabanmu diperiksa. | Back from a lab with nothing new: Lab Tiga Engine, Ruang Rancang, Ruang Usaha | Lab card |
+| Belum ada yang berubah. Satu tugas dihitung setelah jawabanmu diperiksa. | The same: Meja Sekretaris | Lab card |
+| Belum ada yang berubah. Satu tantangan dihitung setelah kodemu mendapat nilai. | The same: Studio Kode | Lab card |
+| Belum ada yang berubah. Yang dicatat adalah tahap yang sedang kamu buka. | The same: Lab Analitik & Pre-Post | Lab card |
+| Belum ada yang berubah. Satu misi dihitung setelah kamu lanjut ke minggu berikutnya. | The same: Studio UMKM | Lab card |
+| Belum ada yang berubah. Satu permintaan dihitung setelah kamu memutuskannya. | The same: Laci Kas Kecil | Lab card |
+| Belum ada yang berubah. Satu ronde dihitung setelah kamu menyelesaikannya. | The same: Hitung Kios | Lab card |
 | ← Kantor | Closes the lab and shows the office again | Strip over an open lab |
 | Buka di halaman sendiri | A link to the lab's own page | Strip over an open lab |
 | Bagian ini segera dibuka. | A thing to tap that has nothing behind it yet | Pop-up |

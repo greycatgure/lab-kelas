@@ -166,15 +166,24 @@ var KantorMap = (function () {
   }
   // Where each lab keeps its progress, and how to read it.
   var PROGRESS = {
-    "copywriting-seo/":          { key: "labtigaengine.v1",  total: 10, read: missions("m", 10, "misi", "XP") },
-    "analitik-prepost/":         { key: "labanalitik.v1",    total: 4,  read: stages },
-    "pemasaran-digital/":        { key: "studioumkm.v1",     total: 10, read: umkm },
-    "perancangan-web/":          { key: "ruangrancang.v1",   total: 8,  read: missions("r", 8, "misi", "poin") },
-    "perancangan-web-lanjutan/": { key: "studiokode.v1",     total: 10, read: missions("k", 10, "tantangan", "poin") },
-    "kesekretariatan/":          { key: "mejasekretaris.v1", total: 7,  read: missions("t", 7, "tugas", "poin") },
-    "kas-kecil/":                { key: "laciKasKecil.v2",   total: 20, read: kas },
-    "kewirausahaan/":            { key: "ruangusaha.v1",     total: 10, read: missions("w", 10, "misi", "poin") },
-    "hitung-kios/":              { key: "hitungKios.v1",     total: 6,  read: kios }
+    "copywriting-seo/":          { key: "labtigaengine.v1",  total: 10, read: missions("m", 10, "misi", "XP"),
+                                   counts: "Satu misi dihitung setelah jawabanmu diperiksa." },
+    "analitik-prepost/":         { key: "labanalitik.v1",    total: 4,  read: stages,
+                                   counts: "Yang dicatat adalah tahap yang sedang kamu buka." },
+    "pemasaran-digital/":        { key: "studioumkm.v1",     total: 10, read: umkm,
+                                   counts: "Satu misi dihitung setelah kamu lanjut ke minggu berikutnya." },
+    "perancangan-web/":          { key: "ruangrancang.v1",   total: 8,  read: missions("r", 8, "misi", "poin"),
+                                   counts: "Satu misi dihitung setelah jawabanmu diperiksa." },
+    "perancangan-web-lanjutan/": { key: "studiokode.v1",     total: 10, read: missions("k", 10, "tantangan", "poin"),
+                                   counts: "Satu tantangan dihitung setelah kodemu mendapat nilai." },
+    "kesekretariatan/":          { key: "mejasekretaris.v1", total: 7,  read: missions("t", 7, "tugas", "poin"),
+                                   counts: "Satu tugas dihitung setelah jawabanmu diperiksa." },
+    "kas-kecil/":                { key: "laciKasKecil.v2",   total: 20, read: kas,
+                                   counts: "Satu permintaan dihitung setelah kamu memutuskannya." },
+    "kewirausahaan/":            { key: "ruangusaha.v1",     total: 10, read: missions("w", 10, "misi", "poin"),
+                                   counts: "Satu misi dihitung setelah jawabanmu diperiksa." },
+    "hitung-kios/":              { key: "hitungKios.v1",     total: 6,  read: kios,
+                                   counts: "Satu ronde dihitung setelah kamu menyelesaikannya." }
   };
   /* How far the student is in a lab. raw is the text the lab keeps on the
      device (null when it keeps nothing). null when the lab has no reader. */
@@ -188,6 +197,33 @@ var KantorMap = (function () {
     try { r = p.read(s); } catch (e) { r = null; }
     return r || broken;
   }
+
+  /* ---- Why this happened (asked for by the students, 9 Oct 2026) -----------
+     Back from a lab, its card says what the visit changed: the line from
+     before the lab was opened when it differs from the line now, and when
+     nothing changed, what that lab counts as a step, so that "why did my
+     progress not go up?" has an answer. before and after are what progress()
+     gave when the lab was opened and when it was closed. "" when there is
+     nothing to say. */
+  function returned(lab, before, after) {
+    var p = PROGRESS[lab];
+    if (!p || !before || !after || after.state === "rusak") return "";
+    if (before.line !== after.line) return "Sebelum kamu buka lab: " + before.line + ".";
+    return "Belum ada yang berubah. " + p.counts;
+  }
+
+  /* ---- Cara bermain (asked for by the students, 9 Oct 2026) ---------------
+     How the office works, on one pop-up: a heading and one or two short
+     sentences each. The office gives no marks of its own; it only reads what
+     each lab keeps. "Cara bermain" is what Agensi Pemasaran calls its own. */
+  var HOW = [
+    ["Berjalan", "Ketuk lantai untuk berjalan. Ketuk benda bertanda biru untuk membukanya."],
+    ["Lab", "Tiap ruangan punya satu lab. Masuk ke ruangan itu, lalu pilih Buka lab."],
+    ["Nilai", "Kantor tidak memberi nilai. Nilai dan poin datang dari tiap lab."],
+    ["Kemajuan", "Papan kemajuan di resepsionis menampilkan kemajuanmu di semua lab. Angkanya dibaca dari tiap lab."],
+    ["Tugas", "Papan tugas menampilkan tugas minggu ini dari dosen. Tanda yang kamu beri hanya catatan untukmu, bukan nilai."],
+    ["Tersimpan di mana", "Semua tersimpan di perangkat ini saja. Untuk pindah HP atau laptop, pakai tombol Export di tiap lab."]
+  ];
 
   /* ---- Where files are ---------------------------------------------------
      Models that Agensi Pemasaran already ships are used from its folder, not
@@ -942,7 +978,7 @@ var KantorMap = (function () {
               SIZES: SIZES, AVATAR: AVATAR, PERSON: PERSON, SPEED: SPEED, everything: everything, persons: persons, placed: placed, blocks: blocksOf, middle: middle, allModels: allModels, boards: boards, stations: stations, TOP: TOP,
               SCENES: SCENES, scene: scene, zones: zones, room: room, zoneOf: zoneOf, inside: inside, openings: openings,
               RADIUS: RADIUS, CELL: CELL, floor: floor, SOUND: SOUND, walls: walls, WALL: WALL, signs: signs, shapes: shapes, BACK: BACK, MUSIC: MUSIC, SOUNDS: SOUNDS,
-              PROGRESS: PROGRESS, progress: progress, NEAR: NEAR, FAR: FAR, wanted: wanted, zoneModels: zoneModels,
+              PROGRESS: PROGRESS, progress: progress, returned: returned, HOW: HOW, NEAR: NEAR, FAR: FAR, wanted: wanted, zoneModels: zoneModels,
               AVATARS: AVATARS, avatarPicture: avatarPicture, POOL: POOL, GUEST: GUEST, TICKS: TICKS, guest: guest, signGuest: signGuest };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   return api;

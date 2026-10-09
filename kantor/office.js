@@ -73,6 +73,7 @@ var KantorOffice = (function () {
     ".kt-bar i{display:block; height:100%; background:#2547C8}" +
     ".kt-row .kt-btn{min-width:74px}" +
     ".kt-row input{flex:none; width:28px; height:28px; margin:0}" +
+    ".kt-sheet p.kt-back{padding:7px 10px; background:#EEF1E6; border-left:3px solid #2547C8; border-radius:3px}" +
     ".kt-lab{position:absolute; left:0; top:0; right:0; bottom:0; z-index:10; display:flex; flex-direction:column; background:#F1F2EC}" +
     ".kt-labbar{flex:none; display:flex; align-items:center; gap:12px; height:44px; padding:0 12px 0 0; background:#17202B; color:#E7EAE2}" +
     ".kt-labbar .kt-btn{height:44px; min-width:96px; border:0; border-radius:0; background:#F2C14E; font-weight:700}" +
@@ -133,6 +134,7 @@ var KantorOffice = (function () {
     showSound();
     side.appendChild(viewBtn);
     side.appendChild(soundBtn);
+    side.appendChild(button("Cara bermain", howTo));
     // Shown only when the furniture of the room the avatar is in, or of the walkway, could not be fetched.
     retryBtn = button("Perabot belum termuat \u00b7 Coba lagi", retry);
     retryBtn.style.display = "none";
@@ -177,6 +179,7 @@ var KantorOffice = (function () {
     if (c.small) sheet.appendChild(el("p", "kt-small", c.small));
     if (c.note) sheet.appendChild(el("p", "kt-small", c.note));
     if (c.progress) sheet.appendChild(el("p", "kt-small", c.progress));
+    if (c.back) sheet.appendChild(el("p", "kt-small kt-back", c.back));
     if (c.body) sheet.appendChild(c.body);
     var buttons = el("div", "kt-two");
     [c.second, c.action].forEach(function (a, k) {
@@ -301,6 +304,19 @@ var KantorOffice = (function () {
               popup({ kicker: "Resepsionis", title: "Selamat datang, " + r.value.nama + ".",
                       text: "Namamu sudah dicatat. Papan tugas dan papan kemajuan ada di sisi kanan resepsionis." }, true);
             } } });
+  }
+
+  /* Cara bermain: how the office works, from the button over the picture. */
+  function howTo() {
+    var body = el("div", "kt-body");
+    M.HOW.forEach(function (h) {
+      var r = el("div", "kt-row"), t = el("div", "kt-rt");
+      t.appendChild(el("b", "", h[0]));
+      t.appendChild(el("span", "", h[1]));
+      r.appendChild(t);
+      body.appendChild(r);
+    });
+    popup({ kicker: "Kantor Lab Bisnis", title: "Cara bermain", body: body });
   }
 
   /* ---- The two boards -----------------------------------------------------------
@@ -1185,7 +1201,7 @@ var KantorOffice = (function () {
      description, details), and the button Buka lab. Every word of it comes
      from DAFTAR LAB in the menu page, so the menu and the office cannot
      disagree. */
-  function labCard(room) {
+  function labCard(room, back) {
     // The wing's words are in map.js for as long as Agensi Pemasaran is not in the menu.
     var lab = labOf(room) || room.card;
     if (!lab) return null;
@@ -1193,6 +1209,7 @@ var KantorOffice = (function () {
              small: lab.soon ? "Segera" : lab.meta ? plain(lab.meta) : "",
              note: room.wing && !lab.soon ? "Dibuka di halaman sendiri. Untuk kembali ke kantor, tekan tombol Kembali di HP." : "",
              progress: progressOf(room.lab) ? "Kemajuanmu di perangkat ini: " + progressOf(room.lab).line : "",
+             back: back || "",          // back from the lab: what the visit changed, or why nothing did
              action: lab.soon ? null : { label: "Buka lab", run: function () { openLab(room, lab); } } };
   }
   /* ---- A lab, opened ---------------------------------------------------------
@@ -1227,6 +1244,7 @@ var KantorOffice = (function () {
     root.appendChild(labEl);
     paused = true;
     var before = progressOf(room.lab);
+    labEl.before = before;
     labEl.doneBefore = before ? before.done : 0;
     labEl.lab = room.lab;
     sound("buka");
@@ -1239,6 +1257,7 @@ var KantorOffice = (function () {
   function closeLab(byHistory) {
     if (!labEl) return;
     var after = progressOf(labEl.lab), wentUp = !!after && after.done > labEl.doneBefore;
+    var back = M.returned(labEl.lab, labEl.before, after);
     labEl.parentNode.removeChild(labEl);
     labEl = null;
     paused = false;
@@ -1251,7 +1270,7 @@ var KantorOffice = (function () {
     }
     // The lab may have saved new progress: its card is made again.
     var room = sheetFor && M.room(sheetFor);
-    if (room && room.lab) popup(labCard(room), true);
+    if (room && room.lab) popup(labCard(room, back), true);
     var go = sheet && sheet.querySelector(".kt-go:not(.kt-alt)");
     if (go) go.focus();
   }

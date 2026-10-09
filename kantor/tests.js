@@ -1620,7 +1620,7 @@
     var open = /function openLab\(room, lab\) \{[\s\S]*?\n  \}\n/.exec(OFFICE)[0], close = /function closeLab\(byHistory\) \{[\s\S]*?\n  \}\n/.exec(OFFICE)[0];
     ok(/labEl\.doneBefore = before \? before\.done : 0;/.test(open), "what was done before is not noted");
     ok(/var after = progressOf\(labEl\.lab\), wentUp = !!after && after\.done > labEl\.doneBefore;/.test(close), "progress is not compared");
-    ok(close.indexOf("popup(labCard(room), true);") >= 0, "the card is not made again, or it makes the pop-up sound on top");
+    ok(close.indexOf("popup(labCard(room, back), true);") >= 0, "the card is not made again, or it makes the pop-up sound on top");
   });
 
   /* ---- Tasks 36 and 39: shared files, and the student's rooms first ------------------- */
@@ -1860,6 +1860,54 @@
     // The wing is not in the menu: its name and course are those of Agensi Pemasaran's own page.
     var title = /<title>([^<]+)<\/title>/.exec(text("agensi-pemasaran/index.html"))[1];
     equal([wing.name, wing.card.nm + " — " + wing.card.mk], ["Agensi Pemasaran", title], "the wing's name and card");
+  });
+
+  /* ---- After the class trial: how it works, and why (tasks 49 and 50) ---------------------
+     The students asked two things: how the game works, and why this or that
+     happened. The office answers with Cara bermain, and with a line on a
+     lab's card after the lab is closed. */
+
+  test("feedback: Cara bermain says how the office works, from a button that is always there", function () {
+    var how = KantorMap.HOW;
+    equal(how.map(function (h) { return h[0]; }), ["Berjalan", "Lab", "Nilai", "Kemajuan", "Tugas", "Tersimpan di mana"], "what Cara bermain covers");
+    how.forEach(function (h) { ok(h[1].split(/[.?!]\s+/).length <= 2 && h[1].length < 130, "too much under " + h[0]); });
+    ok(/side\.appendChild\(button\("Cara bermain", howTo\)\);/.test(OFFICE), "no button for it over the picture");
+    var fn = /function howTo\(\) \{[\s\S]*?\n  \}\n/.exec(OFFICE)[0];
+    ok(/M\.HOW\.forEach/.test(fn) && /popup\(\{ kicker: "Kantor Lab Bisnis", title: "Cara bermain", body: body \}\);/.test(fn), "the pop-up does not show the list of the map");
+    ok(text("agensi-pemasaran/index.html").indexOf("Cara bermain") >= 0, "Agensi Pemasaran calls its own by another name");
+    // The office gives no marks: it must not promise any.
+    ok(/Kantor tidak memberi nilai\./.test(how[2][1]), "where marks come from is not said");
+  });
+  test("feedback: back from a lab, the card says what the visit changed, or what that lab counts as a step", function () {
+    Object.keys(SAVES).forEach(function (lab) {
+      var start = KantorMap.progress(lab, JSON.stringify(SAVES[lab][0][0])), mid = KantorMap.progress(lab, JSON.stringify(SAVES[lab][1][0]));
+      var nothing = KantorMap.progress(lab, null), counts = KantorMap.PROGRESS[lab].counts;
+      ok(typeof counts === "string" && /^[A-Z].*\.$/.test(counts) && counts.split(" ").length <= 12, lab + ": what counts as a step is not said in one short sentence");
+      if (start.line !== mid.line) equal(KantorMap.returned(lab, start, mid), "Sebelum kamu buka lab: " + start.line + ".", lab + ": progress went up");
+      equal(KantorMap.returned(lab, nothing, mid), "Sebelum kamu buka lab: Belum mulai.", lab + ": the first visit");
+      equal(KantorMap.returned(lab, mid, mid), "Belum ada yang berubah. " + counts, lab + ": nothing changed");
+      equal(KantorMap.returned(lab, mid, nothing), "Sebelum kamu buka lab: " + mid.line + ".", lab + ": the lab was emptied");
+      equal(KantorMap.returned(lab, mid, KantorMap.progress(lab, "{")), "", lab + ": a save that cannot be read");
+      equal(KantorMap.returned(lab, null, mid), "", lab + ": nothing was noted before");
+    });
+    equal(KantorMap.returned("agensi-pemasaran/", { line: "a" }, { line: "b" }), "", "a lab the office cannot read");
+    // The step each sentence names is that lab's own word, found on the lab's own page.
+    var word = { "copywriting-seo/": "misi", "perancangan-web/": "misi", "kewirausahaan/": "misi", "pemasaran-digital/": "minggu", "kesekretariatan/": "tugas",
+                 "perancangan-web-lanjutan/": "tantangan", "kas-kecil/": "permintaan", "hitung-kios/": "ronde", "analitik-prepost/": "tahap" };
+    equal(Object.keys(word).sort(), Object.keys(KantorMap.PROGRESS).sort(), "a sentence for every lab");
+    Object.keys(word).forEach(function (lab) {
+      ok(KantorMap.PROGRESS[lab].counts.toLowerCase().indexOf(word[lab]) >= 0, lab + ": the sentence does not name its " + word[lab]);
+      ok(text(lab + "index.html").toLowerCase().indexOf(word[lab]) >= 0, lab + ": the lab itself does not say " + word[lab]);
+    });
+  });
+  test("feedback: the office notes a lab's progress when it opens and compares on closing", function () {
+    var open = /function openLab\(room, lab\) \{[\s\S]*?\n  \}\n/.exec(OFFICE)[0], close = /function closeLab\(byHistory\) \{[\s\S]*?\n  \}\n/.exec(OFFICE)[0];
+    ok(/labEl\.before = before;/.test(open), "what the lab had saved is not noted when it opens");
+    ok(/var back = M\.returned\(labEl\.lab, labEl\.before, after\);/.test(close), "nothing is compared on closing");
+    ok(/function labCard\(room, back\) \{/.test(OFFICE) && /back: back \|\| "",/.test(OFFICE), "the card has no place for the line");
+    ok(/if \(c\.back\) sheet\.appendChild\(el\("p", "kt-small kt-back", c\.back\)\);/.test(OFFICE), "the pop-up does not show the line");
+    // Walking into the room, or tapping its thing, shows the card without the line: nothing was visited.
+    ok(/var card = t\.lab \? labCard\(M\.room\(t\.room\)\) : null;/.test(OFFICE), "the line would show without a visit");
   });
 
   /* ---- Report ------------------------------------------------------------ */
