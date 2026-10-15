@@ -1326,14 +1326,15 @@
           equal(page.kepuasanRule(res).step, Engine.afterWeek(team, res, 3).kepuasanStep, "the step for a profit of " + profit + (locked ? "" : ", not locked"));
         });
       });
-      var how = pagePart(/  function tipsModal\(fixed\) \{[\s\S]*?\n  \}/, "tipsModal");
+      var how = pagePart(/  function aturanAgensi\(\) \{[\s\S]*?\n  \}/, "aturanAgensi");
       truthy(/var k = OPTIONS\.rules\.kepuasan, b = OPTIONS\.rules\.budget, R = OPTIONS\.results;/.test(how), "Cara bermain must be written from OPTIONS.rules, not typed by hand");
       ["bigProfitStep", "profitStep", "nothingSpent", "smallLossStep", "mediumLossStep", "bigLossStep", "notLocked", "extendFrom", "start"].forEach(function (f) {
         truthy(how.indexOf("k." + f) >= 0, "Cara bermain leaves out " + f);
       });
       ["normal", "happy", "happyFrom", "unhappy", "unhappyUpTo", "percobaan"].forEach(function (f) { truthy(how.indexOf("b." + f) >= 0, "Cara bermain leaves out the budget's " + f); });
-      truthy(/"tips-open": function \(\) \{ A\.tipsOpen = true; render\(\); \}/.test(PAGE) && /data-act="tips-open">Cara bermain<\/button>/.test(PAGE), "Cara bermain cannot be opened again");
-      truthy(/\(A\.d3 === "on" && tipsPending\(\)\) \|\| A\.tipsOpen/.test(PAGE) && /\(A\.tipsOpen \? tipsModal\(true\) : ""\)/.test(PAGE), "Cara bermain does not open with 3D on and with 3D off");
+      truthy(/"tips-open": function \(\) \{ if \(window\.LabKit\) LabKit\.buka\("cara"\); \}/.test(PAGE) && /data-act="tips-open">Cara bermain<\/button>/.test(PAGE), "Cara bermain cannot be opened again");
+      equal((PAGE.match(/pasangKit\(\); kartuMinggu\(\); raporAkhir\(\);/g) || []).length, 2, "the kit is not set up both with 3D on and with 3D off");
+      truthy(!/tipsModal|tipsPending|A\.tipsOpen/.test(PAGE), "the game's own pop-up for Cara bermain is still there beside the kit's");
     });
     test("page: after a week it says why Kepuasan klien moved, why the budget is what it is, and what changed", function () {
       var page = pageWhy(), M = 1000000;
@@ -1366,8 +1367,86 @@
       truthy(/var why = whyLines\(w, byWeek\(w\.week - 1\)\);/.test(own) && /why\.map\(function \(t\) \{ return "<li>" \+ esc\(t\) \+ "<\/li>"; \}\)/.test(own), "Aula Pasar does not show the lines, or shows them unescaped");
     });
 
+    /* Tasks 11 to 13 of PANDUAN.md: the game uses the shared kit of the labs. */
+    function pageKit(A) {
+      var O = JSON.parse(/\/\*OPTIONS\*\/([\s\S]*?)\/\*END\*\//.exec(PAGE)[1]);
+      var src = [pagePart(/  function dots\(x\) \{[\s\S]*?\n  \}/, "dots"), pagePart(/  function rp\(x\) \{[\s\S]*?\n  \}/, "rp"),
+                 pagePart(/  function dec\(x, digits\) \{[\s\S]*?\n  \}/, "dec"), pagePart(/  function byId\(list, id\) \{[\s\S]*?\n  \}/, "byId"),
+                 pagePart(/  function langkahAgensi\(\) \{[\s\S]*?\n  \}/, "langkahAgensi"), pagePart(/  function aturanAgensi\(\) \{[\s\S]*?\n  \}/, "aturanAgensi"),
+                 pagePart(/  var KAMUS = \[[\s\S]*?\n  \];/, "KAMUS"), pagePart(/  function umpanMinggu\(w, prev\) \{[\s\S]*?\n  \}/, "umpanMinggu"),
+                 pagePart(/  function tipsMinggu\(w, prev\) \{[\s\S]*?\n  \}/, "tipsMinggu"),
+                 pagePart(/  function kepuasanRule\(w\) \{[\s\S]*?\n  \}/, "kepuasanRule"), pagePart(/  function whyLines\(w, prev\) \{[\s\S]*?\n  \}/, "whyLines")].join("\n");
+      var box = { OPTIONS: O, A: A || { d3: "off" } };
+      require("vm").runInNewContext(src + "\nthis.langkahAgensi = langkahAgensi; this.aturanAgensi = aturanAgensi; this.KAMUS = KAMUS; this.umpanMinggu = umpanMinggu;", box);
+      return box;
+    }
+    var KIT = require("../lab-kit/kit.js");
+    test("page: loads the labs' kit by its one line and guards every call to it", function () {
+      equal((PAGE.match(/<script src="\.\.\/lab-kit\/kit\.js"><\/script>/g) || []).length, 1, "the one line");
+      truthy(PAGE.indexOf('<script src="../lab-kit/kit.js"></script>') < PAGE.indexOf("/* Agensi Pemasaran — the student game."), "the kit is loaded after the game's script");
+      PAGE.split("\n").forEach(function (line) {
+        if (line.indexOf("LabKit.") >= 0 && !/^\s*(\/\/|\/\*|\*)/.test(line)) truthy(/window\.LabKit/.test(line), "a call of the kit that is not guarded: " + line.trim());
+      });
+    });
+    test("page: Cara bermain's steps and the Kamus, in plain short sentences (PANDUAN.md 4.1)", function () {
+      var off = pageKit({ d3: "off" }), on = pageKit({ d3: "on" }), loading = pageKit({ d3: "loading" });
+      equal([off.langkahAgensi().length, on.langkahAgensi().length, loading.langkahAgensi().length], [5, 6, 6], "steps without 3D, with it, and while it loads");
+      equal(on.langkahAgensi()[0].judul, "Berjalan di kantor", "with 3D on, walking comes first");
+      on.langkahAgensi().forEach(function (st) {
+        st.teks.split(/(?<=[.?!])\s+/).forEach(function (sentence) { truthy(sentence.split(/\s+/).length <= 15, "too long: " + sentence); });
+      });
+      var rules = off.aturanAgensi().map(function (r) { return (r.teks || "") + " " + (r.isi || []).join(" "); }).join(" ");
+      truthy(rules.indexOf("Profit Rp1.000.000 atau lebih: +10") >= 0 && rules.indexOf("Keputusan tidak dikunci: \u221215") >= 0 && rules.indexOf("Kepuasan klien 80 atau lebih: Rp6.000.000") >= 0, "the rules as the engine has them");
+      // Every word of GDD.md section 11 is in the Kamus.
+      var gdd = require("fs").readFileSync(require("path").join(__dirname, "GDD.md"), "utf8"), from = gdd.indexOf("## 11. Words on screen"), to = gdd.indexOf("\n## 12", from);
+      var need = ["Laporan"];
+      gdd.slice(from, to).split("\n").filter(function (l) { return /^\| /.test(l) && !/^\| (On screen|---|Export jawaban)/.test(l); }).forEach(function (l) {
+        var first = l.split("|")[1].trim().split(" / ")[0];
+        first.split(/,\s*/).forEach(function (t) { need.push(t); });
+      });
+      var terms = off.KAMUS.map(function (t) { return t.istilah.toLowerCase(); });
+      equal(off.KAMUS.length, 25, "terms");
+      need.forEach(function (t) { truthy(terms.indexOf(t.toLowerCase()) >= 0, "the Kamus has no " + t); });
+      off.KAMUS.forEach(function (t) { truthy(/^[A-Z].*\.$/.test(t.arti) && t.arti.split(/\s+/).length <= 20, "the meaning of " + t.istilah + ": " + t.arti); });
+    });
+    test("page: the card of a week has the team's own reasons, exactly one tip, and names no option the team did not choose", function () {
+      var k = pageKit(), O = JSON.parse(/\/\*OPTIONS\*\/([\s\S]*?)\/\*END\*\//.exec(PAGE)[1]), M = 1000000;
+      function wk(n, extra) {
+        var w = { week: n, locked: true, profit: 0, revenue: 3 * M, hpp: 1200000, cost: 1400000, roas: 2.1, breakEvenRoas: 1.5, teamsInSegment: 1,
+                  segmentName: "Mahasiswa", kepuasanBefore: 50, kepuasanAfter: 55, cut: false, budgetNext: 5 * M, decision: { researchBought: false } };
+        for (var f in extra || {}) w[f] = extra[f];
+        return w;
+      }
+      function check(w, prev, tip, okList, what) {
+        var u = k.umpanMinggu(w, prev);
+        equal(KIT._.periksaUmpan(u), "", what + ": the kit would refuse the card");
+        equal(u.tips, tip, what + ": the tip");
+        equal(u.butir.map(function (b) { return b.ok; }), okList, what + ": what was right and wrong");
+        var all = [u.nilai, u.tips].concat(u.berubah, u.butir.map(function (b) { return b.apa + " " + (b.kenapa || "") + " " + (b.saran || ""); })).join(" ");
+        ["offers", "angles", "channels", "research"].forEach(function (list) {
+          O[list].forEach(function (o) { truthy(all.indexOf(o.name) < 0, what + ": the card names " + o.name); });
+        });
+        O.segments.forEach(function (g) { if (g.name !== w.segmentName) truthy(all.indexOf(g.name) < 0, what + ": the card names another segment, " + g.name); });
+        return u;
+      }
+      var good = check(wk(1, { profit: 1200000 }), null, "Ubah satu keputusan saja minggu depan, supaya kamu tahu mana yang berpengaruh.", [true, true, true, true], "a good week");
+      equal([good.misi, good.judul, good.nilai], ["minggu-1", "Minggu 1", "Profit Rp1.200.000"], "the card's heading");
+      check(wk(2, { locked: false, profit: 0, roas: null, teamsInSegment: 0 }), null, "Kunci keputusan sebelum minggu ditutup.", [false], "an unlocked week");
+      check(wk(3, { profit: -300000, roas: 1.2 }), null, "Biaya pemasaranmu belum kembali. Lihat channel dengan konversi paling sedikit di tabelmu.", [true, false, false, true], "ROAS under break-even");
+      check(wk(4, { profit: 200000, teamsInSegment: 3 }), null, "Segmenmu ramai minggu ini. Makin ramai, makin mahal.", [true, true, true, false], "a crowded segment");
+      check(wk(5, { profit: -100000, roas: 1.6 }), wk(4, { profit: -50000, roas: 1.6 }), "Lab Riset menjual alasan di balik angka ini.", [true, false, true, true], "two losses and no report");
+      check(wk(5, { profit: -100000, roas: 1.6, decision: { researchBought: true } }), wk(4, { profit: -50000, roas: 1.6 }), "Ubah satu keputusan saja minggu depan, supaya kamu tahu mana yang berpengaruh.", [true, false, true, true], "two losses, a report bought");
+      var own = pagePart(/  function ownResults\(w\) \{[\s\S]*?\n  \}/, "ownResults"), end = pagePart(/  function endPanel\(\) \{[\s\S]*?\n  \}/, "endPanel");
+      truthy(/if \(window\.LabKit\) h \+= '<div id="kartu-minggu" data-week="' \+ w\.week \+ '"><\/div>';/.test(own) && /var why = whyLines\(w, byWeek\(w\.week - 1\)\);/.test(own), "Aula Pasar leaves no place for the card, or no plain lines without the kit");
+      truthy(/\(window\.LabKit \? '<div id="rapor-akhir"><\/div>' : '<button class="btn" data-act="copy">Copy semua teks<\/button>'\)/.test(end), "the end screen does not show the kit's report, or shows two Copy semua teks");
+      truthy((PAGE.match(/u\.sekali = idMinggu\(w\);/g) || []).length === 2 && /function idMinggu\(w\) \{ return A\.state\.kelas\.kode \+ ":" \+ A\.state\.tim\.nama \+ ":" \+ w\.week; \}/.test(PAGE), "a week's card would be counted again each time the page is drawn");
+    });
+
     test("page: the student game never loads the engine or the hidden numbers", function () {
-      truthy(!/<script[^>]+src=/.test(PAGE), "index.html must not load any script through a script tag");
+      // Changed on purpose (PANDUAN.md, P10): one same-site script, the shared kit of the labs, and nothing else.
+      equal((PAGE.match(/<script[^>]+src="[^"]*"/g) || []).map(function (t) { return /src="([^"]*)"/.exec(t)[1]; }), ["../lab-kit/kit.js"],
+            "the only script index.html loads through a script tag is the labs' shared kit");
+      truthy(!/engine|DATA|kepuasan/i.test(require("fs").readFileSync(require("path").join(__dirname, "..", "lab-kit", "kit.js"), "utf8")), "the kit names the engine or its numbers");
       var urls = PAGE.match(/https?:\/\/[^"'\s)<]+/g) || [];
       equal(urls.sort(), ["https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js",
                           "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"],

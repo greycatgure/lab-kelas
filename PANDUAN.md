@@ -141,7 +141,7 @@ The three calls a lab makes:
 | Call | When | What it gives the kit |
 | --- | --- | --- |
 | `LabKit.pasang(PANDUAN)` | Once, when the lab starts | The block above. The kit adds "?", and opens Cara bermain if this device has not seen it |
-| `LabKit.umpan({...})` | After each mission is marked | `misi`, `judul`, `hasil` ("benar", "sebagian" or "salah"), `nilai` (a line such as "72 dari 100"), `butir` (each thing checked: `ok`, `apa`, `kenapa`, `bobot`, `saran`), `tips` (one), `berubah` (points, level, badge: today's "Yang baru terjadi" lines), and where on the page to put the card |
+| `LabKit.umpan({...})` | After each mission is marked | `misi`, `judul`, `hasil` ("benar", "sebagian" or "salah"), `nilai` (a line such as "72 dari 100"), `butir` (each thing checked: `ok`, `apa`, `kenapa`, `bobot`, `saran`), `tips` (one), `berubah` (points, level, badge: today's "Yang baru terjadi" lines), `sekali` (an id, for a page that draws the same card again: it is recorded once), and where on the page to put the card |
 | `LabKit.rapor({...})` | When the lab's report is shown | Where to put the three parts. The kit works them out from its record |
 
 A lab that cannot find the kit (`window.LabKit` is missing) runs exactly as a
@@ -713,20 +713,32 @@ only, and only after that lab's tests pass.
 
 ### C. Agensi Pemasaran, the first user
 
-- [ ] **11. Loading it.** One line in `agensi-pemasaran/index.html`; its test
+- [x] **11. Loading it.** One line in `agensi-pemasaran/index.html`; its test
   on script tags changed as P10 says.
   **Test:** the page loads `../lab-kit/kit.js` and no other file by a script
   tag; its 97 tests pass; the page stays under its 300 KB.
-- [ ] **12. Cara bermain and Kamus.** The steps and the 25 terms of section
+  **Done 15 Oct 2026.** Its tests are 100 now. The kit got one more field
+  for this page, `sekali`: Agensi Pemasaran draws the whole screen again on
+  every change, and a card drawn again with the same id is recorded once.
+- [x] **12. Cara bermain and Kamus.** The steps and the 25 terms of section
   4.1; the rules still from `OPTIONS.rules`; its own pop-up removed.
   **Test:** the terms equal the words of `GDD.md` section 11; the rules still
   equal the engine's; with 3D on, the step on walking comes first.
-- [ ] **13. Umpan balik and Rapor akhir.** The weekly card in Aula Pasar from
+  **Done 15 Oct 2026.** The steps say "Berjalan di kantor" first whenever 3D
+  is on or still loading (the kit opens before the office has loaded). Its own
+  pop-up is gone; without the kit, the buttons Cara bermain are not shown.
+- [x] **13. Umpan balik and Rapor akhir.** The weekly card in Aula Pasar from
   `whyLines`, the tips of section 4.1, the end panel's three parts.
   **Test:** for a good week, a loss, an unlocked week and a crowded segment,
   the card's reasons and its one tip; no text of the card names an option the
   team did not choose; the end panel's three mistakes are the three weeks that
   cost most.
+  **Done 15 Oct 2026**, with one difference: the report's three mistakes are
+  three kinds of mistake over all weeks ("Keputusan dikunci, Terjadi 8 kali"),
+  not the three worst weeks, as in every other lab. Without the kit, Aula Pasar
+  lists its reasons as plain lines. Its Export jawaban does not carry the
+  kit's record: the game's data lives on the class server, and the report is
+  made again from it.
 - [ ] **14. On real phones (needs you).** Agensi Pemasaran on an iPhone and an
   Android phone.
   **Test:** you say the sheet, the card and the report read well and scroll

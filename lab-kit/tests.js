@@ -86,7 +86,7 @@
     equal(K.bacaCatatan(JSON.stringify({ v: 2, salah: {}, benar: {} })), K.kosong(), "another version");
     equal(K.bacaCatatan({ v: 1, salah: [], benar: null }), K.kosong(), "the wrong shape");
     var r = { v: 1, dilihat: 1, salah: { "m1|A": { apa: "A", n: 2, biaya: 4 } }, benar: {} };
-    equal(K.bacaCatatan(JSON.stringify(r)), { v: 1, dilihat: true, salah: r.salah, benar: {} }, "a record");
+    equal(K.bacaCatatan(JSON.stringify(r)), { v: 1, dilihat: true, salah: r.salah, benar: {}, sekali: [] }, "a record");
   });
   test("kit: Kamus in alphabetical order, whatever the case, and found by any part of a name", function () {
     var list = [{ istilah: "ROAS" }, { istilah: "biaya tetap" }, { istilah: "BEP" }, { istilah: "Channel" }];
@@ -97,7 +97,7 @@
     equal(list[0].istilah, "ROAS", "the lab's own list was reordered");
   });
   test("kit: the card refuses any place for the answer, and takes only what PANDUAN.md lists", function () {
-    var good = { misi: "m1", judul: "Misi 1", hasil: "sebagian", nilai: "50 dari 100", butir: [{ ok: false, apa: "A", kenapa: "K.", bobot: 2, saran: "S." }], tips: "T.", berubah: ["B."], di: {}, sebelum: {} };
+    var good = { misi: "m1", judul: "Misi 1", hasil: "sebagian", nilai: "50 dari 100", butir: [{ ok: false, apa: "A", kenapa: "K.", bobot: 2, saran: "S." }], tips: "T.", berubah: ["B."], sekali: "x", di: {}, sebelum: {} };
     equal(K.periksaUmpan(good), "", "a full, proper call");
     ["jawaban", "kunci", "benar", "answer", "solusi"].forEach(function (f) {
       var u = { misi: "m1", butir: [] }; u[f] = "x";
@@ -130,6 +130,19 @@
     equal(Object.keys(big.salah).length, LabKit.MAX, "entries kept");
     ok(!big.salah["m|x0"] && !big.salah["m|x49"] && big.salah["m|x50"] && big.salah["m|x249"], "the oldest did not go first");
   });
+  test("kit: a card drawn again with the same sekali id is recorded once", function () {
+    var rec = K.kosong(), u = { misi: "minggu-1", sekali: "KELAS1:1", butir: [{ ok: false, apa: "Profit", bobot: 3 }] };
+    equal([K.catatSekali(rec, u, 1), K.catatSekali(rec, u, 2), K.catatSekali(rec, u, 3)], [true, false, false], "recorded");
+    equal(rec.salah["minggu-1|Profit"].n, 1, "counted");
+    equal(K.catatSekali(rec, { misi: "minggu-2", sekali: "KELAS1:2", butir: [{ ok: false, apa: "Profit", bobot: 3 }] }, 4), true, "another week");
+    equal(K.catatSekali(rec, { misi: "m", butir: [{ ok: false, apa: "X" }] }, 5) && K.catatSekali(rec, { misi: "m", butir: [{ ok: false, apa: "X" }] }, 6), true, "without sekali, every call is recorded");
+    equal(rec.sekali, ["KELAS1:1", "KELAS1:2"], "the ids kept");
+    equal(K.bacaCatatan({ v: 1, salah: {}, benar: {} }).sekali, [], "a record from before sekali");
+    var big = K.kosong();
+    for (var i = 0; i < 250; i++) K.catatSekali(big, { misi: "m", sekali: "id" + i, butir: [] }, i);
+    equal([big.sekali.length, big.sekali[0]], [LabKit.MAX, "id50"], "the ids are capped, the oldest go");
+    ok(/if \(catatSekali\(rec, u, Date\.now\(\)\)\) save\(\);/.test(KIT), "umpan() does not record through catatSekali");
+  });
   test("kit: the report's three mistakes are those that cost most over all missions; what went well is right more often than wrong", function () {
     var rec = K.kosong();
     K.catat(rec, { misi: "m1", butir: [{ ok: false, apa: "Hitung BEP", bobot: 3, saran: "Mulai dari biaya tetap." }, { ok: true, apa: "Baca grafik" }, { ok: true, apa: "Satuan" }] }, 1);
@@ -148,7 +161,7 @@
   test("kit: export and import: a file made before the kit changes nothing", function () {
     equal([LabKit.impor(undefined), LabKit.impor(null), LabKit.impor({ v: 1, brand: {}, m: {} }), LabKit.impor("teks")], [false, false, false, false], "files without a record");
     equal(LabKit.impor({ v: 1, dilihat: true, salah: {}, benar: {} }), true, "a record");
-    equal(LabKit.ekspor(), { v: 1, dilihat: true, salah: {}, benar: {} }, "what is exported");
+    equal(LabKit.ekspor(), { v: 1, dilihat: true, salah: {}, benar: {}, sekali: [] }, "what is exported");
   });
 
   /* Task 9: Lab Contoh, the made-up lab, works and marks the same without the kit. */

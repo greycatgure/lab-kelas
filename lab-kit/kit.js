@@ -1,16 +1,8 @@
-/* Lab Kit: Cara bermain, Kamus, Umpan balik and Rapor akhir for every lab
-   (PANDUAN.md). One file, its styles inside, no network, no images.
-
-   A lab loads it with one line, before its own script:
-     <script src="../lab-kit/kit.js"></script>
-   and calls it guarded, so that the lab works the same without it:
-     if (window.LabKit) LabKit.pasang(PANDUAN);   once, at the start
-     if (window.LabKit) LabKit.umpan({...});      after a mission is marked
-     if (window.LabKit) LabKit.rapor({...});      when the report is shown
-
-   A lab's words stay in the lab; the kit holds the look, the behaviour and
-   the words in KATA. The card has no place for the right answer: umpan()
-   refuses any field it does not know. */
+/* Lab Kit: Cara bermain, Kamus, Umpan balik and Rapor akhir for every lab.
+   How to use it: lab-kit/README.md; why it is so: PANDUAN.md. Every call
+   from a lab is guarded (if (window.LabKit) ...), so a lab works the same
+   without it. The card has no place for the right answer: umpan() refuses
+   any field it does not know. */
 (function (root) {
   "use strict";
 
@@ -31,17 +23,16 @@
   function isi(t, v) { return String(t).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] !== undefined ? v[k] : m; }); }
   function abc(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
 
-  /* The kit's record of a lab on this device, kept apart from the lab's own
-     save so that the save keeps its shape:
-       { v: 1, dilihat, salah: { key: { apa, misi, judul, n, biaya, saran, t } }, benar: { key: { apa, n, t } } }
-     At most MAX entries in each; the oldest go first. */
+  /* The kit's record of a lab on this device, apart from the lab's own save:
+     { v: 1, dilihat, salah: { key: { apa, misi, judul, n, biaya, saran, t } },
+       benar: { key: { apa, n, t } }, sekali: [ids] }. At most MAX of each; the oldest go. */
   var MAX = 200;
-  function kosong() { return { v: 1, dilihat: false, salah: {}, benar: {} }; }
+  function kosong() { return { v: 1, dilihat: false, salah: {}, benar: {}, sekali: [] }; }
   function parse(raw) {
     var r = raw;
     if (typeof raw === "string") { try { r = JSON.parse(raw); } catch (e) { r = null; } }
     if (!r || typeof r !== "object" || r.v !== 1 || !r.salah || !r.benar || typeof r.salah !== "object" || typeof r.benar !== "object") return null;
-    return { v: 1, dilihat: !!r.dilihat, salah: r.salah, benar: r.benar };
+    return { v: 1, dilihat: !!r.dilihat, salah: r.salah, benar: r.benar, sekali: Array.isArray(r.sekali) ? r.sekali : [] };
   }
   function bacaCatatan(raw) { return parse(raw) || kosong(); }
   function bobot(b) { var w = Number(b.bobot); return isFinite(w) && w > 0 ? w : 1; }
@@ -65,6 +56,13 @@
     });
     pangkas(rec.salah); pangkas(rec.benar);
     return rec;
+  }
+  // A card drawn again with the same sekali id is recorded once. True when recorded.
+  function catatSekali(rec, u, now) {
+    if (u.sekali && rec.sekali.indexOf(String(u.sekali)) >= 0) return false;
+    catat(rec, u, now);
+    if (u.sekali) rec.sekali = rec.sekali.concat([String(u.sekali)]).slice(-MAX);
+    return true;
   }
   // The same thing looked at in several missions counts as one: { apa: { apa, n, biaya, saran, t } }.
   function gabung(map) {
@@ -91,9 +89,8 @@
       .sort(function (a, b) { return b.n - a.n || abc(a.apa, b.apa); }).slice(0, 3);
   }
 
-  /* What a lab may hand to umpan(). There is no field for the right answer,
-     and any other field is refused. "" when fine, else why not. */
-  var BOLEH = ["misi", "judul", "hasil", "nilai", "butir", "tips", "berubah", "di", "sebelum"];
+  // What a lab may hand to umpan(); any other field is refused. "" when fine, else why not.
+  var BOLEH = ["misi", "judul", "hasil", "nilai", "butir", "tips", "berubah", "sekali", "di", "sebelum"];
   var BOLEH_BUTIR = ["ok", "apa", "kenapa", "bobot", "saran"];
   function periksaUmpan(u) {
     if (!u || typeof u !== "object") return "umpan() needs an object";
@@ -200,7 +197,7 @@
   function save() { try { root.localStorage.setItem(key(), JSON.stringify(rec)); } catch (e) { /* private mode: this visit only */ } }
   function colour(n) { if (cfg && cfg.warna) try { n.style.setProperty("--lk-warna", cfg.warna); } catch (e) { /* the kit's own colour */ } }
 
-  // The lab's block: { id, nama, warna, sapaan, bawah, langkah, aturan(), kamus, refleksi, teksRapor() }.
+  // c: the lab's block (README.md).
   function pasang(c) {
     if (!c || !c.id) throw new Error("LabKit.pasang needs an id");
     cfg = c;
@@ -353,13 +350,12 @@
     return node;
   }
 
-  // u: { misi, judul, hasil, nilai, butir: [{ ok, apa, kenapa, bobot, saran }], tips, berubah: [], di | sebelum }
+  // u: { misi, judul, hasil, nilai, butir: [{ ok, apa, kenapa, bobot, saran }], tips, berubah: [], sekali, di | sebelum }
   function umpan(u) {
     var why = periksaUmpan(u);
     if (why) { if (root && root.console) root.console.warn("LabKit.umpan: " + why); return null; }
     if (!cfg) return null;
-    rec = catat(rec, u, Date.now());
-    save();
+    if (catatSekali(rec, u, Date.now())) save();
     if (!doc()) return null;
     var res = hasilDari(u), card = el("section", "lk-card lk-umpan"), h, order = urutKenapa(u.butir), tip = pilihTips(u);
     colour(card);
@@ -427,8 +423,7 @@
     return place(box, o, "lk-rapor");
   }
 
-  // For the lab's Export and Import (PANDUAN.md, P8). A file made before the
-  // kit existed has no record: impor() leaves things as they are and says false.
+  // For the lab's Export and Import. A file without a record changes nothing: false.
   function ekspor() { return JSON.parse(JSON.stringify(rec)); }
   function impor(r) {
     var next = parse(r);
@@ -442,7 +437,7 @@
     versi: 1, KATA: KATA, MAX: MAX,
     pasang: pasang, buka: buka, tutup: tutup, umpan: umpan, rapor: rapor, ekspor: ekspor, impor: impor,
     // The parts that need no page, for lab-kit/tests.js.
-    _: { isi: isi, kosong: kosong, bacaCatatan: bacaCatatan, catat: catat, tigaTerbesar: tigaTerbesar, yangBagus: yangBagus,
+    _: { isi: isi, kosong: kosong, bacaCatatan: bacaCatatan, catat: catat, catatSekali: catatSekali, tigaTerbesar: tigaTerbesar, yangBagus: yangBagus,
          periksaUmpan: periksaUmpan, hasilDari: hasilDari, urutKenapa: urutKenapa, baris: baris, pilihTips: pilihTips,
          urutKamus: urutKamus, cariKamus: cariKamus, teksRapor: teksRapor, CSS: CSS }
   };

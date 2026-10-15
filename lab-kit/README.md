@@ -79,6 +79,7 @@ if (window.LabKit) LabKit.umpan({
   ],
   tips: "Satu kalimat.",         // boleh kosong: kit memakai saran dari kesalahan terbesar
   berubah: ["Nilai terbaikmu naik dari 50 ke 72."],
+  sekali: "kelasA:minggu3",      // hanya untuk halaman yang menggambar kartu yang sama berulang kali
   di: elemen                     // atau sebelum: elemen
 });
 ```

@@ -205,6 +205,7 @@ nav .dot.plain{border-style:dashed}
 </script>
 <div id="app"><p class="loading">Memuat…</p></div>
 
+<script src="../lab-kit/kit.js"></script>
 <script>
 /* Agensi Pemasaran — the student game. Rules: GDD.md. Build order: PLAN.md.
 
@@ -1725,7 +1726,7 @@ nav .dot.plain{border-style:dashed}
       officeEl = document.createElement("div");
       officeEl.className = "office";
       officeEl.innerHTML = '<div class="msg">Memuat kantor 3D…</div><button class="off" data-act="3d-off">Matikan 3D</button>' +
-                           '<button class="snd" data-act="sound"></button><button class="how" data-act="tips-open">Cara bermain</button>';
+                           '<button class="snd" data-act="sound"></button>' + (window.LabKit ? '<button class="how" data-act="tips-open">Cara bermain</button>' : "");
     }
     Office.load(function (done, total) {
       var m = officeEl && officeEl.querySelector(".msg");
@@ -2132,10 +2133,12 @@ nav .dot.plain{border-style:dashed}
     h += '<p style="margin:0">Kepuasan klien: <b>' + w.kepuasanBefore + " → " + w.kepuasanAfter + "</b>" +
       (w.cut && w.kepuasanAfter === 0 && w.kepuasanBefore > 0 ? ". <b class=\"neg\">Kontrak diputus.</b>" : ".") +
       (w.budgetNext ? " Budget minggu depan: <b>" + rp(w.budgetNext) + "</b>." : "") + "</p>";
-    var why = whyLines(w, byWeek(w.week - 1));
-    if (why.length) {
-      h += '<div class="lbl" style="margin-top:12px">Kenapa begini</div><ul class="tips" id="why" style="margin-bottom:6px">' +
-        why.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + '</ul><p class="help" style="margin:0">Aturan lengkapnya ada di Cara bermain.</p>';
+    // The reasons: the kit's card, drawn after the page by kartuMinggu(); without the kit, plain lines.
+    if (window.LabKit) h += '<div id="kartu-minggu" data-week="' + w.week + '"></div>';
+    else {
+      var why = whyLines(w, byWeek(w.week - 1));
+      if (why.length) h += '<div class="lbl" style="margin-top:12px">Kenapa begini</div><ul class="tips" id="why" style="margin-bottom:6px">' +
+        why.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>";
     }
     h += "</div>";
     return h;
@@ -2163,7 +2166,8 @@ nav .dot.plain{border-style:dashed}
         return "<tr><td>" + w.week + "</td><td>" + dots(w.conversions) + "</td><td>" + (w.roas === null ? "–" : dec(w.roas, 2)) + '</td><td class="' +
           (w.profit < 0 ? "neg" : "pos") + '">' + rp(w.profit) + "</td><td>" + w.kepuasanAfter + "</td></tr>";
       }).join("") + "</table></div></div>" +
-      '<button class="btn" data-act="copy">Copy semua teks</button><button class="btn ghost" data-act="export">Export jawaban</button>' +
+      (window.LabKit ? '<div id="rapor-akhir"></div>' : '<button class="btn" data-act="copy">Copy semua teks</button>') +
+      '<button class="btn ghost" data-act="export">Export jawaban</button>' +
       '<p class="help" style="margin-top:8px">Untuk mengumpulkan: tekan Copy semua teks, lalu tempel ke WhatsApp, email, atau kolom tugas. Di iPhone, tombol Export sering tidak berfungsi.</p>' +
       '<div id="copybox"></div>';
   }
@@ -2315,42 +2319,146 @@ nav .dot.plain{border-style:dashed}
     return '<div class="quest">' + h + "</div>";
   }
 
-  // How to play, shown once on this device, before the first event card.
-  function tipsPending() {
-    try { return localStorage.getItem(KEY + "-cara") !== "1"; } catch (e) { return false; }
+  /* ---- Cara bermain, Kamus, Umpan balik, Rapor akhir: the shared kit ------
+     (PANDUAN.md, tasks 11 to 13). The words are here; lab-kit/kit.js shows
+     them, with the same look as every lab. Without the kit the game plays the
+     same: the buttons Cara bermain are not shown, and Aula Pasar lists its
+     reasons as plain lines. The rules are those of GDD 8, written from
+     OPTIONS.rules so that they cannot differ from what the engine does. */
+  function langkahAgensi() {
+    // With 3D on or still loading: the kit opens Cara bermain before the office has finished loading.
+    var L = A.d3 !== "off" ? [{ judul: "Berjalan di kantor", teks: "Ketuk lantai untuk berjalan. Ketuk benda bertanda biru untuk membuka keputusan." }] : [];
+    return L.concat([
+      { judul: "Agensimu", teks: "Timmu adalah agensi pemasaran. Klienmu Kopi Senja. Permainan berjalan " + OPTIONS.weeks + " minggu." },
+      { judul: "Lima keputusan", teks: "Tiap minggu, buat lima keputusan: penawaran, riset, sudut pesan, budget iklan, dan segmen sasaran." },
+      { judul: "Kunci keputusan", teks: "Kunci keputusan di Ruang Tim sebelum dosen menutup minggu itu." },
+      { judul: "Lihat hasilnya", teks: "Lihat hasilnya di Aula Pasar. Di sana tertulis kenapa angkamu naik atau turun." },
+      { judul: "Cara menang", teks: "Jaga Kepuasan klien. Tim dengan total profit tertinggi menang." }
+    ]);
   }
-  /* Cara bermain. Asked for by the students: how the game works. The first
-     part is how to move in the office (only with 3D on); the rest are the
-     rules of GDD 8, written from OPTIONS.rules so that they cannot differ
-     from what the engine does. It opens by itself once, and again from the
-     button Cara bermain. fixed: on the plain page, which scrolls. */
-  function tipsModal(fixed) {
+  function aturanAgensi() {
     var k = OPTIONS.rules.kepuasan, b = OPTIONS.rules.budget, R = OPTIONS.results;
-    function step(n) { return (n > 0 ? "+" : "\u2212") + Math.abs(n); }
-    return '<div class="modal"' + (fixed ? ' style="position:fixed;z-index:60"' : "") + '><div class="panel" style="max-height:88%;overflow:auto"><div class="lbl">Cara bermain</div>' +
-      '<h3 style="font-size:1.3rem;margin:4px 0 8px">Selamat datang di kantor agensimu</h3>' +
-      (A.d3 === "on" ? '<ul class="tips"><li><b>Ketuk lantai</b> untuk berjalan. Tokohmu mencari jalannya sendiri.</li>' +
-      "<li><b>Ketuk benda bertanda biru</b> di tiap ruangan untuk membuat keputusan.</li>" +
-      "<li>Ikuti <b>tugas di bagian bawah gambar</b>. Tombol <b>Ke sana</b> mengantar tokohmu.</li>" +
-      "<li>Mau cepat? Pilih ruangan dari <b>daftar paling bawah</b>.</li></ul>" : "") +
-      '<div class="lbl">Tiap minggu</div><p>Permainan berjalan ' + OPTIONS.weeks + " minggu. Tiap minggu timmu membuat lima keputusan, lalu menguncinya di Ruang Tim. Hasilnya muncul di Aula Pasar setelah dosen menutup minggu itu.</p>" +
-      '<div class="lbl">Budget</div><p>Kopi Senja memberi ' + rp(b.normal) + " tiap minggu. Budget iklan dan riset dibayar dari sana. Sisa budget terbawa ke minggu berikutnya.</p>" +
-      '<div class="lbl">Kepuasan klien</div><p>Mulai dari ' + k.start + ". Berubah sekali tiap minggu, mengikuti profit minggu itu:</p>" +
-      '<ul class="tips"><li>Profit ' + rp(k.bigProfit) + " atau lebih: <b>" + step(k.bigProfitStep) + "</b></li>" +
-      "<li>Profit di bawah itu: <b>" + step(k.profitStep) + "</b></li>" +
-      "<li>Tidak untung, tidak rugi: <b>" + step(k.nothingSpent) + "</b></li>" +
-      "<li>Rugi sampai " + rp(k.smallLoss) + ": <b>" + step(k.smallLossStep) + "</b></li>" +
-      "<li>Rugi sampai " + rp(k.mediumLoss) + ": <b>" + step(k.mediumLossStep) + "</b></li>" +
-      "<li>Rugi lebih besar: <b>" + step(k.bigLossStep) + "</b></li>" +
-      "<li>Keputusan tidak dikunci: <b>" + step(k.notLocked) + "</b></li></ul>" +
-      '<div class="lbl">Budget minggu depan</div><ul class="tips"><li>Kepuasan klien ' + b.happyFrom + " atau lebih: <b>" + rp(b.happy) + "</b></li>" +
-      "<li>Kepuasan klien " + (b.unhappyUpTo + 1) + " sampai " + (b.happyFrom - 1) + ": <b>" + rp(b.normal) + "</b></li>" +
-      "<li>Kepuasan klien " + b.unhappyUpTo + " atau kurang: <b>" + rp(b.unhappy) + "</b></li></ul>" +
-      '<div class="lbl">Menang dan kalah</div><ul class="tips"><li><b>' + esc(byId(R, "diputus").name) + ".</b> Kepuasan klien sampai " + k.min + ". Timmu tetap bermain dengan " + rp(b.percobaan) + " per minggu, tapi tidak bisa menang lagi.</li>" +
-      "<li><b>" + esc(byId(R, "diperpanjang").name) + ".</b> Sesudah minggu " + OPTIONS.weeks + ", total profit di atas Rp0 dan Kepuasan klien " + k.extendFrom + " atau lebih.</li>" +
-      "<li><b>" + esc(byId(R, "tahunan").name) + ".</b> Tim dengan total profit paling tinggi di antara yang diperpanjang.</li></ul>" +
-      "<p>Peringkat kelas hanya melihat total profit. Reach, klik, CAC, dan ROAS membantu menjelaskan profit itu.</p>" +
-      '<button class="btn" data-act="tips-ok">Mengerti</button></div></div>';
+    function step(n) { return (n > 0 ? "+" : "−") + Math.abs(n); }
+    return [
+      { judul: "Tiap minggu", teks: "Permainan berjalan " + OPTIONS.weeks + " minggu. Tiap minggu timmu membuat lima keputusan, lalu menguncinya di Ruang Tim. Hasilnya muncul di Aula Pasar setelah dosen menutup minggu itu." },
+      { judul: "Budget", teks: "Kopi Senja memberi " + rp(b.normal) + " tiap minggu. Budget iklan dan riset dibayar dari sana. Sisa budget terbawa ke minggu berikutnya." },
+      { judul: "Kepuasan klien", teks: "Mulai dari " + k.start + ". Berubah sekali tiap minggu, mengikuti profit minggu itu:", isi: [
+        "Profit " + rp(k.bigProfit) + " atau lebih: " + step(k.bigProfitStep),
+        "Profit di bawah itu: " + step(k.profitStep),
+        "Tidak untung, tidak rugi: " + step(k.nothingSpent),
+        "Rugi sampai " + rp(k.smallLoss) + ": " + step(k.smallLossStep),
+        "Rugi sampai " + rp(k.mediumLoss) + ": " + step(k.mediumLossStep),
+        "Rugi lebih besar: " + step(k.bigLossStep),
+        "Keputusan tidak dikunci: " + step(k.notLocked)] },
+      { judul: "Budget minggu depan", isi: [
+        "Kepuasan klien " + b.happyFrom + " atau lebih: " + rp(b.happy),
+        "Kepuasan klien " + (b.unhappyUpTo + 1) + " sampai " + (b.happyFrom - 1) + ": " + rp(b.normal),
+        "Kepuasan klien " + b.unhappyUpTo + " atau kurang: " + rp(b.unhappy)] },
+      { judul: "Menang dan kalah", isi: [
+        byId(R, "diputus").name + ". Kepuasan klien sampai " + k.min + ". Timmu tetap bermain dengan " + rp(b.percobaan) + " per minggu, tapi tidak bisa menang lagi.",
+        byId(R, "diperpanjang").name + ". Sesudah minggu " + OPTIONS.weeks + ", total profit di atas Rp0 dan Kepuasan klien " + k.extendFrom + " atau lebih.",
+        byId(R, "tahunan").name + ". Tim dengan total profit paling tinggi di antara yang diperpanjang."] },
+      { teks: "Peringkat kelas hanya melihat total profit. Reach, klik, CAC, dan ROAS membantu menjelaskan profit itu." }
+    ];
+  }
+  // The words of GDD.md section 11, each with one plain sentence.
+  var KAMUS = [
+    { istilah: "Budget", arti: "Uang timmu yang ada di tangan, dari Kopi Senja." },
+    { istilah: "Sisa budget", arti: "Budget dikurangi budget iklan minggu ini dan harga laporan riset yang dibeli." },
+    { istilah: "Kepuasan klien", arti: "Seberapa puas Kopi Senja dengan timmu, dari 0 sampai 100." },
+    { istilah: "Kartu kejadian", arti: "Kejadian minggu ini. Kartu ini mengubah pasar untuk semua tim." },
+    { istilah: "Penawaran", arti: "Keputusan 1: promo yang dijalankan Kopi Senja minggu ini." },
+    { istilah: "Riset", arti: "Keputusan 2: membeli satu laporan dari Lab Riset, atau tidak." },
+    { istilah: "Laporan", arti: "Hasil riset yang dibeli dan dibaca timmu." },
+    { istilah: "Sudut pesan", arti: "Keputusan 3: hal yang dibicarakan konten iklanmu." },
+    { istilah: "Budget iklan", arti: "Keputusan 4: uang yang kamu masukkan ke tiap channel." },
+    { istilah: "Channel", arti: "Tempat iklan berjalan: Media sosial, Search, atau Influencer lokal." },
+    { istilah: "Segmen sasaran", arti: "Keputusan 5: kelompok orang yang dituju iklanmu." },
+    { istilah: "Kunci keputusan", arti: "Mengunci lima keputusan minggu ini di Ruang Tim. Hanya keputusan yang dikunci yang berjalan." },
+    { istilah: "Reach", arti: "Jumlah orang yang melihat iklanmu." },
+    { istilah: "Klik", arti: "Jumlah orang yang menekan iklanmu." },
+    { istilah: "Konversi", arti: "Pesanan dari pelanggan baru yang datang lewat iklan." },
+    { istilah: "Pendapatan", arti: "Uang dari semua pesanan minggu itu." },
+    { istilah: "HPP", arti: "Biaya membuat kopi yang terjual." },
+    { istilah: "Biaya pemasaran", arti: "Budget iklan ditambah harga laporan riset." },
+    { istilah: "CAC", arti: "Biaya pemasaran untuk mendapat satu pesanan." },
+    { istilah: "ROAS", arti: "Pendapatan dibagi biaya pemasaran." },
+    { istilah: "CTR", arti: "Klik dibagi reach." },
+    { istilah: "Balik modal", arti: "ROAS yang membuat pendapatan pas menutup HPP dan biaya pemasaran." },
+    { istilah: "Profit", arti: "Pendapatan dikurangi HPP dan biaya pemasaran." },
+    { istilah: "Peringkat kelas", arti: "Urutan tim menurut total profit selama " + OPTIONS.weeks + " minggu." },
+    { istilah: "Masa percobaan", arti: "Bermain terus sesudah kontrak diputus, dengan " + rp(OPTIONS.rules.budget.percobaan) + " per minggu, tanpa bisa menang." }
+  ];
+  var PANDUAN = {
+    id: "agensipemasaran", nama: "Agensi Pemasaran", warna: "#2547C8", bawah: 64,
+    langkah: [], aturan: aturanAgensi, kamus: KAMUS,
+    refleksi: [
+      "Keputusan mana yang paling mengubah profit timmu, dan dari mana kamu tahu?",
+      "Kapan timmu membeli laporan riset, dan apakah itu mengubah keputusan?",
+      "Kalau mengulang dari minggu 1, apa yang kamu lakukan berbeda?"
+    ],
+    teksRapor: function () { return A.results && A.results.end ? allText() : ""; }
+  };
+  var kitOn = false;
+  // The kit, once the student is in the game. The steps follow 3D on or off.
+  function pasangKit() {
+    if (!window.LabKit || !A.state) return;
+    PANDUAN.langkah = langkahAgensi();
+    if (!kitOn) { kitOn = true; if (window.LabKit) LabKit.pasang(PANDUAN); }
+  }
+
+  /* The card of a week, from the team's own results only. There is no answer
+     key in this game: which option is best depends on hidden numbers and on
+     the other teams, and Lab Riset sells that. So the card names no option
+     the team did not choose. */
+  function umpanMinggu(w, prev) {
+    var butir = [], crowded = w.locked && w.teamsInSegment > 1;
+    butir.push({ ok: !!w.locked, apa: "Keputusan dikunci", bobot: 3,
+      kenapa: w.locked ? "Lima keputusan berjalan minggu ini." : "Keputusan tidak dikunci, jadi tidak ada iklan yang jalan.",
+      saran: "Kunci keputusan di Ruang Tim sebelum dosen menutup minggu." });
+    if (w.locked) {
+      butir.push({ ok: w.profit > 0, apa: "Profit minggu ini", bobot: 3,
+        kenapa: "Pendapatan " + rp(w.revenue) + " dikurangi HPP " + rp(w.hpp) + " dan biaya pemasaran " + rp(w.cost) + " menjadi " + rp(w.profit) + ".",
+        saran: "Bandingkan pendapatan dengan biaya pemasaran di tabelmu sebelum menambah budget iklan." });
+      if (w.roas !== null) butir.push({ ok: w.roas >= w.breakEvenRoas, apa: "ROAS di atas balik modal", bobot: 2,
+        kenapa: "ROAS " + dec(w.roas, 2) + ", balik modal " + dec(w.breakEvenRoas, 2) + ".",
+        saran: "Lihat channel dengan konversi paling sedikit di tabelmu." });
+      if (w.teamsInSegment) butir.push({ ok: !crowded, apa: "Segmen sasaran", bobot: 1,
+        kenapa: crowded ? "Ada " + w.teamsInSegment + " tim di segmen " + w.segmentName + ". Makin ramai, makin mahal menjangkau orang di sana." : "Hanya timmu di segmen " + w.segmentName + ".",
+        saran: "Lihat Seberapa ramai tiap segmen sebelum memilih segmen minggu depan." });
+    }
+    return { misi: "minggu-" + w.week, judul: "Minggu " + w.week, nilai: "Profit " + rp(w.profit),
+             butir: butir, tips: tipsMinggu(w, prev), berubah: whyLines(w, prev) };
+  }
+  // Exactly one tip, for what cost most this week (PANDUAN.md, section 4.1).
+  function tipsMinggu(w, prev) {
+    var noReport = function (x) { return !(x && x.decision && x.decision.researchBought); };
+    if (!w.locked) return "Kunci keputusan sebelum minggu ditutup.";
+    if (w.roas !== null && w.roas < w.breakEvenRoas) return "Biaya pemasaranmu belum kembali. Lihat channel dengan konversi paling sedikit di tabelmu.";
+    if (w.teamsInSegment > 1) return "Segmenmu ramai minggu ini. Makin ramai, makin mahal.";
+    if (prev && prev.locked && w.profit < 0 && prev.profit < 0 && noReport(w) && noReport(prev)) return "Lab Riset menjual alasan di balik angka ini.";
+    return "Ubah satu keputusan saja minggu depan, supaya kamu tahu mana yang berpengaruh.";
+  }
+  function idMinggu(w) { return A.state.kelas.kode + ":" + A.state.tim.nama + ":" + w.week; }
+  // Draws the card where Aula Pasar left its place. Drawn again on every change; recorded once.
+  function kartuMinggu() {
+    var a = document.getElementById("kartu-minggu"), w = a && byWeek(Number(a.getAttribute("data-week")));
+    if (!w || !window.LabKit) return;
+    var u = umpanMinggu(w, byWeek(w.week - 1));
+    u.sekali = idMinggu(w);
+    u.sebelum = a;
+    if (window.LabKit) LabKit.umpan(u);
+  }
+  // At the end: every week counts in the report, also those whose results were never opened.
+  function raporAkhir() {
+    var a = document.getElementById("rapor-akhir");
+    if (!a || !window.LabKit || !A.results || !A.results.end) return;
+    A.results.weeks.forEach(function (w) {
+      var u = umpanMinggu(w, byWeek(w.week - 1));
+      u.sekali = idMinggu(w);
+      if (window.LabKit) LabKit.umpan(u);
+    });
+    if (window.LabKit) LabKit.rapor({ di: a });
   }
 
   /* ---- Why this happened (asked for by the students) ----------------------
@@ -2430,11 +2538,7 @@ nav .dot.plain{border-style:dashed}
     var old = app.querySelector(".sheet"), keep = old && old.getAttribute("data-room") === A.room ? old.scrollTop : 0;
     var over = "";
 
-    var tips = (A.d3 === "on" && tipsPending()) || A.tipsOpen;
-    if (tips) {
-      modal = true;
-      over = tipsModal();
-    } else if (modal) {
+    if (modal) {
       over = cardModal();
       if (A.cardHeard !== cardKey()) { A.cardHeard = cardKey(); Sound.play("kartu", 0.55); }
     } else if (open) {
@@ -2451,6 +2555,7 @@ nav .dot.plain{border-style:dashed}
     officeEl.querySelector(".snd").textContent = Sound.muted() ? "Suara: mati" : "Suara: nyala";
     var sheet = app.querySelector(".sheet");
     if (sheet && keep) sheet.scrollTop = keep;
+    pasangKit(); kartuMinggu(); raporAkhir();
 
     if (A.d3 === "on") {
       Office.show(A.room);
@@ -2471,8 +2576,9 @@ nav .dot.plain{border-style:dashed}
     app.innerHTML = topBar() + '<main id="main">' + roomHead(room) + noticeHtml() + (room.field ? lockedNote() : "") + SCREENS[room.id]() +
       '<p style="margin-top:18px;text-align:center"><button class="link" data-act="3d-on">Nyalakan tampilan 3D</button> ' +
       '<button class="link" data-act="sound">' + (Sound.muted() ? "Nyalakan suara" : "Matikan suara") + "</button> " +
-      '<button class="link" data-act="tips-open">Cara bermain</button></p>' +
-      "</main>" + bottomList() + (A.tipsOpen ? tipsModal(true) : "");
+      (window.LabKit ? '<button class="link" data-act="tips-open">Cara bermain</button>' : "") + "</p>" +
+      "</main>" + bottomList();
+    pasangKit(); kartuMinggu(); raporAkhir();
   }
 
   function setSpend(ch, delta) {
@@ -2521,12 +2627,7 @@ nav .dot.plain{border-style:dashed}
     "close-screen": function () { A.screenOpen = false; A.notice = ""; render(); },
     "quest-go": function (id) { A.notice = ""; Office.walk(id); },
     sound: function () { Sound.toggle(); render(); },
-    "tips-ok": function () {
-      A.tipsOpen = false;
-      try { localStorage.setItem(KEY + "-cara", "1"); } catch (e) { /* private mode */ }
-      render();
-    },
-    "tips-open": function () { A.tipsOpen = true; render(); },
+    "tips-open": function () { if (window.LabKit) LabKit.buka("cara"); },
     "card-ok": function () {
       try { localStorage.setItem(KEY + "-kartu", cardKey()); } catch (e) { /* private mode */ }
       render();
