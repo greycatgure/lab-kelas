@@ -80,6 +80,13 @@ before the first task (task 1).
 | P11 | Where the tests live | A new `lab-kit/tests.js` for the kit and for every lab's use of it. Today's "labs:" tests move there from `kantor/tests.js`, lab by lab. `kantor/tests.js` keeps the checksums | They are tests of the labs, not of the office |
 | P12 | Kantor Lab Bisnis | Not a user of the kit in this plan. Its own Cara bermain stays as it is | It is not a lab, has no missions, and its pop-up already has one look |
 
+**Decided (15 Oct 2026).** Asked to continue the development without answers
+to this table, P2 to P4 and P6 to P12 were taken as recommended. Any of them
+can still be changed. **P5 stays open**: it changes how five labs behave, so
+it is asked again before task 15, the first lab it touches. Until then
+nothing in the labs changes on its account, and the kit itself never shows a
+right answer either way.
+
 In the three alike labs I read how the matching missions show the right
 answer; their other kinds of mission are read when each lab's task starts,
 and P5 is applied to them in the same way.
@@ -630,8 +637,10 @@ only, and only after that lab's tests pass.
 
 ### A. Groundwork
 
-- [ ] **1. Decisions (needs you).** P2 to P12 in section 2, above all P5.
+- [x] **1. Decisions (needs you).** P2 to P12 in section 2, above all P5.
   **Test:** each is written into this document as "Decided", with its date.
+  **Done 15 Oct 2026**, but for P5: the others were taken as recommended when
+  the development was to continue; P5 is asked again before task 15.
 - [ ] **2. The rule.** `CLAUDE.md` gets the line of P4.
   **Test:** `CLAUDE.md` names `lab-kit/kit.js` and says the lab must stay
   playable without it.
