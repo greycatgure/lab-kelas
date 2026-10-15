@@ -1,8 +1,9 @@
 /* Tests for Kantor Lab Bisnis (see KANTOR.md, section 13).
 
-     node kantor/tests.js                 one line per test; exit code 1 if any fails
-     node kantor/tests.js --record-labs   write labs.sha256 again, after a lab was
-                                          changed on purpose
+     node kantor/tests.js                          one line per test; exit code 1 if any fails
+     node kantor/tests.js --record-labs <folder>   write that one lab's line of labs.sha256
+                                                   again, after it was changed on purpose
+                                                   and its own tests pass
 
    These tests read files; they never change one (except labs.sha256 with
    --record-labs). */
@@ -57,12 +58,35 @@
                      .map(function (r) { return r.file.replace(/\/index\.html$/, ""); });
   }
 
-  if (process.argv.indexOf("--record-labs") >= 0) {
-    fs.writeFileSync(path.join(ROOT, SUMS), menuLabs().map(function (l) {
-      var file = l.path + "index.html";
-      return sha(read(file)) + "  " + file + "\n";
-    }).join(""));
-    console.log("labs.sha256 written for " + menuLabs().length + " labs.");
+  /* The text of labs.sha256 with one lab's checksum replaced, every other line
+     as it was. Labs are recorded again one at a time, each after its own change
+     was made on purpose and its own tests pass (PANDUAN.md, section 6).
+     sums: the file's text now; folder: a lab of the menu, e.g. "kas-kecil". */
+  function recordOne(sums, folder, sum) {
+    folder = String(folder || "").replace(/\/+$/, "");
+    if (!folder) throw new Error("Name the one lab that was changed on purpose, e.g.: node kantor/tests.js --record-labs kas-kecil");
+    var file = folder + "/index.html";
+    if (!menuLabs().some(function (l) { return l.path === folder + "/"; })) throw new Error(folder + " is not a lab of the menu; nothing was written");
+    var found = false, lines = sums.split("\n").filter(function (l) { return l.trim(); }).map(function (l) {
+      var m = /^([0-9a-f]{64})\s+(\S.*)$/.exec(l);
+      if (!m) throw new Error("a line in labs.sha256 cannot be read: " + l);
+      if (m[2] !== file) return l;
+      found = true;
+      return sum + "  " + file;
+    });
+    if (!found) throw new Error(file + " has no line in labs.sha256; nothing was written");
+    return lines.join("\n") + "\n";
+  }
+
+  var recordAt = process.argv.indexOf("--record-labs");
+  if (recordAt >= 0) {
+    var folder = process.argv[recordAt + 1] || "", next;
+    try {
+      recordOne(text(SUMS), folder, new Array(65).join("0"));          // refuses a folder that is not a lab before anything is read
+      next = recordOne(text(SUMS), folder, sha(read(String(folder).replace(/\/+$/, "") + "/index.html")));
+    } catch (e) { console.error(e.message); process.exitCode = 1; return; }
+    fs.writeFileSync(path.join(ROOT, SUMS), next);
+    console.log("labs.sha256: " + folder.replace(/\/+$/, "") + " recorded again; the other lines are as they were.");
     return;
   }
 
@@ -77,7 +101,21 @@
   });
   test("labs: unchanged since they were recorded", function () {
     var changed = changedLabs(read);
-    ok(!changed.length, "changed: " + changed.join(", ") + ". If that was on purpose, run: node kantor/tests.js --record-labs");
+    ok(!changed.length, "changed: " + changed.join(", ") + ". If that was on purpose and the lab's own tests pass, run for each: node kantor/tests.js --record-labs <folder>");
+  });
+  test("labs: recording again writes one lab's line only, and refuses anything that is not a lab", function () {
+    var now = text(SUMS), sum = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    var after = recordOne(now, "kas-kecil", sum).split("\n"), before = now.split("\n");
+    equal(after.length, before.length, "lines");
+    var differ = before.filter(function (l, i) { return l !== after[i]; });
+    equal(differ.length, 1, "lines that changed");
+    ok(after.indexOf(sum + "  kas-kecil/index.html") >= 0, "the lab's new line");
+    equal(recordOne(now, "kas-kecil/", sum), recordOne(now, "kas-kecil", sum), "a folder named with its slash");
+    ["", "kantor", "lab-kit", "agensi-pemasaran", "../kas-kecil", "kas"].forEach(function (f) {
+      var refused = false;
+      try { recordOne(now, f, sum); } catch (e) { refused = true; }
+      ok(refused, "recording " + JSON.stringify(f) + " was not refused");
+    });
   });
   test("labs: one changed byte in any lab is noticed, and the lab is named", function () {
     recorded().forEach(function (r) {

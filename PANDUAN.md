@@ -646,10 +646,12 @@ only, and only after that lab's tests pass.
   playable without it.
   **Done 15 Oct 2026:** a third exception in `CLAUDE.md`; the test is the
   first of `lab-kit/tests.js`.
-- [ ] **3. One lab's checksum at a time.** `node kantor/tests.js --record-labs
+- [x] **3. One lab's checksum at a time.** `node kantor/tests.js --record-labs
   <folder>` records that lab only; without a folder it refuses and says how.
   **Test:** recording one lab leaves the other eight lines as they were; a
   folder that is not a lab is refused.
+  **Done 15 Oct 2026.** `--record-labs` without a folder now refuses; the
+  office's 161 tests pass.
 
 ### B. The kit
 
