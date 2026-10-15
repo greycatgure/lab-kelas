@@ -1879,7 +1879,8 @@
     });
     var loading = /"Memuat kantor 3D… " \+ done \+ " dari " \+ total/;
     ok(loading.test(agensi) && loading.test(office), "the two offices count their loading in different words");
-    ok(/<b>Ketuk lantai<\/b> untuk berjalan\./.test(agensi) && /Ketuk lantai untuk berjalan\./.test(menu), "how to walk is said in different words");
+    // Since 15 Oct 2026 Agensi Pemasaran says it in its steps for the shared kit, without the bold of its old pop-up.
+    ok(/Ketuk lantai untuk berjalan\./.test(agensi) && /Ketuk lantai untuk berjalan\./.test(menu), "how to walk is said in different words");
     ok(/L\.soon \? "Segera" : "Buka lab &rarr;"/.test(menu), "the menu's own words for a lab's button");
     ok(/small: lab\.soon \? "Segera"/.test(office) && /label: "Buka lab"/.test(office), "the lab card does not use the menu's words");
   });
