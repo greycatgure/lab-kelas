@@ -22,6 +22,14 @@ cannot be loaded, and the labs are opened as they are, unchanged. The limits
 `node kantor/tests.js` checks all of this. Sound and music can be turned off
 by the student.
 
+A third exception, for the shared kit (decided on 15 Oct 2026; plan in
+`PANDUAN.md`): a lab may load one file from outside its folder,
+`../lab-kit/kit.js`, and nothing else. The kit gives every lab the same
+Cara bermain, Kamus, Umpan balik and Rapor akhir, with one look. A lab's own
+words stay in its own page. A lab must stay fully playable, and give exactly
+the same marks, when the kit cannot be loaded. The kit never shows the answer
+key. `node lab-kit/tests.js` checks all of this.
+
 ## Structure
 
 - Each lab lives in its own folder with a single `index.html`

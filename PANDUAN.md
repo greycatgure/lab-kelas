@@ -641,9 +641,11 @@ only, and only after that lab's tests pass.
   **Test:** each is written into this document as "Decided", with its date.
   **Done 15 Oct 2026**, but for P5: the others were taken as recommended when
   the development was to continue; P5 is asked again before task 15.
-- [ ] **2. The rule.** `CLAUDE.md` gets the line of P4.
+- [x] **2. The rule.** `CLAUDE.md` gets the line of P4.
   **Test:** `CLAUDE.md` names `lab-kit/kit.js` and says the lab must stay
   playable without it.
+  **Done 15 Oct 2026:** a third exception in `CLAUDE.md`; the test is the
+  first of `lab-kit/tests.js`.
 - [ ] **3. One lab's checksum at a time.** `node kantor/tests.js --record-labs
   <folder>` records that lab only; without a folder it refuses and says how.
   **Test:** recording one lab leaves the other eight lines as they were; a
