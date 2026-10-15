@@ -41,7 +41,7 @@ over the picture.
 
 | Constraint | Consequence |
 | --- | --- |
-| The nine labs stay byte-for-byte as they are | A test compares their files with recorded checksums (task 1) |
+| The nine labs stay byte-for-byte as they are, unless changed on purpose | A test compares their files with recorded checksums (task 1); a lab changed on purpose is recorded again, one lab at a time, after its own tests pass (task 52, and `PANDUAN.md`) |
 | With 3D off, the current menu is the page | The menu is what the page *is*; the office is added on top, on request |
 | First load under 3 MB | The street is the only thing loaded first; budget in section 8 |
 | A room's models load only when the student walks near | Rooms are empty shells until then (section 8) |
@@ -1117,6 +1117,15 @@ screenshot and say it is recognisable **(needs you)**.
   UMKM, repeating a week replaces its result, where the other labs keep the
   best one. Both are now said as they are in Cara bermain or left unsaid,
   never said wrongly.
+
+  **Later, 15 Oct 2026 (`PANDUAN.md`):** every lab, and Agensi Pemasaran,
+  now loads one shared file by one line, `lab-kit/kit.js`. It gives each lab
+  the same Cara bermain (steps, then the full rules this task wrote), a
+  Kamus, a feedback card after each mission, and three parts after the lab's
+  own report. The office's line under Nilai still holds: each lab's button
+  Cara bermain opens the kit, with the lab's rules under Aturan lengkap. A
+  room still opens the lab as it is; the lab loads the kit beside it, so
+  `lab-kit/` goes wherever the labs go. The office loads nothing of the kit.
 
 ---
 

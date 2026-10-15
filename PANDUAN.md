@@ -854,10 +854,19 @@ no more than 4 KB larger than today.
 
 ### E. After
 
-- [ ] **24. All ten together.** `README.md` and `KANTOR.md` say that labs load
+- [x] **24. All ten together.** `README.md` and `KANTOR.md` say that labs load
   the kit; the office's sentence on Cara bermain still holds.
   **Test:** every lab of the menu loads the kit by the same one line; the
   office's tests pass; no lab still has a pop-up of its own for Cara bermain.
+  **Done 15 Oct 2026.** `README.md` has a part on Lab Kit, and adding a lab
+  now includes loading it. It also no longer says the labs are never
+  changed: the office opens them without changing them. `KANTOR.md` says
+  the same under task 52, and its row "the nine labs stay byte-for-byte"
+  now adds "unless changed on purpose, recorded again one lab at a time".
+  The office's test on Cara bermain no longer accepts a lab's own pop-up. A
+  new test reads the menu: all nine labs, and Agensi Pemasaran, load the kit
+  by the one line, with every call guarded, a button Cara bermain, the name
+  and colour the menu gives them, and a record of their own on the device.
 - [ ] **25. A class (needs you).** One class uses two labs for a week.
   **Test:** a short list of what they still did not understand, and for each a
   change or a reason to leave it.

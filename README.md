@@ -1,9 +1,9 @@
 # Lab Kelas
 
 Kumpulan lab dan simulasi kelas berbasis browser untuk mahasiswa
-Politeknik Negeri Sriwijaya. Semuanya satu berkas HTML, berjalan tanpa
-internet setelah halaman terbuka, dan menyimpan kemajuan di perangkat
-mahasiswa masing-masing.
+Politeknik Negeri Sriwijaya. Tiap lab satu berkas HTML, ditambah satu berkas
+bersama, `lab-kit/kit.js`. Semuanya berjalan tanpa internet setelah halaman
+terbuka, dan menyimpan kemajuan di perangkat mahasiswa masing-masing.
 
 | Folder | Lab | Mata kuliah |
 | --- | --- | --- |
@@ -19,13 +19,36 @@ mahasiswa masing-masing.
 
 Halaman `index.html` di akar adalah menu yang menautkan seluruh lab.
 
+## Lab Kit
+
+Setiap lab memuat satu berkas bersama, `lab-kit/kit.js`, dengan satu baris.
+Dari situ setiap lab mendapat empat hal, dengan tampilan yang sama:
+
+- **Cara bermain**: langkah singkat yang muncul sendiri saat lab pertama kali
+  dibuka. Bisa dibuka lagi dengan tombol **Cara bermain** atau tombol bulat
+  **?**. Aturan lengkapnya ada di bawah langkah-langkah itu.
+- **Kamus**: istilah-istilah lab itu, masing-masing dengan arti singkat.
+- **Umpan balik**: satu kartu sesudah misi dinilai. Isinya: hasilnya, kenapa
+  begitu, satu tips, dan apa yang berubah. Kartu ini tidak pernah memberi
+  kunci jawaban.
+- **Rapor akhir**: yang sudah bagus, tiga kesalahan terbesar beserta apa yang
+  sebaiknya dilakukan, pertanyaan refleksi, dan **Copy semua teks**.
+
+Kata-kata tiap lab tetap di halaman lab itu, di blok `PANDUAN`. Kalau
+`kit.js` tidak termuat, lab tetap bisa dimainkan dan memberi nilai yang sama.
+Catatan kit ikut di dalam berkas Export tiap lab.
+
+- Cara memasang dan contohnya ada di `lab-kit/README.md`. Rancangannya ada di
+  `PANDUAN.md`.
+- Tes: `node lab-kit/tests.js`, dan `lab-kit/tests.html` lewat server lokal.
+
 ## Kantor Lab Bisnis
 
 Dari menu, mahasiswa juga bisa menekan **Masuk ke Kantor Lab Bisnis**: sebuah
 kantor 3D dengan satu ruangan untuk tiap lab. Di resepsionis ada buku tamu,
 papan tugas minggu ini, dan papan kemajuan. Masuk ke sebuah ruangan membuka
-lab itu apa adanya; lab-labnya sendiri tidak diubah. Kalau kantor tidak bisa
-dimuat, menu tetap berfungsi seperti biasa.
+lab itu apa adanya, tanpa diubah oleh kantor. Kalau kantor tidak bisa dimuat,
+menu tetap berfungsi seperti biasa.
 
 - Kodenya ada di folder `kantor/`; penjelasan berkasnya di `kantor/README.md`.
 - Rancangan dan daftar pekerjaannya ada di `KANTOR.md`.
@@ -35,8 +58,11 @@ dimuat, menu tetap berfungsi seperti biasa.
 ## Menambah lab baru
 
 1. Buat folder baru, beri nama berkasnya `index.html`.
-2. Buka `index.html` di akar, cari blok `DAFTAR LAB`, salin satu entri
+2. Muat Lab Kit dengan satu baris, lalu isi blok `PANDUAN`. Caranya ada di
+   `lab-kit/README.md`.
+3. Buka `index.html` di akar, cari blok `DAFTAR LAB`, salin satu entri
    dan ubah isinya.
+4. Tambahkan satu baris untuk lab itu ke tabel di atas.
 
 ## Kredit
 

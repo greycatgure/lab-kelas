@@ -962,6 +962,34 @@
     equal((page.match(/if\(d\.labkit && window\.LabKit\) LabKit\.impor\(d\.labkit\); delete d\.labkit;\n\s+S=d;/g) || []).length, 2, "Muat progres, from text and from a file, does not take the kit's record back");
   });
 
+  /* ---- Task 24: all ten together --------------------------------------------------- */
+  test("all ten: every lab of the menu, and Agensi Pemasaran, loads the kit by the same one line, with its own block of words", function () {
+    var menu = text("index.html"), from = menu.indexOf("var LABS = ["), to = menu.indexOf("\n];", from);
+    var labs = vm.runInNewContext("(" + menu.slice(from + "var LABS = ".length, to + 2) + ")").filter(function (l) { return !l.soon; })
+      // the menu writes its names as HTML
+      .map(function (l) { return { path: l.path, nm: l.nm.replace(/&amp;/g, "&"), c: l.c }; }).concat([{ path: "agensi-pemasaran/", nm: "Agensi Pemasaran", c: "#2547C8" }]);
+    equal(labs.length, 10, "ten labs");
+    var ids = [];
+    labs.forEach(function (l) {
+      var page = text(l.path + "index.html"), what = l.path.replace(/\/$/, "");
+      usesKitProperly(page, what);
+      ok(/LabKit\.pasang\(PANDUAN\)/.test(page) && /<button[^>]*>Cara bermain<\/button>/.test(page), what + ": the kit is not set up, or there is no button Cara bermain");
+      ok(!/<h2[^>]*>Cara bermain<\/h2>/.test(page), what + ": a pop-up of its own for Cara bermain is still there");
+      var b = /id: "(\w+)", nama: "([^"]+)", warna: "(#[0-9A-Fa-f]{6})"/.exec(page);
+      ok(b, what + ": no block of words with id, nama and warna");
+      if (!b) return;
+      ids.push(b[1]);
+      equal([b[2], b[3]], [l.nm, l.c], what + ": the name and colour the menu gives it");
+    });
+    equal(ids.filter(function (id, i) { return ids.indexOf(id) === i; }).length, 10, "two labs share a record on the device: " + ids.join(", "));
+  });
+  test("all ten: README.md and KANTOR.md say that the labs load the kit", function () {
+    var r = text("README.md"), k = text("KANTOR.md");
+    ok(/## Lab Kit/.test(r) && r.indexOf("`lab-kit/kit.js`") >= 0 && /node lab-kit\/tests\.js/.test(r) && /PANDUAN\.md/.test(r), "README.md has no part on the kit");
+    ok(/## Menambah lab baru[\s\S]*lab-kit\/README\.md/.test(r), "README.md: adding a lab does not say how to load the kit");
+    ok(k.indexOf("`lab-kit/kit.js`") >= 0 && /PANDUAN\.md/.test(k), "KANTOR.md does not say that the labs load the kit");
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;

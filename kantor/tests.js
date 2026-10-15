@@ -1995,10 +1995,11 @@
       if (l.soon) return;
       var page = text(l.path + "index.html");
       ok(/<button[^>]*>Cara bermain<\/button>/.test(page), l.path + " has no button Cara bermain");
-      // Its own pop-up, or the shared kit's (lab-kit/kit.js), with the lab's rules saying where things are kept.
-      var own = /<h2[^>]*>Cara bermain<\/h2>/.test(page) && /Tersimpan di mana<\/h3>/.test(page);
-      var kit = /<script src="\.\.\/lab-kit\/kit\.js"><\/script>/.test(page) && /LabKit\.pasang\(PANDUAN\)/.test(page) && /judul: "Tersimpan di mana"/.test(page);
-      ok(own || kit, l.path + ": its Cara bermain has no heading, or does not say where things are kept");
+      // Since 15 Oct 2026 every lab's Cara bermain is the shared kit's (lab-kit/kit.js, PANDUAN.md task 24),
+      // with the lab's rules saying where things are kept; no lab keeps a pop-up of its own beside it.
+      ok(/<script src="\.\.\/lab-kit\/kit\.js"><\/script>/.test(page) && /LabKit\.pasang\(PANDUAN\)/.test(page) && /judul: "Tersimpan di mana"/.test(page),
+        l.path + ": its Cara bermain is not the kit's, or does not say where things are kept");
+      ok(!/<h2[^>]*>Cara bermain<\/h2>/.test(page), l.path + ": a pop-up of its own for Cara bermain is still there");
     });
   });
 
