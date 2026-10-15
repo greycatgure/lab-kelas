@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab Kit tests in a browser</title>
+<meta name="robots" content="noindex">
+<style>
+body{margin:0; padding:16px; background:#F1F2EC; color:#17202B; font:15px/1.45 system-ui,sans-serif}
+h1{font-size:1.3rem; margin:0 0 6px}
+#out li{margin:2px 0}
+.ok{color:#1B6B4A} .bad{color:#A32020}
+#stage{margin:16px 0; padding:10px; border:1px dashed #8E9685}
+iframe{width:360px; height:420px; border:1px solid #CDD1C2; margin:4px 8px 0 0}
+</style>
+</head>
+<body>
+<h1>Lab Kit: the tests that need a real page</h1>
+<p id="sum">Running&hellip;</p>
+<ol id="out"></ol>
+<div id="stage"><p id="anchor">The kit's cards are put around this line.</p><button type="button" id="before">Before</button></div>
+<div id="frames"></div>
+<script src="kit.js"></script>
+<script>
+/* Run by opening this page through any local server (node agensi-pemasaran/dev-server.js,
+   then /lab-kit/tests.html). window.HASIL holds the result for a script to read.
+   These tests use their own made-up labs and remove what they stored. */
+"use strict";
+var HASIL = { done: false, passed: 0, failed: 0, lines: [] };
+var made = [];
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function check(cond, what) { if (!cond) throw new Error(what); }
+function q(sel) { return document.querySelector(sel); }
+function all(sel) { return [].slice.call(document.querySelectorAll(sel)); }
+function texts(sel) { return all(sel).map(function (e) { return e.textContent; }); }
+function key(e) { var ev = new KeyboardEvent("keydown", { key: e.key, shiftKey: !!e.shiftKey, bubbles: true, cancelable: true }); (e.to || document.activeElement).dispatchEvent(ev); }
+function lab(extra) {
+  var id = "uji-" + Math.random().toString(36).slice(2, 8);
+  made.push("labkit." + id + ".v1");
+  var c = { id: id, nama: "Uji", warna: "#7B2D7A",
+    langkah: [{ judul: "Satu", teks: "Langkah satu." }, { judul: "Dua", teks: "Langkah dua." }, { judul: "Tiga", teks: "Langkah tiga." }],
+    aturan: function () { return [{ judul: "Nilai", teks: "Aturan nilai.", isi: ["Satu.", "Dua."] }]; },
+    kamus: [{ istilah: "ROAS", arti: "Pendapatan dibagi biaya iklan." }, { istilah: "BEP", arti: "Titik balik modal.", contoh: "20 pelanggan." },
+            { istilah: "CTR", arti: "Klik dibagi tayangan." }, { istilah: "Biaya tetap", arti: "Biaya yang tidak ikut jumlah jual." }],
+    refleksi: ["Pertanyaan satu?", "Pertanyaan dua?", "Pertanyaan tiga?"],
+    teksRapor: function () { return "RAPOR UJI\nMisi 1: 70"; } };
+  for (var k in extra || {}) c[k] = extra[k];
+  return c;
+}
+var TESTS = [];
+function test(name, fn) { TESTS.push({ name: name, fn: fn }); }
+
+/* ---- Task 4: the frame ---- */
+test("the first visit opens Cara bermain by itself, with two tabs and a close button", async function () {
+  LabKit.pasang(lab());
+  check(q(".lk-layer"), "nothing opened on the first visit");
+  check(q(".lk-sheet").getAttribute("role") === "dialog" && q(".lk-sheet").getAttribute("aria-modal") === "true", "the sheet is not a dialog");
+  check(texts(".lk-tab").join("|") === "Cara bermain|Kamus", "tabs: " + texts(".lk-tab").join("|"));
+  check(q(".lk-x").getAttribute("aria-label") === "Tutup", "the close button has no name");
+  check(document.documentElement.style.overflow === "hidden", "the page behind still scrolls");
+  check(q(".lk-q") && q(".lk-q").getAttribute("aria-label") === "Cara bermain dan Kamus", "no ? button with its name");
+  var r = q(".lk-q").getBoundingClientRect();
+  check(r.width >= 44 && r.height >= 44, "the ? button is " + r.width + " by " + r.height);
+});
+test("closing by the cross counts as seen, gives focus back, and the next visit does not open it", async function () {
+  var c = lab();
+  LabKit.pasang(c);
+  q(".lk-x").click();
+  check(!q(".lk-layer"), "still open");
+  check(document.documentElement.style.overflow !== "hidden", "the page behind still does not scroll");
+  check(JSON.parse(localStorage.getItem("labkit." + c.id + ".v1")).dilihat === true, "not noted as seen");
+  check(document.activeElement === q(".lk-q") || document.activeElement === document.body, "focus went to " + document.activeElement.className);
+  LabKit.pasang(c);
+  check(!q(".lk-layer"), "it opened again on the second visit");
+});
+test("? opens it at any time; Escape and the dark area close it", async function () {
+  var c = lab(); LabKit.pasang(c); LabKit.tutup();
+  q(".lk-q").focus(); q(".lk-q").click();
+  check(q(".lk-layer"), "? did not open it");
+  key({ key: "Escape" });
+  check(!q(".lk-layer"), "Escape did not close it");
+  check(document.activeElement === q(".lk-q"), "focus did not come back to ?");
+  q(".lk-q").click();
+  q(".lk-layer").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  check(!q(".lk-layer"), "the dark area did not close it");
+  q(".lk-q").click();
+  q(".lk-body").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  check(q(".lk-layer"), "a tap inside the sheet closed it");
+  LabKit.tutup();
+});
+test("Tab stays inside the sheet", async function () {
+  LabKit.pasang(lab()); LabKit.tutup(); LabKit.buka("cara");
+  var f = all(".lk-sheet button,.lk-sheet input"), last = f[f.length - 1];
+  last.focus(); key({ key: "Tab" });
+  check(document.activeElement === f[0], "Tab from the last went to " + document.activeElement.textContent);
+  key({ key: "Tab", shiftKey: true });
+  check(document.activeElement === last, "Shift+Tab from the first did not go to the last");
+  LabKit.tutup();
+});
+
+/* ---- Task 5: Cara bermain ---- */
+test("steps: Lewati, Lanjut, Kembali, and Mulai on the last; the rules under Aturan lengkap", async function () {
+  LabKit.pasang(lab());
+  var btns = function () { return texts(".lk-row .lk-btn").join("|"); };
+  check(q(".lk-small").textContent === "Langkah 1 dari 3" && btns() === "Lewati|Lanjut", "step 1: " + q(".lk-small").textContent + " " + btns());
+  check(document.activeElement.textContent === "Lanjut", "focus is not on Lanjut");
+  q(".lk-go").click();
+  check(q(".lk-sheet h2").textContent === "Dua" && btns() === "Lewati|Kembali|Lanjut", "step 2: " + btns());
+  all(".lk-row .lk-btn").filter(function (b) { return b.textContent === "Kembali"; })[0].click();
+  check(q(".lk-sheet h2").textContent === "Satu", "Kembali did not go back");
+  q(".lk-go").click(); q(".lk-go").click();
+  check(q(".lk-sheet h2").textContent === "Tiga" && btns() === "Kembali|Mulai", "the last step: " + btns());
+  q(".lk-link").click();
+  check(q(".lk-sheet h2").textContent === "Aturan lengkap" && texts(".lk-sheet h3").join("|") === "Nilai" && texts(".lk-list li").join("|") === "Satu.|Dua.", "the rules");
+  check(btns() === "Kembali ke langkah|Tutup", "the rules' buttons: " + btns());
+  all(".lk-row .lk-btn")[0].click();
+  check(q(".lk-sheet h2").textContent === "Tiga", "Kembali ke langkah did not return to the step the rules were opened from");
+  q(".lk-go").click();
+  check(!q(".lk-layer"), "Mulai did not close it");
+});
+test("a lab without steps shows its rules at once; Lewati closes and counts as seen", async function () {
+  var c = lab({ langkah: [] });
+  LabKit.pasang(c);
+  check(q(".lk-sheet h2").textContent === "Aturan lengkap" && texts(".lk-row .lk-btn").join("|") === "Tutup", "the rules, with Tutup only");
+  LabKit.tutup();
+  var d = lab(); LabKit.pasang(d);
+  all(".lk-row .lk-btn")[0].click();
+  check(!q(".lk-layer") && JSON.parse(localStorage.getItem("labkit." + d.id + ".v1")).dilihat, "Lewati");
+});
+test("with storage refused it opens on every visit, and nothing breaks", async function () {
+  var set = Storage.prototype.setItem, get = Storage.prototype.getItem;
+  Storage.prototype.setItem = function () { throw new Error("refused"); };
+  Storage.prototype.getItem = function () { throw new Error("refused"); };
+  try {
+    var c = lab();
+    LabKit.pasang(c); check(q(".lk-layer"), "the first visit"); LabKit.tutup();
+    LabKit.pasang(c); check(q(".lk-layer"), "the second visit did not open it"); LabKit.tutup();
+    var card = LabKit.umpan({ misi: "m1", butir: [{ ok: false, apa: "Satu", saran: "S." }], di: q("#stage") });
+    check(card && card.parentNode, "no card");
+    card.parentNode.removeChild(card);
+  } finally { Storage.prototype.setItem = set; Storage.prototype.getItem = get; }
+});
+
+/* ---- Task 6: Kamus ---- */
+test("Kamus: in order, found by any part of a name, and a sentence when nothing is found", async function () {
+  LabKit.pasang(lab()); LabKit.buka("kamus");
+  check(texts(".lk-dl dt").join("|") === "BEP|Biaya tetap|CTR|ROAS", "order: " + texts(".lk-dl dt").join("|"));
+  check(q(".lk-tab[aria-selected=true]").textContent === "Kamus" && document.activeElement === q(".lk-in"), "the tab, or focus in the box");
+  var box = q(".lk-in"); box.value = "aya"; box.dispatchEvent(new Event("input"));
+  check(texts(".lk-dl dt").join("|") === "Biaya tetap", "found: " + texts(".lk-dl dt").join("|"));
+  box.value = "zzz"; box.dispatchEvent(new Event("input"));
+  check(q(".lk-body .lk-small").textContent === "Istilah itu tidak ada di Kamus lab ini.", "nothing found");
+  LabKit.buka("kamus", "roas");
+  check(texts(".lk-dl dt").join("|") === "ROAS", "opened at a term");
+  check(texts(".lk-dl dd .lk-small").length === 0, "an example where none was given");
+  all(".lk-tab")[0].click();
+  check(q(".lk-tab[aria-selected=true]").textContent === "Cara bermain", "back to Cara bermain");
+  LabKit.tutup();
+  LabKit.pasang(lab({ kamus: [] })); LabKit.buka("kamus");
+  check(q(".lk-body p").textContent === "Lab ini belum punya Kamus.", "a lab without a Kamus");
+  LabKit.tutup();
+});
+
+/* ---- Task 7: Umpan balik ---- */
+test("the card: result, at most four reasons costliest first, Lihat semua, one tip, what changed", async function () {
+  LabKit.pasang(lab()); LabKit.tutup();
+  var butir = [{ ok: true, apa: "Satu", kenapa: "Alasan satu." }, { ok: false, apa: "Dua", kenapa: "Alasan dua.", bobot: 1, saran: "Tips dua." },
+               { ok: false, apa: "Tiga", kenapa: "Alasan tiga.", bobot: 5, saran: "Tips tiga." }, { ok: true, apa: "Empat" }, { ok: true, apa: "Lima" }, { ok: false, apa: "Enam", bobot: 2 }];
+  var card = LabKit.umpan({ misi: "m1", judul: "Misi 1", nilai: "50 dari 100", butir: butir, berubah: ["Poin naik."], sebelum: q("#before") });
+  check(card.nextElementSibling === q("#before"), "the card is not before the given element");
+  check(q(".lk-umpan h3").textContent === "Sebagian benar · 50 dari 100" && q(".lk-umpan h3").className === "lk-part", "the result line: " + q(".lk-umpan h3").textContent);
+  var lis = all(".lk-umpan .lk-list")[0].children;
+  check([].map.call(lis, function (l) { return l.textContent; }).slice(0, 4).join("|") === "✗ Tiga. Alasan tiga.|✗ Enam.|✗ Dua. Alasan dua.|✓ Satu. Alasan satu.", "order: " + [].map.call(lis, function (l) { return l.textContent; }).join("|"));
+  check([].filter.call(lis, function (l) { return !l.hidden; }).length === 4, "more than four shown");
+  var more = q(".lk-umpan .lk-link"); check(more.textContent === "Lihat semua", "no Lihat semua");
+  more.click(); check([].filter.call(lis, function (l) { return !l.hidden; }).length === 6 && more.textContent === "Sembunyikan", "Lihat semua");
+  check(texts(".lk-umpan h4").join("|") === "Kenapa|Tips|Yang berubah", "parts: " + texts(".lk-umpan h4").join("|"));
+  check(all(".lk-umpan h4")[1].nextElementSibling.textContent === "Tips tiga.", "the tip is not the costliest one's");
+  var again = LabKit.umpan({ misi: "m1", butir: [{ ok: true, apa: "Satu" }], tips: "Lanjut ke misi 2.", sebelum: q("#before") });
+  check(all("#stage .lk-umpan").length === 1 && again.querySelector("h3").textContent === "Benar", "a second card did not take the first one's place");
+  check(all(".lk-umpan h4").map(function (h) { return h.textContent; }).join("|") === "Kenapa|Tips", "an empty part is shown");
+  again.parentNode.removeChild(again);
+});
+test("a call with a place for the answer is refused, and makes no card", async function () {
+  LabKit.pasang(lab()); LabKit.tutup();
+  var warn = console.warn, said = []; console.warn = function (m) { said.push(m); };
+  try {
+    check(LabKit.umpan({ misi: "m1", jawaban: "B", butir: [], di: q("#stage") }) === null, "a field jawaban");
+    check(LabKit.umpan({ misi: "m1", butir: [{ ok: false, apa: "X", kunci: "B" }], di: q("#stage") }) === null, "a butir with kunci");
+  } finally { console.warn = warn; }
+  check(!q("#stage .lk-umpan") && said.length === 2, "a card was made, or nothing was said");
+});
+
+/* ---- Task 8: Rapor akhir ---- */
+test("the report: what went well, the three costliest mistakes with what to do, questions, Copy semua teks", async function () {
+  LabKit.pasang(lab()); LabKit.tutup();
+  [["m1", [{ ok: false, apa: "Hitung BEP", bobot: 3, saran: "Mulai dari biaya tetap." }, { ok: true, apa: "Baca grafik" }]],
+   ["m2", [{ ok: false, apa: "Hitung BEP", bobot: 3, saran: "Mulai dari biaya tetap." }, { ok: false, apa: "Bulatkan", bobot: 1, saran: "Bulatkan ke atas." }]],
+   ["m3", [{ ok: false, apa: "Satuan", bobot: 2, saran: "Tulis satuannya." }, { ok: false, apa: "Nol", bobot: 1 }, { ok: true, apa: "Baca grafik" }]]].forEach(function (x) {
+    LabKit.umpan({ misi: x[0], butir: x[1] });
+  });
+  var box = LabKit.rapor({ di: q("#stage") });
+  check(box.parentNode === q("#stage") && box.querySelector("h3").textContent === "Rapor akhir", "no report");
+  check(texts(".lk-rapor h4").join("|") === "Yang sudah bagus|Tiga kesalahan terbesar|Pertanyaan refleksi", "parts");
+  var mistakes = all(".lk-rapor ol")[0].children;
+  check(mistakes.length === 3 && mistakes[0].querySelector("b").textContent === "Hitung BEP", "the costliest first: " + mistakes[0].textContent);
+  check(mistakes[0].textContent === "Hitung BEPTerjadi 2 kali.Lakukan ini: Mulai dari biaya tetap.", "the first, made in two missions: " + mistakes[0].textContent);
+  check(mistakes[1].querySelector("b").textContent === "Satuan" && mistakes[2].querySelector("b").textContent === "Bulatkan", "the second and third");
+  check(texts(".lk-rapor ul li").join("|") === "Baca grafik", "what went well: " + texts(".lk-rapor ul li").join("|"));
+  var copy = q(".lk-rapor .lk-copy").value;
+  check(copy.indexOf("RAPOR UJI") === 0 && copy.indexOf("RAPOR AKHIR") > 0 && copy.indexOf("Pertanyaan tiga?") > 0, "the copied text");
+  q(".lk-rapor .lk-go").click();
+  check(/Tersalin|Tekan lama/.test(q(".lk-rapor .lk-row + .lk-small").textContent), "nothing said after Copy semua teks");
+  box.parentNode.removeChild(box);
+  LabKit.pasang(lab()); LabKit.tutup();
+  var empty = LabKit.rapor({ di: q("#stage") });
+  check(empty.textContent.indexOf("Belum ada kesalahan yang tercatat.") >= 0 && empty.textContent.indexOf("Belum ada yang tercatat.") >= 0, "an empty report");
+  empty.parentNode.removeChild(empty);
+});
+test("export and import: the record goes into a file and comes back; a file from before the kit changes nothing", async function () {
+  var c = lab(); LabKit.pasang(c); LabKit.tutup();
+  LabKit.umpan({ misi: "m1", butir: [{ ok: false, apa: "A", saran: "B." }] });
+  var out = LabKit.ekspor();
+  check(out.salah["m1|A"].n === 1, "the record was not exported");
+  LabKit.pasang(lab()); LabKit.tutup();
+  check(LabKit.impor(undefined) === false && LabKit.impor({ v: 1, xp: 0 }) === false, "a file from before the kit was taken as a record");
+  check(LabKit.impor(out) === true && LabKit.ekspor().salah["m1|A"].n === 1, "the record did not come back");
+});
+
+/* ---- Task 9: without the kit ---- */
+test("Lab Contoh gives the same mark with the kit and without it", async function () {
+  var page = await (await fetch("contoh.html", { cache: "no-store" })).text();
+  function frame(html) {
+    return new Promise(function (resolve) {
+      var f = document.createElement("iframe");
+      f.onload = function () { resolve(f); };
+      f.srcdoc = html.replace("<head>", '<head><base href="' + location.href.replace(/[^/]*$/, "") + '">');
+      q("#frames").appendChild(f);
+    });
+  }
+  var marks = [];
+  for (var k = 0; k < 2; k++) {
+    var f = await frame(k ? page.replace('<script src="../lab-kit/kit.js"><\/script>', '<script src="../lab-kit/tidak-ada.js"><\/script>') : page);
+    await wait(150);
+    var w = f.contentWindow, d = f.contentDocument;
+    try { w.localStorage.removeItem("labcontoh.v1"); w.localStorage.removeItem("labkit.labcontoh.v1"); } catch (e) { /* none */ }
+    if (w.LabKit) w.LabKit.tutup();
+    [[0, 0], [0, 1]].forEach(function (p) { d.querySelector('input[name="c1-' + p[0] + '"][value="' + (p[0] ? 2 : 0) + '"]').click(); });
+    d.querySelector('button[data-periksa="c1"]').click();
+    marks.push([!!w.LabKit, d.getElementById("s-c1").textContent, !!d.querySelector(".lk-umpan"), d.getElementById("bCara").hidden]);
+    try { w.localStorage.removeItem("labcontoh.v1"); w.localStorage.removeItem("labkit.labcontoh.v1"); } catch (e) { /* none */ }
+  }
+  check(marks[0][0] && !marks[1][0], "the kit was or was not there: " + JSON.stringify(marks));
+  check(marks[0][1] === marks[1][1] && /Nilai kali ini: 50\./.test(marks[0][1]), "marks: " + JSON.stringify(marks));
+  check(marks[0][2] && !marks[1][2], "the card, with and without the kit");
+  check(!marks[0][3] && marks[1][3], "Cara bermain's button is shown without the kit, or hidden with it");
+});
+
+(async function run() {
+  for (var i = 0; i < TESTS.length; i++) {
+    var t = TESTS[i], li = document.createElement("li");
+    try { await t.fn(); HASIL.passed++; li.className = "ok"; li.textContent = "ok    " + t.name; }
+    catch (e) { HASIL.failed++; li.className = "bad"; li.textContent = "FAIL  " + t.name + " — " + e.message; }
+    HASIL.lines.push(li.textContent);
+    q("#out").appendChild(li);
+    LabKit.tutup();
+  }
+  made.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* none */ } });
+  all("#stage .lk-card").forEach(function (c) { c.parentNode.removeChild(c); });
+  HASIL.done = true;
+  q("#sum").textContent = HASIL.passed + " passed, " + HASIL.failed + " failed";
+})();
+</script>
+</body>
+</html>

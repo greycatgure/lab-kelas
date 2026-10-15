@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab Contoh &mdash; Lab Kit</title>
+<style>
+:root{--paper:#F1F2EC; --card:#FBFBF7; --ink:#17202B; --ink-soft:#4A5563; --rule:#CDD1C2}
+*{box-sizing:border-box}
+body{margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 Georgia,"Iowan Old Style",serif}
+main{max-width:720px; margin:0 auto; padding:20px 16px 90px}
+h1,h2,h3,button{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+h1{margin:0 0 4px; font-size:1.7rem}
+.lead{color:var(--ink-soft); margin:0 0 14px}
+nav{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 18px}
+button{min-height:44px; padding:8px 14px; font-size:1rem; border:1px solid #8E9685; border-radius:6px; background:var(--card); color:var(--ink); cursor:pointer}
+button.go{background:var(--ink); color:#fff; border-color:var(--ink)}
+.misi{background:var(--card); border:1px solid var(--rule); border-radius:8px; padding:14px 16px; margin:0 0 18px}
+.misi h2{margin:0 0 8px; font-size:1.2rem}
+.q{margin:0 0 14px}
+.q p{margin:0 0 6px}
+.q label{display:flex; gap:8px; align-items:center; min-height:44px; padding:4px 0}
+.q input{width:22px; height:22px}
+.skor{font-family:system-ui,sans-serif; font-weight:700; margin:6px 0 0}
+table{border-collapse:collapse; width:100%; margin:8px 0}
+td,th{border:1px solid var(--rule); padding:6px 8px; text-align:left}
+</style>
+</head>
+<body>
+<main id="lab">
+  <h1>Lab Contoh</h1>
+  <p class="lead">Lab kecil buatan untuk mencoba Lab Kit: dua misi tentang untung dan harga jual. Dipakai oleh tes, dan boleh disalin dosen sebagai contoh.</p>
+  <nav>
+    <button type="button" id="bCara">Cara bermain</button>
+    <button type="button" id="bRapor">Rapor saya</button>
+  </nav>
+  <div id="misi"></div>
+  <div id="rapor"></div>
+</main>
+<script src="../lab-kit/kit.js"></script>
+<script>
+/* Lab Contoh. Semua nilai dihitung di sini; Lab Kit hanya menampilkan
+   Cara bermain, Kamus, Umpan balik, dan Rapor akhir. Tanpa kit.js, lab ini
+   tetap jalan dan memberi nilai yang sama. */
+"use strict";
+var KUNCI = "labcontoh.v1";
+var MISI = [
+  { id: "c1", no: 1, judul: "Untung atau rugi", soal: [
+    { tanya: "Kios menjual 10 kopi seharga Rp5.000. Biaya semua kopi itu Rp30.000. Berapa untungnya?",
+      opsi: ["Rp20.000", "Rp50.000", "Rp30.000"], benar: 0, bobot: 2, topik: "Menghitung untung",
+      kenapa: "Untung adalah pendapatan dikurangi biaya. Hitung pendapatannya dulu, baru kurangi biayanya.",
+      saran: "Tulis dua angka dulu: pendapatan dan biaya. Baru kurangi." },
+    { tanya: "Biaya lebih besar dari pendapatan. Kios itu sedang...",
+      opsi: ["untung", "rugi", "balik modal"], benar: 1, bobot: 1, topik: "Membandingkan biaya dan pendapatan",
+      kenapa: "Kalau biaya melewati pendapatan, selisihnya negatif.",
+      saran: "Bandingkan dua angkanya: mana yang lebih besar?" }
+  ] },
+  { id: "c2", no: 2, judul: "Harga jual", soal: [
+    { tanya: "Biaya satu roti Rp4.000. Kamu ingin untung Rp1.000 per roti. Harga jualnya?",
+      opsi: ["Rp3.000", "Rp4.000", "Rp5.000"], benar: 2, bobot: 2, topik: "Menentukan harga jual",
+      kenapa: "Harga jual harus menutup biaya, lalu ditambah untung yang diinginkan.",
+      saran: "Mulai dari biaya per barang, lalu tambahkan untungnya." },
+    { tanya: "Harga jual sama dengan biaya. Untung per barang...",
+      opsi: ["nol", "positif", "negatif"], benar: 0, bobot: 1, topik: "Untung per barang",
+      kenapa: "Untung per barang adalah harga jual dikurangi biaya per barang.",
+      saran: "Kurangi biaya dari harga jual, satu barang saja." }
+  ] }
+];
+
+// Nilai satu misi, 0 sampai 100. Tidak bergantung pada Lab Kit.
+function nilai(m, pilihan) {
+  var benar = 0;
+  m.soal.forEach(function (q, i) { if (pilihan[i] === q.benar) benar++; });
+  return Math.round(benar / m.soal.length * 100);
+}
+
+var S = { v: 1, m: {} };
+try { S = JSON.parse(localStorage.getItem(KUNCI)) || S; } catch (e) { /* mode Private */ }
+function simpan() { try { localStorage.setItem(KUNCI, JSON.stringify(S)); } catch (e) { /* mode Private */ } }
+function el(id) { return document.getElementById(id); }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+var PANDUAN = {
+  id: "labcontoh",
+  nama: "Lab Contoh",
+  warna: "#2547C8",
+  sapaan: "kamu",
+  langkah: [
+    { judul: "Dua misi", teks: "Ada dua misi pendek tentang untung dan harga jual." },
+    { judul: "Jawab, lalu periksa", teks: "Pilih jawabanmu, lalu tekan Periksa jawaban." },
+    { judul: "Baca umpan baliknya", teks: "Di bawah nilai ada alasannya, dan satu tips." },
+    { judul: "Boleh diulang", teks: "Misi boleh diulang. Yang dihitung nilai terbaikmu." }
+  ],
+  aturan: function () {
+    return [
+      { judul: "Nilai", teks: "Tiap misi dinilai 0 sampai 100, menurut jumlah jawaban yang benar." },
+      { judul: "Tersimpan di mana", teks: "Semua tersimpan di browser ini saja." }
+    ];
+  },
+  kamus: [
+    { istilah: "Untung", arti: "Pendapatan dikurangi biaya, kalau hasilnya positif.", contoh: "Pendapatan Rp50.000, biaya Rp30.000." },
+    { istilah: "Rugi", arti: "Biaya lebih besar dari pendapatan." },
+    { istilah: "Harga jual", arti: "Harga yang dibayar pembeli untuk satu barang." },
+    { istilah: "Biaya", arti: "Uang yang keluar untuk membuat atau membeli barang." },
+    { istilah: "Pendapatan", arti: "Uang yang masuk dari penjualan: harga jual kali jumlah terjual." }
+  ],
+  refleksi: [
+    "Angka mana yang paling sering membuatmu salah hitung?",
+    "Bagaimana kamu memeriksa jawabanmu sebelum menekan Periksa?",
+    "Di mana kamu memakai hitungan untung di luar kelas?"
+  ],
+  teksRapor: function () {
+    return ["RAPOR LAB CONTOH"].concat(MISI.map(function (m) {
+      return "Misi " + m.no + " " + m.judul + ": " + (S.m[m.id] ? S.m[m.id].nilai : "-");
+    })).join("\n");
+  }
+};
+
+function gambar() {
+  el("misi").innerHTML = MISI.map(function (m) {
+    return '<section class="misi" id="m-' + m.id + '"><h2>Misi ' + m.no + ": " + esc(m.judul) + "</h2>" +
+      m.soal.map(function (q, i) {
+        return '<div class="q"><p>' + esc(q.tanya) + "</p>" + q.opsi.map(function (o, j) {
+          return '<label><input type="radio" name="' + m.id + "-" + i + '" value="' + j + '">' + esc(o) + "</label>";
+        }).join("") + "</div>";
+      }).join("") +
+      '<button type="button" class="go" data-periksa="' + m.id + '">Periksa jawaban</button>' +
+      '<p class="skor" id="s-' + m.id + '">' + (S.m[m.id] ? "Nilai terbaik: " + S.m[m.id].nilai : "") + "</p>" +
+      '<div id="after-' + m.id + '"></div></section>';
+  }).join("");
+}
+
+function periksa(id) {
+  var m = MISI.filter(function (x) { return x.id === id; })[0], pilihan = [];
+  m.soal.forEach(function (q, i) {
+    var p = document.querySelector('input[name="' + m.id + "-" + i + '"]:checked');
+    pilihan.push(p ? Number(p.value) : -1);
+  });
+  var n = nilai(m, pilihan), lama = S.m[m.id] ? S.m[m.id].nilai : 0;
+  S.m[m.id] = { nilai: Math.max(lama, n) };
+  simpan();
+  el("s-" + m.id).textContent = "Nilai kali ini: " + n + ". Nilai terbaik: " + S.m[m.id].nilai + ".";
+  if (window.LabKit) LabKit.umpan({
+    misi: m.id, judul: "Misi " + m.no, nilai: n + " dari 100",
+    butir: m.soal.map(function (q, i) { return { ok: pilihan[i] === q.benar, apa: q.topik, kenapa: q.kenapa, bobot: q.bobot, saran: q.saran }; }),
+    berubah: [n > lama ? "Nilai terbaikmu naik dari " + lama + " ke " + n + "." : "Nilai terbaikmu tetap " + S.m[m.id].nilai + "."],
+    di: el("after-" + m.id)
+  });
+}
+
+function rapor() {
+  el("rapor").innerHTML = '<section class="misi"><h2>Rapor saya</h2><table><tr><th>Misi</th><th>Nilai terbaik</th></tr>' +
+    MISI.map(function (m) { return "<tr><td>" + m.no + ". " + esc(m.judul) + "</td><td>" + (S.m[m.id] ? S.m[m.id].nilai : "-") + "</td></tr>"; }).join("") +
+    "</table></section>";
+  if (window.LabKit) LabKit.rapor({ di: el("rapor") });
+  el("rapor").scrollIntoView();
+}
+
+gambar();
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("button[data-periksa]");
+  if (b) periksa(b.getAttribute("data-periksa"));
+});
+el("bRapor").onclick = rapor;
+if (window.LabKit) { LabKit.pasang(PANDUAN); el("bCara").onclick = function () { LabKit.buka("cara"); }; }
+else el("bCara").hidden = true;
+</script>
+</body>
+</html>

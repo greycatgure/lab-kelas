@@ -193,29 +193,40 @@ Then **Copy semua teks** and, second, the lab's own download.
 
 ### 3.4 Words the kit itself shows
 
+Every one of them is in `KATA` in `lab-kit/kit.js`, and `lab-kit/tests.js`
+holds this table and `KATA` to each other. A part in braces is filled in.
+
 | On screen | Where |
 | --- | --- |
-| Cara bermain | Tab, heading, and the label read out for "?" |
-| Kamus | Tab, heading |
-| Lewati / Kembali / Lanjut / Mulai | Steps of Cara bermain |
-| Aturan lengkap | Link under the steps |
+| Cara bermain | Tab and heading |
+| Kamus | Tab and heading |
+| Cara bermain dan Kamus | Read out for "?" |
+| Langkah {n} dari {jumlah} | Over each step |
+| Lewati / Kembali / Lanjut / Mulai | Buttons of the steps |
+| Aturan lengkap | Link under the steps, and the heading of the rules |
+| Kembali ke langkah | Button under the rules |
 | Cari istilah | Box in Kamus |
 | Istilah itu tidak ada di Kamus lab ini. | Kamus, nothing found |
-| Umpan balik | Heading of the card |
-| Benar / Sebagian benar / Belum tepat | The card's first line |
+| Lab ini belum punya Kamus. | Kamus of a lab without terms |
+| Contoh: | Before a term's example |
+| Umpan balik | Small line over the card |
+| Benar / Sebagian benar / Belum tepat | The card's result |
 | Kenapa | Part of the card |
-| Lihat semua / Sembunyikan | Folding the list |
+| Lihat semua / Sembunyikan | Folding the card's list |
 | Tips | Part of the card |
 | Yang berubah | Part of the card |
 | Rapor akhir | Heading |
 | Yang sudah bagus | Part of the report |
+| Belum ada yang tercatat. | Nothing went well yet |
 | Tiga kesalahan terbesar | Part of the report |
-| Lakukan ini | Under each mistake |
-| Terjadi (n) kali | Under each mistake |
-| Belum ada kesalahan yang tercatat. | Report, nothing recorded |
+| Lakukan ini: | Before what to do instead |
+| Terjadi {n} kali. | Under each mistake |
+| Belum ada kesalahan yang tercatat. | No mistake recorded |
 | Pertanyaan refleksi | Part of the report |
 | Copy semua teks | Report |
-| Tutup | Read out for the ✕ |
+| Tersalin. Tempel ke WhatsApp, email, atau LMS. | After copying (the labs' own words) |
+| Tekan lama di kotak teks, lalu pilih Select All dan Copy. | When the phone would not copy |
+| Tutup | Read out for the cross; button under the rules |
 
 In Studio UMKM nothing changes here: none of these words addresses the
 student, so "kamu" and "Anda" never meet on one screen.
@@ -655,35 +666,50 @@ only, and only after that lab's tests pass.
 
 ### B. The kit
 
-- [ ] **4. The frame.** `lab-kit/kit.js` with `LabKit.pasang`, the "?" button,
+- [x] **4. The frame.** `lab-kit/kit.js` with `LabKit.pasang`, the "?" button,
   the sheet with its two tabs, the styles, and `lab-kit/tests.js`.
   **Test:** the file is at most 25 KB and names no image, font or outside
   address; every class in it starts with `lk-`; the sheet opens, closes by ✕,
   Escape and the dark area, and gives focus back.
-- [ ] **5. Cara bermain.** Steps with Lewati, Kembali, Lanjut and Mulai; the
+  **Done 15 Oct 2026.** 24,5 KB, plain ASCII. The tests that need a real
+  page are in `lab-kit/tests.html` (a file this plan did not list): open it
+  through the local server; 13 pass.
+- [x] **5. Cara bermain.** Steps with Lewati, Kembali, Lanjut and Mulai; the
   rules under Aturan lengkap; opens by itself once per device and lab.
   **Test:** a first visit opens it and a second does not; "?" opens it at any
   time; closing by any route counts as seen; with storage refused it opens
   every visit and nothing breaks.
-- [ ] **6. Kamus.** The list, in order, with Cari istilah.
+  **Done 15 Oct 2026.** "Kembali ke langkah" returns to the step the rules
+  were opened from.
+- [x] **6. Kamus.** The list, in order, with Cari istilah.
   **Test:** terms come out in alphabetical order; the filter finds a term by
   any part of its name; nothing found shows the one sentence for that.
-- [ ] **7. Umpan balik.** The card, and the record of what went wrong.
+  **Done 15 Oct 2026.**
+- [x] **7. Umpan balik.** The card, and the record of what went wrong.
   **Test:** the card shows at most four reasons, heaviest first, and exactly
   one tip; a call with a field for the right answer is refused; what failed is
   added to the record, with its count; the record never passes 200 entries.
-- [ ] **8. Rapor akhir.** The three parts and Copy semua teks.
+  **Done 15 Oct 2026.** The same thing looked at in several missions counts
+  as one mistake in the report (found while writing the tests: without it,
+  "Terjadi 2 kali" could never be said).
+- [x] **8. Rapor akhir.** The three parts and Copy semua teks.
   **Test:** from a made-up record, the three mistakes are the three that cost
   most, each with its count and its "Lakukan ini"; with nothing recorded the
   report says so; the copied text holds the lab's own report and the three
   parts.
-- [ ] **9. Without the kit.** `lab-kit/contoh.html` runs with `kit.js` missing.
+  **Done 15 Oct 2026.** `LabKit.ekspor()` and `LabKit.impor()` are there for
+  each lab's Export and Import.
+- [x] **9. Without the kit.** `lab-kit/contoh.html` runs with `kit.js` missing.
   **Test:** the made-up lab marks a mission with the kit and without it, and
   gives the same mark.
-- [ ] **10. Words.** `lab-kit/README.md`, and the table of section 3.4 held to
+  **Done 15 Oct 2026.** The test of Lab Contoh also checks that no text it
+  hands the card names a right option; it found one (a topic called
+  "Membaca untung dan rugi", where "rugi" was the answer) and it was renamed.
+- [x] **10. Words.** `lab-kit/README.md`, and the table of section 3.4 held to
   the code.
   **Test:** every text the kit can show is in that table, and every line of
   the table is still in the kit.
+  **Done 15 Oct 2026.** Section 3.4 now lists every word of `KATA`.
 
 ### C. Agensi Pemasaran, the first user
 
