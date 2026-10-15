@@ -70,9 +70,6 @@ ol.steps li:before{content:counter(s); position:absolute; left:0; top:2px; width
 .whybox ul{margin:6px 0 8px; padding-left:20px}
 .whybox li{margin:3px 0}
 .whybox small{font-family:var(--sans); color:var(--ink-soft)}
-ul.how{padding-left:20px; margin:0 0 14px}
-ul.how li{margin:4px 0}
-ul.how li.on{color:#1B6B4A}
 
 .card{background:var(--card); border:1px solid var(--rule); border-radius:4px; padding:16px 18px; margin-bottom:16px}
 .card>h3:first-child{margin-top:0}
@@ -199,6 +196,7 @@ ul.find li b{font-family:var(--sans)}
 </div>
 <div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast" hidden></div>
+<script src="../lab-kit/kit.js"></script>
 <script>
 /* =======================================================================
    MEJA SEKRETARIS \u2014 Kesekretariatan 2
@@ -285,6 +283,7 @@ function checkList(cs) {
   }).join("") + "</ul>";
 }
 function scoreBox(sc, cap, cs) {
+  lastCs = cs;
   return '<section class="score"><header><span>Penilaian</span><span>' + esc(cap || "") + "</span></header>" +
     '<div class="body"><div class="v">' + sc + '<span style="font-size:1rem;color:var(--ink-soft)">/100</span></div>' +
     '<div class="track"><i style="width:' + sc + '%"></i></div>' +
@@ -681,6 +680,7 @@ function whyLines(m, sc, b) {
 }
 function whyBox(m, sc, b) {
   if (cur !== m.id || !S.m[m.id] || !el("after")) return;
+  if (window.LabKit) { var u = umpanCek(m, sc, b); u.sebelum = el("after"); LabKit.umpan(u); return; }
   var old = el("whybox"); if (old) old.parentNode.removeChild(old);
   var box = document.createElement("div");
   box.id = "whybox"; box.className = "note whybox"; box.setAttribute("role", "status");
@@ -688,29 +688,82 @@ function whyBox(m, sc, b) {
     "</ul><small>Aturan lengkapnya ada di tombol Cara bermain.</small>";
   el("after").parentNode.insertBefore(box, el("after"));
 }
-/* ---------------- cara bermain ---------------- */
-function howTo() {
-  var lv = levelOf(S.xp), all = null;
-  function badgeOf(id) { for (var i = 0; i < BADGES.length; i++) if (BADGES[i].id === id) return BADGES[i]; return null; }
-  all = badgeOf("lengkap");
-  modal("<h2>Cara bermain</h2>" +
-    "<h3>Nilai dan poin</h3>" +
-    "<p>Tiap tugas dinilai 0 sampai 100. Nilai itu menjadi poin tugas tersebut. Total poin adalah jumlah poin semua tugas, paling banyak " + (MISSIONS.length * 100) + ".</p>" +
-    "<p>Tugas boleh diulang. Yang dihitung nilai terbaikmu, jadi poin tidak pernah turun.</p>" +
-    "<h3>Nilai akhir terbobot</h3>" +
-    "<p>Tiap tugas punya bobot, dan jumlah semua bobot 100%. Nilai akhir terbobot adalah nilai tiap tugas dikali bobotnya, lalu dijumlah. Tugas yang belum dikerjakan dihitung nol. Rinciannya ada di Rapor saya.</p>" +
-    "<h3>Level</h3><p>Level naik saat total poin mencapai angka ini:</p><ul class=\"how\">" + LEVELS.map(function (l) {
-      return "<li" + (l === lv ? ' class="on"' : "") + "><b>" + l.at + " poin</b> " + esc(l.t) + (l === lv ? " (levelmu sekarang)" : "") + "</li>";
-    }).join("") + "</ul>" +
-    "<h3>Badge</h3><p>Tiap tugas punya satu badge. Syaratnya: nilai " + BADGE_MIN + " atau lebih di tugas itu.</p><ul class=\"how\">" + MISSIONS.map(function (m) {
-      var b = badgeOf(m.badge), got = b && inArr(S.badges, b.id);
-      return b ? "<li" + (got ? ' class="on"' : "") + "><b>" + esc(b.t) + "</b> Tugas " + m.no + (got ? " (sudah dapat)" : "") + "</li>" : "";
-    }).join("") + (all ? "<li" + (inArr(S.badges, all.id) ? ' class="on"' : "") + "><b>" + esc(all.t) + "</b> Semua tugas sudah dikerjakan, berapa pun nilainya." +
-      (inArr(S.badges, all.id) ? " (sudah dapat)" : "") + "</li>" : "") + "</ul>" +
-    "<h3>Tugas terkunci</h3><p>Tugas berikutnya terbuka setelah tugas sebelumnya dinilai, berapa pun nilainya.</p>" +
-    "<h3>Tersimpan di mana</h3><p>Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export jawaban, lalu Import jawaban di perangkat baru.</p>" +
-    '<div class="btnrow"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
+// The terms of Panduan istilah and of the Kamus: one list, defined before both use it.
+var ISTILAH = [
+  {"kel": "Perjalanan dinas", "istilah": "Surat tugas", "arti": "surat dari pimpinan yang menyatakan seseorang ditugaskan melakukan pekerjaan tertentu."},
+  {"kel": "Perjalanan dinas", "istilah": "SPPD", "arti": "Surat Perintah Perjalanan Dinas, dasar administrasi dan pertanggungjawaban biaya perjalanan."},
+  {"kel": "Perjalanan dinas", "istilah": "Itinerary", "arti": "jadwal perjalanan terperinci: jam, tempat, kegiatan, dan kontak."},
+  {"kel": "Perjalanan dinas", "istilah": "Uang harian", "arti": "uang untuk makan dan kebutuhan harian selama bertugas, dibayarkan per hari."},
+  {"kel": "Kas kecil", "istilah": "Imprest", "arti": "dana kas kecil ditetapkan tetap dan diisi kembali sebesar pengeluarannya."},
+  {"kel": "Kas kecil", "istilah": "Fluktuasi", "arti": "saldo kas kecil dibiarkan berubah, pengisian kembali boleh berapa saja."},
+  {"kel": "Kas kecil", "istilah": "Voucher kas kecil", "arti": "bukti pengeluaran internal yang ditandatangani, dilampiri nota atau kuitansi."},
+  {"kel": "Kas kecil", "istilah": "Laporan pertanggungjawaban", "arti": "rekap pengeluaran per jenis beserta saldo akhir."},
+  {"kel": "Perbankan", "istilah": "Giro", "arti": "rekening untuk lalu lintas pembayaran badan usaha, bisa memakai cek dan bilyet giro."},
+  {"kel": "Perbankan", "istilah": "RTGS", "arti": "transfer nominal besar yang diproses seketika pada hari yang sama. Batas nominal dan biayanya berubah dari waktu ke waktu; periksa ketentuan yang berlaku."},
+  {"kel": "Perbankan", "istilah": "BI-FAST dan kliring", "arti": "transfer berbiaya lebih murah untuk nominal kecil dan menengah. Batas nominal dan biayanya berubah dari waktu ke waktu; periksa ketentuan yang berlaku."},
+  {"kel": "Perbankan", "istilah": "Virtual account", "arti": "nomor rekening unik per pelanggan agar pembayaran otomatis teridentifikasi."},
+  {"kel": "Perbankan", "istilah": "Bank garansi", "arti": "jaminan bank atas kewajiban perusahaan, sering disyaratkan dalam tender."},
+  {"kel": "Perbankan", "istilah": "L/C", "arti": "jaminan pembayaran dalam perdagangan antarnegara."},
+  {"kel": "Perbankan", "istilah": "Safe deposit box", "arti": "penyimpanan dokumen dan benda berharga di bank."},
+  {"kel": "Tata ruang", "istilah": "Asas jarak terpendek", "arti": "pekerjaan yang paling sering dilakukan ditempatkan paling dekat."},
+  {"kel": "Tata ruang", "istilah": "Asas rangkaian kerja", "arti": "perabot disusun mengikuti urutan pekerjaan."},
+  {"kel": "Tata ruang", "istilah": "Asas penggunaan seluruh ruang", "arti": "tidak ada sudut terbuang dan tidak ada jalan terhalang."}
+];
+/* ---------------- cara bermain, kamus, umpan balik: lab-kit ----------------
+   Kata-kata lab ini; lab-kit/kit.js yang menampilkannya. Tanpa kit, lab ini
+   jalan dan menilai sama. */
+function aturanLab() {
+  return [
+    { judul: "Nilai dan poin", teks: "Tiap tugas dinilai 0 sampai 100. Nilai itu menjadi poin tugas tersebut. Total poin adalah jumlah poin semua tugas, paling banyak " + (MISSIONS.length * 100) + "." },
+    { teks: "Tugas boleh diulang. Yang dihitung nilai terbaikmu, jadi poin tidak pernah turun." },
+    { teks: "Pemeriksaan pertama hanya menandai yang belum tepat. Jawaban yang benar dan alasannya muncul sesudah pemeriksaan kedua." },
+    { judul: "Nilai akhir terbobot", teks: "Tiap tugas punya bobot, dan jumlah semua bobot 100%. Nilai akhir terbobot adalah nilai tiap tugas dikali bobotnya, lalu dijumlah. Tugas yang belum dikerjakan dihitung nol. Rinciannya ada di Rapor saya." },
+    { judul: "Level", teks: "Level naik saat total poin mencapai angka ini:", isi: LEVELS.map(function (l) { return l.at + " poin: " + l.t; }) },
+    { judul: "Badge", teks: "Tiap tugas punya satu badge. Syaratnya: nilai " + BADGE_MIN + " atau lebih di tugas itu.",
+      isi: MISSIONS.map(function (m) { var b = BADGES.filter(function (x) { return x.id === m.badge; })[0]; return b ? b.t + ": Tugas " + m.no : ""; }).filter(Boolean)
+        .concat(BADGES.filter(function (x) { return x.id === "lengkap"; }).map(function (x) { return x.t + ": semua tugas sudah dikerjakan, berapa pun nilainya."; })) },
+    { judul: "Tugas terkunci", teks: "Tugas berikutnya terbuka setelah tugas sebelumnya dinilai, berapa pun nilainya." },
+    { judul: "Tersimpan di mana", teks: "Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export jawaban, lalu Import jawaban di perangkat baru." }
+  ];
 }
+var PANDUAN = {
+  id: "mejasekretaris", nama: "Meja Sekretaris", warna: "#B4700E",
+  langkah: [
+    { judul: "Meja barumu", teks: "Kamu sekretaris baru. Tujuh tugas menunggu di mejamu." },
+    { judul: "Baca dulu", teks: "Tiap tugas punya langkah kerja. Baca dulu, baru kerjakan." },
+    { judul: "Periksa", teks: "Tekan tombol Periksa. Yang belum tepat ditandai. Alasannya muncul sesudah pemeriksaan kedua." },
+    { judul: "Boleh diulang", teks: "Tugas boleh diulang. Yang dihitung nilai terbaikmu." },
+    { judul: "Bobot", teks: "Tiap tugas punya bobot. Nilai akhirmu ada di Rapor saya." }
+  ],
+  aturan: aturanLab,
+  kamus: ISTILAH.map(function (t) { return { istilah: t.istilah, arti: t.arti.charAt(0).toUpperCase() + t.arti.slice(1) }; }),
+  refleksi: ["Tugas mana yang paling sering kamu ulang, dan apa yang akhirnya kamu pahami?", "Kesalahan mana yang paling mahal kalau terjadi di kantor sungguhan?", "Dokumen apa yang sekarang akan selalu kamu periksa dua kali?"],
+  teksRapor: function () { return laporan(); }
+};
+/* The card after a check, from the checks the lab just made (total()).
+   On the first check: which are not right yet, and one tip; the reasons,
+   which name the answers, from the second (P5). */
+function umpanCek(m, sc, b) {
+  // The checks shown with the mark (scoreBox), used once: a mission without them never gets another's.
+  var kedua = (S.m[m.id].attempts || 0) >= 2, cs = lastCs || [], salah = Math.round(sc) < 100 || cs.some(function (c) { return c.got < .99; });
+  lastCs = null;
+  var n = MISSIONS[MISSIONS.indexOf(m) + 1];
+  return { misi: m.id, hasil: Math.round(sc) >= 100 ? "benar" : Math.round(sc) > 0 ? "sebagian" : "salah", judul: "Tugas " + m.no, nilai: Math.round(sc) + " poin",
+    butir: cs.map(function (c) { return { ok: c.got >= .99, apa: "Tugas " + m.no + ": " + String(c.t).replace(/:.*$/, "").replace(/\s*\(\d+\)$/, ""), bobot: c.w, kenapa: kedua && c.got < .99 && c.why ? kalimat(c.why) : undefined }; }),
+    tips: !salah ? (n ? "Lanjut ke Tugas " + n.no + ": " + n.title + "." : "Buka Rapor saya untuk melihat nilai akhirmu.") :
+      kedua ? "Baca alasan tiap butir yang bertanda \u00d7 sebelum lanjut." : "Pikirkan lagi butir yang bertanda \u00d7, lalu periksa sekali lagi. Alasannya muncul sesudah pemeriksaan kedua.",
+    berubah: whyLines(m, sc, b) };
+}
+// A short reason ("belum tepat") as a sentence on the card.
+function kalimat(t) { t = String(t).trim(); t = t.charAt(0).toUpperCase() + t.slice(1); return /[.!?]$/.test(t) ? t : t + "."; }
+function caraBuka() { if (window.LabKit) LabKit.buka("cara"); }
+function kamusBuka() { if (window.LabKit) LabKit.buka("kamus"); else panduan(); }
+/* PANDUAN.md, P5 (decided 15 Oct 2026): on a tugas's first check only what the
+   student chose is marked; the right answer, what was missed and the reasons
+   come from the second check on. Read before finish() counts this check. */
+function ungkap() { var r = S.m[cur]; return !!(r && r.attempts >= 1); }
+function alasan(w, teks, benar) { var buka = ungkap() || benar; w.innerHTML = buka ? esc(teks) : ""; w.hidden = !buka; }
+var lastCs = null;   // the checks of the last marking, for the card
 function done(m, sc, data, badgeAt) {
   var before = { prev: S.m[m.id] ? S.m[m.id].score : 0, first: !S.m[m.id], xp: S.xp, had: S.badges.slice() };
   finish(m.id, sc, data);
@@ -787,12 +840,12 @@ var vMatch = {
         got += g;
         for (var j = 0; j < bs.length; j++) {
           bs[j].classList.remove("right", "part", "wrong");
-          if (j === it.ans) bs[j].classList.add("right");
-          else if (it.alt >= 0 && j === it.alt) bs[j].classList.add("part");
+          if (j === it.ans && (ungkap() || v === j)) bs[j].classList.add("right");
+          else if (it.alt >= 0 && j === it.alt && (ungkap() || v === j)) bs[j].classList.add("part");
           else if (v === j) bs[j].classList.add("wrong");
         }
         var w = el("qs").querySelector('.q[data-i="' + i + '"] .why');
-        w.hidden = false; w.textContent = it.why;
+        w.hidden = !(ungkap() || v === it.ans); w.textContent = ungkap() || v === it.ans ? it.why : "";
         cs.push(mk(1, g, "Nomor " + (i + 1), g === 1 ? "tepat" : (g > 0 ? "bisa diterima, tetapi bukan yang terbaik" : (v == null ? "belum dijawab" : "belum tepat"))));
       }
       var sc = Math.round(got / m.items.length * 100);
@@ -849,7 +902,7 @@ var vDinas = {
       var lis = el("seqD").querySelectorAll("li");
       for (var q = 0; q < lis.length; q++) lis[q].className = order[q] === m.stages[q] ? "ok" : "no";
       cs.push(mk(30, exact / m.stages.length, "Urutan tahapan: " + exact + " dari " + m.stages.length + " tepat",
-        exact === m.stages.length ? "" : "Urutan yang benar sekarang ditandai. Perhatikan: surat tugas keluar sebelum tiket dipesan, dan laporan biaya paling akhir."));
+        exact === m.stages.length ? "" : ungkap() ? "Urutan yang benar sekarang ditandai. Perhatikan: surat tugas keluar sebelum tiket dipesan, dan laporan biaya paling akhir." : "Baris merah belum di tempatnya. Pikirkan apa yang harus ada lebih dulu, lalu periksa sekali lagi."));
 
       var benar = 0, salahPilih = [], adaBenar = 0;
       for (var j = 0; j < m.docs.length; j++) {
@@ -859,7 +912,7 @@ var vDinas = {
         if (inArr(docs, j)) {
           if (m.docs[j].ok) { benar++; chip.classList.add("right"); }
           else { salahPilih.push(m.docs[j]); chip.classList.add("wrong"); }
-        } else if (m.docs[j].ok) chip.classList.add("miss");
+        } else if (m.docs[j].ok && ungkap()) chip.classList.add("miss");
       }
       var recall = benar / adaBenar, prec = docs.length ? benar / docs.length : 0;
       cs.push(mk(35, (recall + prec) / 2, "Dokumen: " + benar + " dari " + adaBenar + " dokumen wajib terpilih" +
@@ -949,11 +1002,11 @@ var vKas = {
         var bs = el("mt").querySelectorAll('.q[data-i="' + q + '"] .opts button');
         for (var z = 0; z < bs.length; z++) {
           bs[z].classList.remove("right", "wrong");
-          if (z === m.metode[q].ans) bs[z].classList.add("right");
+          if (z === m.metode[q].ans && (ungkap() || met[q] === z)) bs[z].classList.add("right");
           else if (met[q] === z) bs[z].classList.add("wrong");
         }
         var w = el("mt").querySelector('.q[data-i="' + q + '"] .why');
-        w.hidden = false; w.textContent = m.metode[q].why;
+        w.hidden = !(ungkap() || met[q] === m.metode[q].ans); w.textContent = ungkap() || met[q] === m.metode[q].ans ? m.metode[q].why : "";
         if (met[q] === m.metode[q].ans) mb++;
       }
       cs.push(mk(25, mb / m.metode.length, "Pemahaman metode: " + mb + " dari " + m.metode.length + " tepat", ""));
@@ -1189,7 +1242,7 @@ var vDok = {
         var t2 = pl[+bs[b2].getAttribute("data-p")];
         bs[b2].classList.remove("right", "wrong", "miss");
         if (inArr(vDok._sel, t2)) bs[b2].classList.add(inArr(c.docs, t2) ? "right" : "wrong");
-        else if (inArr(c.docs, t2)) bs[b2].classList.add("miss");
+        else if (inArr(c.docs, t2) && ungkap()) bs[b2].classList.add("miss");
       }
       var recall = benar / c.docs.length, prec = vDok._sel.length ? benar / vDok._sel.length : 0;
       cs.push(mk(50, (recall + prec) / 2, "Ketepatan dokumen: " + benar + " dari " + c.docs.length + " tepat" +
@@ -1203,7 +1256,7 @@ var vDok = {
       }
       var maxPas = Math.max(1, urutBenar.length - 1);
       cs.push(mk(35, pas / maxPas, "Urutan pemakaian: " + pas + " dari " + maxPas + " pasangan sudah berurutan",
-        pas === maxPas ? "" : "Urutan yang benar: " + c.docs.join(" \u2192 ")));
+        pas === maxPas ? "" : ungkap() ? "Urutan yang benar: " + c.docs.join(" \u2192 ") : "Urutannya belum pas. Pikirkan dokumen mana yang dipakai lebih dulu, lalu periksa sekali lagi."));
       cs.push(mk(15, vDok._sel.length >= 5 ? 1 : vDok._sel.length / 5, "Jumlah dokumen minimal 5 (" + vDok._sel.length + ")", ""));
       var sc = total(cs);
       el("out").innerHTML = scoreBox(sc, "ketepatan 50 \u00b7 urutan 35 \u00b7 kelengkapan 15", cs);
@@ -1272,6 +1325,7 @@ function rapor() {
   el("rn").oninput = function () { S.nama = this.value; save(); paintRail(); el("repT").value = laporan(); };
   el("rp").oninput = function () { S.npm = this.value; save(); paintRail(); el("repT").value = laporan(); };
   el("rC").onclick = function () { copyBox("repT"); };
+  if (window.LabKit) LabKit.rapor({ di: el("sheet") });
 }
 
 function rubrik() {
@@ -1291,32 +1345,14 @@ function rubrik() {
     "<p>Tugas sebenarnya pada RPS menuntut hasil dalam bentuk dokumen, tabel Excel, PDF, dan presentasi kelompok. Latihan ini melatih keputusannya \u2014 sumber mana, dokumen mana, mesin mana, urutan mana \u2014 supaya waktu mengerjakan dokumen aslinya tidak habis untuk menebak.</p>" +
     '<div class="btnrow"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
 }
+// Panduan istilah, drawn from ISTILAH: the same words the Kamus shows.
 function panduan() {
-  modal("<h2>Panduan istilah</h2>" +
-    "<h3>Perjalanan dinas</h3>" +
-    "<p><b>Surat tugas</b> \u2014 surat dari pimpinan yang menyatakan seseorang ditugaskan melakukan pekerjaan tertentu.<br>" +
-    "<b>SPPD</b> \u2014 Surat Perintah Perjalanan Dinas, dasar administrasi dan pertanggungjawaban biaya perjalanan.<br>" +
-    "<b>Itinerary</b> \u2014 jadwal perjalanan terperinci: jam, tempat, kegiatan, dan kontak.<br>" +
-    "<b>Uang harian</b> \u2014 uang untuk makan dan kebutuhan harian selama bertugas, dibayarkan per hari.</p>" +
-    "<h3>Kas kecil</h3>" +
-    "<p><b>Imprest</b> \u2014 dana kas kecil ditetapkan tetap dan diisi kembali sebesar pengeluarannya.<br>" +
-    "<b>Fluktuasi</b> \u2014 saldo kas kecil dibiarkan berubah, pengisian kembali boleh berapa saja.<br>" +
-    "<b>Voucher kas kecil</b> \u2014 bukti pengeluaran internal yang ditandatangani, dilampiri nota atau kuitansi.<br>" +
-    "<b>Laporan pertanggungjawaban</b> \u2014 rekap pengeluaran per jenis beserta saldo akhir.</p>" +
-    "<h3>Perbankan</h3>" +
-    "<p><b>Giro</b> \u2014 rekening untuk lalu lintas pembayaran badan usaha, bisa memakai cek dan bilyet giro.<br>" +
-    "<b>RTGS</b> \u2014 transfer nominal besar yang diproses seketika pada hari yang sama.<br>" +
-    "<b>BI-FAST dan kliring</b> \u2014 transfer berbiaya lebih murah untuk nominal kecil dan menengah.<br>" +
-    "<b>Virtual account</b> \u2014 nomor rekening unik per pelanggan agar pembayaran otomatis teridentifikasi.<br>" +
-    "<b>Bank garansi</b> \u2014 jaminan bank atas kewajiban perusahaan, sering disyaratkan dalam tender.<br>" +
-    "<b>L/C</b> \u2014 jaminan pembayaran dalam perdagangan antarnegara.<br>" +
-    "<b>Safe deposit box</b> \u2014 penyimpanan dokumen dan benda berharga di bank.</p>" +
-    "<p class=\"hint\">Batas nominal dan biaya setiap layanan transfer berubah dari waktu ke waktu. Periksa ketentuan yang berlaku sebelum memakainya di pekerjaan nyata.</p>" +
-    "<h3>Tata ruang</h3>" +
-    "<p><b>Asas jarak terpendek</b> \u2014 pekerjaan yang paling sering dilakukan ditempatkan paling dekat.<br>" +
-    "<b>Asas rangkaian kerja</b> \u2014 perabot disusun mengikuti urutan pekerjaan.<br>" +
-    "<b>Asas penggunaan seluruh ruang</b> \u2014 tidak ada sudut terbuang dan tidak ada jalan terhalang.</p>" +
-    '<div class="btnrow"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
+  var html = "<h2>Panduan istilah</h2>", kel = "";
+  ISTILAH.forEach(function (t, i) {
+    if (t.kel !== kel) { html += (kel ? "</p>" : "") + "<h3>" + esc(t.kel) + "</h3><p>"; kel = t.kel; } else html += "<br>";
+    html += "<b>" + esc(t.istilah) + "</b> \u2014 " + esc(t.arti);
+  });
+  modal(html + "</p>" + '<p class="hint">Batas nominal dan biaya setiap layanan transfer berubah dari waktu ke waktu. Periksa ketentuan yang berlaku sebelum memakainya di pekerjaan nyata.</p>' + '<div class="btnrow"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
 }
 
 /* ---------------- ekspor / impor ---------------- */
@@ -1334,7 +1370,9 @@ function copyBox(id) {
   toast(ok ? "Tersalin. Tempel ke dokumen atau LMS." : "Tekan lama di kotak teks, lalu Select All \u2192 Copy.");
 }
 function exportDialog() {
-  var json = JSON.stringify(S, null, 2);
+  var isi = JSON.parse(JSON.stringify(S));
+  if (window.LabKit) isi.labkit = LabKit.ekspor();
+  var json = JSON.stringify(isi, null, 2);
   var name = "mejasekretaris-" + (S.npm || "siswa").replace(/[^a-zA-Z0-9]+/g, "") + "-" + new Date().toISOString().slice(0, 10) + ".json";
   modal("<h2>Export jawaban</h2><p>Di iPhone dan iPad tombol download biasanya tidak berfungsi \u2014 pakai Copy, lalu tempel ke WhatsApp, email, atau kolom tugas di LMS.</p>" +
     '<div class="btnrow"><button class="btn go" id="eC">Copy semua teks</button><button class="btn ghost" id="eD">Download .json</button></div>' +
@@ -1357,6 +1395,8 @@ function applyImport(txt) {
   try {
     var o = JSON.parse(txt);
     if (!o || o.v !== 1) throw 0;
+    if (o.labkit && window.LabKit) LabKit.impor(o.labkit);
+    delete o.labkit;
     S = o; if (!S.m) S.m = {}; if (!S.badges) S.badges = [];
     save(); closeModal(); paintRail(); go(S.cur || MISSIONS[0].id); toast("Jawaban dimuat.");
   } catch (e) { toast("Teks tidak dikenali. Pastikan seluruh isi berkas .json tersalin."); }
@@ -1410,9 +1450,9 @@ document.addEventListener("click", function (e) {
   var b = e.target.closest("button[data-go]");
   if (b && !b.disabled) { go(b.getAttribute("data-go")); el("stage").focus(); }
 });
-el("btnHow").onclick = howTo;
+if (window.LabKit) { LabKit.pasang(PANDUAN); el("btnHow").onclick = caraBuka; } else el("btnHow").hidden = true;
 el("btnRubrik").onclick = rubrik;
-el("btnPanduan").onclick = panduan;
+el("btnPanduan").onclick = kamusBuka;
 el("btnRapor").onclick = rapor;
 el("btnExport").onclick = exportDialog;
 el("btnImport").onclick = importDialog;

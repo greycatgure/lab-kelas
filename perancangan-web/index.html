@@ -72,9 +72,6 @@ ol.steps li:before{content:counter(s); position:absolute; left:0; top:2px; width
 .whybox ul{margin:6px 0 8px; padding-left:20px}
 .whybox li{margin:3px 0}
 .whybox small{font-family:var(--sans); color:var(--ink-soft)}
-ul.how{padding-left:20px; margin:0 0 14px}
-ul.how li{margin:4px 0}
-ul.how li.on{color:#1B6B4A}
 
 .card{background:var(--card); border:1px solid var(--rule); border-radius:4px; padding:16px 18px; margin-bottom:16px}
 .card>h3:first-child{margin-top:0}
@@ -254,6 +251,7 @@ input[type=range]{width:100%; accent-color:var(--amber)}
 </div>
 <div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast" hidden></div>
+<script src="../lab-kit/kit.js"></script>
 <script>
 /* =======================================================================
    RUANG RANCANG — Perancangan Web (AN232507)
@@ -334,6 +332,7 @@ function checkList(cs) {
   }).join("") + "</ul>";
 }
 function scoreBox(sc, cap, cs) {
+  lastCs = cs;
   return '<section class="score"><header><span>Penilaian</span><span>' + esc(cap || "") + "</span></header>" +
     '<div class="body"><div class="v">' + sc + '<span style="font-size:1rem;color:var(--ink-soft)">/100</span></div>' +
     '<div class="track"><i style="width:' + sc + '%"></i></div>' + (cs ? checkList(cs) : "") + "</div></section>";
@@ -781,6 +780,7 @@ function whyLines(m, sc, b) {
 }
 function whyBox(m, sc, b) {
   if (cur !== m.id || !S.m[m.id] || !el("after")) return;
+  if (window.LabKit) { var u = umpanCek(m, sc, b); u.sebelum = el("after"); LabKit.umpan(u); return; }
   var old = el("whybox"); if (old) old.parentNode.removeChild(old);
   var box = document.createElement("div");
   box.id = "whybox"; box.className = "note whybox"; box.setAttribute("role", "status");
@@ -788,29 +788,84 @@ function whyBox(m, sc, b) {
     "</ul><small>Aturan lengkapnya ada di tombol Cara bermain.</small>";
   el("after").parentNode.insertBefore(box, el("after"));
 }
-/* ---------------- cara bermain ---------------- */
-function howTo() {
-  var lv = levelOf(S.xp), all = null;
-  function badgeOf(id) { for (var i = 0; i < BADGES.length; i++) if (BADGES[i].id === id) return BADGES[i]; return null; }
-  all = badgeOf("lengkap");
-  modal("<h2>Cara bermain</h2>" +
-    "<h3>Nilai dan poin</h3>" +
-    "<p>Tiap misi dinilai 0 sampai 100. Nilai itu menjadi poin misi tersebut. Total poin adalah jumlah poin semua misi, paling banyak " + (MISSIONS.length * 100) + ".</p>" +
-    "<p>Misi boleh diulang. Yang dihitung nilai terbaikmu, jadi poin tidak pernah turun.</p>" +
-    "<h3>Nilai akhir terbobot</h3>" +
-    "<p>Tiap misi punya bobot, dan jumlah semua bobot 100%. Nilai akhir terbobot adalah nilai tiap misi dikali bobotnya, lalu dijumlah. Misi yang belum dikerjakan dihitung nol. Rinciannya ada di Rapor saya.</p>" +
-    "<h3>Level</h3><p>Level naik saat total poin mencapai angka ini:</p><ul class=\"how\">" + LEVELS.map(function (l) {
-      return "<li" + (l === lv ? ' class="on"' : "") + "><b>" + l.at + " poin</b> " + esc(l.t) + (l === lv ? " (levelmu sekarang)" : "") + "</li>";
-    }).join("") + "</ul>" +
-    "<h3>Badge</h3><p>Tiap misi punya satu badge. Syaratnya: nilai " + BADGE_MIN + " atau lebih di misi itu.</p><ul class=\"how\">" + MISSIONS.map(function (m) {
-      var b = badgeOf(m.badge), got = b && inArr(S.badges, b.id);
-      return b ? "<li" + (got ? ' class="on"' : "") + "><b>" + esc(b.t) + "</b> Misi " + m.no + (got ? " (sudah dapat)" : "") + "</li>" : "";
-    }).join("") + (all ? "<li" + (inArr(S.badges, all.id) ? ' class="on"' : "") + "><b>" + esc(all.t) + "</b> Semua misi sudah dikerjakan, berapa pun nilainya." +
-      (inArr(S.badges, all.id) ? " (sudah dapat)" : "") + "</li>" : "") + "</ul>" +
-    "<h3>Misi terkunci</h3><p>Misi berikutnya terbuka setelah misi sebelumnya dinilai, berapa pun nilainya.</p>" +
-    "<h3>Tersimpan di mana</h3><p>Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export jawaban, lalu Import jawaban di perangkat baru.</p>" +
-    '<div class="btnrow"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
+// The terms of Panduan istilah and of the Kamus: one list, defined before both use it.
+var ISTILAH = [
+  {"kel": "Konsep dan mekanisme", "istilah": "Domain", "arti": "alamat yang diketik pengunjung, disewa tahunan."},
+  {"kel": "Konsep dan mekanisme", "istilah": "Hosting", "arti": "ruang di server yang menyala 24 jam agar berkas dapat diakses."},
+  {"kel": "Konsep dan mekanisme", "istilah": "Statis dan dinamis", "arti": "statis menyajikan berkas tetap; dinamis merakit halaman dari basis data."},
+  {"kel": "Konsep dan mekanisme", "istilah": "HTTPS", "arti": "HTTP yang dienkripsi; wajib pada halaman yang memuat formulir."},
+  {"kel": "Perancangan antarmuka", "istilah": "Struktur informasi", "arti": "keputusan tentang apa saja yang ada di website dan bagaimana dikelompokkan."},
+  {"kel": "Perancangan antarmuka", "istilah": "Wireframe", "arti": "rangka halaman tanpa warna dan tanpa foto akhir."},
+  {"kel": "Perancangan antarmuka", "istilah": "Rasio kontras", "arti": "perbandingan terang teks dan latar; ambang WCAG 4,5 : 1 untuk teks isi."},
+  {"kel": "Perancangan antarmuka", "istilah": "Hero", "arti": "bagian teratas halaman: nilai jual, satu tombol, dan biasanya harga."},
+  {"kel": "Markah dan tampilan", "istilah": "Tag semantik", "arti": "header, nav, main, section, article, aside, footer; menyatakan perannya sendiri."},
+  {"kel": "Markah dan tampilan", "istilah": "scope", "arti": "atribut pada sel kepala tabel yang menyatakan arah penjelasannya."},
+  {"kel": "Markah dan tampilan", "istilah": "Cascade dan specificity", "arti": "aturan mana yang menang: id 100, kelas 10, tipe elemen 1."},
+  {"kel": "Markah dan tampilan", "istilah": "Box model", "arti": "content, padding, border, margin; border-box menghitung padding dan border ke dalam lebar."},
+  {"kel": "Markah dan tampilan", "istilah": "Mobile-first", "arti": "aturan dasar ditulis untuk layar terkecil, media query min-width menambah untuk layar lebar."},
+  {"kel": "Markah dan tampilan", "istilah": "DOM", "arti": "pohon objek halaman di memori peramban; yang diubah JavaScript, bukan berkasnya."},
+  {"kel": "Builder, SEO, dan serah terima", "istilah": "CMS", "arti": "tempat isi disimpan sebagai data, terpisah dari tampilannya."},
+  {"kel": "Builder, SEO, dan serah terima", "istilah": "Repeater", "arti": "satu rancangan kartu yang diulang untuk setiap baris data."},
+  {"kel": "Builder, SEO, dan serah terima", "istilah": "Title tag", "arti": "judul halaman di hasil pencarian dan di tab peramban; ideal 50–60 karakter."},
+  {"kel": "Builder, SEO, dan serah terima", "istilah": "Meta description", "arti": "cuplikan di bawah judul pada hasil pencarian; ideal 140–160 karakter."},
+  {"kel": "Builder, SEO, dan serah terima", "istilah": "Uji kebergunaan", "arti": "mengamati orang memakai website tanpa dibantu; lima penguji sudah memadai."},
+  {"kel": "Builder, SEO, dan serah terima", "istilah": "Berita acara serah terima", "arti": "catatan tertulis tentang apa yang diserahkan, kepada siapa, dan kapan akses lama dicabut."}
+];
+/* ---------------- cara bermain, kamus, umpan balik: lab-kit ----------------
+   Kata-kata lab ini; lab-kit/kit.js yang menampilkannya. Tanpa kit, lab ini
+   jalan dan menilai sama. */
+function aturanLab() {
+  return [
+    { judul: "Nilai dan poin", teks: "Tiap misi dinilai 0 sampai 100. Nilai itu menjadi poin misi tersebut. Total poin adalah jumlah poin semua misi, paling banyak " + (MISSIONS.length * 100) + "." },
+    { teks: "Misi boleh diulang. Yang dihitung nilai terbaikmu, jadi poin tidak pernah turun." },
+    { teks: "Pemeriksaan pertama hanya menandai yang belum tepat. Jawaban yang benar dan alasannya muncul sesudah pemeriksaan kedua." },
+    { judul: "Nilai akhir terbobot", teks: "Tiap misi punya bobot, dan jumlah semua bobot 100%. Nilai akhir terbobot adalah nilai tiap misi dikali bobotnya, lalu dijumlah. Misi yang belum dikerjakan dihitung nol. Rinciannya ada di Rapor saya." },
+    { judul: "Level", teks: "Level naik saat total poin mencapai angka ini:", isi: LEVELS.map(function (l) { return l.at + " poin: " + l.t; }) },
+    { judul: "Badge", teks: "Tiap misi punya satu badge. Syaratnya: nilai " + BADGE_MIN + " atau lebih di misi itu.",
+      isi: MISSIONS.map(function (m) { var b = BADGES.filter(function (x) { return x.id === m.badge; })[0]; return b ? b.t + ": Misi " + m.no : ""; }).filter(Boolean)
+        .concat(BADGES.filter(function (x) { return x.id === "lengkap"; }).map(function (x) { return x.t + ": semua misi sudah dikerjakan, berapa pun nilainya."; })) },
+    { judul: "Misi terkunci", teks: "Misi berikutnya terbuka setelah misi sebelumnya dinilai, berapa pun nilainya." },
+    { judul: "Tersimpan di mana", teks: "Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export jawaban, lalu Import jawaban di perangkat baru." }
+  ];
 }
+var PANDUAN = {
+  id: "ruangrancang", nama: "Ruang Rancang", warna: "#0F6070",
+  langkah: [
+    { judul: "Website mitra", teks: "Kamu merancang website untuk satu UMKM mitra, dari konsep sampai serah terima." },
+    { judul: "Baca dulu", teks: "Tiap misi punya langkah kerja. Baca dulu, baru kerjakan." },
+    { judul: "Periksa", teks: "Tekan tombol Periksa. Yang belum tepat ditandai. Alasannya muncul sesudah pemeriksaan kedua." },
+    { judul: "Boleh diulang", teks: "Misi boleh diulang. Yang dihitung nilai terbaikmu." },
+    { judul: "Bobot", teks: "Tiap misi punya bobot. Nilai akhirmu ada di Rapor saya." }
+  ],
+  aturan: aturanLab,
+  kamus: ISTILAH.map(function (t) { return { istilah: t.istilah, arti: t.arti.charAt(0).toUpperCase() + t.arti.slice(1) }; }),
+  refleksi: ["Misi mana yang nilainya paling jauh dari harapanmu, dan kenapa?", "Bagian mana dari website mitra yang paling sulit kamu jelaskan ke pemiliknya?", "Apa yang kamu periksa lebih dulu di website berikutnya?"],
+  teksRapor: function () { return laporan(); }
+};
+/* The card after a check, from the checks the lab just made (total()).
+   On the first check: which are not right yet, and one tip; the reasons,
+   which name the answers, from the second (P5). */
+function umpanCek(m, sc, b) {
+  // The checks shown with the mark (scoreBox), used once: a mission without them never gets another's.
+  var kedua = (S.m[m.id].attempts || 0) >= 2, cs = lastCs || [], salah = Math.round(sc) < 100 || cs.some(function (c) { return c.got < .99; });
+  lastCs = null;
+  var n = MISSIONS[MISSIONS.indexOf(m) + 1];
+  return { misi: m.id, hasil: Math.round(sc) >= 100 ? "benar" : Math.round(sc) > 0 ? "sebagian" : "salah", judul: "Misi " + m.no, nilai: Math.round(sc) + " poin",
+    butir: cs.map(function (c) { return { ok: c.got >= .99, apa: "Misi " + m.no + ": " + String(c.t).replace(/:.*$/, "").replace(/\s*\(\d+\)$/, ""), bobot: c.w, kenapa: kedua && c.got < .99 && c.why ? kalimat(c.why) : undefined }; }),
+    tips: !salah ? (n ? "Lanjut ke Misi " + n.no + ": " + n.title + "." : "Buka Rapor saya untuk melihat nilai akhirmu.") :
+      kedua ? "Baca alasan tiap butir yang bertanda \u00d7 sebelum lanjut." : "Pikirkan lagi butir yang bertanda \u00d7, lalu periksa sekali lagi. Alasannya muncul sesudah pemeriksaan kedua.",
+    berubah: whyLines(m, sc, b) };
+}
+// A short reason ("belum tepat") as a sentence on the card.
+function kalimat(t) { t = String(t).trim(); t = t.charAt(0).toUpperCase() + t.slice(1); return /[.!?]$/.test(t) ? t : t + "."; }
+function caraBuka() { if (window.LabKit) LabKit.buka("cara"); }
+function kamusBuka() { if (window.LabKit) LabKit.buka("kamus"); else panduan(); }
+/* PANDUAN.md, P5 (decided 15 Oct 2026): on a misi's first check only what the
+   student chose is marked; the right answer, what was missed and the reasons
+   come from the second check on. Read before finish() counts this check. */
+function ungkap() { var r = S.m[cur]; return !!(r && r.attempts >= 1); }
+function alasan(w, teks, benar) { var buka = ungkap() || benar; w.innerHTML = buka ? esc(teks) : ""; w.hidden = !buka; }
+var lastCs = null;   // the checks of the last marking, for the card
 function done(m, sc, data, at) {
   var before = { prev: S.m[m.id] ? S.m[m.id].score : 0, first: !S.m[m.id], xp: S.xp, had: S.badges.slice() };
   finish(m.id, sc, data);
@@ -846,11 +901,11 @@ function wireOpts(root, onPick) {
   });
 }
 function markOpts(root, q, benar, dipilih) {
-  var bs = root.querySelectorAll('button[data-q="' + q + '"]');
+  var bs = root.querySelectorAll('button[data-q="' + q + '"]'), buka = ungkap();
   for (var i = 0; i < bs.length; i++) {
     var j = +bs[i].getAttribute("data-o");
     bs[i].disabled = true;
-    if (j === benar) bs[i].className = "right";
+    if (j === benar && (buka || j === dipilih)) bs[i].className = "right";
     else if (j === dipilih) bs[i].className = "wrong";
   }
 }
@@ -873,7 +928,7 @@ function markChips(root, list, picked) {
   for (var i = 0; i < bs.length; i++) {
     var j = +bs[i].getAttribute("data-c"), benar = !!list[j].ok, amb = inArr(picked, j);
     bs[i].disabled = true;
-    bs[i].className = "chip " + (benar && amb ? "right" : (!benar && amb ? "wrong" : (benar ? "miss" : "")));
+    bs[i].className = "chip " + (benar && amb ? "right" : (!benar && amb ? "wrong" : (benar && ungkap() ? "miss" : "")));
   }
 }
 function seqHtml(id, items, order) {
@@ -932,10 +987,10 @@ var vMatch = {
       for (i = 0; i < m.items.length; i++) {
         var it = m.items[i], p = pick[i];
         var got = p === it.ans ? 1 : (it.alt >= 0 && p === it.alt ? 0.5 : 0);
-        cs.push(mk(1, got, "Butir " + (i + 1), got >= 1 ? "" : it.why));
+        cs.push(mk(1, got, "Butir " + (i + 1), got >= 1 || !ungkap() ? "" : it.why));
         markOpts(el("qs"), i, it.ans, p);
         var w = el("qs").querySelectorAll(".q")[i].querySelector(".why");
-        w.innerHTML = esc(it.why); w.hidden = false;
+        alasan(w, it.why, p === it.ans);
       }
       var sc = total(cs);
       el("out").innerHTML = scoreBox(sc, m.items.length + " butir", cs);
@@ -1007,9 +1062,8 @@ var vAnt = {
       var hb = el("heroc").querySelectorAll("button[data-o]");
       for (i = 0; i < hb.length; i++) {
         hb[i].disabled = true;
-        hb[i].className = m.hero[i].ok ? "right" : (tmp.hero === i ? "wrong" : "");
-        var w = el("heroc").querySelectorAll(".why")[i];
-        w.innerHTML = esc(m.hero[i].why); w.hidden = false;
+        hb[i].className = m.hero[i].ok && (ungkap() || tmp.hero === i) ? "right" : (tmp.hero === i ? "wrong" : "");
+        alasan(el("heroc").querySelectorAll(".why")[i], m.hero[i].why, tmp.hero === i && m.hero[i].ok);
       }
       var sc = total(cs);
       el("out").innerHTML = scoreBox(sc, "tiga bagian", cs);
@@ -1061,17 +1115,17 @@ var vMar = {
       for (i = 0; i < bs.length; i++) {
         var j = +bs[i].getAttribute("data-l"), isBad = inArr(m.bad, j), amb2 = inArr(tmp.tandai, j);
         bs[i].disabled = true;
-        if (isBad) { bs[i].className = amb2 ? "hit" : "miss"; bs[i].innerHTML += '<span class="f">' + esc(m.notes[j]) + "</span>"; }
+        if (isBad && (amb2 || ungkap())) { bs[i].className = amb2 ? "hit" : "miss"; bs[i].innerHTML += '<span class="f">' + esc(m.notes[j]) + "</span>"; }
         else if (amb2) bs[i].className = "miss";
       }
-      el("lnc").innerHTML = "Yang tidak bisa ditandai: <b>meta viewport</b> tidak ada di dalam head — tanpa itu halaman tampil mengecil di ponsel.";
+      if (ungkap()) el("lnc").innerHTML = "Yang tidak bisa ditandai: <b>meta viewport</b> tidak ada di dalam head — tanpa itu halaman tampil mengecil di ponsel.";
       for (i = 0; i < m.items.length; i++) {
         var it = m.items[i], p = pick[i];
         var got = p === it.ans ? 1 : (it.alt >= 0 && p === it.alt ? 0.5 : 0);
-        cs.push(mk(1.5, got, "Butir " + (i + 1), got >= 1 ? "" : it.why));
+        cs.push(mk(1.5, got, "Butir " + (i + 1), got >= 1 || !ungkap() ? "" : it.why));
         markOpts(el("qs"), i, it.ans, p);
         var w = el("qs").querySelectorAll(".q")[i].querySelector(".why");
-        w.innerHTML = esc(it.why); w.hidden = false;
+        alasan(w, it.why, p === it.ans);
       }
       var sc = total(cs);
       el("out").innerHTML = scoreBox(sc, "kode + empat butir", cs);
@@ -1175,9 +1229,9 @@ var vTam = {
 
     el("bCek").onclick = function () {
       var cs = [], c = m.cascade;
-      cs.push(mk(3, tmp.cas === c.ans ? 1 : 0, "Duel cascade", tmp.cas === c.ans ? "" : c.why));
+      cs.push(mk(3, tmp.cas === c.ans ? 1 : 0, "Duel cascade", tmp.cas === c.ans || !ungkap() ? "" : c.why));
       markOpts(el("casc"), "c", c.ans, tmp.cas);
-      var w = el("casc").querySelector(".why"); w.innerHTML = esc(c.why); w.hidden = false;
+      alasan(el("casc").querySelector(".why"), c.why, tmp.cas === c.ans);
 
       var a = tmp.box, luar = a.bb ? 300 : 300 + 2 * a.p + 2 * a.b;
       var gb = (luar === 300 ? 0.6 : 0) + (a.p >= 16 ? 0.4 : 0);
@@ -1254,7 +1308,7 @@ var vBgn = {
       var g2 = Math.max(0, Math.min(1, (hit - salah) / benarN));
       cs.push(mk(3, g2, "Anggaran animasi", g2 >= 1 ? "" : "Satu efek per bagian, durasi sekitar 0,3 detik, tidak ada animasi pada teks panjang."));
       markChips(el("efc"), m.efek, tmp.efek);
-      el("efw").innerHTML = '<ul class="find">' + m.efek.map(function (e2) {
+      el("efw").innerHTML = !ungkap() ? "" : '<ul class="find">' + m.efek.map(function (e2) {
         return '<li class="' + (e2.ok ? "ok" : "no") + '"><b>' + esc(e2.t) + "</b> — " + esc(e2.why) + "</li>";
       }).join("") + "</ul>";
 
@@ -1305,15 +1359,15 @@ var vPro = {
       var db = el("dkc").querySelectorAll("button[data-o]");
       for (i = 0; i < db.length; i++) {
         db[i].disabled = true;
-        db[i].className = m.deskripsi[i].ok ? "right" : (tmp.desk === i ? "wrong" : "");
-        var w0 = el("dkc").querySelectorAll(".why")[i]; w0.innerHTML = esc(m.deskripsi[i].why); w0.hidden = false;
+        db[i].className = m.deskripsi[i].ok && (ungkap() || tmp.desk === i) ? "right" : (tmp.desk === i ? "wrong" : "");
+        alasan(el("dkc").querySelectorAll(".why")[i], m.deskripsi[i].why, tmp.desk === i && m.deskripsi[i].ok);
       }
       for (i = 0; i < m.etika.length; i++) {
         var e2 = m.etika[i], got = tmp.et[i] === e2.ans ? 1 : 0;
-        cs.push(mk(3, got, "Keputusan " + (i + 1), got ? "" : e2.why));
+        cs.push(mk(3, got, "Keputusan " + (i + 1), got || !ungkap() ? "" : e2.why));
         markOpts(el("etc"), i, e2.ans, tmp.et[i]);
         var w = el("etc").querySelectorAll(".q")[i].querySelector(".why");
-        w.innerHTML = esc(e2.why); w.hidden = false;
+        alasan(w, e2.why, tmp.et[i] === e2.ans);
       }
       var hit = 0, salah = 0, benarN = 0;
       for (i = 0; i < m.fitur.length; i++) {
@@ -1323,7 +1377,7 @@ var vPro = {
       var gf = Math.max(0, Math.min(1, (hit - salah) / benarN));
       cs.push(mk(3, gf, "Fitur toko online dasar", gf >= 1 ? "" : "Empat fitur dasar membuat pesanan masuk dan diproses rapi tanpa pembayaran daring."));
       markChips(el("ftc"), m.fitur, tmp.fitur);
-      el("ftw").innerHTML = '<ul class="find">' + m.fitur.map(function (f) {
+      el("ftw").innerHTML = !ungkap() ? "" : '<ul class="find">' + m.fitur.map(function (f) {
         return '<li class="' + (f.ok ? "ok" : "no") + '"><b>' + esc(f.t) + "</b> — " + esc(f.why) + "</li>";
       }).join("") + "</ul>";
       var sc = total(cs);
@@ -1375,9 +1429,9 @@ var vSer = {
           '<br><span style="font-size:.8rem;color:var(--ink-soft)">' + esc(m.temuan[i].why) + "</span>";
       }
       var o = m.optimasi;
-      cs.push(mk(3, tmp.opt === o.ans ? 1 : 0, "Optimasi kecepatan", tmp.opt === o.ans ? "" : o.why));
+      cs.push(mk(3, tmp.opt === o.ans ? 1 : 0, "Optimasi kecepatan", tmp.opt === o.ans || !ungkap() ? "" : o.why));
       markOpts(el("opc"), "o", o.ans, tmp.opt);
-      var w = el("opc").querySelector(".why"); w.innerHTML = esc(o.why); w.hidden = false;
+      alasan(el("opc").querySelector(".why"), o.why, tmp.opt === o.ans);
 
       var g3 = seqSkor(m.kunci_langkah, tmp.lang);
       cs.push(mk(3, g3, "Langkah serah terima", g3 >= 1 ? "" : "Perbaiki dan ukur ulang, lengkapi SEO, terbitkan, susun panduan, baru alihkan kepemilikan."));
@@ -1455,6 +1509,7 @@ function rapor() {
   el("rp").oninput = function () { S.npm = this.value; sync(); };
   el("rm").oninput = function () { S.mitra = this.value; sync(); };
   el("rC").onclick = function () { copyBox("repT"); };
+  if (window.LabKit) LabKit.rapor({ di: el("sheet") });
 }
 
 function rubrik() {
@@ -1471,33 +1526,14 @@ function rubrik() {
     "<p>Misi 1 dan 2 cocok dikerjakan sebelum pertemuan ke-3 sebagai pemanasan. Misi 3 dan 4 paling berguna sesudah praktikum HTML dan CSS, karena mahasiswa bisa mengulang sampai terbiasa membaca cascade dan box model. Misi 5 sampai 8 dikerjakan setelah UTS, dan Misi 7 paling baik dibahas bersama di kelas: dua soal etikanya sengaja tidak punya jalan pintas teknis, dan jawabannya bahan diskusi yang bagus.</p>" +
     '<div class="btnrow"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
 }
+// Panduan istilah, drawn from ISTILAH: the same words the Kamus shows.
 function panduan() {
-  modal("<h2>Panduan istilah</h2>" +
-    "<h3>Konsep dan mekanisme</h3>" +
-    "<p><b>Domain</b> — alamat yang diketik pengunjung, disewa tahunan.<br>" +
-    "<b>Hosting</b> — ruang di server yang menyala 24 jam agar berkas dapat diakses.<br>" +
-    "<b>Statis dan dinamis</b> — statis menyajikan berkas tetap; dinamis merakit halaman dari basis data.<br>" +
-    "<b>HTTPS</b> — HTTP yang dienkripsi; wajib pada halaman yang memuat formulir.</p>" +
-    "<h3>Perancangan antarmuka</h3>" +
-    "<p><b>Struktur informasi</b> — keputusan tentang apa saja yang ada di website dan bagaimana dikelompokkan.<br>" +
-    "<b>Wireframe</b> — rangka halaman tanpa warna dan tanpa foto akhir.<br>" +
-    "<b>Rasio kontras</b> — perbandingan terang teks dan latar; ambang WCAG 4,5 : 1 untuk teks isi.<br>" +
-    "<b>Hero</b> — bagian teratas halaman: nilai jual, satu tombol, dan biasanya harga.</p>" +
-    "<h3>Markah dan tampilan</h3>" +
-    "<p><b>Tag semantik</b> — header, nav, main, section, article, aside, footer; menyatakan perannya sendiri.<br>" +
-    "<b>scope</b> — atribut pada sel kepala tabel yang menyatakan arah penjelasannya.<br>" +
-    "<b>Cascade dan specificity</b> — aturan mana yang menang: id 100, kelas 10, tipe elemen 1.<br>" +
-    "<b>Box model</b> — content, padding, border, margin; border-box menghitung padding dan border ke dalam lebar.<br>" +
-    "<b>Mobile-first</b> — aturan dasar ditulis untuk layar terkecil, media query min-width menambah untuk layar lebar.<br>" +
-    "<b>DOM</b> — pohon objek halaman di memori peramban; yang diubah JavaScript, bukan berkasnya.</p>" +
-    "<h3>Builder, SEO, dan serah terima</h3>" +
-    "<p><b>CMS</b> — tempat isi disimpan sebagai data, terpisah dari tampilannya.<br>" +
-    "<b>Repeater</b> — satu rancangan kartu yang diulang untuk setiap baris data.<br>" +
-    "<b>Title tag</b> — judul halaman di hasil pencarian dan di tab peramban; ideal 50–60 karakter.<br>" +
-    "<b>Meta description</b> — cuplikan di bawah judul pada hasil pencarian; ideal 140–160 karakter.<br>" +
-    "<b>Uji kebergunaan</b> — mengamati orang memakai website tanpa dibantu; lima penguji sudah memadai.<br>" +
-    "<b>Berita acara serah terima</b> — catatan tertulis tentang apa yang diserahkan, kepada siapa, dan kapan akses lama dicabut.</p>" +
-    '<div class="btnrow"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
+  var html = "<h2>Panduan istilah</h2>", kel = "";
+  ISTILAH.forEach(function (t, i) {
+    if (t.kel !== kel) { html += (kel ? "</p>" : "") + "<h3>" + esc(t.kel) + "</h3><p>"; kel = t.kel; } else html += "<br>";
+    html += "<b>" + esc(t.istilah) + "</b> \u2014 " + esc(t.arti);
+  });
+  modal(html + "</p>" + '<div class="btnrow"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
 }
 
 /* ---------------- ekspor / impor ---------------- */
@@ -1515,7 +1551,9 @@ function copyBox(id) {
   toast(ok ? "Tersalin. Tempel ke dokumen atau LMS." : "Tekan lama di kotak teks, lalu Select All → Copy.");
 }
 function exportDialog() {
-  var json = JSON.stringify(S, null, 2);
+  var isi = JSON.parse(JSON.stringify(S));
+  if (window.LabKit) isi.labkit = LabKit.ekspor();
+  var json = JSON.stringify(isi, null, 2);
   var name = "ruangrancang-" + (S.npm || "siswa").replace(/[^a-zA-Z0-9]+/g, "") + "-" + new Date().toISOString().slice(0, 10) + ".json";
   modal("<h2>Export jawaban</h2><p>Di iPhone dan iPad tombol download biasanya tidak berfungsi — pakai Copy, lalu tempel ke WhatsApp, email, atau kolom tugas di LMS.</p>" +
     '<div class="btnrow"><button class="btn go" id="eC">Copy semua teks</button><button class="btn ghost" id="eD">Download .json</button></div>' +
@@ -1538,6 +1576,8 @@ function applyImport(txt) {
   try {
     var o = JSON.parse(txt);
     if (!o || o.v !== 1) throw 0;
+    if (o.labkit && window.LabKit) LabKit.impor(o.labkit);
+    delete o.labkit;
     S = o; if (!S.m) S.m = {}; if (!S.badges) S.badges = [];
     save(); closeModal(); paintRail(); go(S.cur || MISSIONS[0].id); toast("Jawaban dimuat.");
   } catch (e) { toast("Teks tidak dikenali. Pastikan seluruh isi berkas .json tersalin."); }
@@ -1587,9 +1627,9 @@ document.addEventListener("click", function (e) {
   var b = e.target.closest("button[data-go]");
   if (b && !b.disabled) { go(b.getAttribute("data-go")); el("stage").focus(); }
 });
-el("btnHow").onclick = howTo;
+if (window.LabKit) { LabKit.pasang(PANDUAN); el("btnHow").onclick = caraBuka; } else el("btnHow").hidden = true;
 el("btnRubrik").onclick = rubrik;
-el("btnPanduan").onclick = panduan;
+el("btnPanduan").onclick = kamusBuka;
 el("btnRapor").onclick = rapor;
 el("btnExport").onclick = exportDialog;
 el("btnImport").onclick = importDialog;

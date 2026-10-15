@@ -198,7 +198,7 @@
     ok(/<script src="kit\.js"><\/script>/.test(page), "tests.html does not load the kit");
     var names = (page.match(/\ntest\("[^"]+"/g) || []).map(function (t) { return t.slice(7, -1); });
     ok(names.length >= 13, "browser tests: " + names.length);
-    ["first visit opens", "Escape and the dark area", "Tab stays inside", "Lewati, Lanjut, Kembali", "storage refused", "Kamus: in order", "at most four reasons", "place for the answer is refused", "three costliest", "export and import", "with the kit and without it"].forEach(function (n) {
+    ["first visit opens", "Escape and the dark area", "Tab stays inside", "Lewati, Lanjut, Kembali", "storage refused", "Kamus: in order", "at most four reasons", "place for the answer is refused", "three costliest", "export and import", "with the kit and without it", "every lab that loads the kit starts without an error"].forEach(function (n) {
       ok(names.some(function (x) { return x.indexOf(n) >= 0; }), "no browser test for: " + n);
     });
   });
@@ -241,7 +241,8 @@
   // The lab's block, its rules and the functions given, run with what they need.
   function labBox(page, names, extra) {
     var src = names.map(function (n) {
-      return n.indexOf("var ") === 0 ? labPart(page, new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + " = [\\[{][\\s\\S]*?\\n[\\]}];"), n) : labPart(page, new RegExp("function " + n + "\\([^)]*\\) \\{[\\s\\S]*?\\n\\}"), n);
+      // a function on one line ends on that line; any other at the first "}" that starts a line
+      return n.indexOf("var ") === 0 ? labPart(page, new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + " = [\\[{][\\s\\S]*?\\n[\\]}];"), n) : labPart(page, new RegExp("function " + n + "\\([^)]*\\) \\{(?:[^\\n]*\\}(?=\\n)|[\\s\\S]*?\\n\\})"), n);
     }).join("\n");
     var box = extra || {};
     vm.runInNewContext(src + "\n" + names.map(function (n) { var k = n.replace(/^var /, ""); return "this." + k + " = " + k + ";"; }).join(" "), box);
@@ -638,6 +639,145 @@
     ok(/if \(cur !== id \|\| !S\.m\[id\]\) return;/.test(boxFn), "the box could show on another mission's page");
     ok(/var nb = el\("btnNext"\) \|\| el\("btnReport2"\), row = nb && nb\.parentNode;/.test(boxFn) && /row\.parentNode\.insertBefore\(box, row\)/.test(boxFn), "the box is not put over the button to the next mission");
     ok(/esc\(t\)/.test(boxFn), "the lines are put on the page unescaped");
+  });
+
+  /* ---- Tasks 16 to 18: Ruang Rancang, Ruang Usaha, Meja Sekretaris -------------------
+     Moved here from kantor/tests.js with the labs, and P5: a mission's first
+     check marks only what the student chose; the right answers, what was
+     missed and the reasons come from the second. */
+  /* Ruang Rancang, Ruang Usaha and Meja Sekretaris are built alike: every
+     mission has a weight and one badge, given at 75 or more. Meja Sekretaris
+     calls its missions "tugas". */
+  [["perancangan-web/", "Misi", 8], ["kewirausahaan/", "Misi", 10], ["kesekretariatan/", "Tugas", 7]].forEach(function (c) {
+    var lab = c[0], Word = c[1], word = c[1].toLowerCase(), count = c[2], name = lab.replace("/", "");
+    function run(page, S, MISSIONS) {
+      var src = [labPart(page, /var LEVELS = \[[\s\S]*?\n\];/, "LEVELS"), labPart(page, /var BADGES = \[[\s\S]*?\n\];/, "BADGES"), labPart(page, /var BADGE_MIN = \d+;/, "BADGE_MIN"),
+                 labPart(page, /function levelOf\(xp\) \{[\s\S]*?\n\}/, "levelOf"), labPart(page, /function inArr\([\s\S]*?\}/, "inArr"),
+                 labPart(page, /function nilaiAkhir\(\) \{[\s\S]*?\n\}/, "nilaiAkhir"), labPart(page, /function whyLines\([\s\S]*?\n\}/, "whyLines")].join("\n");
+      var box = { S: S, MISSIONS: MISSIONS };
+      vm.runInNewContext(src + "\nthis.whyLines = whyLines; this.BADGES = BADGES; this.LEVELS = LEVELS; this.BADGE_MIN = BADGE_MIN;", box);
+      return box;
+    }
+    // The lab's own missions, as far as these tests need them: id, no, bobot, badge.
+    function missions(page) {
+      var out = [], re = /\n  id: "(\w+)", blok: \d+, no: (\d+), bobot: (\d+)[\s\S]*?\n  badge: "(\w+)"/g, m;
+      while ((m = re.exec(page))) out.push({ id: m[1], no: Number(m[2]), bobot: Number(m[3]), badge: m[4] });
+      return out;
+    }
+    test(name + ": has Cara bermain, and what it says is what the lab does", function () {
+      var page = text(lab + "index.html"), M = missions(page);
+      ok(/<button id="btnHow">Cara bermain<\/button>/.test(page), "no button for Cara bermain");
+      var rules = labBox(page, ["var LEVELS", "var BADGES", "aturanLab"], { MISSIONS: missions(page), BADGE_MIN: Number(/var BADGE_MIN = (\d+);/.exec(page)[1]) }).aturanLab(), all = JSON.stringify(rules);
+      equal(rules.filter(function (r) { return r.judul; }).map(function (r) { return r.judul; }), ["Nilai dan poin", "Nilai akhir terbobot", "Level", "Badge", Word + " terkunci", "Tersimpan di mana"], "parts");
+      ok(/nilai 75 atau lebih/.test(all) && /sesudah pemeriksaan kedua/.test(all) && /jumlah semua bobot 100%/.test(all), "the mark for a badge, the second check, or the weights");
+      equal(M.length, count, "missions read from the page");
+      equal(M.reduce(function (t, m) { return t + m.bobot; }, 0), 100, "the weights add up to 100, as Cara bermain says");
+      var box = run(page, { xp: 0, badges: [], m: {} }, M);
+      equal(box.BADGES.map(function (b) { return b.id; }), M.map(function (m) { return m.badge; }).concat(["lengkap"]), "one badge for each mission, and one for all of them");
+      // The mark for a badge: one number, used by done() and said by Cara bermain; no mission asks for another.
+      equal(box.BADGE_MIN, 75, "the mark for a badge");
+      ok(/if \(m\.badge && sc >= \((at|badgeAt) \|\| BADGE_MIN\)\) award\(m\.badge\);/.test(page), "done() does not use that number");
+      (page.match(/\n\s+done\(m, [^\n]*/g) || []).forEach(function (call) { ok(/done\(m, sc, (data|\{[^{}]*\})\);/.test(call), "a mission sets its own mark for the badge:" + call); });
+      var finish = labPart(page, /function finish\(id, score, data\) \{[\s\S]*?\n\}/, "finish");
+      ok(/score: Math\.max\(prev, Math\.round\(score\)\)/.test(finish) && /for \(var k in S\.m\) S\.xp \+= S\.m\[k\]\.score;/.test(finish), "finish() no longer keeps the best mark and adds them up");
+      ok(/=== MISSIONS\.length\) award\("lengkap"\);/.test(finish), "the badge for all missions is not given when all are done");
+      ok(/function unlocked\(i\) \{ return i === 0 \? true : !!S\.m\[MISSIONS\[i - 1\]\.id\]; \}/.test(page), "a mission no longer opens once the one before is marked");
+      ok(/if \(r\) t \+= r\.score \* m\.bobot \/ 100;/.test(labPart(page, /function nilaiAkhir\(\) \{[\s\S]*?\n\}/, "nilaiAkhir")), "the weighted mark is no longer mark times weight");
+    });
+    test(name + ": says what just happened after a " + word + ", and why not", function () {
+      var page = text(lab + "index.html"), M = missions(page), a = M[0], b = M[1], z = M[M.length - 1];
+      var L1 = "Level: " , S, lines, box;
+      // the first time, under 75: points, the weighted mark, the badge not given and why, the next one opens
+      S = { xp: 60, badges: [], m: {} }; S.m[a.id] = { score: 60 };
+      box = run(page, S, M);
+      var badge = function (id) { return box.BADGES.filter(function (x) { return x.id === id; })[0].t; };
+      lines = box.whyLines(a, 60, { prev: 0, first: true, xp: 0, had: [] });
+      equal(lines[0], "Nilai kali ini 60, jadi kamu dapat 60 poin dari " + word + " ini.", "the first time");
+      equal(lines[1], "Total poin: 60. Level: " + box.LEVELS[0].t + ". Kurang " + (box.LEVELS[1].at - 60) + " poin lagi ke " + box.LEVELS[1].t + ".", "points and level");
+      equal(lines[2], Word + " ini berbobot " + a.bobot + "%. Nilai akhir terbobotmu sekarang " + Math.round(60 * a.bobot / 100 * 10) / 10 + ".", "the weighted mark");
+      equal(lines[3], "Badge " + badge(a.badge) + " belum dapat. Syaratnya: nilai 75 atau lebih di " + word + " ini.", "the badge not given");
+      equal(lines[4], Word + " " + b.no + " sekarang terbuka.", "the next one");
+      equal(lines.length, 5, "lines");
+      // again, higher: the badge comes; again, lower: nothing is lost
+      S = { xp: 88, badges: [a.badge], m: {} }; S.m[a.id] = { score: 88 };
+      lines = run(page, S, M).whyLines(a, 88, { prev: 60, first: false, xp: 60, had: [] });
+      equal([lines[0], lines[3], lines.length], ["Nilai kali ini 88, lebih tinggi dari nilai terbaikmu (60). Poin " + word + " ini naik menjadi 88.", "Badge baru: " + badge(a.badge) + ".", 4], "a higher mark");
+      lines = run(page, S, M).whyLines(a, 50, { prev: 88, first: false, xp: 88, had: [a.badge] });
+      equal([lines[0], lines[3]], ["Nilai kali ini 50. Nilai terbaikmu di " + word + " ini 88, jadi poin " + word + " ini tetap 88.", "Badge " + badge(a.badge) + " sudah kamu punya."], "a lower mark");
+      // the last one: a level gained, and the badge for all of them
+      S = { xp: 0, badges: M.map(function (m) { return m.badge; }).concat(["lengkap"]), m: {} };
+      M.forEach(function (m) { S.m[m.id] = { score: 80 }; S.xp += 80; });
+      lines = run(page, S, M).whyLines(z, 80, { prev: 0, first: true, xp: S.xp - 80, had: S.badges.slice(0, -2) });
+      equal(lines.slice(3), ["Badge baru: " + badge(z.badge) + ".", "Badge baru: " + badge("lengkap") + ". Semua " + word + " sudah kamu kerjakan."], "the last one");
+      ok(/^Total poin: \d+\. (Naik level: dari .+ ke .+\.|Level: .+\.)/.test(lines[1]), "the level line");
+      // The box: made after the badge is given, over the button to the next one, and only on this mission's page.
+      var done = labPart(page, /function done\(m, sc, data, \w+\) \{[\s\S]*?\n\}/, "done");
+      ok(/var before = \{ prev: S\.m\[m\.id\] \? S\.m\[m\.id\]\.score : 0, first: !S\.m\[m\.id\], xp: S\.xp, had: S\.badges\.slice\(\) \};\n  finish\(/.test(done), "what was there before is not noted before finish()");
+      ok(done.indexOf("award(m.badge);") < done.indexOf("whyBox(m, Math.round(sc), before);"), "the box is made before the badge is given");
+      var boxFn = labPart(page, /function whyBox\([\s\S]*?\n\}/, "whyBox");
+      ok(/if \(cur !== m\.id \|\| !S\.m\[m\.id\] \|\| !el\("after"\)\) return;/.test(boxFn) && /el\("after"\)\.parentNode\.insertBefore\(box, el\("after"\)\);/.test(boxFn) && /esc\(t\)/.test(boxFn), "where the box goes, or its lines are unescaped");
+    });
+  });
+
+  [["perancangan-web/", "Misi", 20], ["kewirausahaan/", "Misi", 16], ["kesekretariatan/", "Tugas", 18]].forEach(function (c) {
+    var lab = c[0], Word = c[1], terms = c[2], name = lab.replace("/", "");
+    test(name + ": loads the kit by its one line, guards every call, and keeps no pop-up of its own", function () {
+      var page = text(lab + "index.html");
+      usesKitProperly(page, name);
+      ok(!/function howTo\(\)/.test(page), "its own Cara bermain is still there beside the kit's");
+      ok(/if \(window\.LabKit\) \{ LabKit\.pasang\(PANDUAN\); el\("btnHow"\)\.onclick = caraBuka; \} else el\("btnHow"\)\.hidden = true;/.test(page) && /el\("btnPanduan"\)\.onclick = kamusBuka;/.test(page), "Cara bermain or Panduan istilah does not open the kit");
+    });
+    test(name + ": P5: no place shows a right answer, a missed item or an answer's reason before the second check", function () {
+      var page = text(lab + "index.html");
+      ok(/function ungkap\(\) \{ var r = S\.m\[cur\]; return !!\(r && r\.attempts >= 1\); \}/.test(page), "the first check is not told from the others");
+      ok(!/w\.hidden = false;/.test(page) && !/w0\.hidden = false;/.test(page), "a reason is shown without asking which check this is");
+      // Lines that mark only what the student chose (each sits inside a test that the item was picked); every other mark must ask.
+      var own = [/else if \(amb2\) bs\[i\]\.className = "miss";/, /if \(o\.val\) \{ good\+\+; b\.classList\.add\("right"\); \} else b\.classList\.add\("wrong"\);/,
+                 /if \(m\.docs\[j\]\.ok\) \{ benar\+\+; chip\.classList\.add\("right"\); \}/, /if \(inArr\(vDok\._sel, t2\)\) bs\[b2\]\.classList\.add\(inArr\(c\.docs, t2\) \? "right" : "wrong"\);/];
+      (page.match(/[^\n]*classList\.add\("(right|part|miss)"\)[^\n]*/g) || []).concat(page.match(/[^\n]*className = [^\n]*"(right|miss)"[^\n]*/g) || []).forEach(function (line) {
+        ok(/ungkap\(\)|buka \|\||\(buka \|\|/.test(line) || own.some(function (re) { return re.test(line); }), "a right answer marked without asking which check this is: " + line.trim());
+      });
+      (page.match(/[^\n]*(Yang benar: |Urutan yang benar)[^\n]*/g) || []).forEach(function (line) { ok(/ungkap\(\)/.test(line), "the answer said in words on any check: " + line.trim()); });
+    });
+    test(name + ": the card: on the first check which are wrong and one tip; the reasons from the second", function () {
+      var page = text(lab + "index.html"), K = LabKit._;
+      var M = [{ id: "a1", no: 1, title: "Satu" }, { id: "a2", no: 2, title: "Dua" }];
+      var cs = [{ w: 1, got: 1, t: "Butir 1", why: "" }, { w: 2, got: 0, t: "Butir 2", why: "Jawaban yang tepat adalah B, karena..." }, { w: 3, got: 0.5, t: "Urutan tahapan: 2 dari 5 tepat", why: "Urutan yang benar: ..." }];
+      function card(attempts) {
+        var box = labBox(page, ["kalimat", "umpanCek"], { MISSIONS: M, S: { m: { a1: { attempts: attempts } } }, lastCs: cs.slice(), whyLines: function () { return ["Poin naik."]; } });
+        return box.umpanCek(M[0], 60, {});
+      }
+      var first = card(1), second = card(2);
+      equal(K.periksaUmpan(first), "", "the kit would refuse the card");
+      equal(first.hasil, "sebagian", "the result follows the mark");
+      equal(first.butir.map(function (b) { return [b.ok, b.apa, b.kenapa]; }), [[true, Word + " 1: Butir 1", undefined], [false, Word + " 1: Butir 2", undefined], [false, Word + " 1: Urutan tahapan", undefined]], "the first check: no reason");
+      equal(first.tips, "Pikirkan lagi butir yang bertanda ×, lalu periksa sekali lagi. Alasannya muncul sesudah pemeriksaan kedua.", "the first check's tip");
+      equal(second.butir.map(function (b) { return b.kenapa; }), [undefined, "Jawaban yang tepat adalah B, karena...", "Urutan yang benar: ..."], "the second check: the reasons");
+      equal(labBox(page, ["kalimat"]).kalimat("belum tepat"), "Belum tepat.", "a short reason as a sentence");
+      equal([second.tips, second.berubah, second.nilai, second.judul], ["Baca alasan tiap butir yang bertanda × sebelum lanjut.", ["Poin naik."], "60 poin", Word + " 1"], "the second check's tip, and the card's lines");
+      var right = labBox(page, ["kalimat", "umpanCek"], { MISSIONS: M, S: { m: { a1: { attempts: 1 } } }, lastCs: [cs[0]], whyLines: function () { return []; } }).umpanCek(M[0], 100, {});
+      equal(right.tips, "Lanjut ke " + Word + " 2: Dua.", "all right: the next one");
+      ok(/function scoreBox\(sc, cap, cs\) \{\n  lastCs = cs;/.test(page) && (page.match(/scoreBox\(sc, /g) || []).length === (page.match(/\n\s+done\(m, /g) || []).length + 1, "the card does not get the checks shown with every mark");
+      ok(/lastCs = null;/.test(labPart(page, /function umpanCek\(m, sc, b\) \{[\s\S]*?\n\}/, "umpanCek")), "one mission's checks could reach another's card");
+      var none = labBox(page, ["kalimat", "umpanCek"], { MISSIONS: M, S: { m: { a1: { attempts: 1 } } }, lastCs: null, whyLines: function () { return []; } }).umpanCek(M[0], 40, {});
+      equal([none.hasil, none.butir.length, none.tips.indexOf("Pikirkan lagi") === 0], ["sebagian", 0, true], "a mark without checks still says it is not right yet");
+    });
+    test(name + ": Panduan istilah and the Kamus are one list; steps, questions, the report and Export", function () {
+      var page = text(lab + "index.html");
+      var box = labBox(page, ["var ISTILAH", "var PANDUAN"], { aturanLab: function () { return []; }, laporan: function () { return ""; } }), P = box.PANDUAN;
+      equal([box.ISTILAH.length, P.kamus.length, P.langkah.length, P.refleksi.length], [terms, terms, 5, 3], "terms, steps and questions");
+      ok(page.indexOf("var ISTILAH = [") < page.indexOf("var PANDUAN = {"), "the list of terms comes after the block that reads it: the page stops at load");
+      ok(P.kamus.every(function (t) { return /^[A-Z0-9]/.test(t.arti); }), "a meaning does not begin with a capital");
+      ok(/function panduan\(\) \{\n  var html = "<h2>[^<]+<\/h2>", kel = "";\n  ISTILAH\.forEach/.test(page), "Panduan istilah is not drawn from the same list as the Kamus");
+      sentencesShort(P.langkah.map(function (l) { return l.teks; }).concat(P.refleksi), name);
+      ok(/if \(window\.LabKit\) LabKit\.rapor\(\{ di: el\("sheet"\) \}\);\n\}/.test(labPart(page, /function rapor\(\) \{[\s\S]*?\n\}/, "rapor")) && /teksRapor: function \(\) \{ return laporan\(\); \}/.test(page), "the report");
+      ok(/if \(window\.LabKit\) isi\.labkit = LabKit\.ekspor\(\);/.test(page) && /if \(o\.labkit && window\.LabKit\) LabKit\.impor\(o\.labkit\);\s*delete o\.labkit;/.test(page), "Export and Import");
+    });
+  });
+  test("kesekretariatan: the caution on transfer limits is still in Panduan istilah and on the transfer terms", function () {
+    var page = text("kesekretariatan/index.html");
+    ok(/<p class="hint">Batas nominal dan biaya setiap layanan transfer berubah dari waktu ke waktu\./.test(page), "Panduan istilah lost its caution");
+    ok((page.match(/Batas nominal dan biayanya berubah dari waktu ke waktu; periksa ketentuan yang berlaku\./g) || []).length === 2, "the Kamus's transfer terms lost the caution");
   });
 
   /* ---- Report ------------------------------------------------------------ */

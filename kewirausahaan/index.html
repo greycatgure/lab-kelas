@@ -70,9 +70,6 @@ ol.steps li:before{content:counter(s); position:absolute; left:0; top:2px; width
 .whybox ul{margin:6px 0 8px; padding-left:20px}
 .whybox li{margin:3px 0}
 .whybox small{font-family:var(--sans); color:var(--ink-soft)}
-ul.how{padding-left:20px; margin:0 0 14px}
-ul.how li{margin:4px 0}
-ul.how li.on{color:#1B6B4A}
 
 .card{background:var(--card); border:1px solid var(--rule); border-radius:4px; padding:16px 18px; margin-bottom:16px}
 .card>h3:first-child{margin-top:0}
@@ -217,6 +214,7 @@ input[type=range]{width:100%; accent-color:var(--amber)}
 </div>
 <div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast" hidden></div>
+<script src="../lab-kit/kit.js"></script>
 <script>
 /* =======================================================================
    RUANG USAHA \u2014 Manajemen dan Kewirausahaan (TC250606)
@@ -316,6 +314,7 @@ function checkList(cs) {
   }).join("") + "</ul>";
 }
 function scoreBox(sc, cap, cs) {
+  lastCs = cs;
   return '<section class="score"><header><span>Penilaian</span><span>' + esc(cap || "") + "</span></header>" +
     '<div class="body"><div class="v">' + sc + '<span style="font-size:1rem;color:var(--ink-soft)">/100</span></div>' +
     '<div class="track"><i style="width:' + sc + '%"></i></div>' + (cs ? checkList(cs) : "") + "</div></section>";
@@ -798,6 +797,7 @@ function whyLines(m, sc, b) {
 }
 function whyBox(m, sc, b) {
   if (cur !== m.id || !S.m[m.id] || !el("after")) return;
+  if (window.LabKit) { var u = umpanCek(m, sc, b); u.sebelum = el("after"); LabKit.umpan(u); return; }
   var old = el("whybox"); if (old) old.parentNode.removeChild(old);
   var box = document.createElement("div");
   box.id = "whybox"; box.className = "note whybox"; box.setAttribute("role", "status");
@@ -805,29 +805,80 @@ function whyBox(m, sc, b) {
     "</ul><small>Aturan lengkapnya ada di tombol Cara bermain.</small>";
   el("after").parentNode.insertBefore(box, el("after"));
 }
-/* ---------------- cara bermain ---------------- */
-function howTo() {
-  var lv = levelOf(S.xp), all = null;
-  function badgeOf(id) { for (var i = 0; i < BADGES.length; i++) if (BADGES[i].id === id) return BADGES[i]; return null; }
-  all = badgeOf("lengkap");
-  modal("<h2>Cara bermain</h2>" +
-    "<h3>Nilai dan poin</h3>" +
-    "<p>Tiap misi dinilai 0 sampai 100. Nilai itu menjadi poin misi tersebut. Total poin adalah jumlah poin semua misi, paling banyak " + (MISSIONS.length * 100) + ".</p>" +
-    "<p>Misi boleh diulang. Yang dihitung nilai terbaikmu, jadi poin tidak pernah turun.</p>" +
-    "<h3>Nilai akhir terbobot</h3>" +
-    "<p>Tiap misi punya bobot, dan jumlah semua bobot 100%. Nilai akhir terbobot adalah nilai tiap misi dikali bobotnya, lalu dijumlah. Misi yang belum dikerjakan dihitung nol. Rinciannya ada di Rapor saya.</p>" +
-    "<h3>Level</h3><p>Level naik saat total poin mencapai angka ini:</p><ul class=\"how\">" + LEVELS.map(function (l) {
-      return "<li" + (l === lv ? ' class="on"' : "") + "><b>" + l.at + " poin</b> " + esc(l.t) + (l === lv ? " (levelmu sekarang)" : "") + "</li>";
-    }).join("") + "</ul>" +
-    "<h3>Badge</h3><p>Tiap misi punya satu badge. Syaratnya: nilai " + BADGE_MIN + " atau lebih di misi itu.</p><ul class=\"how\">" + MISSIONS.map(function (m) {
-      var b = badgeOf(m.badge), got = b && inArr(S.badges, b.id);
-      return b ? "<li" + (got ? ' class="on"' : "") + "><b>" + esc(b.t) + "</b> Misi " + m.no + (got ? " (sudah dapat)" : "") + "</li>" : "";
-    }).join("") + (all ? "<li" + (inArr(S.badges, all.id) ? ' class="on"' : "") + "><b>" + esc(all.t) + "</b> Semua misi sudah dikerjakan, berapa pun nilainya." +
-      (inArr(S.badges, all.id) ? " (sudah dapat)" : "") + "</li>" : "") + "</ul>" +
-    "<h3>Misi terkunci</h3><p>Misi berikutnya terbuka setelah misi sebelumnya dinilai, berapa pun nilainya.</p>" +
-    "<h3>Tersimpan di mana</h3><p>Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export jawaban, lalu Import jawaban di perangkat baru.</p>" +
-    '<div class="btnrow"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
+// The terms of Panduan istilah and of the Kamus: one list, defined before both use it.
+var ISTILAH = [
+  {"kel": "Kewirausahaan", "istilah": "Wirausaha", "arti": "membangun usaha sendiri dan menanggung risikonya."},
+  {"kel": "Kewirausahaan", "istilah": "Intrapreneur", "arti": "membangun hal baru di dalam perusahaan orang lain."},
+  {"kel": "Kewirausahaan", "istilah": "Aset dan liabilitas", "arti": "aset memasukkan uang, liabilitas mengeluarkan uang."},
+  {"kel": "Kewirausahaan", "istilah": "Pola pikir tumbuh", "arti": "kemampuan dianggap bisa dibangun, kegagalan diperlakukan sebagai data."},
+  {"kel": "Peluang dan pengujian", "istilah": "SCAMPER", "arti": "cara menghasilkan variasi: ganti, gabung, sesuaikan, ubah fungsi, hilangkan, balik."},
+  {"kel": "Peluang dan pengujian", "istilah": "MVP", "arti": "versi paling sederhana yang sudah bisa diuji ke pelanggan sungguhan."},
+  {"kel": "Peluang dan pengujian", "istilah": "Pra-pesan", "arti": "pembayaran sebelum barang atau jasa tersedia; bukti minat paling kuat."},
+  {"kel": "Peluang dan pengujian", "istilah": "Asumsi", "arti": "hal yang kamu percaya benar tetapi belum diuji. Setiap rencana usaha berisi banyak."},
+  {"kel": "Kelayakan", "istilah": "Margin kontribusi", "arti": "harga jual dikurangi biaya variabel per unit."},
+  {"kel": "Kelayakan", "istilah": "BEP", "arti": "titik pulang pokok: biaya tetap dibagi margin kontribusi."},
+  {"kel": "Kelayakan", "istilah": "Payback period", "arti": "lama modal awal kembali, dihitung dari laba bersih per bulan."},
+  {"kel": "Kelayakan", "istilah": "Biaya tetap dan variabel", "arti": "tetap tidak berubah walau produksi nol; variabel mengikuti jumlah unit."},
+  {"kel": "Pemasaran dan model bisnis", "istilah": "STP", "arti": "Segmentasi, Targeting, Positioning."},
+  {"kel": "Pemasaran dan model bisnis", "istilah": "Bauran pemasaran", "arti": "produk, harga, tempat, promosi."},
+  {"kel": "Pemasaran dan model bisnis", "istilah": "Business Model Canvas", "arti": "sembilan blok yang menjelaskan cara usaha menciptakan dan menangkap nilai."},
+  {"kel": "Pemasaran dan model bisnis", "istilah": "Business plan", "arti": "dokumen rencana lengkap; kanvas adalah ringkasan modelnya, bukan penggantinya."}
+];
+/* ---------------- cara bermain, kamus, umpan balik: lab-kit ----------------
+   Kata-kata lab ini; lab-kit/kit.js yang menampilkannya. Tanpa kit, lab ini
+   jalan dan menilai sama. */
+function aturanLab() {
+  return [
+    { judul: "Nilai dan poin", teks: "Tiap misi dinilai 0 sampai 100. Nilai itu menjadi poin misi tersebut. Total poin adalah jumlah poin semua misi, paling banyak " + (MISSIONS.length * 100) + "." },
+    { teks: "Misi boleh diulang. Yang dihitung nilai terbaikmu, jadi poin tidak pernah turun." },
+    { teks: "Pemeriksaan pertama hanya menandai yang belum tepat. Jawaban yang benar dan alasannya muncul sesudah pemeriksaan kedua." },
+    { judul: "Nilai akhir terbobot", teks: "Tiap misi punya bobot, dan jumlah semua bobot 100%. Nilai akhir terbobot adalah nilai tiap misi dikali bobotnya, lalu dijumlah. Misi yang belum dikerjakan dihitung nol. Rinciannya ada di Rapor saya." },
+    { judul: "Level", teks: "Level naik saat total poin mencapai angka ini:", isi: LEVELS.map(function (l) { return l.at + " poin: " + l.t; }) },
+    { judul: "Badge", teks: "Tiap misi punya satu badge. Syaratnya: nilai " + BADGE_MIN + " atau lebih di misi itu.",
+      isi: MISSIONS.map(function (m) { var b = BADGES.filter(function (x) { return x.id === m.badge; })[0]; return b ? b.t + ": Misi " + m.no : ""; }).filter(Boolean)
+        .concat(BADGES.filter(function (x) { return x.id === "lengkap"; }).map(function (x) { return x.t + ": semua misi sudah dikerjakan, berapa pun nilainya."; })) },
+    { judul: "Misi terkunci", teks: "Misi berikutnya terbuka setelah misi sebelumnya dinilai, berapa pun nilainya." },
+    { judul: "Tersimpan di mana", teks: "Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export jawaban, lalu Import jawaban di perangkat baru." }
+  ];
 }
+var PANDUAN = {
+  id: "ruangusaha", nama: "Ruang Usaha", warna: "#8C3A2B",
+  langkah: [
+    { judul: "Usahamu", teks: "Kamu membangun satu usaha, dari ide sampai model bisnisnya." },
+    { judul: "Baca dulu", teks: "Tiap misi punya langkah kerja. Baca dulu, baru kerjakan." },
+    { judul: "Periksa", teks: "Tekan tombol Periksa. Yang belum tepat ditandai. Alasannya muncul sesudah pemeriksaan kedua." },
+    { judul: "Boleh diulang", teks: "Misi boleh diulang. Yang dihitung nilai terbaikmu." },
+    { judul: "Bobot", teks: "Tiap misi punya bobot. Nilai akhirmu ada di Rapor saya." }
+  ],
+  aturan: aturanLab,
+  kamus: ISTILAH.map(function (t) { return { istilah: t.istilah, arti: t.arti.charAt(0).toUpperCase() + t.arti.slice(1) }; }),
+  refleksi: ["Asumsi mana tentang usahamu yang ternyata belum terbukti?", "Angka mana yang paling menentukan usahamu layak atau tidak?", "Siapa orang pertama yang akan kamu ajak bicara sebelum membuka usaha ini?"],
+  teksRapor: function () { return laporan(); }
+};
+/* The card after a check, from the checks the lab just made (total()).
+   On the first check: which are not right yet, and one tip; the reasons,
+   which name the answers, from the second (P5). */
+function umpanCek(m, sc, b) {
+  // The checks shown with the mark (scoreBox), used once: a mission without them never gets another's.
+  var kedua = (S.m[m.id].attempts || 0) >= 2, cs = lastCs || [], salah = Math.round(sc) < 100 || cs.some(function (c) { return c.got < .99; });
+  lastCs = null;
+  var n = MISSIONS[MISSIONS.indexOf(m) + 1];
+  return { misi: m.id, hasil: Math.round(sc) >= 100 ? "benar" : Math.round(sc) > 0 ? "sebagian" : "salah", judul: "Misi " + m.no, nilai: Math.round(sc) + " poin",
+    butir: cs.map(function (c) { return { ok: c.got >= .99, apa: "Misi " + m.no + ": " + String(c.t).replace(/:.*$/, "").replace(/\s*\(\d+\)$/, ""), bobot: c.w, kenapa: kedua && c.got < .99 && c.why ? kalimat(c.why) : undefined }; }),
+    tips: !salah ? (n ? "Lanjut ke Misi " + n.no + ": " + n.title + "." : "Buka Rapor saya untuk melihat nilai akhirmu.") :
+      kedua ? "Baca alasan tiap butir yang bertanda \u00d7 sebelum lanjut." : "Pikirkan lagi butir yang bertanda \u00d7, lalu periksa sekali lagi. Alasannya muncul sesudah pemeriksaan kedua.",
+    berubah: whyLines(m, sc, b) };
+}
+// A short reason ("belum tepat") as a sentence on the card.
+function kalimat(t) { t = String(t).trim(); t = t.charAt(0).toUpperCase() + t.slice(1); return /[.!?]$/.test(t) ? t : t + "."; }
+function caraBuka() { if (window.LabKit) LabKit.buka("cara"); }
+function kamusBuka() { if (window.LabKit) LabKit.buka("kamus"); else panduan(); }
+/* PANDUAN.md, P5 (decided 15 Oct 2026): on a misi's first check only what the
+   student chose is marked; the right answer, what was missed and the reasons
+   come from the second check on. Read before finish() counts this check. */
+function ungkap() { var r = S.m[cur]; return !!(r && r.attempts >= 1); }
+function alasan(w, teks, benar) { var buka = ungkap() || benar; w.innerHTML = buka ? esc(teks) : ""; w.hidden = !buka; }
+var lastCs = null;   // the checks of the last marking, for the card
 function done(m, sc, data, at) {
   var before = { prev: S.m[m.id] ? S.m[m.id].score : 0, first: !S.m[m.id], xp: S.xp, had: S.badges.slice() };
   finish(m.id, sc, data);
@@ -874,12 +925,12 @@ var vMatch = {
         got += g;
         for (var j = 0; j < bs.length; j++) {
           bs[j].classList.remove("right", "part", "wrong");
-          if (j === it.ans) bs[j].classList.add("right");
-          else if (it.alt >= 0 && j === it.alt) bs[j].classList.add("part");
+          if (j === it.ans && (ungkap() || v === j)) bs[j].classList.add("right");
+          else if (it.alt >= 0 && j === it.alt && (ungkap() || v === j)) bs[j].classList.add("part");
           else if (v === j) bs[j].classList.add("wrong");
         }
         var w = el("qs").querySelector('.q[data-i="' + i + '"] .why');
-        w.hidden = false; w.textContent = it.why;
+        w.hidden = !(ungkap() || v === it.ans); w.textContent = ungkap() || v === it.ans ? it.why : "";
         cs.push(mk(1, g, "Nomor " + (i + 1), g === 1 ? "tepat" : (g > 0 ? "bisa diterima" : (v == null ? "belum dijawab" : "belum tepat"))));
       }
       var sc = Math.round(got / m.items.length * 100);
@@ -920,7 +971,7 @@ var vInov = {
         if (inArr(sel, o.k)) {
           if (o.val) { good++; b.classList.add("right"); } else b.classList.add("wrong");
           cs.push(mk(1, o.val ? 1 : 0, o.t, o.why));
-        } else if (o.val) b.classList.add("miss");
+        } else if (o.val && ungkap()) b.classList.add("miss");
       }
       var sc = Math.round(good / m.pick * 100);
       el("out").innerHTML = scoreBox(sc, good + " dari " + m.pick + " menjawab kesulitan nyata pelanggan", cs) +
@@ -1109,11 +1160,11 @@ var vKel = {
         var bs = el("tf").querySelectorAll('.q[data-i="' + q + '"] .opts button');
         for (var z = 0; z < bs.length; z++) {
           bs[z].classList.remove("right", "wrong");
-          if (z === m.tafsir[q].ans) bs[z].classList.add("right");
+          if (z === m.tafsir[q].ans && (ungkap() || tf[q] === z)) bs[z].classList.add("right");
           else if (tf[q] === z) bs[z].classList.add("wrong");
         }
         var w = el("tf").querySelector('.q[data-i="' + q + '"] .why');
-        w.hidden = false; w.textContent = m.tafsir[q].why;
+        w.hidden = !(ungkap() || tf[q] === m.tafsir[q].ans); w.textContent = ungkap() || tf[q] === m.tafsir[q].ans ? m.tafsir[q].why : "";
         if (tf[q] === m.tafsir[q].ans) tb++;
       }
       cs.push(mk(40, tb / m.tafsir.length, "Tafsir hasil: " + tb + " dari " + m.tafsir.length + " tepat", ""));
@@ -1220,17 +1271,17 @@ var vBmc = {
         else salah.push(m.kartu[i].t + " \u2192 " + m.blokNama[m.kartu[i].b]);
       }
       cs.push(mk(60, benar / m.kartu.length, "Penempatan blok: " + benar + " dari " + m.kartu.length + " tepat",
-        salah.length ? "Yang benar: " + salah.slice(0, 4).join("; ") + (salah.length > 4 ? "; dan lainnya" : "") : ""));
+        salah.length && ungkap() ? "Yang benar: " + salah.slice(0, 4).join("; ") + (salah.length > 4 ? "; dan lainnya" : "") : ""));
       var cb = 0;
       for (var q = 0; q < m.cek.length; q++) {
         var bs = el("ck").querySelectorAll('.q[data-i="' + q + '"] .opts button');
         for (var z = 0; z < bs.length; z++) {
           bs[z].classList.remove("right", "wrong");
-          if (z === m.cek[q].ans) bs[z].classList.add("right");
+          if (z === m.cek[q].ans && (ungkap() || ck[q] === z)) bs[z].classList.add("right");
           else if (ck[q] === z) bs[z].classList.add("wrong");
         }
         var w = el("ck").querySelector('.q[data-i="' + q + '"] .why');
-        w.hidden = false; w.textContent = m.cek[q].why;
+        w.hidden = !(ungkap() || ck[q] === m.cek[q].ans); w.textContent = ungkap() || ck[q] === m.cek[q].ans ? m.cek[q].why : "";
         if (ck[q] === m.cek[q].ans) cb++;
       }
       cs.push(mk(40, cb / m.cek.length, "Keselarasan model: " + cb + " dari " + m.cek.length + " tepat", ""));
@@ -1301,6 +1352,7 @@ function rapor() {
   el("rn").oninput = function () { S.nama = this.value; save(); paintRail(); el("repT").value = laporan(); };
   el("rp").oninput = function () { S.npm = this.value; save(); paintRail(); el("repT").value = laporan(); };
   el("rC").onclick = function () { copyBox("repT"); };
+  if (window.LabKit) LabKit.rapor({ di: el("sheet") });
 }
 
 function rubrik() {
@@ -1317,29 +1369,14 @@ function rubrik() {
     "<p>Misi 1\u20136 cocok dikerjakan sebelum ETS sebagai latihan mandiri. Misi 8 berguna sebagai pemanasan sebelum menyusun studi kelayakan asli, karena mahasiswa bisa mengulang hitungan BEP sampai terbiasa. Misi 9 dan 10 paling baik dikerjakan berkelompok, lalu hasilnya dibandingkan antarkelompok: kombinasi yang selaras lebih dari satu, dan itu bahan diskusi yang bagus.</p>" +
     '<div class="btnrow"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
 }
+// Panduan istilah, drawn from ISTILAH: the same words the Kamus shows.
 function panduan() {
-  modal("<h2>Panduan istilah</h2>" +
-    "<h3>Kewirausahaan</h3>" +
-    "<p><b>Wirausaha</b> \u2014 membangun usaha sendiri dan menanggung risikonya.<br>" +
-    "<b>Intrapreneur</b> \u2014 membangun hal baru di dalam perusahaan orang lain.<br>" +
-    "<b>Aset dan liabilitas</b> \u2014 aset memasukkan uang, liabilitas mengeluarkan uang.<br>" +
-    "<b>Pola pikir tumbuh</b> \u2014 kemampuan dianggap bisa dibangun, kegagalan diperlakukan sebagai data.</p>" +
-    "<h3>Peluang dan pengujian</h3>" +
-    "<p><b>SCAMPER</b> \u2014 cara menghasilkan variasi: ganti, gabung, sesuaikan, ubah fungsi, hilangkan, balik.<br>" +
-    "<b>MVP</b> \u2014 versi paling sederhana yang sudah bisa diuji ke pelanggan sungguhan.<br>" +
-    "<b>Pra-pesan</b> \u2014 pembayaran sebelum barang atau jasa tersedia; bukti minat paling kuat.<br>" +
-    "<b>Asumsi</b> \u2014 hal yang kamu percaya benar tetapi belum diuji. Setiap rencana usaha berisi banyak.</p>" +
-    "<h3>Kelayakan</h3>" +
-    "<p><b>Margin kontribusi</b> \u2014 harga jual dikurangi biaya variabel per unit.<br>" +
-    "<b>BEP</b> \u2014 titik pulang pokok: biaya tetap dibagi margin kontribusi.<br>" +
-    "<b>Payback period</b> \u2014 lama modal awal kembali, dihitung dari laba bersih per bulan.<br>" +
-    "<b>Biaya tetap dan variabel</b> \u2014 tetap tidak berubah walau produksi nol; variabel mengikuti jumlah unit.</p>" +
-    "<h3>Pemasaran dan model bisnis</h3>" +
-    "<p><b>STP</b> \u2014 Segmentasi, Targeting, Positioning.<br>" +
-    "<b>Bauran pemasaran</b> \u2014 produk, harga, tempat, promosi.<br>" +
-    "<b>Business Model Canvas</b> \u2014 sembilan blok yang menjelaskan cara usaha menciptakan dan menangkap nilai.<br>" +
-    "<b>Business plan</b> \u2014 dokumen rencana lengkap; kanvas adalah ringkasan modelnya, bukan penggantinya.</p>" +
-    '<div class="btnrow"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
+  var html = "<h2>Panduan istilah</h2>", kel = "";
+  ISTILAH.forEach(function (t, i) {
+    if (t.kel !== kel) { html += (kel ? "</p>" : "") + "<h3>" + esc(t.kel) + "</h3><p>"; kel = t.kel; } else html += "<br>";
+    html += "<b>" + esc(t.istilah) + "</b> \u2014 " + esc(t.arti);
+  });
+  modal(html + "</p>" + '<div class="btnrow"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
 }
 
 /* ---------------- ekspor / impor ---------------- */
@@ -1357,7 +1394,9 @@ function copyBox(id) {
   toast(ok ? "Tersalin. Tempel ke dokumen atau LMS." : "Tekan lama di kotak teks, lalu Select All \u2192 Copy.");
 }
 function exportDialog() {
-  var json = JSON.stringify(S, null, 2);
+  var isi = JSON.parse(JSON.stringify(S));
+  if (window.LabKit) isi.labkit = LabKit.ekspor();
+  var json = JSON.stringify(isi, null, 2);
   var name = "ruangusaha-" + (S.npm || "siswa").replace(/[^a-zA-Z0-9]+/g, "") + "-" + new Date().toISOString().slice(0, 10) + ".json";
   modal("<h2>Export jawaban</h2><p>Di iPhone dan iPad tombol download biasanya tidak berfungsi \u2014 pakai Copy, lalu tempel ke WhatsApp, email, atau kolom tugas di LMS.</p>" +
     '<div class="btnrow"><button class="btn go" id="eC">Copy semua teks</button><button class="btn ghost" id="eD">Download .json</button></div>' +
@@ -1380,6 +1419,8 @@ function applyImport(txt) {
   try {
     var o = JSON.parse(txt);
     if (!o || o.v !== 1) throw 0;
+    if (o.labkit && window.LabKit) LabKit.impor(o.labkit);
+    delete o.labkit;
     S = o; if (!S.m) S.m = {}; if (!S.badges) S.badges = [];
     save(); closeModal(); paintRail(); go(S.cur || MISSIONS[0].id); toast("Jawaban dimuat.");
   } catch (e) { toast("Teks tidak dikenali. Pastikan seluruh isi berkas .json tersalin."); }
@@ -1431,9 +1472,9 @@ document.addEventListener("click", function (e) {
   var b = e.target.closest("button[data-go]");
   if (b && !b.disabled) { go(b.getAttribute("data-go")); el("stage").focus(); }
 });
-el("btnHow").onclick = howTo;
+if (window.LabKit) { LabKit.pasang(PANDUAN); el("btnHow").onclick = caraBuka; } else el("btnHow").hidden = true;
 el("btnRubrik").onclick = rubrik;
-el("btnPanduan").onclick = panduan;
+el("btnPanduan").onclick = kamusBuka;
 el("btnRapor").onclick = rapor;
 el("btnExport").onclick = exportDialog;
 el("btnImport").onclick = importDialog;

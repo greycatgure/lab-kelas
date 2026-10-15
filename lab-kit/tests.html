@@ -256,6 +256,29 @@ test("Lab Contoh gives the same mark with the kit and without it", async functio
   check(!marks[0][3] && marks[1][3], "Cara bermain's button is shown without the kit, or hidden with it");
 });
 
+/* ---- Every page that loads the kit ---- */
+test("every lab that loads the kit starts without an error, with its block of words and its button Cara bermain", async function () {
+  var labs = ["copywriting-seo", "analitik-prepost", "pemasaran-digital", "perancangan-web", "perancangan-web-lanjutan", "kesekretariatan", "kas-kecil", "kewirausahaan", "hitung-kios", "agensi-pemasaran"];
+  var seen = [], bad = [];
+  for (var i = 0; i < labs.length; i++) {
+    var page = await (await fetch("/" + labs[i] + "/", { cache: "no-store" })).text();
+    if (page.indexOf('<script src="../lab-kit/kit.js">') < 0) continue;
+    seen.push(labs[i]);
+    var f = document.createElement("iframe");
+    var html = page.replace("<head>", '<head><base href="' + location.origin + "/" + labs[i] + '/"><script>window.__errs = []; window.addEventListener("error", function (e) { window.__errs.push(e.message); });<\/script>');
+    await new Promise(function (r) { f.onload = r; f.srcdoc = html; q("#frames").appendChild(f); });
+    await wait(250);
+    var w = f.contentWindow;
+    if (w.__errs.length) bad.push(labs[i] + ": " + w.__errs[0]);
+    // Agensi Pemasaran keeps its block inside its own closure; every other lab has it at the top of its script.
+    else if (!w.LabKit || (typeof w.PANDUAN !== "object" && labs[i] !== "agensi-pemasaran")) bad.push(labs[i] + ": no block of words, or no kit");
+    try { if (w.LabKit) w.LabKit.tutup(); Object.keys(w.localStorage).filter(function (k) { return /^labkit\./.test(k); }).forEach(function (k) { w.localStorage.removeItem(k); }); } catch (e) { /* none */ }
+    f.remove();
+  }
+  check(seen.length >= 1, "no page loads the kit");
+  check(!bad.length, bad.join(" | "));
+});
+
 (async function run() {
   for (var i = 0; i < TESTS.length; i++) {
     var t = TESTS[i], li = document.createElement("li");

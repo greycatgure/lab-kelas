@@ -774,10 +774,20 @@ no more than 4 KB larger than today.
   engines' checks named by engine, the FAQ's and the title's checks, the
   channels of mission 8), with a count like "(2/3)" left out of a check's
   name so that the report groups it.
-- [ ] **16. Ruang Rancang.** Also: Panduan istilah becomes the Kamus, with the
+- [x] **16. Ruang Rancang.** Also: Panduan istilah becomes the Kamus, with the
   same 20 terms.
-- [ ] **17. Ruang Usaha.** Also: the same, 16 terms.
-- [ ] **18. Meja Sekretaris.** Also: the same, 18 terms; "tugas" throughout.
+  **Done 15 Oct 2026**, with tasks 17 and 18 in one change, since the three
+  labs share their code. P5 as decided: a mission's first check marks only
+  what the student chose; the right options, the items they missed, the
+  correct order, and every reason that names an answer wait for the second
+  check. The card takes the checks each mission shows with its mark. Panduan
+  istilah and the Kamus are drawn from one list in each lab.
+- [x] **17. Ruang Usaha.** Also: the same, 16 terms.
+  **Done 15 Oct 2026**, with task 16.
+- [x] **18. Meja Sekretaris.** Also: the same, 18 terms; "tugas" throughout.
+  **Done 15 Oct 2026**, with task 16. Its Panduan istilah had one more line,
+  a caution that transfer limits and fees change over time; it stays there,
+  and is on the Kamus's two transfer terms too.
 - [x] **19. Studio Kode.** Also: Buku acuan is untouched.
   **Done 15 Oct 2026**, before tasks 15 to 18. After every run the shared
   card lists the checks, red first by their points, and its tip is the fix
