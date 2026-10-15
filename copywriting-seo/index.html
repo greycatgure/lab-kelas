@@ -251,6 +251,7 @@ table.rc td.n{font-family:var(--mono); text-align:right}
 </div>
 <div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast" hidden></div>
+<script src="../lab-kit/kit.js"></script>
 <script>
 /* =======================================================================
    LAB TIGA MESIN — mesin simulasi
@@ -355,6 +356,15 @@ function whyLines(id, sc, prev, xpBefore, first, had) {
 }
 function whyBox(id, sc, prev, xpBefore, first, had) {
   if (cur !== id || !S.m[id]) return;
+  var u = umpanTerakhir; umpanTerakhir = null;
+  if (window.LabKit && u) {
+    var m = missionById(id), n = MISSIONS[MISSIONS.indexOf(m) + 1], nb0 = el("btnNext") || el("btnReport2"), bad = u.butir.some(function (b) { return !b.ok; });
+    var tip = u.tips || (bad ? undefined : n ? "Lanjut ke Misi " + n.no + ": " + n.title + "." : "Buka Rapor saya untuk melihat semua misimu.");
+    var k = { misi: id, judul: "Misi " + m.no, nilai: sc + " XP", butir: u.butir, tips: tip, berubah: whyLines(id, sc, prev, xpBefore, first, had) };
+    if (nb0 && nb0.parentNode) k.sebelum = nb0.parentNode; else k.di = el("stage");
+    if (window.LabKit) LabKit.umpan(k);
+    return;
+  }
   var old = el("whybox"); if (old) old.parentNode.removeChild(old);
   var box = document.createElement("div");
   box.id = "whybox"; box.className = "tip whybox"; box.setAttribute("role", "status");
@@ -363,24 +373,78 @@ function whyBox(id, sc, prev, xpBefore, first, had) {
   var nb = el("btnNext") || el("btnReport2"), row = nb && nb.parentNode;
   if (row && row.parentNode) row.parentNode.insertBefore(box, row); else el("stage").appendChild(box);
 }
-/* ---------------- cara bermain ---------------- */
-function howTo() {
-  var lv = levelOf(S.xp);
-  modal("<h2>Cara bermain</h2>" +
-    "<h3>Nilai dan XP</h3>" +
-    "<p>Tiap misi dinilai 0 sampai 100. Nilai itu menjadi XP misi tersebut. Total XP adalah jumlah XP semua misi, paling banyak " + (MISSIONS.length * 100) + ".</p>" +
-    "<p>Misi boleh diulang. Yang dihitung nilai terbaikmu, jadi XP tidak pernah turun.</p>" +
-    "<h3>Level</h3><p>Level naik saat total XP mencapai angka ini:</p><ul class=\"how\">" + LEVELS.map(function (l) {
-      return "<li" + (l === lv ? ' class="on"' : "") + "><b>" + l.at + " XP</b> " + esc(l.t) + (l === lv ? " (levelmu sekarang)" : "") + "</li>";
-    }).join("") + "</ul>" +
-    "<h3>Badge</h3><p>Tiap badge punya satu syarat:</p><ul class=\"how\">" + BADGES.map(function (b) {
-      var got = S.badges.indexOf(b.id) >= 0;
-      return "<li" + (got ? ' class="on"' : "") + "><b>" + esc(b.t) + "</b> " + esc(b.how) + (got ? " (sudah dapat)" : "") + "</li>";
-    }).join("") + "</ul>" +
-    "<h3>Misi terkunci</h3><p>Misi berikutnya terbuka setelah misi sebelumnya dinilai, berapa pun nilainya.</p>" +
-    "<h3>Tersimpan di mana</h3><p>Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export jawaban, lalu Import jawaban di perangkat baru.</p>" +
-    '<div class="btnrow" style="margin-top:18px"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
+/* ---------------- cara bermain, kamus, umpan balik: lab-kit ----------------
+   Kata-kata lab ini; lab-kit/kit.js yang menampilkannya. Tanpa kit, lab ini
+   jalan dan menilai sama. */
+var umpanTerakhir = null;   // what the mission just marked hands to the card: { butir, tips }
+function pendek(t) { t = String(t); return t.length > 70 ? t.slice(0, 68) + "…" : t; }
+// A list of checks (mk()) as the card's lines; a count like "(2/3)" is left out, so the same check groups in the report.
+function cekButir(cs, depan) {
+  return cs.map(function (c) { return { ok: c.got >= .99, apa: (depan || "") + String(c.t).replace(/\s*\(\d+\/\d+\)$/, ""), bobot: c.w, saran: c.why || undefined }; });
 }
+function aturanTigaEngine() {
+  return [
+    { judul: "Nilai dan XP", teks: "Tiap misi dinilai 0 sampai 100. Nilai itu menjadi XP misi tersebut. Total XP adalah jumlah XP semua misi, paling banyak " + (MISSIONS.length * 100) + "." },
+    { teks: "Misi boleh diulang. Yang dihitung nilai terbaikmu, jadi XP tidak pernah turun." },
+    { teks: "Di misi pilihan, jawaban yang benar dan alasannya muncul sesudah pemeriksaan kedua. Pemeriksaan pertama hanya menandai yang belum tepat." },
+    { judul: "Level", teks: "Level naik saat total XP mencapai angka ini:", isi: LEVELS.map(function (l) { return l.at + " XP: " + l.t; }) },
+    { judul: "Badge", teks: "Tiap badge punya satu syarat:", isi: BADGES.map(function (b) { return b.t + ": " + b.how; }) },
+    { judul: "Misi terkunci", teks: "Misi berikutnya terbuka setelah misi sebelumnya dinilai, berapa pun nilainya." },
+    { judul: "Tersimpan di mana", teks: "Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export jawaban, lalu Import jawaban di perangkat baru." }
+  ];
+}
+function teksRaporTigaEngine() {
+  var b = S.brand || {}, L = ["RAPOR LAB TIGA ENGINE", (b.brand || "-") + " · " + (b.cat || "") + " · " + (b.city || ""),
+    levelOf(S.xp).t + " · " + S.xp + " XP", ""];
+  MISSIONS.forEach(function (m) { var r = S.m[m.id]; L.push("Misi " + m.no + " " + m.title + ": " + (r ? r.score : "-")); });
+  L.push("", "Badge: " + (BADGES.filter(function (x) { return S.badges.indexOf(x.id) >= 0; }).map(function (x) { return x.t; }).join(", ") || "belum ada"));
+  return L.join("\n");
+}
+var PANDUAN = {
+  id: "labtigaengine", nama: "Lab Tiga Engine", warna: "#7B2D7A",
+  langkah: [
+    { judul: "Satu brand", teks: "Pilih satu brand. Semua misi memakai brand itu." },
+    { judul: "Dari atas", teks: "Kerjakan misi dari atas. Misi berikutnya terbuka setelah misi sebelumnya dinilai." },
+    { judul: "Tiga engine", teks: "Di misi menulis, tekan Jalankan engine. Tiga engine menilai teksmu dengan cara berbeda." },
+    { judul: "Baca tanda ×", teks: "Baca baris bertanda ×. Perbaiki yang bobotnya paling besar dulu, lalu jalankan lagi." },
+    { judul: "Kunci nilai", teks: "Kalau sudah puas, kunci nilainya. Yang dihitung nilai terbaikmu." },
+    { judul: "Sandbox", teks: "Mau mencoba teks apa pun tanpa nilai? Pakai Sandbox." }
+  ],
+  aturan: aturanTigaEngine,
+  kamus: [
+    { istilah: "Search intent", arti: "Tujuan orang saat mengetik di kolom pencarian: mencari tahu, menuju situs tertentu, membandingkan, atau membeli." },
+    { istilah: "Informational", arti: "Intent untuk mencari tahu sesuatu, misalnya cara atau arti." },
+    { istilah: "Navigational", arti: "Intent untuk menuju situs atau merek tertentu." },
+    { istilah: "Commercial", arti: "Intent untuk membandingkan sebelum memutuskan, misalnya harga atau ulasan." },
+    { istilah: "Transactional", arti: "Intent untuk langsung membeli, memesan, atau mendaftar." },
+    { istilah: "Keyword", arti: "Kata atau frasa yang diketik orang di kolom pencarian." },
+    { istilah: "Title tag", arti: "Judul halaman yang tampil sebagai baris biru di hasil pencarian." },
+    { istilah: "Meta description", arti: "Ringkasan pendek di bawah judul pada hasil pencarian." },
+    { istilah: "SERP", arti: "Halaman hasil pencarian (search engine results page)." },
+    { istilah: "Framework copywriting", arti: "Pola menyusun tulisan supaya pembaca bergerak dari tertarik sampai bertindak.", contoh: "AIDA, PAS, atau FAB." },
+    { istilah: "Call to action", arti: "Ajakan yang jelas di akhir tulisan, misalnya pesan sekarang atau hubungi lewat WhatsApp." },
+    { istilah: "Fluff", arti: "Kata-kata kosong yang tidak bisa dibuktikan, misalnya terbaik atau terpercaya." },
+    { istilah: "SEO", arti: "Search engine optimization: menulis supaya halaman mudah ditemukan dan diurutkan mesin pencari." },
+    { istilah: "AEO", arti: "Answer engine optimization: menulis supaya jawabanmu diambil langsung oleh mesin pencari." },
+    { istilah: "GEO", arti: "Generative engine optimization: menulis supaya AI mengutip halamanmu saat menyusun jawaban." },
+    { istilah: "Snippet", arti: "Kotak jawaban singkat di atas hasil pencarian, diambil dari satu halaman." },
+    { istilah: "FAQ", arti: "Daftar pertanyaan yang sering ditanyakan, masing-masing dengan jawabannya." },
+    { istilah: "Schema markup", arti: "Kode tambahan yang memberi tahu mesin pencari arti isi halaman, misalnya bahwa bagian ini FAQ." },
+    { istilah: "Voice search", arti: "Pencarian dengan suara lewat asisten di HP atau speaker." },
+    { istilah: "Zero-click", arti: "Pencarian yang terjawab langsung di hasil pencarian, tanpa orang membuka halaman mana pun." },
+    { istilah: "Citation", arti: "Halaman yang disebut AI sebagai sumber jawabannya." },
+    { istilah: "Entity", arti: "Sesuatu yang dikenali mesin sebagai satu hal yang jelas: merek, tempat, atau orang." },
+    { istilah: "Share of voice", arti: "Seberapa sering merekmu disebut dibanding merek lain, misalnya di jawaban AI." },
+    { istilah: "XP", arti: "Poin pengalaman di lab ini. Nilai terbaik tiap misi menjadi XP-nya." }
+  ],
+  refleksi: [
+    "Engine mana yang paling sulit kamu puaskan, dan kenapa?",
+    "Kalimat mana di halaman finalmu yang paling layak dikutip AI?",
+    "Apa yang kamu ubah dari teks pertama sampai teks terakhirmu?"
+  ],
+  teksRapor: function () { return teksRaporTigaEngine(); }
+};
+function caraBuka() { if (window.LabKit) LabKit.buka("cara"); }
 
 /* ---------------- dom helpers ---------------- */
 function el(id) { return document.getElementById(id); }
@@ -1060,18 +1124,22 @@ function wireQuiz(m) {
     for (var i = 0; i < row.length; i++) row[i].setAttribute("aria-pressed", row[i] === b ? "true" : "false");
   });
   el("btnCheck").onclick = function () {
-    var right = 0;
+    // PANDUAN.md, P5: on the first check only which answers are wrong; the right one and its reason from the second check on.
+    var right = 0, kedua = !!(S.m[m.id] && S.m[m.id].attempts >= 1);
     for (var i = 0; i < m.qs.length; i++) {
-      var bs = qs.querySelectorAll('.q[data-i="' + i + '"] .opts button');
+      var bs = qs.querySelectorAll('.q[data-i="' + i + '"] .opts button'), benar = pick[i] === m.qs[i].ans;
       for (var j = 0; j < bs.length; j++) {
         bs[j].classList.remove("right", "wrong");
-        if (j === m.qs[i].ans) bs[j].classList.add("right");
+        if (j === m.qs[i].ans && (kedua || benar)) bs[j].classList.add("right");
         else if (pick[i] === j) bs[j].classList.add("wrong");
       }
       var w = qs.querySelector('.q[data-i="' + i + '"] .why');
-      w.hidden = false; w.textContent = m.qs[i].why;
-      if (pick[i] === m.qs[i].ans) right++;
+      w.hidden = !(kedua || benar); w.textContent = kedua || benar ? m.qs[i].why : "";
+      if (benar) right++;
     }
+    umpanTerakhir = { butir: m.qs.map(function (q, i) { var b = pick[i] === q.ans; return { ok: b, apa: pendek(q.stem), kenapa: b || kedua ? q.why : undefined, bobot: 1 }; }),
+      tips: right === m.qs.length ? undefined : kedua ? "Baca alasan tiap soal yang bertanda \u00d7 sebelum lanjut." :
+        "Pikirkan lagi soal yang bertanda \u00d7, lalu periksa sekali lagi. Alasannya muncul sesudah pemeriksaan kedua." };
     var sc = Math.round(right / m.qs.length * 100);
     el("qscore").textContent = right + " dari " + m.qs.length + " benar \u00b7 " + sc + " XP";
     el("afterQ").hidden = false;
@@ -1133,6 +1201,7 @@ function wireSerp(m) {
         return '<li class="' + cl + '">' + esc(c.t) + (c.why && c.got < .99 ? " <i>" + esc(c.why) + "</i>" : "") + "</li>";
       }).join("") + "</ul><p style=\"font-family:var(--sans);font-size:1.15rem;margin:10px 0 0\">Nilai: " + sc + " / 100</p></div></section>";
     S.art.title = t; S.art.desc = d;
+    umpanTerakhir = { butir: cekButir(cs) };
     finish(m.id, sc, { title: t, desc: d });
     if (sc >= 80) award("serp");
     el("afterS").hidden = false; wireNext(m);
@@ -1227,6 +1296,7 @@ function wireWrite(m) {
     if (m.framework) data.fw = el("fw").value;
     S.art[m.artKey] = last.main;
     if (el("q")) S.brand.q = el("q").value;
+    umpanTerakhir = { butir: [].concat.apply([], last.res.filter(function (r) { return m.show.indexOf(r.key) >= 0; }).map(function (r) { return cekButir(r.checks, r.name + ": "); })) };
     finish(m.id, last.score, data);
     var by = {}; last.res.forEach(function (r) { by[r.key] = r.score; });
     if (m.id === "m3" && by.seo >= 70) award("framework");
@@ -1314,6 +1384,7 @@ function wireFaq(m) {
     var data = { schema: o.schema };
     for (var j = 0; j < 3; j++) { data["q" + j] = o.q[j]; data["a" + j] = o.a[j]; }
     S.art.faq = o;
+    umpanTerakhir = { butir: cekButir(cs) };
     finish(m.id, sc, data);
     if (sc >= 80) award("snippet");
     el("afterF").hidden = false; wireNext(m);
@@ -1388,6 +1459,10 @@ function wireAlloc(m) {
     el("out").innerHTML = '<div class="tip"><b>Off-page signal: ' + r.score + "/100.</b> " + note + waste +
       "<br><br>Angka ini jadi salah satu komponen nilai SynthEngine di Misi 9. Halaman bagus dengan off-page nol tidak akan pernah dapat nilai penuh.</div>";
     var data = { }; m.channels.forEach(function (c) { data[c.k] = o[c.k]; });
+    umpanTerakhir = { tips: note, butir: m.channels.map(function (c) {
+      var n = r.notes.filter(function (x) { return x.indexOf(c.nm + ":") === 0; })[0], v = r.parts.filter(function (p) { return p.k === c.k; })[0].v;
+      return { ok: !n && v > 0, apa: "Channel " + c.nm, kenapa: n ? n.slice(c.nm.length + 2) : v > 0 ? undefined : "Belum ada poin di channel ini.", bobot: c.cap || 1 };
+    }) };
     finish(m.id, r.score, data);
     if (r.score >= 70) award("entity");
     save(); el("afterA").hidden = false; wireNext(m);
@@ -1432,6 +1507,7 @@ function report() {
     (S.art.final ? "<h3>Halaman final</h3><p style=\"white-space:pre-wrap\">" + esc(S.art.final) + "</p>" : "") +
     '<div class="btnrow" style="margin-top:18px"><button class="btn" onclick="window.print()">Cetak / simpan PDF</button>' +
     '<button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
+  if (window.LabKit) LabKit.rapor({ di: el("sheet") });
 }
 
 /* ---------- catatan pengajar ---------- */
@@ -1515,7 +1591,9 @@ function copyBox(id) {
   toast(ok ? "Tersalin. Tempel ke WhatsApp atau email." : "Tekan lama di kotak teks, lalu pilih Select All \u2192 Copy.");
 }
 function exportFile() {
-  var json = JSON.stringify(S, null, 2);
+  var isi = JSON.parse(JSON.stringify(S));
+  if (window.LabKit) isi.labkit = LabKit.ekspor();
+  var json = JSON.stringify(isi, null, 2);
   var name = "lab-tiga-engine-" + low((S.brand && S.brand.brand) || "siswa").replace(/[^a-z0-9]+/g, "-") +
     "-" + new Date().toISOString().slice(0, 10) + ".json";
   modal("<h2>Export jawaban</h2>" +
@@ -1541,6 +1619,8 @@ function applyImport(text) {
   try {
     var o = JSON.parse(text);
     if (!o || o.v !== 1) throw 0;
+    if (o.labkit && window.LabKit) LabKit.impor(o.labkit);
+    delete o.labkit;
     S = o; save(); paintRail(); closeModal();
     if (S.brand) go(firstOpen()); else onboard();
     toast("Jawaban berhasil dimuat.");
@@ -1575,7 +1655,7 @@ document.addEventListener("click", function (e) {
   var b = e.target.closest("button[data-go]");
   if (b && !b.disabled) { go(b.getAttribute("data-go")); el("stage").focus(); }
 });
-el("btnHow").onclick = howTo;
+if (window.LabKit) { LabKit.pasang(PANDUAN); el("btnHow").onclick = caraBuka; } else el("btnHow").hidden = true;
 el("btnSandbox").onclick = sandbox;
 el("btnReport").onclick = report;
 el("btnTeacher").onclick = teacher;

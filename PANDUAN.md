@@ -82,10 +82,18 @@ before the first task (task 1).
 
 **Decided (15 Oct 2026).** Asked to continue the development without answers
 to this table, P2 to P4 and P6 to P12 were taken as recommended. Any of them
-can still be changed. **P5 stays open**: it changes how five labs behave, so
-it is asked again before task 15, the first lab it touches. Until then
-nothing in the labs changes on its account, and the kit itself never shows a
-right answer either way.
+can still be changed.
+
+**P5 decided (15 Oct 2026): second try first.** The existing reasons in the
+five quiz-style labs name the right answer (about 130 item reasons and 176
+option notes), so the choice was what explanations may say, not only whether
+an option is highlighted. After a student's first check: which items are
+wrong, and one tip; no reason that names the answer, and no highlighted
+right option. From the second check on: the full reasons, and the right
+option highlighted, as the labs do today. Studio UMKM, where a step cannot
+be checked twice, drops "Jawaban terkuat" and keeps the reason for the
+answer the student chose. Laci Kas Kecil and Hitung Kios stay as decided in
+the table above.
 
 In the three alike labs I read how the matching missions show the right
 answer; their other kinds of mission are read when each lab's task starts,
@@ -758,7 +766,14 @@ the card contains the text of a right option; the lab gives the same marks as
 before for saves made today; the lab runs with the kit missing; its page is
 no more than 4 KB larger than today.
 
-- [ ] **15. Lab Tiga Engine.** Also: the two quiz missions as P5 decides.
+- [x] **15. Lab Tiga Engine.** Also: the two quiz missions as P5 decides.
+  **Done 15 Oct 2026.** P5 as decided: in missions 1 and 10, the first check
+  marks only the student's own answers and shows no reason for a wrong one;
+  from the second check, the right answer and every reason, as before. The
+  card takes each kind of mission's own checks (the quizzes' questions, the
+  engines' checks named by engine, the FAQ's and the title's checks, the
+  channels of mission 8), with a count like "(2/3)" left out of a check's
+  name so that the report groups it.
 - [ ] **16. Ruang Rancang.** Also: Panduan istilah becomes the Kamus, with the
   same 20 terms.
 - [ ] **17. Ruang Usaha.** Also: the same, 16 terms.

@@ -541,6 +541,105 @@
     ok(/if \(cur !== t\.id \|\| !S\.m\[t\.id\] \|\| !el\("after"\)\) return;/.test(boxFn) && /esc\(x\)/.test(boxFn), "where the box goes, or its lines are unescaped");
   });
 
+  /* ---- Task 15: Lab Tiga Engine --------------------------------------------------
+     Moved here from kantor/tests.js with the lab, and P5: on a quiz's first
+     check only which answers are wrong; the right one and its reason after. */
+  function labWhy(page, S, MISSIONS) {
+    var src = [labPart(page, /var LEVELS = \[[\s\S]*?\n\];/, "LEVELS"), labPart(page, /var BADGES = \[[\s\S]*?\n\];/, "BADGES"),
+               labPart(page, /function levelOf\(xp\) \{[\s\S]*?\n\}/, "levelOf"), labPart(page, /function whyLines\([\s\S]*?\n\}/, "whyLines")].join("\n");
+    var box = { S: S, MISSIONS: MISSIONS, missionById: function (id) { return MISSIONS.filter(function (m) { return m.id === id; })[0] || null; } };
+    vm.runInNewContext(src + "\nthis.whyLines = whyLines; this.BADGES = BADGES; this.LEVELS = LEVELS;", box);
+    return box;
+  }
+  function awards(page) {
+    var out = [], re = /if \(([^\n]*?)\) award\("(\w+)"\);/g, m;
+    while ((m = re.exec(page))) out.push({ cond: m[1], id: m[2] });
+    return out;
+  }
+  test("tiga: loads the kit by its one line, guards every call, and keeps no pop-up of its own", function () {
+    var page = text("copywriting-seo/index.html");
+    usesKitProperly(page, "copywriting-seo");
+    ok(!/function howTo\(\)/.test(page), "its own Cara bermain is still there beside the kit's");
+    ok(/if \(window\.LabKit\) \{ LabKit\.pasang\(PANDUAN\); el\("btnHow"\)\.onclick = caraBuka; \} else el\("btnHow"\)\.hidden = true;/.test(page), "the button Cara bermain does not open the kit, or shows without it");
+  });
+  test("tiga: the rules give every badge's condition as the code has it, and the levels", function () {
+    var page = text("copywriting-seo/index.html");
+    var box = labWhy(page, { xp: 0, badges: [], m: {} }, []), given = awards(page);
+    equal(box.BADGES.length, 10, "badges");
+    equal(given.map(function (a) { return a.id; }).sort(), box.BADGES.map(function (b) { return b.id; }).sort(), "a badge for every award(), and the other way round");
+    given.forEach(function (a) {
+      var b = box.BADGES.filter(function (x) { return x.id === a.id; })[0], mission = /m\.id === "(m\d+)"/.exec(a.cond);
+      ok(/^Misi \d+ dengan .*\.$/.test(b.how), "the condition of " + b.id);
+      if (mission) equal(b.at, mission[1], b.id + ": the mission it is given in");
+      (a.cond.replace(/"m\d+"/g, "").match(/\d+/g) || []).forEach(function (n) { ok(b.how.indexOf(n) >= 0 || (n === "100" && /semua jawaban benar/.test(b.how)), b.id + ": the code asks for " + n + ", the sentence says: " + b.how); });
+    });
+    var order = (page.match(/\n  kind: "\w+"/g) || []).map(function (k) { return /"(\w+)"/.exec(k)[1]; });
+    equal([order.length, order[1], order[4], order[7]], [10, "serp", "faq", "allocate"], "missions 2, 5 and 8");
+    var rules = labBox(page, ["var LEVELS", "var BADGES", "aturanTigaEngine"], { MISSIONS: new Array(10) }).aturanTigaEngine(), all = JSON.stringify(rules);
+    equal(rules.filter(function (r) { return r.judul; }).map(function (r) { return r.judul; }), ["Nilai dan XP", "Level", "Badge", "Misi terkunci", "Tersimpan di mana"], "parts");
+    ok(/paling banyak 1000/.test(all) && /nilai terbaikmu, jadi XP tidak pernah turun/.test(all) && /sesudah pemeriksaan kedua/.test(all), "the rules on marks, or on the second check");
+    var finish = labPart(page, /function finish\(id, score, data\) \{[\s\S]*?\n\}/, "finish");
+    ok(/score: Math\.max\(prev, xp\)/.test(finish) && /for \(var k in S\.m\) S\.xp \+= S\.m\[k\]\.score;/.test(finish), "finish() no longer keeps the best mark and adds them up");
+  });
+  test("tiga: P5: a quiz's first check marks only what is wrong; the right answer and its reason come from the second", function () {
+    var page = text("copywriting-seo/index.html"), quiz = labPart(page, /function wireQuiz\(m\) \{[\s\S]*?\n\}/, "wireQuiz");
+    ok(/kedua = !!\(S\.m\[m\.id\] && S\.m\[m\.id\]\.attempts >= 1\);/.test(quiz), "the first check is not told from the others");
+    ok(/if \(j === m\.qs\[i\]\.ans && \(kedua \|\| benar\)\) bs\[j\]\.classList\.add\("right"\);/.test(quiz), "the right option is marked on the first check");
+    ok(/w\.hidden = !\(kedua \|\| benar\); w\.textContent = kedua \|\| benar \? m\.qs\[i\]\.why : "";/.test(quiz), "the reason of a wrong answer shows on the first check");
+    ok(/kenapa: b \|\| kedua \? q\.why : undefined/.test(quiz), "the card shows a wrong answer's reason on the first check");
+    // finish() counts the attempt after this check, so "kedua" is read before it.
+    ok(quiz.indexOf("kedua = ") < quiz.indexOf("finish(m.id, sc"), "the first check is told after it was counted");
+  });
+  test("tiga: every kind of mission hands its checks to the card, and the card sits over the next mission's button", function () {
+    var page = text("copywriting-seo/index.html");
+    equal((page.match(/umpanTerakhir = \{/g) || []).length, 5, "missions that hand their checks to the card");
+    equal((page.match(/finish\(m\.id, /g) || []).length, 5, "places that mark a mission");
+    var box = labBox(page, ["pendek", "cekButir"]);
+    equal(box.cekButir([{ w: 12, got: 1, t: "Ada call to action", why: "" }, { w: 18, got: 1 / 3, t: "Pertanyaan pakai bahasa orang bertanya (1/3)", why: "Sertakan kata tanya." }], "CrawlBot: "),
+      [{ ok: true, apa: "CrawlBot: Ada call to action", bobot: 12, saran: undefined }, { ok: false, apa: "CrawlBot: Pertanyaan pakai bahasa orang bertanya", bobot: 18, saran: "Sertakan kata tanya." }], "checks as lines, without their count");
+    equal(box.pendek(new Array(80).join("a")).length, 69, "a long question is shortened");
+    var why = labPart(page, /function whyBox\([\s\S]*?\n\}/, "whyBox");
+    ok(/if \(window\.LabKit && u\) \{/.test(why) && /if \(nb0 && nb0\.parentNode\) k\.sebelum = nb0\.parentNode; else k\.di = el\("stage"\);/.test(why) && /if \(window\.LabKit\) LabKit\.umpan\(k\);/.test(why), "the card's place");
+    ok(/berubah: whyLines\(id, sc, prev, xpBefore, first, had\)/.test(why), "the card does not say what changed");
+  });
+  test("tiga: Cara bermain's steps, its Kamus, three questions, the report and Export", function () {
+    var page = text("copywriting-seo/index.html");
+    var P = labBox(page, ["var PANDUAN"], { aturanTigaEngine: function () { return []; }, teksRaporTigaEngine: function () { return ""; } }).PANDUAN;
+    equal([P.id, P.warna, P.langkah.length, P.refleksi.length, P.kamus.length], ["labtigaengine", "#7B2D7A", 6, 3, 24], "the block");
+    sentencesShort(P.langkah.map(function (l) { return l.teks; }).concat(P.refleksi), "tiga");
+    ok(/if \(window\.LabKit\) LabKit\.rapor\(\{ di: el\("sheet"\) \}\);/.test(labPart(page, /function report\(\) \{[\s\S]*?\n\}/, "report")), "the report");
+    ok(/if \(window\.LabKit\) isi\.labkit = LabKit\.ekspor\(\);/.test(page) && /if \(o\.labkit && window\.LabKit\) LabKit\.impor\(o\.labkit\);\s*delete o\.labkit;/.test(page), "Export and Import");
+  });
+  test("tiga: says what just happened after a mission, and why not", function () {
+    var page = text("copywriting-seo/index.html");
+    var MISSIONS = [{ id: "m1", no: 1 }, { id: "m2", no: 2 }, { id: "m3", no: 3 }];
+    // first time, 100: XP, level, a new badge, the next mission
+    var S = { xp: 100, badges: ["intent"], m: { m1: { score: 100 } } };
+    equal(labWhy(page, S, MISSIONS).whyLines("m1", 100, 0, 0, true, []),
+      ["Nilai kali ini 100, jadi kamu dapat 100 XP dari misi ini.", "Total XP: 100. Level: Anak Magang. Kurang 50 XP lagi ke Copywriter Junior.",
+       "Badge baru: Baca Intent.", "Misi 2 sekarang terbuka."], "the first time");
+    // again, lower: the best mark stays, and so does the badge
+    equal(labWhy(page, S, MISSIONS).whyLines("m1", 40, 100, 100, false, ["intent"]),
+      ["Nilai kali ini 40. Nilai terbaikmu di misi ini 100, jadi XP misi ini tetap 100.", "Total XP: 100. Level: Anak Magang. Kurang 50 XP lagi ke Copywriter Junior.",
+       "Badge Baca Intent sudah kamu punya."], "a lower mark");
+    // a second mission, low: no badge, and why; then again, higher: XP up and a level gained
+    S = { xp: 128, badges: ["intent"], m: { m1: { score: 100 }, m2: { score: 28 } } };
+    equal(labWhy(page, S, MISSIONS).whyLines("m2", 28, 0, 100, true, ["intent"])[2], "Badge Tukang SERP belum dapat. Syaratnya: Misi 2 dengan nilai 80 atau lebih.", "a badge not earned");
+    S = { xp: 185, badges: ["intent", "serp"], m: { m1: { score: 100 }, m2: { score: 85 } } };
+    equal(labWhy(page, S, MISSIONS).whyLines("m2", 85, 28, 128, false, ["intent"]),
+      ["Nilai kali ini 85, lebih tinggi dari nilai terbaikmu (28). XP misi ini naik menjadi 85.", "Total XP: 185. Naik level: dari Anak Magang ke Copywriter Junior. Kurang 165 XP lagi ke SEO Specialist.",
+       "Badge baru: Tukang SERP."], "a higher mark");
+    // the top level: nothing further to reach
+    S = { xp: 950, badges: [], m: { m3: { score: 90 } } };
+    equal(labWhy(page, S, MISSIONS).whyLines("m3", 90, 0, 860, true, [])[1], "Total XP: 950. Naik level: dari GEO Architect ke Kepala Lab.", "the last level");
+    // The box is filled in after the badges of the mission are given, and sits over the button to the next mission.
+    ok(/setTimeout\(function \(\) \{ whyBox\(id, xp, prev, xpBefore, first, had\); \}, 0\);/.test(page), "the box is made before the mission's badges are given");
+    var boxFn = labPart(page, /function whyBox\([\s\S]*?\n\}/, "whyBox");
+    ok(/if \(cur !== id \|\| !S\.m\[id\]\) return;/.test(boxFn), "the box could show on another mission's page");
+    ok(/var nb = el\("btnNext"\) \|\| el\("btnReport2"\), row = nb && nb\.parentNode;/.test(boxFn) && /row\.parentNode\.insertBefore\(box, row\)/.test(boxFn), "the box is not put over the button to the next mission");
+    ok(/esc\(t\)/.test(boxFn), "the lines are put on the page unescaped");
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;
