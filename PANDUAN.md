@@ -765,8 +765,16 @@ no more than 4 KB larger than today.
 - [ ] **18. Meja Sekretaris.** Also: the same, 18 terms; "tugas" throughout.
 - [ ] **19. Studio Kode.** Also: Buku acuan is untouched.
 - [ ] **20. Laci Kas Kecil.** Also: the three mistakes are by kind of request.
-- [ ] **21. Hitung Kios.** Also: the lab notes the step of each mistake; a
+- [x] **21. Hitung Kios.** Also: the lab notes the step of each mistake; a
   save from today, without that note, still opens.
+  **Done 15 Oct 2026**, before tasks 15 to 20 since it does not wait for P5.
+  Each mistake still counts once toward the stars, as before; the lab now also
+  notes its step and kind (a wrong card, a wrong sum, rounding down, a wrong
+  choice, a wrong price, a funding choice that closes the kiosk). The card
+  lists the steps with mistakes, costliest first; the reasons for the stars
+  are under "Yang berubah". The round's own lesson stays where it was on the
+  end screen, so the card's tip is the advice for the costliest slip. Its
+  Kamus is its own glossary of 13 terms, now in one list.
 - [ ] **22. Studio UMKM.** Also: every new text says "Anda"; "Jawaban terkuat"
   as P5 decides.
 - [x] **23. Lab Analitik & Pre-Post.** Also: Panduan metrik's four notes are

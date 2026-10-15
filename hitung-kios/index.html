@@ -451,6 +451,7 @@ input[type=text]{width:100%; font-family:var(--serif); font-size:1rem; padding:8
 <div class="toast" id="toast" hidden></div>
 <div class="kalk" id="kalk" hidden><div class="kh"><span>Kalkulator kios</span><button id="kTutup" aria-label="tutup">✕</button></div>
 <div class="lyr"><small id="kEx"></small><b id="kHs">0</b></div><div class="kp" id="kp"></div></div>
+<script src="../lab-kit/kit.js"></script>
 <script>
 /* =======================================================================
    HITUNG KIOS — belajar BEP lewat teka-teki rumus
@@ -856,7 +857,7 @@ function mainRonde(i) {
   if (S.hasil["r" + i]) S.seed = S.seed + 1;   /* ulang ronde = angka baru */
   save();
   var d = siapkanRonde(i);
-  A = { i: i, d: d, step: 0, slot: [], salah: 0, hint: 0, buka: false, dek: d.kartu.slice() };
+  A = { i: i, d: d, step: 0, slot: [], salah: 0, hint: 0, buka: false, dek: d.kartu.slice(), slip: {}, hintDi: {} };
   paintHud();
   el("stage").innerHTML =
     '<div class="dayband"><h2>Ronde ' + (i + 1) + " \u2014 " + esc(d.judul) + '</h2><span class="q">' + esc(d.konsep) + "</span></div>" +
@@ -896,7 +897,7 @@ function tampilLangkah() {
     el("po").onclick = function (e) {
       var b = e.target.closest("button[data-o]"); if (!b) return;
       if (+b.getAttribute("data-o") === L.jawab) { combo("Tepat!"); kilat("hijau"); A.step++; tampilLangkah(); }
-      else { A.salah++; el("pesan").className = "pesan no"; el("pesan").textContent = L.salahPilih || "Lihat lagi angkanya."; }
+      else { catatSalah("pilihan"); el("pesan").className = "pesan no"; el("pesan").textContent = L.salahPilih || "Lihat lagi angkanya."; }
     };
     return;
   }
@@ -957,7 +958,7 @@ function periksaSlot() {
   if (ok) {
     A.buka = true; gambarSlot(); combo(pick(["Pas!", "Mantap!", "Rumusnya benar!"])); bukaHitung(); return;
   }
-  A.salah++;
+  catatSalah("kartu");
   var pesan = "", buang = -1;
   if (!komut && L.rumus !== "(a+b)/c" && s[0] === b[1] && s[1] === b[0]) { pesan = "Kartunya sudah benar, tapi urutannya terbalik."; buang = 0; }
   else for (var i = 0; i < s.length; i++) {
@@ -997,17 +998,17 @@ function cekJawab() {
     setTimeout(function () { A.step++; A.buka = false; tampilLangkah(); }, GERAK ? 1100 : 0);
     return;
   }
-  A.jawabSalah++; A.salah++;
+  A.jawabSalah++; catatSalah(L.atas && L.mentah && !isNaN(v) && Math.abs(v - L.mentah) < 0.6 && v !== benar ? "bulat" : "hitung");
   el("jawab").className = "no";
   var p = "";
   if (L.atas && L.mentah && !isNaN(v) && Math.abs(v - L.mentah) < 0.6 && v !== benar) p = "Hampir! Hasilnya " + fmtHasil(L.mentah) + ", padahal pelanggan tidak bisa pecahan. Bulatkan ke atas, karena dengan " + Math.floor(L.mentah) + " pelanggan kios masih sedikit rugi.";
   else if (A.jawabSalah === 1) p = "Belum tepat. Coba pakai kalkulator \u2014 tombolnya di bawah.";
   else if (A.jawabSalah === 2) p = "Masih belum. Cek jumlah angka nol: kurang atau lebih satu nol, hasilnya meleset 10 kali.";
-  else { p = "Jawabannya " + tampil({ n: benar, sat: L.hasil.sat }) + ". Ketik angka itu untuk lanjut."; A.hint = Math.max(A.hint, 3); }
+  else { p = "Jawabannya " + tampil({ n: benar, sat: L.hasil.sat }) + ". Ketik angka itu untuk lanjut."; A.hint = Math.max(A.hint, 3); A.hintDi[A.step] = 3; }
   el("pesan").className = "pesan no"; el("pesan").textContent = p;
 }
 function petunjuk() {
-  var L = A.d.langkah[A.step]; A.hintL++; A.hint = Math.max(A.hint, A.hintL);
+  var L = A.d.langkah[A.step]; A.hintL++; A.hint = Math.max(A.hint, A.hintL); A.hintDi[A.step] = Math.max(A.hintDi[A.step] || 0, A.hintL);
   if (A.buka) { el("pesan").className = "pesan"; el("pesan").textContent = "Rumusnya sudah benar. Sekarang tinggal hitung. Pakai kalkulator kalau perlu."; return; }
   if (A.hintL === 1) {
     var bs = el("dek").querySelectorAll(".kartuN");
@@ -1031,8 +1032,8 @@ function langkahGeser(L, head) {
     el("gH").oninput = function () { h = +this.value; gambar(); el("gH").focus(); };
     el("bPilih").onclick = function () {
       if (h === L.jawab) { combo("Pas!"); kilat("hijau"); A.step++; tampilLangkah(); }
-      else if (h > L.jawab) { A.salah++; el("pesan").className = "pesan no"; el("pesan").textContent = "Sudah aman, tetapi masih bisa lebih murah. Turunkan sedikit lagi."; }
-      else { A.salah++; el("pesan").className = "pesan no"; el("pesan").textContent = "BEP masih lebih besar dari kapasitas. Naikkan harganya."; }
+      else if (h > L.jawab) { catatSalah("harga"); el("pesan").className = "pesan no"; el("pesan").textContent = "Sudah aman, tetapi masih bisa lebih murah. Turunkan sedikit lagi."; }
+      else { catatSalah("harga"); el("pesan").className = "pesan no"; el("pesan").textContent = "BEP masih lebih besar dari kapasitas. Naikkan harganya."; }
     };
   }
   gambar();
@@ -1126,7 +1127,7 @@ function ujiRonde() {
       if (tumbang >= 0) {
         var r = el("rolling"), p = el("papan"); if (r) r.classList.remove("buka"); if (p) p.classList.remove("nyala");
         kilat("merah"); stempelKios(false, "TUTUP");
-        A.salah += 3;
+        catatSalah("dana", 3);
         el("ujiAkhir").innerHTML = '<div class="fb no"><p style="margin:0">Cicilan ' + rp(A.cic) + " lebih besar dari sisa uang kios " + rp(A.sisa) + " per bulan. Kios kehabisan uang di " + nmB[tumbang].toLowerCase() + ".</p></div>" +
           '<div class="row" style="justify-content:center"><button class="btn amb" id="bLagi">Pilih sumber dana lain</button></div>';
         el("bLagi").onclick = function () { A.step--; el("uji").innerHTML = ""; tampilLangkah(); };
@@ -1162,24 +1163,72 @@ function kenapaBintang(b, salah, hint, lama, i) {
   if (!lama && i + 1 < RONDE.length) L.push("Ronde " + (i + 2) + " sekarang terbuka.");
   return L;
 }
-function howTo() {
-  modal("<h2>Cara bermain</h2>" +
-    "<h3>Bintang</h3>" +
-    "<p>Tiap ronde yang selesai memberi 1 sampai 3 bintang. Ada " + RONDE.length + " ronde, jadi paling banyak " + (RONDE.length * 3) + " bintang.</p>" +
-    '<ul class="how">' +
-    "<li>Kamu mulai tiap ronde dengan 3 bintang.</li>" +
-    "<li>Satu bintang hilang kalau kamu salah 3 kali, atau memakai 2 petunjuk di satu langkah.</li>" +
-    "<li>Satu bintang lagi hilang kalau kamu salah 6 kali, atau memakai 3 petunjuk di satu langkah.</li>" +
-    "<li>Ronde yang selesai paling sedikit mendapat 1 bintang.</li></ul>" +
-    "<h3>Salah dan petunjuk</h3>" +
-    "<p>Salah dihitung tiap kali kartu atau jawabanmu keliru. Kalau jawabanmu salah tiga kali di satu langkah, jawabannya diberi tahu. Itu dihitung seperti 3 petunjuk.</p>" +
-    "<p>Di ronde terakhir, memilih sumber dana yang membuat kios tutup dihitung 3 kali salah.</p>" +
-    "<h3>Mengulang ronde</h3>" +
-    "<p>Ronde boleh diulang. Yang dihitung bintang terbanyakmu, jadi bintang tidak pernah berkurang. Angkanya berbeda setiap kali.</p>" +
-    "<h3>Ronde terkunci</h3><p>Ronde berikutnya terbuka setelah ronde sebelumnya selesai.</p>" +
-    "<h3>Tersimpan di mana</h3><p>Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export, lalu Import di perangkat baru.</p>" +
-    '<div class="row"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
+function aturanKios() {
+  return [
+    { judul: "Bintang", teks: "Tiap ronde yang selesai memberi 1 sampai 3 bintang. Ada " + RONDE.length + " ronde, jadi paling banyak " + (RONDE.length * 3) + " bintang.",
+      isi: ["Kamu mulai tiap ronde dengan 3 bintang.", "Satu bintang hilang kalau kamu salah 3 kali, atau memakai 2 petunjuk di satu langkah.",
+            "Satu bintang lagi hilang kalau kamu salah 6 kali, atau memakai 3 petunjuk di satu langkah.", "Ronde yang selesai paling sedikit mendapat 1 bintang."] },
+    { judul: "Salah dan petunjuk", teks: "Salah dihitung tiap kali kartu atau jawabanmu keliru. Kalau jawabanmu salah tiga kali di satu langkah, jawabannya diberi tahu. Itu dihitung seperti 3 petunjuk." },
+    { teks: "Di ronde terakhir, memilih sumber dana yang membuat kios tutup dihitung 3 kali salah." },
+    { judul: "Mengulang ronde", teks: "Ronde boleh diulang. Yang dihitung bintang terbanyakmu, jadi bintang tidak pernah berkurang. Angkanya berbeda setiap kali." },
+    { judul: "Ronde terkunci", teks: "Ronde berikutnya terbuka setelah ronde sebelumnya selesai." },
+    { judul: "Tersimpan di mana", teks: "Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export, lalu Import di perangkat baru." }
+  ];
 }
+var PANDUAN = {
+  id: "hitungkios", nama: "Hitung Kios", warna: "#6E2C21",
+  langkah: [
+    { judul: "Kiosmu sendiri", teks: "Kamu membuka kios servis laptop. Pak Darto membantumu menghitung, ronde demi ronde." },
+    { judul: "Pilih kartu", teks: "Tiap ronde punya beberapa langkah. Pilih kartu angka yang cocok untuk rumusnya." },
+    { judul: "Hitung", teks: "Lalu hitung hasilnya. Kalkulator ada di tombol atas." },
+    { judul: "Petunjuk", teks: "Tombol Petunjuk membantu. Terlalu banyak petunjuk mengurangi bintang." },
+    { judul: "Boleh diulang", teks: "Ronde boleh diulang. Angkanya berbeda setiap kali." }
+  ],
+  aturan: aturanKios,
+  kamus: Object.keys(KAMUS).map(function (k) { var t = KAMUS[k]; return { istilah: t[0], arti: t[1].charAt(0).toUpperCase() + t[1].slice(1) }; }),
+  refleksi: [
+    "Angka mana yang paling mengubah BEP kios: harga, biaya tetap, atau biaya variabel?",
+    "Kapan meminjam uang masih aman untuk kios ini, dan kapan tidak?",
+    "Kalau kamu membuka kios sendiri, angka apa yang kamu hitung lebih dulu?"
+  ],
+  teksRapor: function () { return teksLaporan(); }
+};
+// Each mistake counts as before (A.salah); it is also noted with its step and kind, for the card.
+function catatSalah(jenis, n) {
+  n = n || 1;
+  A.salah += n;
+  var k = A.step;
+  A.slip[k] = A.slip[k] || {};
+  A.slip[k][jenis] = (A.slip[k][jenis] || 0) + n;
+}
+var SLIP = {
+  kartu: ["salah kartu", "Pilih kartu yang namanya sama dengan nama kotak, dan perhatikan urutannya."],
+  hitung: ["salah hitung", "Hitung pelan-pelan, lalu periksa jumlah angka nolnya."],
+  bulat: ["salah membulatkan", "Jumlah pelanggan tidak bisa pecahan: bulatkan ke atas."],
+  pilihan: ["salah pilih", "Baca lagi angka di kartu sebelum memilih."],
+  harga: ["salah harga", "Geser harga sampai BEP masuk kapasitas, tapi jangan lebih mahal dari perlu."],
+  dana: ["sumber dana membuat kios tutup", "Bandingkan cicilan dengan sisa uang kios tiap bulan."]
+};
+/* The card at the end of a round: each step, with how often a card, a sum or
+   a choice went wrong there, and the hints opened. a: the round (A); b: its stars. */
+function umpanRonde(a, b) {
+  var d = a.d, n = d.langkah.length, butir = [];
+  for (var i = 0; i <= n; i++) {
+    var slip = a.slip[i] || {}, kinds = Object.keys(slip), h = a.hintDi[i] || 0, L = d.langkah[i];
+    if (i === n && !kinds.length) continue;              // the round's last test, when nothing went wrong there
+    var apa = i === n ? "Uji akhir ronde " + d.judul : L.hasil ? "Menghitung " + L.hasil.lb : "Memilih jawaban di ronde " + d.judul;
+    var kali = kinds.map(function (k) { return SLIP[k][0] + " " + slip[k] + " kali"; });
+    if (h >= 2) kali.push(h + " petunjuk");
+    var top = kinds.sort(function (x, y) { return slip[y] - slip[x]; })[0];
+    butir.push(kali.length ? { ok: false, apa: apa, kenapa: kali.join(", ").replace(/^./, function (c) { return c.toUpperCase(); }) + ".", bobot: kinds.reduce(function (t, k) { return t + slip[k]; }, 0) + (h >= 2 ? h : 0),
+                               saran: top ? SLIP[top][1] : "Coba dulu sendiri sebelum membuka petunjuk kedua." }
+                           : { ok: true, apa: apa });
+  }
+  var next = RONDE[a.i + 1];
+  return { misi: "r" + a.i, judul: "Ronde " + (a.i + 1) + ": " + d.judul, nilai: b + " bintang", hasil: b === 3 ? "benar" : b === 2 ? "sebagian" : "salah",
+           butir: butir, tips: butir.some(function (x) { return !x.ok; }) ? undefined : next ? "Lanjut ke ronde " + (a.i + 2) + ": " + next.judul + "." : "Ulangi ronde mana pun untuk berlatih dengan angka baru." };
+}
+function caraBuka() { if (window.LabKit) LabKit.buka("cara"); }
 function akhirRonde() {
   var b = 3;
   if (A.hint >= 2 || A.salah >= 3) b--;
@@ -1195,29 +1244,34 @@ function akhirRonde() {
     '<div class="bintang" style="font-size:2.4rem">' + bintangHTML(b).replace('<div class="bintang">', "").replace("</div>", "") + "</div>" +
     "<p style=\"max-width:60ch;margin:8px auto\">" + esc(A.d.pelajaran) + "</p>" +
     '<p class="hint">' + (b === 3 ? "Sempurna: hampir tanpa salah dan tanpa banyak petunjuk." : "Ulangi ronde ini untuk dapat tiga bintang. Angkanya akan berbeda.") + "</p>" +
-    '<ul class="how" id="kenapa" style="text-align:left;max-width:60ch;margin:10px auto">' + kenapa.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" +
-    '<p class="hint">Aturan lengkapnya ada di tombol Cara bermain.</p>' +
+    (window.LabKit ? '<div id="kartu-ronde" style="text-align:left;max-width:60ch;margin:10px auto"></div>' :
+      '<ul class="how" id="kenapa" style="text-align:left;max-width:60ch;margin:10px auto">' + kenapa.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>") +
     '<div class="row" style="justify-content:center">' + (A.i + 1 < RONDE.length ? '<button class="btn amb" id="bNx">Ronde ' + (A.i + 2) + ": " + esc(RONDE[A.i + 1].judul) + "</button>" : '<button class="btn amb" id="bNx">Lihat laporan</button>') +
     '<button class="btn ghost" id="bUl">Ulangi ronde</button><button class="btn ghost" id="bPeta">Peta ronde</button></div></div>';
   el("uji").innerHTML = "";
   el("bNx").onclick = function () { if (A.i + 1 < RONDE.length) mainRonde(A.i + 1); else laporan(); };
   el("bUl").onclick = function () { mainRonde(A.i); };
   el("bPeta").onclick = beranda;
+  if (window.LabKit) { var u = umpanRonde(A, b); u.berubah = kenapa; u.di = el("kartu-ronde"); LabKit.umpan(u); }
   window.scrollTo(0, 0);
 }
 
 /* ---------------- laporan, ekspor ---------------- */
-function laporan() {
+function teksLaporan() {
   var L = ["LAPORAN HITUNG KIOS \u2014 BELAJAR BEP", "Manajemen dan Kewirausahaan", "", "Nama : " + (S.nama || "-"), "NPM  : " + (S.npm || "-"), "",
     "Total bintang: " + totalBintang() + " dari " + (RONDE.length * 3), ""];
   RONDE.forEach(function (r, i) {
     var h = S.hasil["r" + i];
     L.push((i + 1) + ". " + r.judul + " \u2014 " + (h ? h.bintang + " bintang (salah " + h.salah + ", petunjuk " + h.hint + ")" : "belum dimainkan"));
   });
+  return L.join("\n");
+}
+function laporan() {
   modal("<h2>Laporan untuk dikumpulkan</h2><textarea class=\"rep\" id=\"repT\" rows=\"12\"></textarea>" +
     '<div class="row"><button class="btn amb" id="bCp">Copy laporan</button><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
-  el("repT").value = L.join("\n");
+  el("repT").value = teksLaporan();
   el("bCp").onclick = function () { salin("repT"); };
+  if (window.LabKit) LabKit.rapor({ di: el("sheet") });
 }
 function salin(id) {
   var ta = el(id); ta.focus(); ta.select();
@@ -1227,7 +1281,9 @@ function salin(id) {
   toast(ok ? "Tersalin. Tempel ke WhatsApp, email, atau LMS." : "Tekan lama di kotak teks, lalu Select All \u2192 Copy.");
 }
 function exportDialog() {
-  var json = JSON.stringify(S);
+  var isi = JSON.parse(JSON.stringify(S));
+  if (window.LabKit) isi.labkit = LabKit.ekspor();
+  var json = JSON.stringify(isi);
   modal("<h2>Export jawaban</h2><p>Di iPhone dan iPad tombol download biasanya tidak berfungsi \u2014 pakai Copy.</p>" +
     '<textarea class="rep" id="eT" rows="6">' + esc(json) + '</textarea><div class="row"><button class="btn amb" id="eC">Copy semua teks</button><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
   el("eC").onclick = function () { salin("eT"); };
@@ -1236,7 +1292,7 @@ function importDialog() {
   modal("<h2>Import jawaban</h2><p>Tempel isi hasil export.</p>" +
     '<textarea class="rep" id="iT" rows="6"></textarea><div class="row"><button class="btn amb" id="iG">Muat</button><button class="btn ghost" onclick="closeModal()">Batal</button></div>');
   el("iG").onclick = function () {
-    try { var o = JSON.parse(el("iT").value); if (!o || o.v !== 1 || !o.hasil) throw 0; S = o; save(); closeModal(); beranda(); toast("Jawaban dimuat."); }
+    try { var o = JSON.parse(el("iT").value); if (!o || o.v !== 1 || !o.hasil) throw 0; if (o.labkit && window.LabKit) LabKit.impor(o.labkit); delete o.labkit; S = o; save(); closeModal(); beranda(); toast("Jawaban dimuat."); }
     catch (e) { toast("Teks tidak dikenali sebagai progres Hitung Kios."); }
   };
 }
@@ -1244,7 +1300,7 @@ function importDialog() {
 load(); pasangKalk();
 el("modal").addEventListener("click", function (e) { if (e.target === el("modal")) closeModal(); });
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeModal(); kalkulator(false); } });
-el("btnHow").onclick = howTo;
+if (window.LabKit) { LabKit.pasang(PANDUAN); el("btnHow").onclick = caraBuka; } else el("btnHow").hidden = true;
 el("btnSop").onclick = beranda;
 el("btnRapor").onclick = function () { kalkulator(); };
 el("btnExport").onclick = exportDialog;

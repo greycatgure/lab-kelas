@@ -314,6 +314,72 @@
     ok(/teksRapor: function \(\) \{ return buildReport\(\); \}/.test(page), "Copy semua teks does not hold the lab's own report");
   });
 
+  /* ---- Task 21: Hitung Kios ------------------------------------------------------
+     Moved here from kantor/tests.js with the lab. Its stars are counted as
+     before; each mistake is now also noted with its step and kind, for the card. */
+  test("kios: loads the kit by its one line, guards every call, and keeps no pop-up of its own", function () {
+    var page = text("hitung-kios/index.html");
+    usesKitProperly(page, "hitung-kios");
+    ok(!/function howTo\(\)/.test(page), "its own Cara bermain is still there beside the kit's");
+    ok(/if \(window\.LabKit\) \{ LabKit\.pasang\(PANDUAN\); el\("btnHow"\)\.onclick = caraBuka; \} else el\("btnHow"\)\.hidden = true;/.test(page), "the button Cara bermain does not open the kit, or shows without it");
+  });
+  test("kios: the rule for stars, as the lab has it and as its rules say it", function () {
+    var page = text("hitung-kios/index.html"), end = labPart(page, /function akhirRonde\(\) \{[\s\S]*?\n\}/, "akhirRonde");
+    var all = JSON.stringify(labBox(page, ["aturanKios"], { RONDE: [1, 2, 3, 4, 5, 6] }).aturanKios());
+    ok(/var b = 3;\n  if \(A\.hint >= 2 \|\| A\.salah >= 3\) b--;\n  if \(A\.hint >= 3 \|\| A\.salah >= 6\) b--;\n  b = Math\.max\(1, b\);/.test(end), "the rule for stars changed");
+    ok(/salah 3 kali, atau memakai 2 petunjuk di satu langkah/.test(all) && /salah 6 kali, atau memakai 3 petunjuk di satu langkah/.test(all) && /paling sedikit mendapat 1 bintang/.test(all) && /Ada 6 ronde, jadi paling banyak 18 bintang/.test(all), "the rules give another rule");
+    ok(/bintang: Math\.max\(b, lama \? lama\.bintang : 0\)/.test(end) && /S\.buka = Math\.max\(S\.buka, A\.i \+ 2\);/.test(end), "the best round is no longer kept, or the next round no longer opens");
+    ok(/A\.hintL\+\+; A\.hint = Math\.max\(A\.hint, A\.hintL\);/.test(page) && /A\.hint = Math\.max\(A\.hint, 3\); A\.hintDi\[A\.step\] = 3; \}/.test(page), "how hints are counted changed");
+    ok(/judul: "Tersimpan di mana"/.test(all) || /Tersimpan di mana/.test(all), "the rules do not say where things are kept");
+    // The reasons for the stars, still from kenapaBintang(), now on the card under Yang berubah.
+    var box = { RONDE: [1, 2, 3, 4, 5, 6] };
+    vm.runInNewContext(labPart(page, /function kenapaBintang\([\s\S]*?\n\}/, "kenapaBintang") + "\nthis.f = kenapaBintang;", box);
+    for (var salah = 0; salah <= 8; salah++) for (var hint = 0; hint <= 3; hint++) {
+      var b = 3; if (hint >= 2 || salah >= 3) b--; if (hint >= 3 || salah >= 6) b--; b = Math.max(1, b);
+      equal(box.f(b, salah, hint, null, 0).filter(function (l) { return /^Satu bintang (lagi )?hilang/.test(l); }).length, 3 - b, "stars said to be lost with " + salah + " mistakes and " + hint + " hints");
+    }
+    ok(/if \(window\.LabKit\) \{ var u = umpanRonde\(A, b\); u\.berubah = kenapa; u\.di = el\("kartu-ronde"\); LabKit\.umpan\(u\); \}/.test(end), "the round's card does not carry the reasons for the stars");
+    ok(end.indexOf("var kenapa = kenapaBintang(b, A.salah, A.hint, lama, A.i);") < end.indexOf('S.hasil["r" + A.i] = {'), "the reasons are made after the round is saved");
+  });
+  test("kios: every mistake counts as before, and is noted with its step and kind", function () {
+    var page = text("hitung-kios/index.html");
+    ok(!/A\.salah\+\+|A\.salah \+= 3/.test(page), "a mistake is counted without being noted");
+    var sites = (page.match(/catatSalah\("(\w+)"(, 3)?\)/g) || []);
+    equal(sites.map(function (x) { return /"(\w+)"/.exec(x)[1]; }).sort(), ["dana", "harga", "harga", "kartu", "pilihan"], "places that note a mistake");
+    ok(/catatSalah\(L\.atas && L\.mentah && !isNaN\(v\) && Math\.abs\(v - L\.mentah\) < 0\.6 && v !== benar \? "bulat" : "hitung"\);/.test(page), "a wrong sum, and rounding down, are not noted");
+    ok(/catatSalah\("dana", 3\);/.test(page), "the kiosk closing still counts three mistakes");
+    var box = { A: { step: 1, salah: 0, slip: {} } };
+    vm.runInNewContext(labPart(page, /function catatSalah\(jenis, n\) \{[\s\S]*?\n\}/, "catatSalah") + "\ncatatSalah('kartu'); catatSalah('kartu'); catatSalah('dana', 3); A.step = 2; catatSalah('bulat');", box);
+    equal([box.A.salah, box.A.slip], [6, { 1: { kartu: 2, dana: 3 }, 2: { bulat: 1 } }], "counted and noted");
+  });
+  test("kios: the round's card says, step by step, what went wrong and how often, and never the answer", function () {
+    var page = text("hitung-kios/index.html"), K = LabKit._;
+    var RONDE = [{ judul: "Pelanggan pertama" }, { judul: "Harga promo" }];
+    var box = labBox(page, ["var SLIP", "umpanRonde"], { RONDE: RONDE });
+    var d = { judul: "Pelanggan pertama", langkah: [{ hasil: { lb: "Margin kontribusi" } }, { hasil: { lb: "BEP" } }] };
+    var clean = box.umpanRonde({ i: 0, d: d, slip: {}, hintDi: {} }, 3);
+    equal([clean.hasil, clean.nilai, clean.butir.map(function (b) { return [b.ok, b.apa]; }), clean.tips],
+      ["benar", "3 bintang", [[true, "Menghitung Margin kontribusi"], [true, "Menghitung BEP"]], "Lanjut ke ronde 2: Harga promo."], "a clean round");
+    var u = box.umpanRonde({ i: 0, d: d, slip: { 0: { kartu: 1 }, 1: { hitung: 2, bulat: 1 } }, hintDi: { 1: 2 } }, 2);
+    equal(K.periksaUmpan(u), "", "the kit would refuse the card");
+    equal(K.urutKenapa(u.butir).map(function (b) { return [b.apa, b.kenapa, b.bobot]; }),
+      [["Menghitung BEP", "Salah hitung 2 kali, salah membulatkan 1 kali, 2 petunjuk.", 5], ["Menghitung Margin kontribusi", "Salah kartu 1 kali.", 1]], "the steps, costliest first");
+    equal([u.hasil, K.pilihTips(u)], ["sebagian", "Hitung pelan-pelan, lalu periksa jumlah angka nolnya."], "the result and the tip");
+    var last = box.umpanRonde({ i: 1, d: { judul: "Harga promo", langkah: [{}] }, slip: { 1: { dana: 3 } }, hintDi: {} }, 1);
+    equal(last.butir.map(function (b) { return b.apa; }), ["Memilih jawaban di ronde Harga promo", "Uji akhir ronde Harga promo"], "a step without a result, and the round's last test");
+    ok(!/[0-9]{2,}/.test(JSON.stringify(u.butir)), "a number that could be an answer is on the card");
+  });
+  test("kios: Cara bermain's steps, its Kamus from its own glossary, the report and Export", function () {
+    var page = text("hitung-kios/index.html");
+    var box = labBox(page, ["var KAMUS", "aturanKios", "var PANDUAN"], { RONDE: [1, 2, 3, 4, 5, 6], teksLaporan: function () { return ""; } }), P = box.PANDUAN;
+    equal([P.id, P.warna, P.langkah.length, P.refleksi.length, P.kamus.length], ["hitungkios", "#6E2C21", 5, 3, 13], "the block");
+    sentencesShort(P.langkah.map(function (l) { return l.teks; }).concat(P.refleksi), "kios");
+    equal(P.kamus.map(function (t) { return t.istilah; }).sort(), Object.keys(box.KAMUS).map(function (k) { return box.KAMUS[k][0]; }).sort(), "the Kamus is the lab's own glossary");
+    ok(P.kamus.every(function (t) { return /^[A-Z]/.test(t.arti); }), "a meaning does not begin with a capital");
+    ok(/if \(window\.LabKit\) LabKit\.rapor\(\{ di: el\("sheet"\) \}\);/.test(labPart(page, /function laporan\(\) \{[\s\S]*?\n\}/, "laporan")) && /teksRapor: function \(\) \{ return teksLaporan\(\); \}/.test(page), "the report");
+    ok(/if \(window\.LabKit\) isi\.labkit = LabKit\.ekspor\(\);/.test(page) && /if \(o\.labkit && window\.LabKit\) LabKit\.impor\(o\.labkit\); delete o\.labkit; S = o;/.test(page), "Export and Import");
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;
