@@ -780,6 +780,188 @@
     ok((page.match(/Batas nominal dan biayanya berubah dari waktu ke waktu; periksa ketentuan yang berlaku\./g) || []).length === 2, "the Kamus's transfer terms lost the caution");
   });
 
+  /* ---- Task 22: Studio UMKM --------------------------------------------------------
+     Partly moved here from kantor/tests.js with the lab. Studio UMKM moves the
+     partner's numbers by the week's share of points. It says "Anda" to the
+     student, and so do its new texts. Its functions are written function x(){,
+     with no space, so it has its own reader. */
+  var UMKM = "pemasaran-digital/index.html";
+  function umkmFn(page, name) { return labPart(page, new RegExp("function " + name + "\\([^)]*\\)\\{[\\s\\S]*?\\n\\}"), name); }
+  function umkmConst(page, name) { return labPart(page, new RegExp("const " + name + " = [\\[{][\\s\\S]*?\\n[\\]}];"), name); }
+  // The lab's own data and marking, with a made-up page: answer() sets what the student chose.
+  function umkmLab(page, withKit) {
+    var a = page.indexOf("const BOBOT"), z = page.indexOf("let S = null;");
+    ok(a > 0 && z > a, "the lab's data is not where it was");
+    var src = [page.slice(a, z), "let S = null;", labPart(page, /const mitra = \(\)=>[^\n]*/, "mitra"), labPart(page, /const esc = [^\n]*/, "esc"),
+      umkmConst(page, "LATIHAN"), umkmConst(page, "TIPS")].concat(["langkahAktif", "periksa", "umpanLangkah", "tandai", "pesanKosong"].map(function (n) { return umkmFn(page, n); }));
+    var A = {}, el = {}, label = { classList: { add: function () {} } }, box = { cards: [] };
+    box.window = box;
+    if (withKit) box.LabKit = { umpan: function (u) { box.cards.push(u); } };
+    box.answer = function (x) { A = x; el = { umpan: { innerHTML: "" }, btnPeriksa: {}, btnLanjut: { scrollIntoView: function () {} }, kartuLangkah: {}, inAngka: { value: String(x.v) } }; };
+    box.ownBox = function () { return el.umpan.innerHTML; };
+    box.document = {
+      querySelector: function (s) {
+        if (s === "input[name=o]:checked") return { value: String(A.i), closest: function () { return label; } };
+        var g = /^input\[name=g(\d+)\]:checked$/.exec(s);
+        return g ? { value: String(A.g[+g[1]]) } : label;
+      },
+      querySelectorAll: function (s) {
+        if (s === "input[name=o]:checked") return A.pick.map(function (i) { return { value: String(i) }; });
+        if (s === ".pasangan select") return A.sel.map(function (v, i) { return { value: String(v), dataset: { i: String(i) } }; });
+        if (s === "#alok input[type=range]") return Object.keys(A.v).map(function (k) { return { value: String(A.v[k]), dataset: { k: k } }; });
+        return [];
+      },
+      getElementById: function (id) { return el[id]; }
+    };
+    vm.createContext(box);
+    vm.runInContext(src.join("\n") + "\nthis.run = function (st) { S = st; const l = langkahAktif(); if (l.urutan && !S._urut) S._urut = l.urutan.map((t,i)=>({t,i})); periksa(l); return S; };" +
+      " this.step = function (st) { S = st; return langkahAktif(); }; this.MISI = MISI; this.MITRA = MITRA; this.BOBOT = BOBOT; this.LATIHAN = LATIHAN; this.TIPS = TIPS;", box);
+    var run = box.run;
+    box.run = function (st) { if (A.urut) st._urut = A.urut.map(function (x) { return { t: x.t, i: x.i }; }); return run(st); };
+    box.state = function (mitraId, mk, lk, hint) {
+      var skor = {}; Object.keys(box.BOBOT).forEach(function (k) { skor[k] = { p: 0, m: 0 }; });
+      return { mitraId: mitraId, misiKe: mk, langkahKe: lk, skor: skor, riwayat: [], _petunjuk: !!hint };
+    };
+    return box;
+  }
+  // The strongest and the weakest answer of a step, and the texts that would name the strongest.
+  function umkmAnswers(l) {
+    function by(list, f) { return list.map(function (o, i) { return i; }).sort(function (x, y) { return f(list[y]) - f(list[x]); }); }
+    if (l.tipe === "single") { var s = by(l.opsi, function (o) { return o.pts; }); return { strong: { i: s[0] }, weak: { i: s[s.length - 1] }, key: [l.opsi[s[0]].t] }; }
+    if (l.tipe === "multi") {
+      var good = by(l.opsi, function (o) { return o.ok ? 1 : 0; }), bad = good.slice().reverse();
+      return { strong: { pick: good.slice(0, l.jml) }, weak: { pick: bad.slice(0, l.jml) }, key: good.filter(function (i) { return l.opsi[i].ok && bad.slice(0, l.jml).indexOf(i) < 0; }).map(function (i) { return l.opsi[i].t; }) };
+    }
+    if (l.tipe === "urut") return { strong: { urut: l.urutan.map(function (t, i) { return { t: t, i: i }; }) }, weak: { urut: l.urutan.map(function (t, i) { return { t: t, i: i }; }).reverse() }, key: ["Urutan acuan"] };
+    if (l.tipe === "pasangan") return { strong: { sel: l.baris.map(function (b) { return b.benar; }) }, weak: { sel: l.baris.map(function (b) { return (b.benar + 1) % b.opsi.length; }) }, key: l.baris.map(function (b) { return b.opsi[b.benar]; }) };
+    if (l.tipe === "alokasi") {
+      var v = {}, left = 100;
+      l.kunci.forEach(function (k) { v[k] = l.rentang[k][0]; left -= v[k]; });
+      l.kunci.forEach(function (k) { var d = Math.min(left, l.rentang[k][1] - v[k]); v[k] += d; left -= d; });
+      var w = {}; l.kunci.forEach(function (k, i) { w[k] = i ? 0 : 100; });
+      return { strong: { v: v }, weak: { v: w }, key: [] };
+    }
+    if (l.tipe === "angka") return { strong: { v: l.jawab }, weak: { v: l.jawab + 10 }, key: [] };
+    if (l.tipe === "gabung") {
+      var top = l.grup.map(function (g) { return by(g.opsi, function (o) { return o.pts; }); });
+      return { strong: { g: top.map(function (s) { return s[0]; }) }, weak: { g: top.map(function (s) { return s[s.length - 1]; }) }, key: l.grup.map(function (g, i) { return g.opsi[top[i][0]].t; }) };
+    }
+    throw new Error("a kind of step the test does not know: " + l.tipe);
+  }
+
+  test("umkm: loads the kit by its one line, guards every call, and keeps no pop-up of its own", function () {
+    var page = text(UMKM);
+    usesKitProperly(page, "pemasaran-digital");
+    ok(!/function caraBermain\(/.test(page) && !/id="caraIsi"/.test(page), "its own Cara bermain is still there beside the kit's");
+    ok(/<button class="btn btn-kecil" id="btnCara">Cara bermain<\/button>/.test(page), "no button for Cara bermain");
+    ok(/if\(window\.LabKit\)\{ LabKit\.pasang\(PANDUAN\); document\.getElementById\("btnCara"\)\.onclick=\(\)=>LabKit\.buka\("cara"\); \}\nelse document\.getElementById\("btnCara"\)\.hidden=true;/.test(page),
+      "the button Cara bermain does not open the kit, or shows without it");
+  });
+  test("umkm: the rules give the numbers the lab marks with, and say Anda", function () {
+    var page = text(UMKM), week = umkmFn(page, "layarHasilMinggu"), box = {};
+    vm.runInNewContext(umkmFn(page, "aturanUmkm") + "\nthis.f = aturanUmkm;", box);
+    var rules = box.f(), all = JSON.stringify(rules);
+    equal(rules.map(function (r) { return r.judul; }), ["Poin", "Umpan balik", "Akun mitra", "Lencana", "Mengulang minggu", "Nilai simulasi", "Tersimpan di mana"], "parts");
+    ok(!/\b[Kk]amu\b/.test(all) && /\bAnda\b/.test(all), "this lab says Anda; its rules do not");
+    // The rules of the week, as the lab has them, and as the rules say them.
+    ok(/S\.metrik\.er \+ \(rasio-0\.55\)\*0\.9/.test(week) && /S\.metrik\.pesanan \+ \(rasio-0\.4\)\*9/.test(week) && /S\.metrik\.konsistensi \+ \(rasio-0\.5\)\*28/.test(week), "how the partner's numbers move changed");
+    ok(/S\.metrik\.pengikut \+= Math\.round\(basis\*\(0\.3\+1\.5\*rasio\)\);/.test(week), "followers no longer always grow");
+    ok(/di atas 55%/.test(all) && /di atas 40%/.test(all) && /di atas 50%/.test(all) && /Pengikut selalu bertambah/.test(all), "the rules give other limits");
+    ok(/if\(rasio>=0\.8\)\{ const nm="Lencana "\+mi\.judul;/.test(week) && /Syaratnya: 80% poin minggu itu atau lebih/.test(all), "the badge of a week");
+    ok(/if\(S\._petunjuk\)\{ dapat=dapat\*0\.75;/.test(page) && /\(!mi\.ujian && l\.petunjuk\)/.test(page) && /memotong 25% poin langkah itu\. Di minggu ujian tidak ada petunjuk/.test(all), "the cost of a hint");
+    ok(/function huruf\(n\)\{ return n>=86\?"A":n>=76\?"B\+":n>=71\?"B":n>=66\?"C\+":n>=56\?"C":n>=41\?"D":"E"; \}/.test(page) && /A mulai 86, B\+ mulai 76, B mulai 71, C\+ mulai 66, C mulai 56, D mulai 41, dan E di bawah itu/.test(all), "the grades");
+    ok(/total \+= pct\*BOBOT\[k\]\/100;/.test(page), "the final mark is no longer share times weight");
+    ok(/r\.forEach\(x=>\{ if\(S\.skor\[x\.sub\]\)\{S\.skor\[x\.sub\]\.p-=x\.dapat; S\.skor\[x\.sub\]\.m-=x\.maks;\} \}\);/.test(page) && /Yang dihitung hasil yang baru, bukan yang terbaik\./.test(all), "repeating a week");
+    ok(/Jawaban terkuat tidak disebut, karena minggu bisa diulang\./.test(all), "the rules do not say why the card names no answer");
+  });
+  test("umkm: the weekly report says why the partner's numbers moved", function () {
+    var page = text(UMKM), week = umkmFn(page, "layarHasilMinggu"), box = {};
+    vm.runInNewContext(umkmFn(page, "kenapaMinggu") + "\nthis.f = kenapaMinggu;", box);
+    var before = { er: 1.2, pesanan: 4, konsistensi: 35 };
+    equal(box.f(0.6, "Brief", before, { er: 1.2, pesanan: 6, konsistensi: 38 }),
+      ["Minggu ini Anda mendapat 60% poin. Angka akun mitra bergerak mengikuti persentase itu.", "Pengikut selalu bertambah. Makin tinggi persentase poin, makin banyak tambahannya.",
+       "Engagement rate tetap. Batasnya 55% poin: di atas itu naik, di bawah itu turun.", "Pesanan per minggu naik. Batasnya 40% poin.", "Konsistensi merek naik. Batasnya 50% poin.",
+       "Lencana Brief belum dapat. Syaratnya: 80% poin minggu ini atau lebih."], "a middling week");
+    equal(box.f(0.8, "Brief", before, { er: 1.4, pesanan: 8, konsistensi: 43 }).slice(-1), ["Lencana Brief didapat, karena poin minggu ini 80% atau lebih."], "a good week");
+    equal(box.f(0.2, "Brief", before, { er: 0.9, pesanan: 2, konsistensi: 27 }).slice(2, 5).map(function (l) { return l.split(".")[0]; }), ["Engagement rate turun", "Pesanan per minggu turun", "Konsistensi merek turun"], "a poor week");
+    // Up or down is read from the numbers themselves, so it cannot disagree with the table under it.
+    ok(/kenapaMinggu\(rasio, mi\.judul, lama, S\.metrik\)\.map\(x=>`<li>\$\{esc\(x\)\}<\/li>`\)/.test(week), "the report does not show the lines, or shows them unescaped");
+    ok(week.indexOf("const lama={...S.metrik};") < week.indexOf("S.metrik.pengikut +="), "the numbers from before the week are not kept");
+    ok(/\$\{window\.LabKit\?`<small>Aturan lengkapnya ada di tombol Cara bermain\.<\/small>`:""\}/.test(week), "without the kit, the report points to a button that is hidden");
+  });
+  test("umkm: P5: no step names its strongest answer, on the card or in the lab's own box; the reason for the choice stays; marks as before", function () {
+    var page = text(UMKM), kit = umkmLab(page, true), own = umkmLab(page, false), steps = 0;
+    ["Jawaban terkuat: ", "Yang seharusnya masuk", "Urutan acuan", "seharusnya: \"+"].forEach(function (t) { ok(page.indexOf(t) < 0, "the page still names the answer: " + t); });
+    kit.MITRA.forEach(function (m) {
+      kit.MISI.forEach(function (mi, mk) {
+        mi.langkah.forEach(function (_, lk) {
+          var l = kit.step(kit.state(m.id, mk, lk)), ans = umkmAnswers(l), where = m.id + ", minggu " + mi.minggu + ", langkah " + (lk + 1);
+          steps++;
+          ["strong", "weak"].forEach(function (kind) {
+            kit.answer(ans[kind]); own.answer(ans[kind]);
+            var n = kit.cards.length, a = kit.run(kit.state(m.id, mk, lk)), b = own.run(own.state(m.id, mk, lk)), card = kit.cards[n], box = own.ownBox();
+            equal(JSON.stringify(a.riwayat), JSON.stringify(b.riwayat), where + ": the mark with the kit and without it");
+            equal(kit.cards.length, n + 1, where + ": one card");
+            equal(K.periksaUmpan(card), "", where + ": the kit would refuse the card");
+            var r = a.riwayat[0], whole = JSON.stringify(card);
+            if (kind === "strong") equal([card.hasil, r.dapat, card.butir.every(function (x) { return x.ok; })], ["benar", r.maks, true], where + ": the strongest answer");
+            else {
+              ok(card.hasil !== "benar" && card.butir.some(function (x) { return !x.ok; }), where + ": a weak answer is not marked down");
+              ans.key.forEach(function (t) { ok(whole.indexOf(t) < 0 && box.indexOf(t) < 0, where + ": names the strongest answer: " + t); });
+            }
+            if (l.tipe === "single") equal(card.butir[0].kenapa, l.opsi[ans[kind].i].fb, where + ": the reason for the choice");
+          });
+        });
+      });
+    });
+    equal(steps, kit.MITRA.length * 37, "every step of every partner");
+  });
+  test("umkm: the card after a step: what it looked at, its one tip, and what changed", function () {
+    var page = text(UMKM), kit = umkmLab(page, true);
+    function card(mk, lk, ans, hint) { kit.answer(ans); kit.run(kit.state("pempek", mk, lk, hint)); return kit.cards[kit.cards.length - 1]; }
+    var l = kit.step(kit.state("pempek", 0, 0)), weak = umkmAnswers(l).weak, c = card(0, 0, weak);
+    equal([c.misi, c.judul, c.butir[0].apa, c.butir[0].saran, c.tips, c.berubah], ["m0", "Minggu 1 · langkah 1", "Target pasar", kit.LATIHAN["1.1"], kit.TIPS["1.1"], ["Poin langkah ini masuk ke Sub-CPMK 1.1."]], "a weak answer in week 1");
+    ok(/ dari 6 poin$/.test(c.nilai), "the points: " + c.nilai);
+    c = card(0, 2, umkmAnswers(kit.step(kit.state("pempek", 0, 2))).weak);
+    ok(c.butir.every(function (b) { return b.apa.indexOf("Isi company profile: ") === 0; }) && c.berubah.slice(-1)[0] === "Ini langkah terakhir minggu ini. Sesudah Lanjut, laporan ke mitra menunjukkan angka akunnya.", "each choice of several, and the last step of a week");
+    c = card(2, 2, umkmAnswers(kit.step(kit.state("pempek", 2, 2))).weak);
+    ok(c.tips.indexOf("Rentang ini berasal dari perilaku audiens mitra") === 0 && c.butir[0].apa === "Porsi content pillar: Edukasi", "sharing the pillars: the tip is the lab's note on the ranges");
+    c = card(0, 0, umkmAnswers(l).strong, true);
+    ok(c.hasil === "benar" && c.berubah[1].indexOf("Poin dipotong 25% karena petunjuk dibuka.") === 0, "with a hint: right is still right, and the cut is under what changed");
+    c = card(4, 0, umkmAnswers(kit.step(kit.state("pempek", 4, 0))).weak);
+    equal([c.judul, c.tips, c.berubah[0]], ["Minggu 8 · langkah 1", kit.TIPS["1.1"], "Poin langkah ini masuk ke Sub-CPMK 1.1."], "an exam step counts for its own Sub-CPMK");
+  });
+  test("umkm: Cara bermain's steps, its Kamus, three questions, the report and Export", function () {
+    var page = text(UMKM), box = {};
+    vm.runInNewContext([umkmConst(page, "KAMUS"), umkmConst(page, "REFLEKSI"), umkmConst(page, "LATIHAN"), umkmConst(page, "TIPS"),
+      labPart(page, /var PANDUAN = \{[\s\S]*?\n\};/, "PANDUAN")].join("\n") + "\nthis.P = PANDUAN; this.REFLEKSI = REFLEKSI; this.LATIHAN = LATIHAN; this.TIPS = TIPS;",
+      Object.assign(box, { aturanUmkm: function () { return []; }, S: null, teksLaporan: function () { return "x"; } }));
+    var P = box.P, menu = /path: "pemasaran-digital\/",[\s\S]*?c: "(#\w+)"/.exec(text("index.html"));
+    equal([P.id, P.warna, P.langkah.length, P.refleksi.length, P.kamus.length], ["studioumkm", menu && menu[1], 5, 3, 16], "the block");
+    equal(P.kamus.map(function (t) { return t.istilah; }), ["STP", "USP", "Brand guideline", "Company profile", "Buyer persona", "Content pillar", "Content calendar", "Hook",
+      "Engagement rate", "Jangkauan", "Pengikut", "Konsistensi merek", "SEO on-page", "Lead magnet", "Email marketing", "Sub-CPMK"], "the Kamus of PANDUAN.md section 4.9");
+    var words = JSON.stringify([P.langkah, P.kamus, P.refleksi, box.TIPS, box.LATIHAN]);
+    ok(!/\b[Kk]amu\b/.test(words) && !/\w+mu\b/.test(words.replace(/\b(ilmu|temu|bertemu|semua|jamu|tamu|ramu|kamus|Kamus)\b/g, "")), "this lab says Anda; a new text says kamu");
+    sentencesShort(P.langkah.map(function (l) { return l.teks; }).concat(P.refleksi, Object.keys(box.TIPS).map(function (k) { return box.TIPS[k]; })), "umkm");
+    equal(P.teksRapor(), "", "no report text before the semester ends");
+    // Every step has a short name, and every Sub-CPMK it counts for has advice and a tip.
+    var lab = umkmLab(page, false);
+    lab.MISI.forEach(function (mi) {
+      var names = mi.langkah.map(function (l) { return l.apa; });
+      ok(names.every(function (n) { return typeof n === "string" && n.length >= 3 && n.length <= 30; }) && names.length === names.filter(function (n, i) { return names.indexOf(n) === i; }).length, "minggu " + mi.minggu + ": a step has no short name, or two have the same");
+      mi.langkah.forEach(function (l) { var sub = l.sub || mi.sub; ok(box.LATIHAN[sub] && box.TIPS[sub], "minggu " + mi.minggu + ": no advice or tip for Sub-CPMK " + sub); });
+    });
+    equal(Object.keys(box.LATIHAN).sort(), Object.keys(lab.BOBOT).sort(), "advice for every Sub-CPMK of the weights");
+    // The report: the lab's own, then the kit's three parts; the questions are shown once.
+    var rep = umkmFn(page, "layarLaporan");
+    ok(/esc\(LATIHAN\[k\]\)/.test(rep) && !/const saran=\{/.test(page), "the three things to practise do not come from LATIHAN");
+    ok(/if\(window\.LabKit\) LabKit\.rapor\(\{ di: app \}\);/.test(rep) && /teksRapor: function\(\)\{ return S && S\.selesai \? teksLaporan\(\) : ""; \}/.test(page), "the kit's report, or its copied text");
+    ok(/\$\{window\.LabKit\?"":`<h3 style="margin-top:1rem">Refleksi untuk dikumpulkan<\/h3>\n    <ol>\$\{REFLEKSI\.map\(/.test(rep), "the questions twice with the kit, or not at all without it");
+    ok(/const t=teksLaporan\(\);/.test(rep), "Unduh laporan and Copy semua teks give different texts");
+    ok(/const isi=JSON\.parse\(JSON\.stringify\(S\)\);\n  if\(window\.LabKit\) isi\.labkit = LabKit\.ekspor\(\);/.test(page) && /JSON\.stringify\(isi,null,2\), false\);/.test(page), "Simpan progres does not carry the kit's record");
+    equal((page.match(/if\(d\.labkit && window\.LabKit\) LabKit\.impor\(d\.labkit\); delete d\.labkit;\n\s+S=d;/g) || []).length, 2, "Muat progres, from text and from a file, does not take the kit's record back");
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;

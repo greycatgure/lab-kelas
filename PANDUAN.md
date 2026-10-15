@@ -813,8 +813,32 @@ no more than 4 KB larger than today.
   are under "Yang berubah". The round's own lesson stays where it was on the
   end screen, so the card's tip is the advice for the costliest slip. Its
   Kamus is its own glossary of 13 terms, now in one list.
-- [ ] **22. Studio UMKM.** Also: every new text says "Anda"; "Jawaban terkuat"
+- [x] **22. Studio UMKM.** Also: every new text says "Anda"; "Jawaban terkuat"
   as P5 decides.
+  **Done 15 Oct 2026.** Each of the 37 steps now has a short name (`apa`,
+  such as "Target pasar"), which the card and the report use; Panel dosen
+  says so. P5: "Jawaban terkuat" is gone, and so are the three lines of the
+  same kind in other steps ("Yang seharusnya masuk" when choosing several,
+  "Urutan acuan" when ordering, "seharusnya: ..." when matching), from the
+  card and from the lab's own box. The reason for the choice stays. Two
+  reasons still give a number close to the answer: the healthy range of
+  each content pillar, and the worked sum of the engagement-rate step. They
+  are the reasons themselves, so they are left as they are; yours to decide.
+  The tip is one per Sub-CPMK, on what to look at before answering (for the
+  pillar step, the lab's own note on the ranges). "Yang berubah" says which
+  Sub-CPMK the points go to, the cut for a hint, and, on a week's last step,
+  that the report to the partner comes next. Two differences from section
+  4.9. "Yang sudah bagus" names the steps done well, not the strongest
+  Sub-CPMK: the Sub-CPMK bars just above already show that. The third
+  reflection question is shortened to 14 words; it asks the same thing. The
+  questions show once, in the kit's part; Copy semua teks gives the
+  downloaded report plus the kit's parts, the first copy route for this
+  report on an iPhone. Found and fixed on the way: on a phone the week map
+  made the page 1,236 px wide; it now scrolls inside its own strip.
+  "Simpan progres" said "kamu"; it says "Anda". Marks: the old and the new
+  marking were run side by side on every step of the three partners, 4,440
+  random answers, with the same marks. A test now runs every step with its
+  strongest and weakest answer, with and without the kit.
 - [x] **23. Lab Analitik & Pre-Post.** Also: Panduan metrik's four notes are
   in the Kamus.
   **Done 15 Oct 2026**, done before tasks 15 to 22 because it does not wait

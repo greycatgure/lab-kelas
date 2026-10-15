@@ -48,8 +48,8 @@ header.bar{display:flex;gap:.8rem;align-items:center;justify-content:space-betwe
 .btn[disabled]{opacity:.45;cursor:not-allowed}
 
 .wrap{max-width:1080px;margin:0 auto;padding:1rem}
-.layout{display:grid;grid-template-columns:220px 1fr;gap:1rem;align-items:start}
-@media (max-width:820px){.layout{grid-template-columns:1fr}}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:1rem;align-items:start}
+@media (max-width:820px){.layout{grid-template-columns:minmax(0,1fr)}}
 
 /* timeline */
 .jadwal{background:var(--panel);border:1px solid var(--garis);border-radius:var(--r);padding:.6rem}
@@ -177,6 +177,7 @@ table.tbl th{background:var(--panel2);font-weight:600}
   <div id="app"></div>
 </div>
 
+<script src="../lab-kit/kit.js"></script>
 <script>
 /* ============================================================
    STUDIO UMKM — simulasi pemasaran digital 16 minggu
@@ -316,11 +317,11 @@ const MISI = [
     tugas:"Tugas 1 — Business & Brand Brief (individu)",
     bahan:"Ekosistem pemasaran digital, analisis peluang usaha, STP, USP, anatomi company profile",
     langkah:[
-      {tipe:"single", key:"stp", tanya:"Setelah membaca brief mitra, segmen mana yang paling layak dijadikan target utama semester ini?",
+      {tipe:"single", apa:"Target pasar", key:"stp", tanya:"Setelah membaca brief mitra, segmen mana yang paling layak dijadikan target utama semester ini?",
        petunjuk:"Targeting yang baik memenuhi empat syarat: cukup besar, punya daya beli, terjangkau kanal mitra, dan sesuai kapasitas produksi."},
-      {tipe:"multi", key:"usp", tanya:"Pilih dua pernyataan yang layak menjadi unique selling proposition mitra.", jml:2,
+      {tipe:"multi", apa:"USP mitra", key:"usp", tanya:"Pilih dua pernyataan yang layak menjadi unique selling proposition mitra.", jml:2,
        petunjuk:"USP harus relevan bagi audiens, dapat dibuktikan, dan sulit ditiru pesaing."},
-      {tipe:"multi", tanya:"Elemen mana saja yang wajib ada dalam company profile mitra?", jml:6,
+      {tipe:"multi", apa:"Isi company profile", tanya:"Elemen mana saja yang wajib ada dalam company profile mitra?", jml:6,
        petunjuk:"Company profile adalah dokumen identitas untuk pihak luar, bukan dokumen internal.",
        opsi:[
         {t:"Visi dan misi",ok:true,fb:"Menjadi arah dan dasar narasi seluruh konten."},
@@ -340,7 +341,7 @@ const MISI = [
     tugas:"Tugas 2 — Dokumen company profile profesional (kelompok)",
     bahan:"Struktur dokumen, prinsip komunikasi bisnis, tipografi, palet warna, ekspor berkas",
     langkah:[
-      {tipe:"urut", tanya:"Urutkan alur dokumen company profile dari halaman pertama ke halaman terakhir.",
+      {tipe:"urut", apa:"Alur company profile", tanya:"Urutkan alur dokumen company profile dari halaman pertama ke halaman terakhir.",
        petunjuk:"Pembaca luar butuh identitas dan konteks lebih dulu, bukti di tengah, ajakan bertindak di akhir.",
        urutan:["Sampul: nama, logo, dan satu kalimat penjelas usaha",
                "Tentang usaha: riwayat singkat dan kondisi hari ini",
@@ -350,14 +351,14 @@ const MISI = [
                "Bukti: legalitas, sertifikat, testimoni",
                "Kontak dan ajakan bertindak"],
        fb:"Urutan ini mengikuti logika keputusan pembaca: kenali, percaya, lalu bertindak."},
-      {tipe:"single", tanya:"Mitra mengirim tiga draf pernyataan visi. Mana yang paling layak dipakai?",
+      {tipe:"single", apa:"Pernyataan visi", tanya:"Mitra mengirim tiga draf pernyataan visi. Mana yang paling layak dipakai?",
        petunjuk:"Visi yang baik singkat, punya arah waktu, dan bisa diuji ketercapaiannya.",
        opsi:[
         {t:"Menjadi usaha pilihan utama pelanggan di Sumatera Selatan pada 2030 melalui mutu produk dan pelayanan yang konsisten",pts:7,fb:"Ada arah, cakupan, tenggat, dan dasar penilaian. Cukup ringkas untuk dikutip di konten."},
         {t:"Menjadi usaha terbaik, terhebat, dan terdepan yang memberikan kepuasan maksimal kepada seluruh lapisan masyarakat dunia dalam segala bidang",pts:2,fb:"Superlatif menumpuk tanpa batas cakupan. Tidak bisa diuji dan sulit dipercaya."},
         {t:"Menjual produk sebanyak-banyaknya supaya untung besar",pts:1,fb:"Ini target penjualan internal, bukan visi yang bisa diceritakan ke publik."}
        ]},
-      {tipe:"pasangan", tanya:"Tentukan keputusan desain untuk dokumen mitra.",
+      {tipe:"pasangan", apa:"Desain dokumen", tanya:"Tentukan keputusan desain untuk dokumen mitra.",
        petunjuk:"Konsistensi lebih penting daripada variasi. Setiap keputusan desain harus punya alasan fungsional.",
        baris:[
         {q:"Tipografi dokumen", opsi:["Satu font judul dan satu font isi, maksimal dua keluarga","Lima font berbeda agar tidak membosankan","Semua teks memakai font dekoratif bersambung"], benar:0,
@@ -376,7 +377,7 @@ const MISI = [
     tugas:"Tugas 3 — Dokumen content plan (kelompok)",
     bahan:"Perilaku audiens digital, buyer persona, customer journey, riset tren dan kata kunci, content mix, SMART dan KPI",
     langkah:[
-      {tipe:"multi", tanya:"Anda punya waktu untuk tiga kegiatan riset. Pilih tiga yang benar-benar menghasilkan data audiens.", jml:3,
+      {tipe:"multi", apa:"Riset audiens", tanya:"Anda punya waktu untuk tiga kegiatan riset. Pilih tiga yang benar-benar menghasilkan data audiens.", jml:3,
        petunjuk:"Data audiens berasal dari perilaku nyata: apa yang mereka cari, tanyakan, dan keluhkan.",
        opsi:[
         {t:"Membaca Insight akun mitra: umur, lokasi, dan jam aktif pengikut",ok:true,fb:"Data langsung dari audiens yang sudah ada. Titik awal paling murah dan paling akurat."},
@@ -386,13 +387,13 @@ const MISI = [
         {t:"Menyalin persona dari contoh tugas kakak tingkat",ok:false,fb:"Persona milik usaha lain, pasar lain, dan waktu lain."},
         {t:"Mengikuti tren global tanpa memeriksa relevansi lokal",ok:false,fb:"Tren tanpa konteks menghasilkan konten ramai tetapi tidak menjual."}
        ], sesudah:"riset"},
-      {tipe:"single", key:"persona", tanya:"Berdasarkan temuan riset, persona mana yang paling tepat dijadikan persona utama?",
+      {tipe:"single", apa:"Persona utama", key:"persona", tanya:"Berdasarkan temuan riset, persona mana yang paling tepat dijadikan persona utama?",
        petunjuk:"Persona utama adalah orang yang paling mungkin membeli berulang, bukan yang paling banyak jumlahnya."},
-      {tipe:"alokasi", key:"pilar", tanya:"Bagikan 100% porsi konten ke lima pilar. Total harus tepat 100.",
+      {tipe:"alokasi", apa:"Porsi content pillar", key:"pilar", tanya:"Bagikan 100% porsi konten ke lima pilar. Total harus tepat 100.",
        petunjuk:"Porsi promosi yang terlalu besar menurunkan jangkauan organik; porsi promosi nol membuat audiens tidak pernah diajak membeli.",
        kunci:["edukasi","hiburan","inspirasi","promosi","interaksi"],
        label:{edukasi:"Edukasi",hiburan:"Hiburan",inspirasi:"Inspirasi",promosi:"Promosi",interaksi:"Interaksi"}},
-      {tipe:"single", tanya:"Mana tujuan konten yang sudah memenuhi kaidah SMART?",
+      {tipe:"single", apa:"Tujuan konten SMART", tanya:"Mana tujuan konten yang sudah memenuhi kaidah SMART?",
        petunjuk:"Periksa lima unsur: spesifik, terukur, dapat dicapai, relevan, dan ada tenggat.",
        opsi:[
         {t:"Menaikkan engagement rate Instagram mitra dari 1,2% menjadi 3% dalam 8 minggu dengan 3 unggahan per minggu",pts:7,fb:"Spesifik, terukur, ada dasar, dan bertenggat. Bisa dievaluasi di minggu ke-13."},
@@ -406,14 +407,14 @@ const MISI = [
     tugas:"Tugas 4 — Jadwal publikasi lintas kanal (kelompok)",
     bahan:"Brand voice, copywriting caption, pedoman editorial, content calendar, etika dan hak cipta",
     langkah:[
-      {tipe:"single", tanya:"Mitra ingin tone of voice yang konsisten. Mana rumusan yang paling bisa dipakai tim produksi?",
+      {tipe:"single", apa:"Tone of voice", tanya:"Mitra ingin tone of voice yang konsisten. Mana rumusan yang paling bisa dipakai tim produksi?",
        petunjuk:"Tone of voice yang berguna memberi instruksi yang bisa dipatuhi, bukan kata sifat yang kabur.",
        opsi:[
         {t:"Hangat dan jelas: sapa dengan “Anda”, satu gagasan per kalimat, hindari istilah asing tanpa penjelasan, tidak pernah merendahkan pesaing",pts:7,fb:"Bisa langsung diterapkan dan diperiksa saat kontrol mutu konten."},
         {t:"Pokoknya asik, gaul, dan kekinian",pts:2,fb:"Tiga orang akan menafsirkannya menjadi tiga gaya berbeda. Tidak bisa dijadikan pedoman."},
         {t:"Formal dan baku seperti surat dinas",pts:3,fb:"Konsisten, tetapi menjauhkan diri dari kanal sosial yang bersifat percakapan."}
        ]},
-      {tipe:"gabung", tanya:"Susun satu caption Instagram untuk unggahan pertama mitra.",
+      {tipe:"gabung", apa:"Caption Instagram", tanya:"Susun satu caption Instagram untuk unggahan pertama mitra.",
        petunjuk:"Struktur caption: hook di baris pertama, isi yang menjawab kebutuhan, lalu satu ajakan bertindak yang jelas.",
        grup:[
          {label:"Baris pertama (hook)", opsi:[
@@ -437,7 +438,7 @@ const MISI = [
            {t:"Tanpa tagar sama sekali",pts:2,fb:"Kehilangan jalur penemuan gratis, terutama untuk akun kecil."}
          ]}
        ]},
-      {tipe:"pasangan", tanya:"Tempatkan lima ide konten pada format yang paling sesuai.",
+      {tipe:"pasangan", apa:"Format konten", tanya:"Tempatkan lima ide konten pada format yang paling sesuai.",
        petunjuk:"Format mengikuti tujuan konten dan kebiasaan konsumsi di setiap kanal.",
        baris:[
         {q:"Proses produksi dari bahan mentah sampai siap kirim", opsi:["Reels atau TikTok 20–40 detik","Artikel website 800 kata","Story polling"], benar:0, fb:"Proses bersifat visual dan berirama; video pendek paling kuat."},
@@ -446,7 +447,7 @@ const MISI = [
         {q:"Penjelasan cara merawat produk agar tahan lama", opsi:["Artikel website dengan SEO on-page","Komentar balasan","Tagar"], benar:0, fb:"Konten pencarian bertahan lama di website dan mendatangkan trafik berulang."},
         {q:"Menjawab keberatan harga secara mendalam", opsi:["YouTube 5–8 menit atau carousel panjang","Story 15 detik","Satu tagar"], benar:0, fb:"Keberatan yang kompleks butuh format panjang dan bukti bertahap."}
        ]},
-      {tipe:"single", tanya:"Tim hendak memakai lagu populer dan foto dari akun pesaing untuk konten mitra. Apa keputusan Anda?",
+      {tipe:"single", apa:"Etika konten", tanya:"Tim hendak memakai lagu populer dan foto dari akun pesaing untuk konten mitra. Apa keputusan Anda?",
        petunjuk:"Etika konten bukan sekadar sopan santun; ia melindungi akun mitra dari penghapusan konten dan sengketa hukum.",
        opsi:[
         {t:"Pakai audio dari pustaka resmi platform dan foto hasil produksi sendiri; aset pihak ketiga hanya bila berlisensi dan dikreditkan",pts:7,fb:"Aman secara hak cipta, dan membangun aset visual milik mitra sendiri."},
@@ -460,25 +461,25 @@ const MISI = [
     tugas:"Soal UTS berbasis studi kasus — mengukur Sub-CPMK 1.1 sampai 2.2",
     bahan:"Seluruh materi minggu 1–7", ujian:true,
     langkah:[
-      {tipe:"single", sub:"1.1", tanya:"Sebuah UMKM mengklaim target pasarnya “semua kalangan”. Apa akibat paling langsung pada strategi kontennya?",
+      {tipe:"single", apa:"Target pasar", sub:"1.1", tanya:"Sebuah UMKM mengklaim target pasarnya “semua kalangan”. Apa akibat paling langsung pada strategi kontennya?",
        opsi:[
         {t:"Pesan menjadi umum sehingga tidak menyentuh kebutuhan spesifik siapa pun, dan biaya per konversi naik",pts:8,fb:"Targeting yang kabur membuat pesan kabur. Inilah sebab tersering konten ramai tapi tidak menjual."},
         {t:"Jangkauan otomatis meningkat karena audiensnya lebih banyak",pts:1,fb:"Jangkauan besar tanpa relevansi tidak menghasilkan pembelian."},
         {t:"Tidak berpengaruh selama konten menarik",pts:0,fb:"Konten menarik tetap membutuhkan penerima yang tepat."}
        ]},
-      {tipe:"single", sub:"1.2", tanya:"Dokumen company profile sudah lengkap isinya, tetapi setiap halaman memakai font dan warna berbeda. Apa penilaian Anda?",
+      {tipe:"single", apa:"Konsistensi visual", sub:"1.2", tanya:"Dokumen company profile sudah lengkap isinya, tetapi setiap halaman memakai font dan warna berbeda. Apa penilaian Anda?",
        opsi:[
         {t:"Isi lengkap tidak menutupi inkonsistensi identitas visual; dokumen terbaca amatir dan menurunkan kepercayaan",pts:8,fb:"Konsistensi visual adalah bagian dari kredibilitas, bukan sekadar selera."},
         {t:"Tidak masalah, yang penting informasinya ada",pts:1,fb:"Dalam komunikasi bisnis, bentuk ikut menyampaikan pesan."},
         {t:"Justru bagus karena terlihat kreatif dan tidak monoton",pts:2,fb:"Variasi tanpa sistem berbeda dari kreativitas yang terarah."}
        ]},
-      {tipe:"single", sub:"2.1", tanya:"Data Insight menunjukkan 70% pengikut berusia 18–24, sedangkan pembeli terbanyak berusia 35–45. Apa langkah paling tepat?",
+      {tipe:"single", apa:"Membaca data audiens", sub:"2.1", tanya:"Data Insight menunjukkan 70% pengikut berusia 18–24, sedangkan pembeli terbanyak berusia 35–45. Apa langkah paling tepat?",
        opsi:[
         {t:"Pertahankan pilar untuk pembeli 35–45 sebagai prioritas pendapatan, dan kaji apakah pengikut muda datang dari konten yang salah sasaran",pts:8,fb:"Pengikut bukan pelanggan. Prioritaskan segmen yang membeli, lalu perbaiki sumber ketidaksesuaiannya."},
         {t:"Ubah seluruh konten mengikuti pengikut 18–24 karena jumlahnya lebih besar",pts:2,fb:"Mengejar jumlah pengikut sambil kehilangan pembeli adalah kesalahan klasik."},
         {t:"Abaikan datanya karena Insight sering tidak akurat",pts:0,fb:"Menolak data tanpa alasan menghilangkan satu-satunya dasar evaluasi yang dimiliki mitra."}
        ]},
-      {tipe:"single", sub:"2.2", tanya:"Content calendar mitra menjadwalkan 14 unggahan per minggu, tetapi yang mengerjakan hanya satu orang. Apa perbaikan yang Anda usulkan?",
+      {tipe:"single", apa:"Jadwal yang bisa dijalankan", sub:"2.2", tanya:"Content calendar mitra menjadwalkan 14 unggahan per minggu, tetapi yang mengerjakan hanya satu orang. Apa perbaikan yang Anda usulkan?",
        opsi:[
         {t:"Turunkan frekuensi ke tingkat yang berkelanjutan, misalnya 3 unggahan per minggu, dan cantumkan penanggung jawab untuk setiap slot",pts:8,fb:"Konsistensi mengalahkan volume. Jadwal yang tidak bisa dijalankan sama nilainya dengan tidak punya jadwal."},
         {t:"Pertahankan, algoritma menyukai akun yang sering mengunggah",pts:1,fb:"Frekuensi tinggi yang gugur di tengah jalan justru merusak konsistensi sinyal."},
@@ -491,7 +492,7 @@ const MISI = [
     tugas:"Tugas 5 — Portofolio konten siap unggah (kelompok)",
     bahan:"Fotografi produk, penyuntingan, storyboard, spesifikasi video antarplatform, YouTube dan thumbnail",
     langkah:[
-      {tipe:"pasangan", tanya:"Tentukan pengaturan pemotretan produk di studio praktikum.",
+      {tipe:"pasangan", apa:"Pemotretan produk", tanya:"Tentukan pengaturan pemotretan produk di studio praktikum.",
        petunjuk:"Semua keputusan teknis mengabdi pada satu hal: produk terbaca jelas dan konsisten dengan identitas merek.",
        baris:[
         {q:"Sumber cahaya", opsi:["Cahaya jendela pagi yang dilembutkan kain putih","Lampu kilat ponsel langsung ke produk","Lampu ruangan kuning dari belakang"], benar:0, fb:"Cahaya lembut dari samping menjaga tekstur dan warna asli produk."},
@@ -500,16 +501,16 @@ const MISI = [
         {q:"Properti pendukung", opsi:["Sedikit, relevan dengan cerita, dan tidak menutupi produk","Sebanyak mungkin agar meriah","Properti merek lain yang sedang tren"], benar:0, fb:"Properti bertugas memberi konteks, bukan bersaing dengan produk."},
         {q:"Penyuntingan warna", opsi:["Satu preset yang dipakai ulang untuk semua foto","Filter berbeda setiap unggahan","Kejenuhan warna maksimal"], benar:0, fb:"Preset tetap adalah cara termurah menjaga identitas visual."}
        ]},
-      {tipe:"urut", tanya:"Urutkan storyboard video pendek 30 detik.",
+      {tipe:"urut", apa:"Storyboard video pendek", tanya:"Urutkan storyboard video pendek 30 detik.",
        petunjuk:"Tiga detik pertama menentukan apakah sisa video ditonton.",
        urutan:["Hook 3 detik: pernyataan atau gambar yang menghentikan gulir",
                "Konteks: masalah atau keinginan audiens",
                "Solusi: produk mitra beserta buktinya",
                "Ajakan bertindak: satu langkah yang jelas"],
        fb:"Pola ini bekerja karena mengikuti urutan perhatian, bukan urutan cerita perusahaan."},
-      {tipe:"single", key:"hook", tanya:"Pilih kalimat hook tiga detik untuk video pertama mitra.",
+      {tipe:"single", apa:"Hook tiga detik", key:"hook", tanya:"Pilih kalimat hook tiga detik untuk video pertama mitra.",
        petunjuk:"Hook yang kuat menjanjikan informasi, bukan meminta perhatian."},
-      {tipe:"pasangan", tanya:"Cocokkan spesifikasi teknis dengan kanalnya.",
+      {tipe:"pasangan", apa:"Spesifikasi per kanal", tanya:"Cocokkan spesifikasi teknis dengan kanalnya.",
        petunjuk:"Salah rasio atau durasi membuat konten terpotong atau ditekan distribusinya.",
        baris:[
         {q:"Reels dan TikTok", opsi:["Vertikal 9:16, 15–60 detik, teks aman dari tepi","Mendatar 16:9, 10 menit","Persegi 1:1, tanpa suara"], benar:0, fb:"Vertikal penuh layar; jaga teks tidak tertutup antarmuka platform."},
@@ -517,7 +518,7 @@ const MISI = [
         {q:"YouTube Shorts", opsi:["Vertikal 9:16, maksimal 60 detik","Mendatar 16:9, 30 menit","Vertikal 9:16, 10 menit"], benar:0, fb:"Shorts adalah jalur penemuan cepat, bukan tempat video panjang."},
         {q:"Foto katalog website", opsi:["Persegi atau 4:5 dengan resolusi tinggi dan latar konsisten","Tangkapan layar dari Story","Foto vertikal berformat video"], benar:0, fb:"Katalog butuh keseragaman agar tata letak halaman rapi dan cepat dimuat."}
        ]},
-      {tipe:"single", tanya:"Untuk video YouTube “Kenapa harga produk kami segini?”, mana kombinasi judul dan thumbnail terbaik?",
+      {tipe:"single", apa:"Judul dan thumbnail", tanya:"Untuk video YouTube “Kenapa harga produk kami segini?”, mana kombinasi judul dan thumbnail terbaik?",
        petunjuk:"Judul dan thumbnail bekerja sepasang: satu memberi janji, satu memberi bukti visual.",
        opsi:[
         {t:"Judul: “Kenapa harganya segini? Ini rincian biayanya” — Thumbnail: wajah pemilik, produk, dan tiga kata besar yang terbaca di ponsel",pts:7,fb:"Janji jelas, ada wajah manusia, teks pendek yang terbaca di layar kecil."},
@@ -531,9 +532,9 @@ const MISI = [
     tugas:"Tugas 6 — Caption dan jadwal unggah siap publikasi (kelompok)",
     bahan:"Jadwal unggah berbasis data, tagar, metrik platform, engagement rate, benchmarking, A/B testing",
     langkah:[
-      {tipe:"single", key:"jamOpsi", tanya:"Perhatikan grafik jam aktif pengikut mitra di bawah. Kapan jadwal unggah utama sebaiknya ditetapkan?",
+      {tipe:"single", apa:"Jam unggah", key:"jamOpsi", tanya:"Perhatikan grafik jam aktif pengikut mitra di bawah. Kapan jadwal unggah utama sebaiknya ditetapkan?",
        petunjuk:"Unggah sedikit sebelum puncak aktivitas, agar konten sudah terdistribusi saat audiens membuka aplikasi.", grafik:true},
-      {tipe:"multi", tanya:"Pilih tiga prinsip penyusunan tagar yang benar.", jml:3,
+      {tipe:"multi", apa:"Prinsip tagar", tanya:"Pilih tiga prinsip penyusunan tagar yang benar.", jml:3,
        petunjuk:"Tagar adalah alat penemuan, bukan hiasan.",
        opsi:[
         {t:"Campur tagar besar, sedang, dan niche agar ada peluang tampil di kolam yang tidak terlalu padat",ok:true,fb:"Akun kecil menang di tagar niche, bukan di tagar berjuta unggahan."},
@@ -543,11 +544,11 @@ const MISI = [
         {t:"Salin blok 30 tagar yang sama untuk semua unggahan",ok:false,fb:"Pola berulang identik berisiko dianggap spam dan tidak bisa dievaluasi."},
         {t:"Gunakan tagar yang sedang dibatasi platform karena ramai",ok:false,fb:"Unggahan bisa disembunyikan seluruhnya dari penemuan."}
        ]},
-      {tipe:"angka", tanya:"Satu unggahan mitra memperoleh jangkauan 3.200, suka 86, komentar 12, simpan 21, dan bagikan 9. Hitung engagement rate berbasis jangkauan, dalam persen.",
+      {tipe:"angka", apa:"Menghitung engagement rate", tanya:"Satu unggahan mitra memperoleh jangkauan 3.200, suka 86, komentar 12, simpan 21, dan bagikan 9. Hitung engagement rate berbasis jangkauan, dalam persen.",
        petunjuk:"Engagement rate berbasis jangkauan = (total interaksi ÷ jangkauan) × 100.",
        jawab:4.0, tol:0.2, satuan:"%", maks:8,
        fb:"(86 + 12 + 21 + 9) ÷ 3.200 × 100 = 4,00%. Untuk UMKM, angka di atas 3% umumnya sehat. Selalu sebutkan dasar hitungnya, karena ER berbasis pengikut akan memberi angka berbeda."},
-      {tipe:"single", tanya:"Berikut kinerja empat unggahan. Rekomendasi optimasi mana yang paling berdasar?",
+      {tipe:"single", apa:"Membaca kinerja unggahan", tanya:"Berikut kinerja empat unggahan. Rekomendasi optimasi mana yang paling berdasar?",
        petunjuk:"Simpan dan bagikan menandakan nilai jangka panjang; suka paling mudah didapat dan paling lemah sebagai sinyal.",
        tabel:{kepala:["Unggahan","Format","Jangkauan","Simpan","Pesan masuk"],
               isi:[["A","Foto produk + harga","2.100","4","1"],
@@ -567,7 +568,7 @@ const MISI = [
     tugas:"Tugas 7 — Struktur informasi website company profile (kelompok)",
     bahan:"Struktur informasi, wireframe, UX, katalog produk, e-commerce dasar, SEO on-page",
     langkah:[
-      {tipe:"urut", tanya:"Urutkan bagian landing page mitra dari atas ke bawah.",
+      {tipe:"urut", apa:"Susunan landing page", tanya:"Urutkan bagian landing page mitra dari atas ke bawah.",
        petunjuk:"Pengunjung memutuskan dalam hitungan detik: apa ini, kenapa saya percaya, bagaimana saya memesan.",
        urutan:["Hero: nama usaha, penawaran utama, dan tombol pesan",
                "Bukti sosial: testimoni, jumlah pembeli, atau liputan",
@@ -576,7 +577,7 @@ const MISI = [
                "Pertanyaan yang sering diajukan",
                "Kontak, lokasi, dan tautan media sosial"],
        fb:"Tombol pesan hadir di hero dan diulang setelah katalog; jangan biarkan pengunjung mencari cara membeli."},
-      {tipe:"pasangan", tanya:"Isi elemen SEO on-page halaman katalog mitra.",
+      {tipe:"pasangan", apa:"SEO on-page", tanya:"Isi elemen SEO on-page halaman katalog mitra.",
        petunjuk:"SEO on-page adalah menulis untuk manusia dengan struktur yang bisa dibaca mesin.",
        baris:[
         {q:"Title tag", opsi:["Nama produk + kata kunci + kota, di bawah 60 karakter","Beranda","Selamat datang di website kami yang baru dan terpercaya nomor satu di Indonesia"], benar:0, fb:"Judul yang spesifik dan berlokasi menang untuk pencarian UMKM."},
@@ -585,7 +586,7 @@ const MISI = [
         {q:"Alt text gambar", opsi:["Deskripsi isi gambar secara ringkas dan jujur","IMG_20260912.jpg","Ditumpuk kata kunci berulang"], benar:0, fb:"Alt text melayani aksesibilitas lebih dulu; manfaat SEO mengikuti."},
         {q:"Kecepatan muat", opsi:["Kompres gambar dan batasi skrip tambahan","Unggah foto asli 12 MB apa adanya","Tambah animasi di setiap bagian"], benar:0, fb:"Halaman lambat kehilangan pengunjung sebelum melihat produk, terutama di jaringan seluler."}
        ]},
-      {tipe:"single", tanya:"Mitra ingin pembeli bisa bertransaksi dari website. Mana solusi paling tepat untuk skala mitra saat ini?",
+      {tipe:"single", apa:"Transaksi di website", tanya:"Mitra ingin pembeli bisa bertransaksi dari website. Mana solusi paling tepat untuk skala mitra saat ini?",
        petunjuk:"Pilih solusi paling sederhana yang menyelesaikan masalah, lalu tingkatkan bila volume sudah menuntut.",
        opsi:[
         {t:"Katalog dengan harga jelas, stok terbaru, dan tombol pesan via WhatsApp yang otomatis mengisi nama produk",pts:7,fb:"Sesuai perilaku pembeli Indonesia dan tidak membebani mitra dengan sistem yang tidak sanggup dirawat."},
@@ -599,7 +600,7 @@ const MISI = [
     tugas:"Tugas 8 — Kampanye email terkirim beserta laporan metrik (kelompok)",
     bahan:"Basis data dan lead magnet, etika data pribadi, segmentasi, copywriting subject line, metrik email",
     langkah:[
-      {tipe:"pasangan", tanya:"Cocokkan segmen pelanggan dengan isi email yang paling tepat.",
+      {tipe:"pasangan", apa:"Isi email per segmen", tanya:"Cocokkan segmen pelanggan dengan isi email yang paling tepat.",
        petunjuk:"Segmentasi berarti pesan yang berbeda untuk kebutuhan yang berbeda, bukan email sama dikirim ke semua orang.",
        baris:[
         {q:"Pelanggan baru, satu kali beli", opsi:["Email sambutan: cara pemakaian, cara pesan ulang, dan satu ajakan kecil","Penawaran grosir","Permintaan menjadi reseller"], benar:0, fb:"Tugas email pertama adalah memastikan pengalaman pertama berhasil."},
@@ -607,14 +608,14 @@ const MISI = [
         {q:"Pelanggan loyal, beli berulang", opsi:["Akses awal produk baru dan permintaan ulasan","Diskon terbesar yang pernah ada","Email penawaran yang sama seperti pelanggan baru"], benar:0, fb:"Loyalitas dijawab dengan pengakuan, bukan potongan harga terus-menerus."},
         {q:"Berlangganan tetapi belum pernah beli", opsi:["Edukasi dan bukti sosial, lalu tawaran percobaan kecil","Langsung kirim tagihan","Hapus dari daftar"], benar:0, fb:"Mereka sudah memberi izin; yang belum tuntas adalah kepercayaan."}
        ]},
-      {tipe:"single", tanya:"Mana subject line yang paling layak dipakai untuk kampanye pertama?",
+      {tipe:"single", apa:"Subject line", tanya:"Mana subject line yang paling layak dipakai untuk kampanye pertama?",
        petunjuk:"Subject line yang baik jelas, spesifik, dan menepati janji isi email.",
        opsi:[
         {t:"“Katalog baru: 6 motif untuk acara adat, lengkap dengan harga”",pts:7,fb:"Spesifik, jujur, dan menjawab kebutuhan segmen. Panjangnya masih terbaca di ponsel."},
         {t:"“GRATIS!!! BURUAN SEBELUM KEHABISAN!!!”",pts:1,fb:"Huruf kapital dan tanda seru bertumpuk memicu filter spam dan menurunkan kepercayaan."},
         {t:"“(tanpa subjek)”",pts:0,fb:"Email tanpa subjek hampir pasti tidak dibuka dan berisiko masuk folder spam."}
        ]},
-      {tipe:"single", tanya:"Mitra memberi Anda daftar 2.000 nomor dan email yang dikumpulkan dari grup WhatsApp orang lain. Apa tindakan Anda?",
+      {tipe:"single", apa:"Data pribadi pelanggan", tanya:"Mitra memberi Anda daftar 2.000 nomor dan email yang dikumpulkan dari grup WhatsApp orang lain. Apa tindakan Anda?",
        petunjuk:"Perlindungan data pribadi bukan formalitas; ia menentukan apakah kampanye layak dijalankan.",
        opsi:[
         {t:"Tolak memakainya; bangun daftar berbasis izin lewat lead magnet, dengan centang persetujuan dan tautan berhenti berlangganan di setiap email",pts:8,fb:"Daftar berizin lebih kecil tetapi jauh lebih tinggi tingkat bukanya, dan mitra terlindungi secara hukum."},
@@ -628,25 +629,25 @@ const MISI = [
     tugas:"Soal UAS berbasis studi kasus — mengukur Sub-CPMK 3.1 sampai 4.2",
     bahan:"Integrasi seluruh materi minggu 9–15", ujian:true,
     langkah:[
-      {tipe:"single", sub:"3.1", tanya:"Portofolio konten sudah rapi, tetapi seluruhnya tidak berkaitan dengan content pillar yang disusun di minggu 4–5. Apa penilaian Anda?",
+      {tipe:"single", apa:"Konten sesuai content pillar", sub:"3.1", tanya:"Portofolio konten sudah rapi, tetapi seluruhnya tidak berkaitan dengan content pillar yang disusun di minggu 4–5. Apa penilaian Anda?",
        opsi:[
         {t:"Mutu teknis tidak menggantikan kesesuaian strategi; konten harus dipetakan ulang ke pilar sebelum dipublikasikan",pts:8,fb:"Inilah sebab penilaian memakai kriteria kesesuaian dengan brief, bukan hanya kualitas teknis."},
         {t:"Tidak masalah, yang penting hasilnya bagus",pts:1,fb:"Konten indah yang tidak menjalankan tujuan bisnis adalah biaya, bukan aset."},
         {t:"Ganti saja content pillar-nya agar cocok dengan konten yang sudah dibuat",pts:2,fb:"Mengubah strategi agar menyesuaikan eksekusi yang keliru membalik urutan berpikir."}
        ]},
-      {tipe:"single", sub:"3.2", tanya:"Setelah delapan minggu, jangkauan naik 300% tetapi pesanan tetap. Apa langkah diagnosis pertama?",
+      {tipe:"single", apa:"Membaca angka akun", sub:"3.2", tanya:"Setelah delapan minggu, jangkauan naik 300% tetapi pesanan tetap. Apa langkah diagnosis pertama?",
        opsi:[
         {t:"Periksa perjalanan setelah jangkauan: apakah profil, tautan, katalog, dan jalur pemesanan bekerja, dan apakah audiens yang datang memang segmen sasaran",pts:8,fb:"Diagnosis mengikuti funnel. Masalah konversi jarang selesai dengan menambah konten."},
         {t:"Naikkan frekuensi unggah dua kali lipat",pts:2,fb:"Menambah masukan pada funnel yang bocor hanya memperbesar kebocoran."},
         {t:"Simpulkan bahwa pemasaran digital tidak cocok untuk mitra",pts:0,fb:"Kesimpulan tanpa diagnosis. Data yang ada justru cukup untuk menemukan titik hambatan."}
        ]},
-      {tipe:"single", sub:"4.1", tanya:"Analitik website menunjukkan 78% pengunjung datang dari ponsel, tetapi halaman katalog sulit digulir dan tombol pesan berada di bawah delapan gambar besar. Apa prioritas perbaikan?",
+      {tipe:"single", apa:"Website di ponsel", sub:"4.1", tanya:"Analitik website menunjukkan 78% pengunjung datang dari ponsel, tetapi halaman katalog sulit digulir dan tombol pesan berada di bawah delapan gambar besar. Apa prioritas perbaikan?",
        opsi:[
         {t:"Perbaiki tata letak ponsel lebih dulu: kompres gambar, ringkas katalog, dan naikkan tombol pesan ke area yang langsung terlihat",pts:8,fb:"Perbaikan diarahkan ke tempat mayoritas pengunjung berada dan ke hambatan konversi terdekat."},
         {t:"Tambah animasi agar halaman terlihat modern",pts:1,fb:"Menambah beban muat pada masalah yang justru disebabkan beban muat."},
         {t:"Tunggu sampai pengunjung desktop bertambah",pts:0,fb:"Menunggu perubahan yang tidak ada dasarnya sementara kerugian berjalan tiap hari."}
        ]},
-      {tipe:"single", sub:"4.2", tanya:"Kampanye email: open rate 34%, klik 1,2%, berhenti berlangganan 0,3%. Apa kesimpulan dan tindak lanjut yang paling tepat?",
+      {tipe:"single", apa:"Membaca metrik email", sub:"4.2", tanya:"Kampanye email: open rate 34%, klik 1,2%, berhenti berlangganan 0,3%. Apa kesimpulan dan tindak lanjut yang paling tepat?",
        opsi:[
         {t:"Subject line berhasil tetapi isi email belum meyakinkan; perbaiki penawaran, kejelasan tombol, dan relevansi per segmen, lalu uji A/B pada isi",pts:8,fb:"Membaca metrik secara berurutan: buka menilai subject line, klik menilai isi dan tawaran."},
         {t:"Kampanye gagal, hentikan email marketing",pts:1,fb:"Open rate 34% adalah sinyal sehat. Menghentikan kanal berarti membuang aset yang sudah berizin."},
@@ -881,10 +882,13 @@ function kartuRiset(){
     </ul></div>`;
 }
 
-/* ---------- penilaian ---------- */
+/* ---------- penilaian ----------
+   Tiap langkah memberi alasan untuk pilihan Anda sendiri. Jawaban terkuat
+   tidak disebut, karena minggu bisa diulang (PANDUAN.md, P5). rincian untuk
+   kotak lab sendiri, butir untuk kartu umpan balik lab-kit. */
 function periksa(l){
   const mi=MISI[S.misiKe];
-  let dapat=0, maks=0, rincian=[];
+  let dapat=0, maks=0, rincian=[], butir=[], catatan="";
 
   if(l.tipe==="single"){
     const pil=document.querySelector("input[name=o]:checked");
@@ -892,18 +896,18 @@ function periksa(l){
     const o=l.opsi[+pil.value];
     maks=Math.max(...l.opsi.map(x=>x.pts)); dapat=o.pts;
     rincian.push((o.pts===maks?"✔ ":"✘ ")+o.fb);
-    if(o.pts!==maks){ const b=l.opsi.find(x=>x.pts===maks); rincian.push("Jawaban terkuat: "+b.t); }
+    butir.push({ok:o.pts===maks, apa:l.apa, kenapa:o.fb, bobot:maks-o.pts});
     tandai(pil.closest("label"), o.pts===maks);
   }
   else if(l.tipe==="multi"){
     const pil=[...document.querySelectorAll("input[name=o]:checked")].map(x=>+x.value);
     if(pil.length!==l.jml){ pesanKosong("Pilih tepat "+l.jml+" jawaban."); return; }
-    const benar=l.opsi.map((o,i)=>o.ok?i:-1).filter(i=>i>=0);
     maks = l.tipe==="multi" ? (l.jml*3) : 0;
     let cocok=0;
     pil.forEach(i=>{ const o=l.opsi[i]; if(o.ok){cocok++; dapat+=3; rincian.push("✔ "+o.fb);} else {dapat-=1; rincian.push("✘ "+o.t+" — "+o.fb);}
+      butir.push({ok:!!o.ok, apa:l.apa+": "+o.t, kenapa:o.fb, bobot:o.ok?0:4});
       tandai(document.querySelector('.opsi label[data-i="'+i+'"]'), !!o.ok); });
-    if(cocok<l.jml){ rincian.push("Yang seharusnya masuk: "+benar.map(i=>l.opsi[i].t).slice(0,l.jml+1).join("; ")); }
+    if(cocok<l.jml){ rincian.push("Tepat "+cocok+" dari "+l.jml+" pilihan."); }
     dapat=Math.max(0,dapat);
   }
   else if(l.tipe==="urut"){
@@ -911,8 +915,9 @@ function periksa(l){
     let tepat=0;
     S._urut.forEach((it,idx)=>{ if(l.urutan[idx]===it.t) tepat++; });
     dapat=tepat*2;
-    rincian.push((tepat===l.urutan.length?"✔ Urutan tepat seluruhnya. ":"Urutan tepat pada "+tepat+" dari "+l.urutan.length+" posisi. ")+l.fb);
-    rincian.push("Urutan acuan: "+l.urutan.map((t,i)=>(i+1)+". "+t).join("  "));
+    const t=(tepat===l.urutan.length?"Urutan tepat seluruhnya. ":"Urutan tepat pada "+tepat+" dari "+l.urutan.length+" posisi. ")+l.fb;
+    rincian.push((tepat===l.urutan.length?"✔ ":"")+t);
+    butir.push({ok:tepat===l.urutan.length, apa:l.apa, kenapa:t, bobot:maks-dapat});
     delete S._urut;
   }
   else if(l.tipe==="pasangan"){
@@ -920,24 +925,31 @@ function periksa(l){
     if(sel.some(s=>s.value==="-1")){ pesanKosong("Lengkapi semua baris dulu."); return; }
     maks=l.baris.length*3;
     sel.forEach(s=>{ const b=l.baris[+s.dataset.i]; const ok=(+s.value===b.benar);
-      if(ok){dapat+=3; rincian.push("✔ "+b.q+" — "+b.fb);} else {rincian.push("✘ "+b.q+" → seharusnya: "+b.opsi[b.benar]+". "+b.fb);} });
+      if(ok) dapat+=3;
+      rincian.push((ok?"✔ ":"✘ ")+b.q+" — "+b.fb);
+      butir.push({ok, apa:l.apa+": "+b.q, kenapa:b.fb, bobot:ok?0:3}); });
   }
   else if(l.tipe==="alokasi"){
     const nil={}; let tot=0;
     document.querySelectorAll("#alok input[type=range]").forEach(r=>{nil[r.dataset.k]=+r.value; tot+=+r.value;});
     if(tot!==100){ pesanKosong("Total harus tepat 100%. Sekarang "+tot+"%."); return; }
     maks=l.kunci.length*3;
-    l.kunci.forEach(k=>{ const [a,b]=l.rentang[k], v=nil[k];
-      if(v>=a&&v<=b){dapat+=3; rincian.push("✔ "+l.label[k]+" "+v+"% berada di rentang sehat "+a+"–"+b+"%.");}
-      else if(v>=a-5&&v<=b+5){dapat+=1.5; rincian.push("~ "+l.label[k]+" "+v+"% hampir tepat; rentang yang disarankan "+a+"–"+b+"%.");}
-      else{rincian.push("✘ "+l.label[k]+" "+v+"% jauh dari rentang "+a+"–"+b+"%.");} });
-    rincian.push("Rentang ini berasal dari perilaku audiens mitra, bukan aturan universal. Untuk mitra lain, porsinya bisa berbeda.");
+    l.kunci.forEach(k=>{ const [a,b]=l.rentang[k], v=nil[k]; let t, p;
+      if(v>=a&&v<=b){p=3; t=v+"% berada di rentang sehat "+a+"–"+b+"%.";}
+      else if(v>=a-5&&v<=b+5){p=1.5; t=v+"% hampir tepat; rentang yang disarankan "+a+"–"+b+"%.";}
+      else{p=0; t=v+"% jauh dari rentang "+a+"–"+b+"%.";}
+      dapat+=p;
+      rincian.push((p===3?"✔ ":p?"~ ":"✘ ")+l.label[k]+" "+t);
+      butir.push({ok:p===3, apa:l.apa+": "+l.label[k], kenapa:t, bobot:3-p}); });
+    catatan="Rentang ini berasal dari perilaku audiens mitra, bukan aturan universal. Untuk mitra lain, porsinya bisa berbeda.";
+    rincian.push(catatan);
   }
   else if(l.tipe==="angka"){
     const v=parseFloat(document.getElementById("inAngka").value);
     if(isNaN(v)){ pesanKosong("Masukkan angka hasil hitungan."); return; }
     maks=l.maks||8; dapat = Math.abs(v-l.jawab)<=l.tol ? maks : 0;
     rincian.push((dapat?"✔ ":"✘ Jawaban Anda "+v+". ")+l.fb);
+    butir.push({ok:!!dapat, apa:l.apa, kenapa:(dapat?"":"Jawaban Anda "+v+". ")+l.fb, bobot:maks-dapat});
   }
   else if(l.tipe==="gabung"){
     const pilih=[];
@@ -947,9 +959,11 @@ function periksa(l){
       pilih.push(+r.value);
     }
     l.grup.forEach((g,gi)=>{ const o=g.opsi[pilih[gi]], top=Math.max(...g.opsi.map(x=>x.pts));
-      maks+=top; dapat+=o.pts; rincian.push((o.pts===top?"✔ ":"✘ ")+g.label+": "+o.fb); });
+      maks+=top; dapat+=o.pts; rincian.push((o.pts===top?"✔ ":"✘ ")+g.label+": "+o.fb);
+      butir.push({ok:o.pts===top, apa:l.apa+": "+g.label, kenapa:o.fb, bobot:top-o.pts}); });
   }
 
+  const hasil = dapat>=maks ? "benar" : dapat>0 ? "sebagian" : "salah", petunjuk = !!S._petunjuk;
   if(S._petunjuk){ dapat=dapat*0.75; rincian.push("Poin dipotong 25% karena petunjuk dibuka. Menggunakan petunjuk tetap lebih baik daripada menebak."); }
   delete S._petunjuk;
 
@@ -959,16 +973,31 @@ function periksa(l){
 
   const rasio = maks? dapat/maks : 0;
   const u=document.getElementById("umpan");
-  u.innerHTML = `<div class="umpan ${rasio>=.8?"baik":(rasio<.5?"kurang":"")}">
+  u.innerHTML = (window.LabKit ? `<div id="kartuLangkah"></div>` : `<div class="umpan ${rasio>=.8?"baik":(rasio<.5?"kurang":"")}">
       <div class="skor">${dapat.toFixed(1)} dari ${maks} poin</div>
       <ul>${rincian.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>
-    </div>
+    </div>`) + `
     <button class="btn btn-utama" id="btnLanjut">Lanjut</button>`;
+  if(window.LabKit){ const k=umpanLangkah(S.misiKe, S.langkahKe, sub, butir, hasil, dapat, maks, petunjuk, catatan); k.di=document.getElementById("kartuLangkah"); LabKit.umpan(k); }
   document.querySelectorAll("#opsi input,.pasangan select,#alok input,#inAngka").forEach(x=>x.disabled=true);
   document.getElementById("btnPeriksa").disabled=true;
   if(l.sesudah==="riset") S.risetDibuka=true;
   document.getElementById("btnLanjut").onclick=lanjut;
   document.getElementById("btnLanjut").scrollIntoView({block:"nearest"});
+}
+/* Kartu umpan balik satu langkah. Tiap butir membawa saran latihan Sub-CPMK-nya,
+   untuk "Tiga kesalahan terbesar" di rapor akhir. */
+function umpanLangkah(mk, lk, sub, butir, hasil, dapat, maks, petunjuk, catatan){
+  const mi=MISI[mk], akhir = lk===mi.langkah.length-1;
+  return {
+    misi:"m"+mk, judul:"Minggu "+mi.minggu+" · langkah "+(lk+1),
+    hasil, nilai:dapat.toFixed(1)+" dari "+maks+" poin",
+    butir: butir.map(b=>Object.assign({}, b, {saran:LATIHAN[sub]||""})),
+    tips: catatan || TIPS[sub] || "",
+    berubah: ["Poin langkah ini masuk ke Sub-CPMK "+sub+"."]
+      .concat(petunjuk ? ["Poin dipotong 25% karena petunjuk dibuka. Menggunakan petunjuk tetap lebih baik daripada menebak."] : [])
+      .concat(akhir ? ["Ini langkah terakhir minggu ini. Sesudah Lanjut, laporan ke mitra menunjukkan angka akunnya."] : [])
+  };
 }
 function tandai(el,ok){ if(el) el.classList.add(ok?"benar":"salah"); }
 function pesanKosong(t){ document.getElementById("umpan").innerHTML=`<div class="umpan kurang">${esc(t)}</div>`; }
@@ -997,37 +1026,85 @@ function kenapaMinggu(rasio, judul, lama, baru){
                : `Lencana ${judul} belum dapat. Syaratnya: 80% poin minggu ini atau lebih.`
   ];
 }
-function caraBermain(){
-  const bg = document.createElement("div");
-  bg.setAttribute("style","position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(20,22,26,.72);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px");
-  bg.innerHTML = `<div id="caraIsi" style="background:#fff;color:#1c1f24;border-radius:10px;padding:20px;max-width:640px;width:100%;max-height:88vh;overflow:auto;font-family:inherit;font-size:.95rem;line-height:1.5">
-    <h2 style="margin:0 0 .6rem">Cara bermain</h2>
-    <h3 style="margin:.8rem 0 .3rem">Poin</h3>
-    <p style="margin:0 0 .5rem">Tiap langkah punya poin. Jawaban terkuat memberi poin penuh. Jawaban lain memberi sebagian, atau nol.</p>
-    <p style="margin:0 0 .5rem">Membuka petunjuk memotong 25% poin langkah itu. Di minggu ujian tidak ada petunjuk.</p>
-    <h3 style="margin:.8rem 0 .3rem">Akun mitra</h3>
-    <p style="margin:0 0 .3rem">Angka akun mitra bergerak mengikuti persentase poin Anda di minggu itu.</p>
-    <ul style="margin:0 0 .5rem;padding-left:1.2rem">
-      <li>Pengikut selalu bertambah. Makin tinggi persentase poin, makin banyak tambahannya.</li>
-      <li>Engagement rate naik kalau poin di atas 55%, dan turun kalau di bawahnya.</li>
-      <li>Pesanan per minggu naik kalau poin di atas 40%, dan turun kalau di bawahnya.</li>
-      <li>Konsistensi merek naik kalau poin di atas 50%, dan turun kalau di bawahnya.</li>
-    </ul>
-    <h3 style="margin:.8rem 0 .3rem">Lencana</h3>
-    <p style="margin:0 0 .5rem">Tiap minggu punya satu lencana. Syaratnya: 80% poin minggu itu atau lebih.</p>
-    <h3 style="margin:.8rem 0 .3rem">Mengulang minggu</h3>
-    <p style="margin:0 0 .5rem">Tombol Ulangi minggu ini menghapus hasil minggu itu, lalu Anda mengerjakannya lagi. Yang dihitung hasil yang baru, bukan yang terbaik.</p>
-    <h3 style="margin:.8rem 0 .3rem">Nilai simulasi</h3>
-    <p style="margin:0 0 .3rem">Poin dikumpulkan per Sub-CPMK. Nilai simulasi adalah persentase tiap Sub-CPMK dikali bobotnya, lalu dijumlah.</p>
-    <p style="margin:0 0 .5rem">Hurufnya: A mulai 86, B+ mulai 76, B mulai 71, C+ mulai 66, C mulai 56, D mulai 41, dan E di bawah itu.</p>
-    <h3 style="margin:.8rem 0 .3rem">Tersimpan di mana</h3>
-    <p style="margin:0 0 .5rem">Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Simpan progres, lalu Muat progres di perangkat baru.</p>
-    <div style="margin-top:.8rem"><button class="btn" id="caraTutup">Tutup</button></div></div>`;
-  document.body.appendChild(bg);
-  const tutup = ()=>document.body.removeChild(bg);
-  bg.querySelector("#caraTutup").onclick = tutup;
-  bg.onclick = e => { if(e.target===bg) tutup(); };
+/* Aturan lengkap untuk Cara bermain lab-kit. Angkanya harus sama dengan
+   periksa(), layarHasilMinggu(), nilaiAkhir() dan huruf(). */
+function aturanUmkm(){
+  return [
+    { judul: "Poin", teks: "Tiap langkah punya poin. Jawaban terkuat memberi poin penuh. Jawaban lain memberi sebagian, atau nol. Membuka petunjuk memotong 25% poin langkah itu. Di minggu ujian tidak ada petunjuk." },
+    { judul: "Umpan balik", teks: "Sesudah Anda mengirim jawaban, kartu umpan balik memberi alasan untuk pilihan Anda. Jawaban terkuat tidak disebut, karena minggu bisa diulang." },
+    { judul: "Akun mitra", teks: "Angka akun mitra bergerak mengikuti persentase poin Anda di minggu itu.", isi: [
+      "Pengikut selalu bertambah. Makin tinggi persentase poin, makin banyak tambahannya.",
+      "Engagement rate naik kalau poin di atas 55%, dan turun kalau di bawahnya.",
+      "Pesanan per minggu naik kalau poin di atas 40%, dan turun kalau di bawahnya.",
+      "Konsistensi merek naik kalau poin di atas 50%, dan turun kalau di bawahnya."
+    ] },
+    { judul: "Lencana", teks: "Tiap minggu punya satu lencana. Syaratnya: 80% poin minggu itu atau lebih." },
+    { judul: "Mengulang minggu", teks: "Tombol Ulangi minggu ini menghapus hasil minggu itu, lalu Anda mengerjakannya lagi. Yang dihitung hasil yang baru, bukan yang terbaik." },
+    { judul: "Nilai simulasi", teks: "Poin dikumpulkan per Sub-CPMK. Nilai simulasi adalah persentase tiap Sub-CPMK dikali bobotnya, lalu dijumlah. Hurufnya: A mulai 86, B+ mulai 76, B mulai 71, C+ mulai 66, C mulai 56, D mulai 41, dan E di bawah itu." },
+    { judul: "Tersimpan di mana", teks: "Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Simpan progres, lalu Muat progres di perangkat baru." }
+  ];
 }
+/* Apa yang perlu dilatih, per Sub-CPMK: di laporan akhir, dan sebagai saran
+   tiap kesalahan di rapor lab-kit. */
+const LATIHAN = {
+  "1.1":"Ulangi analisis STP dan USP: tulis satu kalimat target pasar yang memuat usia, lokasi, dan kebutuhan, lalu uji apakah USP mitra masih bermakna bagi orang itu.",
+  "1.2":"Latih konsistensi visual: buat satu lembar brand guideline sederhana (dua font, tiga warna, dua sudut foto) sebelum menyusun dokumen berikutnya.",
+  "2.1":"Perkuat dasar data: kerjakan lima wawancara pembeli dan salin kalimat asli mereka sebelum menyusun content pillar.",
+  "2.2":"Perbaiki kelayakan jadwal: turunkan frekuensi sampai bisa dijalankan, dan cantumkan penanggung jawab di setiap slot content calendar.",
+  "3.1":"Latih hook tiga detik dan konsistensi preset: produksi lima video pendek dengan struktur hook–konteks–solusi–ajakan.",
+  "3.2":"Latih membaca angka: hitung engagement rate lima unggahan mitra secara manual, lalu tulis satu rekomendasi per unggahan.",
+  "4.1":"Uji website di ponsel: periksa kecepatan muat, posisi tombol pesan, dan kelengkapan SEO on-page halaman katalog.",
+  "4.2":"Bangun daftar berizin: rancang satu lead magnet, satu alur persetujuan, dan satu email sambutan bersegmen."
+};
+/* Satu tips per Sub-CPMK: data apa yang dilihat sebelum menjawab. */
+const TIPS = {
+  "1.1":"Sebelum menjawab, baca lagi pesan mitra: siapa pembelinya, di mana, dan lewat kanal apa.",
+  "1.2":"Sebelum menjawab, bayangkan pembaca dari luar. Apa yang ia perlukan untuk percaya pada mitra?",
+  "2.1":"Sebelum menjawab, baca temuan riset: siapa yang membeli berulang, dan apa yang mereka tanyakan.",
+  "2.2":"Sebelum menjawab, hitung tenaga tim mitra. Jadwal yang baik bisa dijalankan setiap minggu.",
+  "3.1":"Sebelum menjawab, lihat kanalnya: rasio, durasi, dan tiga detik pertama yang dilihat penonton.",
+  "3.2":"Sebelum menjawab, baca grafik dan tabelnya baris demi baris, lalu hitung sendiri.",
+  "4.1":"Sebelum menjawab, bayangkan pembeli yang membuka halaman di ponsel. Apa yang ia cari lebih dulu?",
+  "4.2":"Sebelum menjawab, lihat siapa penerimanya, apa yang sudah ia beli, dan dari mana datanya."
+};
+const KAMUS = [
+  { istilah: "STP", arti: "Segmentasi, targeting, positioning: membagi pasar, memilih sasaran, lalu menentukan posisi merek di benak sasaran itu.", contoh: "Kedai jus memilih pekerja kantor di sekitarnya sebagai sasaran utama." },
+  { istilah: "USP", arti: "Unique selling proposition: satu alasan khas kenapa pembeli memilih mitra, bukan pesaingnya." },
+  { istilah: "Brand guideline", arti: "Aturan tampilan merek: logo, warna, font, dan gaya foto yang dipakai di semua materi." },
+  { istilah: "Company profile", arti: "Dokumen resmi yang memperkenalkan usaha kepada pihak luar, seperti calon pembeli atau mitra kerja." },
+  { istilah: "Buyer persona", arti: "Gambaran satu pembeli khas: usia, kebutuhan, kebiasaan, dan keberatannya. Disusun dari data riset, bukan tebakan." },
+  { istilah: "Content pillar", arti: "Beberapa tema besar yang menjadi isi akun. Di lab ini ada lima: edukasi, hiburan, inspirasi, promosi, dan interaksi." },
+  { istilah: "Content calendar", arti: "Jadwal konten: apa yang diunggah, di kanal mana, kapan, dan siapa yang mengerjakan." },
+  { istilah: "Hook", arti: "Kalimat atau gambar di detik-detik pertama yang membuat orang berhenti, lalu mau menonton atau membaca." },
+  { istilah: "Engagement rate", arti: "Seberapa banyak orang berinteraksi dengan unggahan, dalam persen. Dasar hitungnya bisa jangkauan atau pengikut. Selalu sebutkan yang mana." },
+  { istilah: "Jangkauan", arti: "Jumlah akun berbeda yang melihat konten. Satu orang yang melihat dua kali dihitung satu." },
+  { istilah: "Pengikut", arti: "Akun yang mengikuti akun mitra. Di lab ini, pengikut selalu bertambah tiap minggu. Makin tinggi poin Anda, makin banyak tambahannya." },
+  { istilah: "Konsistensi merek", arti: "Seberapa seragam tampilan dan suara merek di semua konten. Di lab ini nilainya 0 sampai 100." },
+  { istilah: "SEO on-page", arti: "Pengaturan di dalam halaman web, seperti judul, deskripsi, heading, dan alt text, supaya mudah ditemukan mesin pencari." },
+  { istilah: "Lead magnet", arti: "Hadiah kecil, misalnya panduan atau voucher, yang ditukar dengan izin mengirim email." },
+  { istilah: "Email marketing", arti: "Mengirim email kepada orang yang sudah setuju menerimanya, dengan isi yang sesuai kebutuhan mereka." },
+  { istilah: "Sub-CPMK", arti: "Kemampuan kecil yang diukur di mata kuliah, sesuai RPS. Di lab ini, poin dikumpulkan per Sub-CPMK, lalu dikali bobotnya." }
+];
+const REFLEKSI = [
+  "Keputusan mana yang paling banyak mengubah angka mitra, dan mengapa?",
+  "Data apa yang seharusnya Anda cari lebih dulu, tetapi baru Anda sadari di minggu akhir?",
+  "Kalau mitra Anda berganti kategori usaha, strategi mana yang tetap, dan mana yang dirombak?"
+];
+/* Kata-kata lab ini untuk lab-kit (Cara bermain, Kamus, kartu, rapor). */
+var PANDUAN = {
+  id: "studioumkm", nama: "Studio UMKM", warna: "#2547C8",
+  langkah: [
+    { judul: "Satu mitra", teks: "Pilih satu UMKM mitra. Anda menjadi tim pemasaran digitalnya selama satu semester." },
+    { judul: "Langkah tiap minggu", teks: "Tiap minggu punya beberapa langkah. Baca bahan dan data mitra sebelum menjawab." },
+    { judul: "Baca umpan baliknya", teks: "Kirim jawaban, lalu baca umpan baliknya. Alasannya ada di sana." },
+    { judul: "Laporan ke mitra", teks: "Di akhir minggu, baca laporan ke mitra. Angka akunnya mengikuti poin Anda." },
+    { judul: "Petunjuk", teks: "Petunjuk memotong 25% poin langkah itu. Minggu ujian tidak punya petunjuk." }
+  ],
+  aturan: aturanUmkm,
+  kamus: KAMUS,
+  refleksi: REFLEKSI,
+  teksRapor: function(){ return S && S.selesai ? teksLaporan() : ""; }
+};
 
 /* ---------- hasil mingguan ---------- */
 function layarHasilMinggu(){
@@ -1064,7 +1141,7 @@ function layarHasilMinggu(){
         <p>${komentar}</p>
         <div class="umpan" id="kenapa"><b>Kenapa angkanya begini</b>
           <ul>${kenapaMinggu(rasio, mi.judul, lama, S.metrik).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
-          <small>Aturan lengkapnya ada di tombol Cara bermain.</small></div>
+          ${window.LabKit?`<small>Aturan lengkapnya ada di tombol Cara bermain.</small>`:""}</div>
         <table class="tbl">
           <tr><th>Pengikut</th><td>${lama.pengikut.toLocaleString("id-ID")} → ${S.metrik.pengikut.toLocaleString("id-ID")} ${delta(lama.pengikut,S.metrik.pengikut)}</td></tr>
           <tr><th>Engagement rate</th><td>${lama.er.toFixed(1)}% → ${S.metrik.er.toFixed(1)}% ${delta(lama.er,S.metrik.er,d=>d.toFixed(1)+"%")}</td></tr>
@@ -1106,16 +1183,6 @@ function huruf(n){ return n>=86?"A":n>=76?"B+":n>=71?"B":n>=66?"C+":n>=56?"C":n>
 function layarLaporan(){
   const {per,total}=nilaiAkhir(), m=mitra();
   const lemah=Object.keys(per).sort((a,b)=>per[a]-per[b]).slice(0,3);
-  const saran={
-    "1.1":"Ulangi analisis STP dan USP: tulis satu kalimat target pasar yang memuat usia, lokasi, dan kebutuhan, lalu uji apakah USP mitra masih bermakna bagi orang itu.",
-    "1.2":"Latih konsistensi visual: buat satu lembar brand guideline sederhana (dua font, tiga warna, dua sudut foto) sebelum menyusun dokumen berikutnya.",
-    "2.1":"Perkuat dasar data: kerjakan lima wawancara pembeli dan salin kalimat asli mereka sebelum menyusun content pillar.",
-    "2.2":"Perbaiki kelayakan jadwal: turunkan frekuensi sampai bisa dijalankan, dan cantumkan penanggung jawab di setiap slot content calendar.",
-    "3.1":"Latih hook tiga detik dan konsistensi preset: produksi lima video pendek dengan struktur hook–konteks–solusi–ajakan.",
-    "3.2":"Latih membaca angka: hitung engagement rate lima unggahan mitra secara manual, lalu tulis satu rekomendasi per unggahan.",
-    "4.1":"Uji website di ponsel: periksa kecepatan muat, posisi tombol pesan, dan kelengkapan SEO on-page halaman katalog.",
-    "4.2":"Bangun daftar berizin: rancang satu lead magnet, satu alur persetujuan, dan satu email sambutan bersegmen."
-  };
   app.innerHTML = `<div class="kartu">
     <span class="pill emas">Laporan akhir simulasi</span>
     <h2 style="margin-top:.5rem">${esc(S.nama)} · ${esc(S.kelas)} · mitra ${esc(m.nama)}</h2>
@@ -1135,40 +1202,43 @@ function layarLaporan(){
       <tr><th>Petunjuk dibuka</th><td>${S.petunjukDipakai} kali</td></tr>
     </table>
     <h3 style="margin-top:1rem">Tiga hal yang perlu Anda latih sebelum menyentuh akun sungguhan</h3>
-    <ol>${lemah.map(k=>`<li style="margin-bottom:.35rem"><b>Sub-CPMK ${k}</b> — ${esc(saran[k])}</li>`).join("")}</ol>
+    <ol>${lemah.map(k=>`<li style="margin-bottom:.35rem"><b>Sub-CPMK ${k}</b> — ${esc(LATIHAN[k])}</li>`).join("")}</ol>
     ${S.lencana.length?`<h3>Lencana</h3><div class="lencana">${S.lencana.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`:""}
-    <h3 style="margin-top:1rem">Refleksi untuk dikumpulkan</h3>
-    <ol>
-      <li>Keputusan mana yang paling banyak mengubah angka mitra, dan mengapa?</li>
-      <li>Data apa yang seharusnya Anda cari lebih dulu, tetapi baru Anda sadari di minggu akhir?</li>
-      <li>Bila mitra Anda berganti kategori usaha, bagian strategi mana yang tetap dan bagian mana yang harus dirombak?</li>
-    </ol>
+    ${window.LabKit?"":`<h3 style="margin-top:1rem">Refleksi untuk dikumpulkan</h3>
+    <ol>${REFLEKSI.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`}
     <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem">
       <button class="btn btn-utama" id="btnUnduh">Unduh laporan (.txt)</button>
       <button class="btn" id="btnCetak">Cetak atau simpan PDF</button>
       <button class="btn" id="btnUlangSemua">Main ulang dengan mitra lain</button>
     </div>
   </div>`;
+  if(window.LabKit) LabKit.rapor({ di: app });
   document.getElementById("btnCetak").onclick=()=>window.print();
   document.getElementById("btnUlangSemua").onclick=()=>{
     if(!confirm("Mulai ulang dengan mitra lain? Kemajuan yang tersimpan di browser ini akan dihapus dan tidak bisa dikembalikan.\n\nTekan \u201cSimpan progres\u201d dulu kalau masih dibutuhkan.")) return;
     hapusTersimpan(); S=null; layarMulai();
   };
   document.getElementById("btnUnduh").onclick=()=>{
-    const t=[`LAPORAN SIMULASI PEMASARAN DIGITAL — STUDIO UMKM`,
-      `Nama: ${S.nama}   Kelas: ${S.kelas}`,
-      `Mitra: ${m.nama} (${m.kategori})`,
-      `Nilai simulasi: ${total.toFixed(1)} (${huruf(total)})`,
-      ``,`Capaian per Sub-CPMK (bobot RPS):`,
-      ...Object.keys(BOBOT).map(k=>`  Sub-CPMK ${k} (${BOBOT[k]}%): ${per[k].toFixed(1)}%`),
-      ``,`Akun mitra: pengikut ${S.metrik.pengikut}, ER ${S.metrik.er.toFixed(1)}%, jangkauan ${S.metrik.jangkauan}, pesanan ${S.metrik.pesanan}/minggu, konsistensi ${S.metrik.konsistensi}/100`,
-      `Petunjuk dibuka: ${S.petunjukDipakai} kali`,
-      ``,`Rincian per langkah:`,
-      ...S.riwayat.map(x=>`  Minggu ${x.minggu} · ${x.sub}: ${x.dapat}/${x.maks}`),
-      ``,`Prioritas latihan: ${lemah.map(k=>"Sub-CPMK "+k).join(", ")}`
-    ].join("\n");
+    const t=teksLaporan();
     unduh(t, `laporan-simulasi-${S.nama.replace(/\s+/g,"-").toLowerCase()}.txt`, "text/plain");
   };
+}
+/* Laporan dalam teks biasa: untuk Unduh laporan, dan untuk Copy semua teks di rapor lab-kit. */
+function teksLaporan(){
+  const {per,total}=nilaiAkhir(), m=mitra();
+  const lemah=Object.keys(per).sort((a,b)=>per[a]-per[b]).slice(0,3);
+  return [`LAPORAN SIMULASI PEMASARAN DIGITAL — STUDIO UMKM`,
+    `Nama: ${S.nama}   Kelas: ${S.kelas}`,
+    `Mitra: ${m.nama} (${m.kategori})`,
+    `Nilai simulasi: ${total.toFixed(1)} (${huruf(total)})`,
+    ``,`Capaian per Sub-CPMK (bobot RPS):`,
+    ...Object.keys(BOBOT).map(k=>`  Sub-CPMK ${k} (${BOBOT[k]}%): ${per[k].toFixed(1)}%`),
+    ``,`Akun mitra: pengikut ${S.metrik.pengikut}, ER ${S.metrik.er.toFixed(1)}%, jangkauan ${S.metrik.jangkauan}, pesanan ${S.metrik.pesanan}/minggu, konsistensi ${S.metrik.konsistensi}/100`,
+    `Petunjuk dibuka: ${S.petunjukDipakai} kali`,
+    ``,`Rincian per langkah:`,
+    ...S.riwayat.map(x=>`  Minggu ${x.minggu} · ${x.sub}: ${x.dapat}/${x.maks}`),
+    ``,`Prioritas latihan: ${lemah.map(k=>"Sub-CPMK "+k).join(", ")}`
+  ].join("\n");
 }
 function unduh(isi,nama,tipe){
   const a=document.createElement("a");
@@ -1223,6 +1293,7 @@ function kotakTeks(judul, keterangan, isi, muat){
       let d=null;
       try { d = JSON.parse(bg.querySelector("#ktTa").value.trim()); } catch(e){}
       if(!sahProgres(d)){ alert("Teks itu tidak dikenali sebagai progres Studio UMKM. Pastikan seluruh isi berkas tersalin, termasuk tanda kurung kurawal."); return; }
+      if(d.labkit && window.LabKit) LabKit.impor(d.labkit); delete d.labkit;
       S=d; simpanOtomatis(); tutup(); render();
     };
   } else {
@@ -1241,12 +1312,15 @@ function kotakTeks(judul, keterangan, isi, muat){
     };
   }
 }
-document.getElementById("btnCara").onclick=caraBermain;
+if(window.LabKit){ LabKit.pasang(PANDUAN); document.getElementById("btnCara").onclick=()=>LabKit.buka("cara"); }
+else document.getElementById("btnCara").hidden=true;
 document.getElementById("btnSimpan").onclick=()=>{
   if(!S){ alert("Mulai permainan dulu."); return; }
+  const isi=JSON.parse(JSON.stringify(S));
+  if(window.LabKit) isi.labkit = LabKit.ekspor();
   kotakTeks("Simpan progres",
-    "Kemajuanmu sudah tersimpan otomatis di browser ini. Kotak di bawah dipakai kalau kamu ingin <b>mengumpulkan tugas</b> atau <b>pindah perangkat</b>. Di iPhone dan iPad tombol download biasanya tidak berfungsi \u2014 pakai Copy.",
-    JSON.stringify(S,null,2), false);
+    "Kemajuan Anda sudah tersimpan otomatis di browser ini. Kotak di bawah dipakai kalau Anda ingin <b>mengumpulkan tugas</b> atau <b>pindah perangkat</b>. Di iPhone dan iPad tombol download biasanya tidak berfungsi \u2014 pakai Copy.",
+    JSON.stringify(isi,null,2), false);
 };
 document.getElementById("btnMuat").onclick=()=>{
   kotakTeks("Muat progres",
@@ -1259,6 +1333,7 @@ document.getElementById("fileMuat").onchange=e=>{
   const fr=new FileReader();
   fr.onload=()=>{ try{ const d=JSON.parse(fr.result);
       if(!d.mitraId||!d.skor) throw new Error("bukan berkas progres");
+      if(d.labkit && window.LabKit) LabKit.impor(d.labkit); delete d.labkit;
       S=d; simpanOtomatis(); render(); }
     catch(err){ alert("Berkas tidak bisa dibaca sebagai progres Studio UMKM. Pilih berkas .json hasil tombol Simpan progres."); } };
   fr.readAsText(f);
@@ -1290,7 +1365,7 @@ function htmlPanelDosen(){
   <h3>Mengubah isi</h3>
   <p>Seluruh materi ada di dalam satu berkas ini. Data mitra berada pada konstanta <code>MITRA</code>, dan seluruh soal pada konstanta <code>MISI</code>.
   Setiap langkah memakai satu dari tujuh tipe: <code>single</code>, <code>multi</code>, <code>urut</code>, <code>pasangan</code>, <code>alokasi</code>, <code>angka</code>, <code>gabung</code>.
-  Menambah soal berarti menambah satu objek langkah, tanpa mengubah mesin permainannya.</p>`;
+  Menambah soal berarti menambah satu objek langkah, tanpa mengubah mesin permainannya. Beri setiap langkah nama singkat di <code>apa</code>, misalnya "Target pasar": nama itu muncul di kartu umpan balik dan di rapor akhir.</p>`;
 }
 
 /* ---------- pembuka: lanjutkan kalau ada kemajuan tersimpan ---------- */
