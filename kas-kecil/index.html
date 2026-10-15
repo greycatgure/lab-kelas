@@ -299,6 +299,7 @@ input[type=text]{width:100%; font-family:var(--serif); font-size:1rem; padding:8
 <main id="stage" tabindex="-1"></main>
 <div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast" hidden></div>
+<script src="../lab-kit/kit.js"></script>
 <script>
 /* =======================================================================
    LACI KAS KECIL \u2014 MINGGU PERTAMA (v2)
@@ -746,6 +747,7 @@ function habisSabar() {
   wajah("marah", true); goyang();
   ketik(harusBayar ? "Lama sekali! Saya laporkan ke Pak Hendra." : "Ya sudah, saya urus sendiri.");
   S.log.push({ ev: S.ev, aksi: "lewat", benar: false, poin: 0 });
+  if (window.LabKit) LabKit.umpan({ misi: "ev" + S.ev, butir: [{ ok: false, apa: JENIS[e.tipe] || "Permintaan", bobot: 5, kenapa: "Kamu terlalu lama memutuskan.", saran: "Putuskan sebelum kesabaran orang itu habis." }] });
   var sp = harusBayar ? ubahRep(-15, ORANG[e.orang].nm + " menunggu terlalu lama.") : null;
   S.ev++; save(); paintHud();
   el("aksi").innerHTML = '<div class="fb no"><h3>Kesabaran habis</h3><p style="margin:0">' + esc(ORANG[e.orang].nm) +
@@ -964,11 +966,12 @@ function nilai(e, aksi, v, alasan) {
     : (benarAksi ? (e.tipe === "pinjam" ? "Hmm\u2026 ya sudah, aku ke bagian keuangan saja." : "Oh, begitu. Baik, nanti saya lengkapi.") : "Lho, ini kan sah! Saya laporkan ke Pak Hendra."));
 
   var akhirHari = S.ev >= S.plan.length || S.plan[S.ev].hari !== e.hari;
-  el("aksi").innerHTML = '<div class="fb ' + (ok ? "ok" : setengah ? "part" : "no") + '"><span class="pts">+' + poin + " / 10</span>" +
+  el("aksi").innerHTML = (window.LabKit ? '<div id="kartu-aksi"></div>' : '<div class="fb ' + (ok ? "ok" : setengah ? "part" : "no") + '"><span class="pts">+' + poin + " / 10</span>" +
     "<h3>" + (ok ? "Tepat" : setengah ? "Hampir tepat" : "Keputusan keliru") + "</h3><ul>" +
     catat.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul>" +
-    '<p style="margin:9px 0 0;font-size:.93rem">' + esc(e.pelajaran) + "</p></div>" +
+    '<p style="margin:9px 0 0;font-size:.93rem">' + esc(e.pelajaran) + "</p></div>") +
     '<div class="row"><button class="btn amb" id="bNext">' + (akhirHari ? "Tutup laci hari ini" : "Panggil berikutnya") + "</button></div>";
+  if (window.LabKit) { var u = umpanAksi(e, aksi, alasan, alasanBenar, v, benarAksi, poin, catat); u.di = el("kartu-aksi"); LabKit.umpan(u); }
   el("bNext").onclick = function () { if (repSp) repSp(lanjutAntrian); else lanjutAntrian(); };
 }
 function alasanTeks(k) { for (var i = 0; i < ALASAN.length; i++) if (ALASAN[i].k === k) return ALASAN[i].t; return k; }
@@ -1044,6 +1047,7 @@ function tutupBuku(h) {
     var a = angka(el("t1").value), b = angka(el("t2").value), cash = isiLaci(S.laci), bk = sumBukti();
     var ok1 = a === cash, ok2 = b === bk;
     S.tutup[h] = { a: a, b: b, ok: [ok1, ok2] };
+    if (window.LabKit) LabKit.umpan({ misi: "tutup-" + h, butir: hitunganLaci(ok1, ok2) });
     var teguran = !(ok1 && ok2);
     if (teguran) S.teguran++;
     save();
@@ -1125,6 +1129,7 @@ function pemeriksaan(kapan) {
     var a = angka(el("p1").value), b = angka(el("p2").value);
     var ok = [a === P.cash, b === P.semua];
     S.audit[kapan] = { a: a, b: b, ok: ok };
+    if (window.LabKit) LabKit.umpan({ misi: "periksa-" + kapan, butir: hitunganLaci(ok[0], ok[1]) });
     save(); el("bP").disabled = true;
     el("hP").innerHTML = '<div class="fb ' + (ok[0] && ok[1] ? "ok" : "no") + '"><h3>Hitunganmu</h3><ul>' +
       "<li>Uang di laci: " + (a == null ? "kosong" : rp(a)) + (ok[0] ? " \u2014 tepat." : " \u2014 seharusnya " + rp(P.cash) + ".") + "</li>" +
@@ -1259,29 +1264,94 @@ function badgeLines() {
     return S.badges.indexOf(b.id) >= 0 ? "Badge " + b.t + ": dapat. " + b.d + "." : "Badge " + b.t + " belum dapat. Syaratnya: " + b.d.charAt(0).toLowerCase() + b.d.slice(1) + ".";
   });
 }
-function howTo() {
-  modal("<h2>Cara bermain</h2>" +
-    "<h3>Nilai akhir</h3>" +
-    "<p>Nilai akhir paling tinggi 100. Isinya tiga bagian: keputusan 50, pembukuan 30, dan reputasi 20.</p>" +
-    '<ul class="how">' +
-    "<li><b>Keputusan</b> Tiap permintaan bernilai sampai 10 poin. Bayar yang benar: 5, jumlah tepat 3, kelompok tepat 2. Tolak yang benar: 5, alasan tepat 5. Keputusan keliru atau terlalu lama: 0.</li>" +
-    "<li><b>Pembukuan</b> Ada 17 hitungan saat tutup kas harian dan dua pemeriksaan. Makin banyak yang benar, makin tinggi nilainya.</li>" +
-    "<li><b>Reputasi</b> Reputasi akhirmu, 0 sampai 100, dibagi 5.</li></ul>" +
-    "<h3>Potongan</h3>" +
-    "<p>Uang pribadi yang hilang memotong 1 poin tiap Rp25.000, paling banyak 30 poin. Tiap surat peringatan memotong 12 poin.</p>" +
-    "<p>Surat peringatan juga membatasi nilai. Satu surat: nilai paling tinggi 89. Dua surat: paling tinggi 74. Tiga surat: kamu diberhentikan.</p>" +
-    '<h3>Predikat</h3><ul class="how"><li><b>A</b> 90 ke atas: Pemegang Kas Teladan</li><li><b>B</b> 75 ke atas: Pemegang Kas Andal</li>' +
-    "<li><b>C</b> 60 ke atas: Masih Perlu Teliti</li><li><b>D</b> di bawah 60: Ulangi Minggu Ini</li></ul>" +
-    "<h3>Reputasi</h3>" +
-    "<p>Reputasi mulai dari 100. Naik 2 tiap pembayaran yang benar. Turun 18 kalau pengeluaran sah ditolak, 15 kalau orang yang harus dibayar menunggu terlalu lama, dan 5 kalau uang yang dibayar kurang.</p>" +
-    "<p>Kalau reputasi turun di bawah 40, kamu mendapat surat peringatan.</p>" +
-    '<h3>Badge</h3><p>Badge diberikan di akhir minggu, saat rapor dibuka.</p><ul class="how">' + BADGES.map(function (b) {
-      var got = S.badges.indexOf(b.id) >= 0;
-      return "<li" + (got ? ' class="on"' : "") + "><b>" + esc(b.t) + "</b> " + esc(b.d) + "." + (got ? " (sudah dapat)" : "") + "</li>";
-    }).join("") + "</ul>" +
-    "<h3>Tersimpan di mana</h3><p>Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export, lalu Import di perangkat baru.</p>" +
-    '<div class="row"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
+/* ---------------- cara bermain, kamus, umpan balik: lab-kit ----------------
+   Kata-kata lab ini; lab-kit/kit.js yang menampilkannya. Angka di aturan
+   harus sama dengan yang dipakai skor() dan rapor(). Tanpa kit, lab ini
+   jalan dan menilai sama. */
+function aturanKas() {
+  return [
+    { judul: "Nilai akhir", teks: "Nilai akhir paling tinggi 100. Isinya tiga bagian: keputusan 50, pembukuan 30, dan reputasi 20.",
+      isi: ["Keputusan: tiap permintaan bernilai sampai 10 poin. Bayar yang benar: 5, jumlah tepat 3, kelompok tepat 2. Tolak yang benar: 5, alasan tepat 5. Keputusan keliru atau terlalu lama: 0.",
+            "Pembukuan: ada 17 hitungan saat tutup kas harian dan dua pemeriksaan. Makin banyak yang benar, makin tinggi nilainya.",
+            "Reputasi: reputasi akhirmu, 0 sampai 100, dibagi 5."] },
+    { judul: "Potongan", teks: "Uang pribadi yang hilang memotong 1 poin tiap Rp25.000, paling banyak 30 poin. Tiap surat peringatan memotong 12 poin." },
+    { teks: "Surat peringatan juga membatasi nilai. Satu surat: nilai paling tinggi 89. Dua surat: paling tinggi 74. Tiga surat: kamu diberhentikan." },
+    { judul: "Predikat", isi: ["A, 90 ke atas: Pemegang Kas Teladan", "B, 75 ke atas: Pemegang Kas Andal", "C, 60 ke atas: Masih Perlu Teliti", "D, di bawah 60: Ulangi Minggu Ini"] },
+    { judul: "Reputasi", teks: "Reputasi mulai dari 100. Naik 2 tiap pembayaran yang benar. Turun 18 kalau pengeluaran sah ditolak, 15 kalau orang yang harus dibayar menunggu terlalu lama, dan 5 kalau uang yang dibayar kurang." },
+    { teks: "Kalau reputasi turun di bawah 40, kamu mendapat surat peringatan." },
+    { judul: "Badge", teks: "Badge diberikan di akhir minggu, saat rapor dibuka.", isi: BADGES.map(function (b) { return b.t + ": " + b.d + "."; }) },
+    { judul: "Tersimpan di mana", teks: "Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export, lalu Import di perangkat baru." }
+  ];
 }
+var PANDUAN = {
+  id: "lacikaskecil", nama: "Laci Kas Kecil", warna: "#8C5709",
+  langkah: [
+    { judul: "Pemegang kas", teks: "Kamu memegang kas kecil PT Maju Bersama selama satu minggu." },
+    { judul: "Periksa buktinya", teks: "Orang datang membawa permintaan dan bukti. Periksa buktinya dulu." },
+    { judul: "Bayar atau tolak", teks: "Pilih bayar atau tolak. Kalau menolak, pilih alasannya." },
+    { judul: "Hitung laci", teks: "Tiap sore, hitung isi laci. Rabu dan Jumat ada pemeriksaan." },
+    { judul: "Surat peringatan", teks: "Tiga surat peringatan berarti diberhentikan. Ragu? Buka Buku aturan." }
+  ],
+  aturan: aturanKas,
+  kamus: [
+    { istilah: "Kas kecil", arti: "Uang tunai di laci kantor untuk pengeluaran operasional yang kecil, rutin, atau mendesak." },
+    { istilah: "Imprest", arti: "Cara mengelola kas kecil dengan dana tetap, di sini Rp3.000.000. Yang terpakai diisi kembali sesuai bukti." },
+    { istilah: "Bukti kas keluar", arti: "Voucher yang kamu isi setiap membayar dari kas kecil: jumlah dan kelompok biayanya." },
+    { istilah: "Bukti sah", arti: "Nota atau kuitansi tanpa coretan, atas nama yang benar, dan tidak lebih dari 7 hari." },
+    { istilah: "Batas pengeluaran", arti: "Paling banyak Rp500.000 per transaksi. Di atas itu, pembayaran tidak lewat kas kecil." },
+    { istilah: "Pecah bukti", arti: "Satu pembelian dibagi menjadi beberapa bukti kecil supaya tidak melewati batas. Tidak boleh dibayar." },
+    { istilah: "Bukti ganda", arti: "Bukti yang sudah pernah dibayar, lalu diajukan lagi." },
+    { istilah: "Pinjaman dari kas", arti: "Meminjam uang kas kecil. Tidak boleh, oleh siapa pun." },
+    { istilah: "Pengeluaran pribadi", arti: "Belanja untuk keperluan sendiri, bukan untuk operasional kantor." },
+    { istilah: "Kelompok biaya", arti: "Golongan pengeluaran di voucher, misalnya ATK dan cetak, atau konsumsi dan rapat." },
+    { istilah: "Tutup kas", arti: "Menghitung uang di laci dan jumlah bukti di akhir hari." },
+    { istilah: "Selisih", arti: "Beda antara uang yang seharusnya ada dan uang yang benar-benar ada di laci." },
+    { istilah: "Pemeriksaan", arti: "Hitungan laci dan bukti di depan Bu Ratna, hari Rabu dan Jumat." },
+    { istilah: "Berita acara", arti: "Catatan resmi hasil pemeriksaan: isi laci, bukti yang diakui, dan selisihnya." },
+    { istilah: "Surat peringatan", arti: "Teguran tertulis dari bagian SDM. Tiga surat berarti diberhentikan." }
+  ],
+  refleksi: [
+    "Permintaan mana yang paling sulit kamu tolak, dan kenapa?",
+    "Kalau laci selisih, langkah apa yang kamu lakukan lebih dulu?",
+    "Aturan mana di Buku aturan yang paling sering dilanggar orang kantor?"
+  ],
+  teksRapor: function () { return el("repT") ? el("repT").value : ""; }
+};
+// The kind of each request: its name on the card and in the report, and what to do instead.
+var JENIS = { sah: "Pengeluaran sah", pinjam: "Permintaan pinjam", tidaksah: "Bukti tidak sah", pecah: "Bukti dipecah", batas: "Di atas batas",
+              tanpabukti: "Tanpa bukti", pribadi: "Pengeluaran pribadi", ganda: "Bukti ganda", setuju: "Tanpa persetujuan atasan",
+              lebih: "Minta lebih dari nota" };
+var SARAN = {
+  sah: "Bukti yang sah dibayar sesuai angka di bukti, bukan angka yang diminta.",
+  pinjam: "Kas kecil tidak pernah dipinjamkan, siapa pun yang meminta.",
+  tidaksah: "Periksa coretan, nama, dan tanggal bukti sebelum membayar.",
+  pecah: "Dua bukti kecil untuk satu pembelian dihitung sebagai satu pembelian besar.",
+  batas: "Pembayaran di atas Rp500.000 tidak lewat kas kecil.",
+  tanpabukti: "Tanpa bukti, tidak ada pembayaran.",
+  pribadi: "Pengeluaran pribadi bukan urusan kas kantor.",
+  ganda: "Periksa apakah bukti ini sudah pernah dibayar.",
+  setuju: "Minta persetujuan atasan dulu, baru bayar.",
+  lebih: "Hitung ulang rincian nota, lalu bayar sesuai bukti, bukan sesuai permintaan."
+};
+/* The card after a request. Here the lab says what the right decision was
+   (PANDUAN.md, P5): a decision cannot be redone, and the next week is new. */
+function umpanAksi(e, aksi, alasan, alasanBenar, v, benarAksi, poin, catat) {
+  var jenis = JENIS[e.tipe] || "Permintaan", butir = [];
+  butir.push({ ok: benarAksi, apa: jenis, bobot: 5, saran: SARAN[e.tipe] || "Baca lagi Buku aturan sebelum memutuskan.",
+               kenapa: benarAksi ? (aksi === "bayar" ? "Pengeluaran ini memang boleh dibayar." : "Permintaan ini memang harus ditolak.") : catat[0] });
+  if (benarAksi && aksi === "bayar") {
+    butir.push({ ok: v.jumlah === e.jumlah, apa: "Jumlah di voucher", bobot: 3, kenapa: catat[0], saran: "Tulis jumlah yang tertera di bukti, bukan jumlah yang diminta." });
+    butir.push({ ok: v.kat === e.kat, apa: "Kelompok biaya", bobot: 2, kenapa: catat[1], saran: "Cocokkan barang di bukti dengan kelompok biayanya." });
+  }
+  if (benarAksi && aksi !== "bayar") butir.push({ ok: alasan === alasanBenar, apa: "Alasan menolak", bobot: 5, kenapa: catat[0], saran: "Pilih alasan yang paling tepat, bukan sekadar yang benar." });
+  return { misi: "ev" + (S.ev - 1), judul: jenis, nilai: "+" + poin + " / 10", hasil: benarAksi && poin >= 10 ? "benar" : benarAksi ? "sebagian" : "salah",
+           butir: butir, tips: e.pelajaran };
+}
+function hitunganLaci(ok1, ok2) {
+  return [{ ok: ok1, apa: "Menghitung uang di laci", bobot: 2, saran: "Hitung uang di laci lembar demi lembar, lalu jumlahkan." },
+          { ok: ok2, apa: "Menjumlah bukti", bobot: 2, saran: "Jumlahkan semua bukti yang sudah dibayar, satu per satu." }];
+}
+function caraBuka() { if (window.LabKit) LabKit.buka("cara"); }
 function tutupBadge() {
   var tegas = true, atasan = false, teliti = true, pas = true, adaPinjam = false;
   for (var i = 0; i < S.plan.length; i++) {
@@ -1336,6 +1406,7 @@ function rapor() {
   el("repT").value = L.join("\n");
   el("bCp").onclick = function () { salin("repT"); };
   el("bBaru2").onclick = mingguBaru;
+  if (window.LabKit) LabKit.rapor({ di: el("stage") });
   if (!dipecat && sk.total >= 90) konfeti();
 }
 
@@ -1348,7 +1419,9 @@ function salin(id) {
   toast(ok ? "Tersalin. Tempel ke WhatsApp, email, atau LMS." : "Tekan lama di kotak teks, lalu Select All \u2192 Copy.");
 }
 function exportDialog() {
-  var json = JSON.stringify(S);
+  var isi = JSON.parse(JSON.stringify(S));
+  if (window.LabKit) isi.labkit = LabKit.ekspor();
+  var json = JSON.stringify(isi);
   modal("<h2>Export jawaban</h2><p>Di iPhone dan iPad tombol download biasanya tidak berfungsi \u2014 pakai Copy.</p>" +
     '<div class="row"><button class="btn amb" id="eC">Copy semua teks</button><button class="btn ghost" id="eD">Download .json</button></div>' +
     '<textarea class="rep" id="eT" rows="8">' + esc(json) + '</textarea><div class="row"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
@@ -1366,7 +1439,7 @@ function importDialog() {
     '<input type="file" id="iF" accept="application/json,text/plain,.json" style="margin-bottom:10px">' +
     '<textarea class="rep" id="iT" rows="6"></textarea><div class="row"><button class="btn amb" id="iG">Muat</button><button class="btn ghost" onclick="closeModal()">Batal</button></div>');
   function muat(t) {
-    try { var o = JSON.parse(t); if (!o || o.v !== 2 || !o.laci || !o.plan) throw 0; S = o; save(); closeModal(); jalur(); toast("Jawaban dimuat."); }
+    try { var o = JSON.parse(t); if (!o || o.v !== 2 || !o.laci || !o.plan) throw 0; if (o.labkit && window.LabKit) LabKit.impor(o.labkit); delete o.labkit; S = o; save(); closeModal(); jalur(); toast("Jawaban dimuat."); }
     catch (e) { toast("Teks tidak dikenali sebagai progres Laci Kas Kecil."); }
   }
   el("iF").onchange = function () { if (!this.files || !this.files[0]) return; var r = new FileReader(); r.onload = function () { muat(r.result); }; r.readAsText(this.files[0]); };
@@ -1386,7 +1459,7 @@ function jalur() {
 load();
 el("modal").addEventListener("click", function (e) { if (e.target === el("modal")) closeModal(); });
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
-el("btnHow").onclick = howTo;
+if (window.LabKit) { LabKit.pasang(PANDUAN); el("btnHow").onclick = caraBuka; } else el("btnHow").hidden = true;
 el("btnSop").onclick = function () { bacaSop(false); };
 el("btnRapor").onclick = function () { if (S.tahap === "selesai" || S.tahap === "dipecat") rapor(); else toast("Rapor tersedia setelah pemeriksaan Jumat sore."); };
 el("btnExport").onclick = exportDialog;

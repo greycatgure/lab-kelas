@@ -764,7 +764,15 @@ no more than 4 KB larger than today.
 - [ ] **17. Ruang Usaha.** Also: the same, 16 terms.
 - [ ] **18. Meja Sekretaris.** Also: the same, 18 terms; "tugas" throughout.
 - [ ] **19. Studio Kode.** Also: Buku acuan is untouched.
-- [ ] **20. Laci Kas Kecil.** Also: the three mistakes are by kind of request.
+- [x] **20. Laci Kas Kecil.** Also: the three mistakes are by kind of request.
+  **Done 15 Oct 2026**, before tasks 15 to 19. The card after a request
+  takes the place of the lab's own box (kept without the kit), and still
+  names the right decision, as P5 keeps here. The test found a tenth kind of
+  request the plan did not list, "Minta lebih dari nota" (asking for more
+  than the receipt), and it has its name and advice too. A request left too
+  long, and the cash counts at closing and at the checks, keep the lab's own
+  boxes and are recorded for the report. The Kamus has 15 terms: the 14 of
+  section 4.7 and Imprest, which Buku aturan names.
 - [x] **21. Hitung Kios.** Also: the lab notes the step of each mistake; a
   save from today, without that note, still opens.
   **Done 15 Oct 2026**, before tasks 15 to 20 since it does not wait for P5.

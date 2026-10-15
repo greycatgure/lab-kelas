@@ -380,6 +380,71 @@
     ok(/if \(window\.LabKit\) isi\.labkit = LabKit\.ekspor\(\);/.test(page) && /if \(o\.labkit && window\.LabKit\) LabKit\.impor\(o\.labkit\); delete o\.labkit; S = o;/.test(page), "Export and Import");
   });
 
+  /* ---- Task 20: Laci Kas Kecil ---------------------------------------------------
+     Moved here from kantor/tests.js with the lab. It keeps saying what the
+     right decision was (PANDUAN.md, P5): a decision cannot be redone. */
+  test("kas: loads the kit by its one line, guards every call, and keeps no pop-up of its own", function () {
+    var page = text("kas-kecil/index.html");
+    usesKitProperly(page, "kas-kecil");
+    ok(!/function howTo\(\)/.test(page), "its own Cara bermain is still there beside the kit's");
+    ok(/if \(window\.LabKit\) \{ LabKit\.pasang\(PANDUAN\); el\("btnHow"\)\.onclick = caraBuka; \} else el\("btnHow"\)\.hidden = true;/.test(page), "the button Cara bermain does not open the kit, or shows without it");
+  });
+  test("kas: the rules give the numbers the lab marks with", function () {
+    var page = text("kas-kecil/index.html"), skor = labPart(page, /function skor\(\) \{[\s\S]*?\n\}/, "skor"), rapor = labPart(page, /function rapor\(\) \{[\s\S]*?\n\}/, "rapor");
+    var box = labBox(page, ["var BADGES", "aturanKas"]), all = JSON.stringify(box.aturanKas());
+    equal(box.aturanKas().filter(function (r) { return r.judul; }).map(function (r) { return r.judul; }), ["Nilai akhir", "Potongan", "Predikat", "Reputasi", "Badge", "Tersimpan di mana"], "parts");
+    ok(/\(S\.plan\.length \* 10\) \* 50\)/.test(skor) && /var maks = 4 \* 2 \+ 4 \+ 5;/.test(skor) && /\/ maks \* 30\)/.test(skor) && /S\.rep \/ 100 \* 20\)/.test(skor), "the three parts of the mark changed");
+    ok(/keputusan 50, pembukuan 30, dan reputasi 20/.test(all) && /ada 17 hitungan/.test(all) && /0 sampai 100, dibagi 5/.test(all), "the rules give other parts");
+    ok(/Math\.min\(30, Math\.round\(\(S\.ditanggung \|\| 0\) \/ 25000\)\)/.test(skor) && /var potSp = S\.sp \* 12;/.test(skor) && /1 poin tiap Rp25\.000, paling banyak 30 poin\. Tiap surat peringatan memotong 12 poin\./.test(all), "the deductions");
+    ok(/poin \+= 5;\s*if \(v\.jumlah === e\.jumlah\) \{ poin \+= 3;/.test(page) && /if \(v\.kat === e\.kat\) \{ poin \+= 2;/.test(page) && /poin \+= 5;\s*if \(alasan === alasanBenar\) \{ poin \+= 5;/.test(page) &&
+       /Bayar yang benar: 5, jumlah tepat 3, kelompok tepat 2\. Tolak yang benar: 5, alasan tepat 5\./.test(all), "what a request is worth");
+    ok(/var batasNilai = S\.sp >= 2 \? 74 : S\.sp === 1 \? 89 : 100;/.test(rapor) && /Satu surat: nilai paling tinggi 89\. Dua surat: paling tinggi 74\. Tiga surat: kamu diberhentikan\./.test(all), "the cap by warnings");
+    [[90, "A", "Pemegang Kas Teladan"], [75, "B", "Pemegang Kas Andal"], [60, "C", "Masih Perlu Teliti"]].forEach(function (g) {
+      ok(new RegExp("t >= " + g[0] + " \\? \\{ h: \"" + g[1] + "\", nm: \"" + g[2] + "\"").test(rapor) && all.indexOf(g[1] + ", " + g[0] + " ke atas: " + g[2]) >= 0, "grade " + g[1]);
+    });
+    ok(/rep: 100, repSp: false/.test(page) && /ubahRep\(\+2\);/.test(page) && /ubahRep\(-18, /.test(page) && /ubahRep\(-15, /.test(page) && /ubahRep\(-5\);/.test(page) && /if \(S\.rep < 40 && !S\.repSp\)/.test(page) &&
+       /Reputasi mulai dari 100\. Naik 2 tiap pembayaran yang benar\. Turun 18 kalau pengeluaran sah ditolak, 15 kalau orang yang harus dibayar menunggu terlalu lama, dan 5 kalau uang yang dibayar kurang\./.test(all), "reputation");
+    equal(box.aturanKas()[6].isi.length, box.BADGES.length, "every badge with its condition");
+  });
+  test("kas: the report still says where the mark comes from, and why each badge did or did not come", function () {
+    var page = text("kas-kecil/index.html"), rapor = labPart(page, /function rapor\(\) \{[\s\S]*?\n\}/, "rapor");
+    ok(rapor.indexOf("var asal = dariMana(sk, batasNilai, dipecat);") > 0 && rapor.indexOf("var asal = dariMana(") < rapor.indexOf("sk.total = t;"), "the lines are worked out after the mark was capped");
+    ok(/<h3>Dari mana nilai ini<\/h3>/.test(rapor) && /id="badgeWhy"/.test(rapor), "the report's own explanation is gone");
+    ok(/if \(window\.LabKit\) LabKit\.rapor\(\{ di: el\("stage"\) \}\);/.test(rapor) && /teksRapor: function \(\) \{ return el\("repT"\) \? el\("repT"\)\.value : ""; \}/.test(page), "the kit's three parts, or the copied text");
+    ok(/if \(window\.LabKit\) isi\.labkit = LabKit\.ekspor\(\);/.test(page) && /if \(o\.labkit && window\.LabKit\) LabKit\.impor\(o\.labkit\); delete o\.labkit; S = o;/.test(page), "Export and Import");
+  });
+  test("kas: the card after a request, by its kind; a wrong decision names the right one, as P5 keeps here", function () {
+    var page = text("kas-kecil/index.html"), K = LabKit._;
+    var box = labBox(page, ["var JENIS", "var SARAN", "umpanAksi", "hitunganLaci"], { S: { ev: 5 } });
+    var kinds = (page.match(/tipe: "(\w+)"|e\.tipe = "(\w+)"/g) || []).map(function (t) { return /"(\w+)"/.exec(t)[1]; });
+    kinds.forEach(function (t) { ok(box.JENIS[t] && box.SARAN[t], "no name or advice for the kind " + t); });
+    equal(Object.keys(box.JENIS).sort(), Object.keys(box.SARAN).sort(), "names and advice");
+    var e = { tipe: "sah", jumlah: 45000, kat: 1, pelajaran: "Bayar sesuai bukti." };
+    var paid = box.umpanAksi(e, "bayar", "", "", { jumlah: 50000, kat: 1 }, true, 7, ["Jumlah di voucher Rp50.000, seharusnya Rp45.000.", "Kelompok tepat: Konsumsi dan rapat."]);
+    equal(K.periksaUmpan(paid), "", "the kit would refuse the card");
+    equal([paid.hasil, paid.nilai, paid.misi, paid.tips, paid.butir.map(function (b) { return [b.ok, b.apa]; })],
+      ["sebagian", "+7 / 10", "ev4", "Bayar sesuai bukti.", [[true, "Pengeluaran sah"], [false, "Jumlah di voucher"], [true, "Kelompok biaya"]]], "paid, with the wrong amount");
+    var wrong = box.umpanAksi({ tipe: "pinjam", pelajaran: "x" }, "bayar", "", "pinjam", { jumlah: 1, kat: 0 }, false, 0, ["Seharusnya ditolak: kas kecil tidak boleh dipinjam, oleh siapa pun."]);
+    equal([wrong.hasil, wrong.butir.length, wrong.butir[0].apa, wrong.butir[0].kenapa, wrong.butir[0].saran],
+      ["salah", 1, "Permintaan pinjam", "Seharusnya ditolak: kas kecil tidak boleh dipinjam, oleh siapa pun.", "Kas kecil tidak pernah dipinjamkan, siapa pun yang meminta."], "a loan paid out");
+    var reason = box.umpanAksi({ tipe: "batas", pelajaran: "x" }, "tolak", "pecah", "batas", null, true, 5, ["Keputusan benar, alasan yang lebih tepat: Melebihi batas Rp500.000 per transaksi."]);
+    equal(reason.butir.map(function (b) { return [b.ok, b.apa]; }), [[true, "Di atas batas"], [false, "Alasan menolak"]], "refused, for a weaker reason");
+    equal(box.hitunganLaci(true, false).map(function (b) { return [b.ok, b.apa]; }), [[true, "Menghitung uang di laci"], [false, "Menjumlah bukti"]], "the cash count");
+    var dec = labPart(page, /var alasanBenar = e\.benar === "cek"[\s\S]*?\n\}/, "the decision");
+    ok(/if \(window\.LabKit\) \{ var u = umpanAksi\(e, aksi, alasan, alasanBenar, v, benarAksi, poin, catat\); u\.di = el\("kartu-aksi"\); LabKit\.umpan\(u\); \}/.test(dec), "the card is not shown after a decision");
+    ok(/\(window\.LabKit \? '<div id="kartu-aksi"><\/div>' : '<div class="fb '/.test(dec), "without the kit, the lab's own box is not shown");
+    equal((page.match(/if \(window\.LabKit\) LabKit\.umpan\(\{ misi: "(ev|tutup-|periksa-)/g) || []).length, 3, "a request left too long, or a cash count, is not recorded for the report");
+  });
+  test("kas: Cara bermain's steps, its Kamus beside Buku aturan, and three questions", function () {
+    var page = text("kas-kecil/index.html"), box = labBox(page, ["var BADGES", "aturanKas", "var PANDUAN"], { el: function () { return null; } }), P = box.PANDUAN;
+    equal([P.id, P.warna, P.langkah.length, P.refleksi.length], ["lacikaskecil", "#8C5709", 5, 3], "the block");
+    sentencesShort(P.langkah.map(function (l) { return l.teks; }).concat(P.refleksi), "kas");
+    var terms = P.kamus.map(function (t) { return t.istilah; });
+    ["Kas kecil", "Bukti kas keluar", "Bukti sah", "Batas pengeluaran", "Pecah bukti", "Bukti ganda", "Pinjaman dari kas", "Pengeluaran pribadi", "Kelompok biaya", "Tutup kas", "Selisih", "Pemeriksaan", "Berita acara", "Surat peringatan"].forEach(function (t) { ok(terms.indexOf(t) >= 0, "the Kamus has no " + t); });
+    ok(/Rp500\.000/.test(JSON.stringify(P.kamus)) && /Melebihi batas Rp500\.000 per transaksi/.test(page), "the limit in the Kamus is not the lab's");
+    ok(/function bacaSop\(/.test(page) && /<button id="btnSop">Buku aturan<\/button>/.test(page), "Buku aturan is gone");
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;
