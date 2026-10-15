@@ -2112,75 +2112,7 @@
     });
   });
 
-  /* Studio Kode marks code by running it: a base mark from the checks that
-     pass, less a penalty for many runs and for the full hint. */
-  function kode(page, S, TANTANGAN) {
-    var src = [part(page, /var LEVELS = \[[\s\S]*?\n\];/, "LEVELS"), part(page, /var BADGES = \[[\s\S]*?\n\];/, "BADGES"),
-               part(page, /function levelOf\(xp\) \{[\s\S]*?\n\}/, "levelOf"), part(page, /function inArr\([\s\S]*?\}/, "inArr"),
-               part(page, /function nilaiDari\([\s\S]*?\n\}/, "nilaiDari"), part(page, /function sebelum\(t\) \{[\s\S]*?\n\}/, "sebelum"),
-               part(page, /function whyLines\([\s\S]*?\n\}/, "whyLines")].join("\n");
-    var box = { S: S, TANTANGAN: TANTANGAN };
-    vm.runInNewContext(src + "\nthis.whyLines = whyLines; this.sebelum = sebelum; this.nilaiDari = nilaiDari; this.BADGES = BADGES;", box);
-    return box;
-  }
-  test("labs: Studio Kode has Cara bermain, and its numbers are the ones the lab marks with", function () {
-    var page = text("perancangan-web-lanjutan/index.html");
-    ok(/<button id="btnHow">Cara bermain<\/button>/.test(page) && /el\("btnHow"\)\.onclick = howTo;/.test(page), "no button for Cara bermain");
-    var how = part(page, /function howTo\(\) \{[\s\S]*?\n\}/, "howTo");
-    ["<h2>Cara bermain</h2>", "<h3>Nilai dan poin</h3>", "<h3>Denda dan bonus</h3>", "<h3>Level</h3>", "<h3>Badge</h3>", "<h3>Tantangan terkunci</h3>", "<h3>Tersimpan di mana</h3>"].forEach(function (h) {
-      ok(how.indexOf(h) >= 0, "Cara bermain has no part " + h);
-    });
-    // The penalty: three free runs, then 3 a run up to 18; 10 for the full hint. Said in Cara bermain and in the box.
-    ok(/var denda = Math\.min\(18, Math\.max\(0, \(runs - 3\) \* 3\)\) \+ \(hint \? 10 : 0\);/.test(page), "the penalty is no longer worked out as Cara bermain says");
-    ok(/tiga uji pertama gratis\. Sesudah itu tiap uji mengurangi 3 poin, paling banyak 18\. Membuka petunjuk lengkap mengurangi 10 poin\./.test(how), "Cara bermain does not give the penalty's numbers");
-    var k = kode(page, { xp: 0, badges: [], m: {} }, []);
-    equal([k.nilaiDari([{}, {}], [true, true], 3, 0).denda, k.nilaiDari([{}, {}], [true, true], 4, 0).denda, k.nilaiDari([{}], [true], 20, 1).denda], [0, 3, 28], "penalties from the lab's own function");
-    // The speed bonus of the ninth challenge, and the two without a penalty.
-    ok(/var bonus = \(n\.nilai >= 95 && menit <= 15\) \? 5 : 0;/.test(page) && /bonus 5 poin untuk nilai 95 atau lebih dalam 15 menit/.test(how), "the bonus is not the one Cara bermain names");
-    equal((page.match(/var n = nilaiDari\(t\.checks, hasil, 0, 0\);/g) || []).length, 2, "challenges marked without a penalty");
-    var kinds = (page.match(/\n  kind: "(boss|proyek)"/g) || []).length, all = (page.match(/\n  id: "k\d+", blok/g) || []).length;
-    equal([all, kinds], [10, 2], "ten challenges, the last two of another kind");
-    // Badges: one for each challenge when nothing fails, and one for a clean pass.
-    ok(/if \(t\.badge && !gagal\.length\) award\(t\.badge\);/.test(page) && /if \(!gagal\) award\("boss"\);/.test(page) && /if \(!gagal\) award\("proyek"\);/.test(page), "a challenge's badge is no longer given when every check passes");
-    ok(/if \(!gagal\.length && rec\.runs <= 2 && !rec\.hint\) award\("bersih"\);/.test(page) && /dalam dua uji, tanpa petunjuk lengkap/.test(how), "the clean-pass badge");
-    equal(k.BADGES.length, 11, "badges");
-    ok(/function terbuka\(i\) \{ return i === 0 \? true : !!S\.m\[TANTANGAN\[i - 1\]\.id\]; \}/.test(page), "a challenge no longer opens once the one before is tried");
-  });
-  test("labs: Studio Kode says what just happened after a run: the mark, each penalty, points, badges", function () {
-    var page = text("perancangan-web-lanjutan/index.html");
-    var T = [{ id: "k1", no: 1, badge: "kerangka" }, { id: "k2", no: 2, badge: "semantik" }, { id: "k9", no: 9, kind: "boss", badge: "boss" }];
-    // the first run, some checks failing, no penalty
-    var S = { xp: 60, badges: [], m: { k1: { score: 60, runs: 1, at: 1 } } };
-    equal(kode(page, S, T).whyLines(T[0], { nilai: 60, dasar: 60, denda: 0, runs: 1, hint: 0, gagal: 3, bersih: true }, { prev: 0, first: true, xp: 0, had: [] }),
-      ["Nilai kali ini 60, tanpa denda.", "Kamu dapat 60 poin dari tantangan ini.", "Total poin: 60. Level: Anak Ketik. Kurang 100 poin lagi ke Perakit Halaman.",
-       "Badge Kerangka Benar belum dapat. Syaratnya: semua butir uji lolos. Masih ada 3 butir merah.", "Tantangan 2 sekarang terbuka."], "the first run");
-    // the fifth run with the full hint open: both penalties named, the best mark kept
-    S = { xp: 60, badges: [], m: { k1: { score: 60, runs: 5, hint: 1, at: 1 } } };
-    equal(kode(page, S, T).whyLines(T[0], { nilai: 59, dasar: 75, denda: 16, runs: 5, hint: 1, gagal: 2, bersih: true }, { prev: 60, first: false, xp: 60, had: [] }).slice(0, 4),
-      ["Nilai kali ini 59: nilai dasar 75 dikurangi denda 16.", "Denda uji 6: ini uji ke-5. Tiga uji pertama gratis, lalu tiap uji mengurangi 3 poin, paling banyak 18.",
-       "Denda petunjuk 10: petunjuk lengkap sudah dibuka.", "Nilai terbaikmu di tantangan ini 60, jadi poin tantangan ini tetap 60."], "penalties");
-    // everything passes in two runs: the challenge's badge and the clean-pass badge
-    S = { xp: 100, badges: ["kerangka", "bersih"], m: { k1: { score: 100, runs: 2, at: 1 } } };
-    equal(kode(page, S, T).whyLines(T[0], { nilai: 100, dasar: 100, denda: 0, runs: 2, hint: 0, gagal: 0, bersih: true }, { prev: 60, first: false, xp: 60, had: [] }).slice(1),
-      ["Lebih tinggi dari nilai terbaikmu (60). Poin tantangan ini naik menjadi 100.", "Total poin: 100. Level: Anak Ketik. Kurang 60 poin lagi ke Perakit Halaman.",
-       "Badge baru: Kerangka Benar.", "Badge baru: Lolos Sekali Jalan."], "a clean pass");
-    // everything passes, but only at the fourth run: why the clean-pass badge did not come
-    S = { xp: 97, badges: ["kerangka"], m: { k1: { score: 97, runs: 4, at: 1 } } };
-    equal(kode(page, S, T).whyLines(T[0], { nilai: 97, dasar: 100, denda: 3, runs: 4, hint: 0, gagal: 0, bersih: true }, { prev: 60, first: false, xp: 60, had: [] }).slice(-2),
-      ["Badge baru: Kerangka Benar.", "Badge Lolos Sekali Jalan belum dapat. Syaratnya: semua butir lolos dalam dua uji, tanpa petunjuk lengkap."], "a pass that took too many runs");
-    // the ninth challenge: the bonus, or why not
-    S = { xp: 100, badges: ["boss"], m: { k9: { score: 100, runs: 0, at: 1 } } };
-    equal(kode(page, S, T).whyLines(T[2], { nilai: 100, dasar: 96, denda: 0, bonus: 5, gagal: 0 }, { prev: 0, first: true, xp: 0, had: [] })[0], "Nilai kali ini 100, termasuk bonus kecepatan 5.", "the bonus");
-    equal(kode(page, S, T).whyLines(T[2], { nilai: 90, dasar: 90, denda: 0, bonus: 0, gagal: 1 }, { prev: 100, first: false, xp: 100, had: ["boss"] })[0], "Nilai kali ini 90. Bonus kecepatan 5 hanya untuk nilai 95 atau lebih dalam 15 menit.", "no bonus");
-    // Opening the full hint leaves a record without a run: the run after it is still the first.
-    equal([kode(page, { xp: 0, badges: [], m: { k1: { score: 0, runs: 0, hint: 1 } } }, T).sebelum(T[0]).first, kode(page, { xp: 0, badges: [], m: { k1: { score: 0, runs: 2, hint: 1 } } }, T).sebelum(T[0]).first,
-           kode(page, { xp: 0, badges: [], m: {} }, T).sebelum(T[0]).first, kode(page, { xp: 0, badges: [], m: { k9: { score: 40, runs: 0, at: 5 } } }, T).sebelum(T[2]).first], [true, false, true, false], "first run or not");
-    // Each of the three ways of marking notes what was there before, and fills the box after the badges are given.
-    equal((page.match(/\n      var b4 = sebelum\(t\);\n      S\.m\[t\.id\] = \{/g) || []).length, 3, "places where the state before a run is noted");
-    equal((page.match(/el\("after"\)\.hidden = false; wireNext\(t\);\n      whyBox\(t, \{[^\n]*\}, b4\);/g) || []).length, 3, "places where the box is filled in");
-    var boxFn = part(page, /function whyBox\([\s\S]*?\n\}/, "whyBox");
-    ok(/if \(cur !== t\.id \|\| !S\.m\[t\.id\] \|\| !el\("after"\)\) return;/.test(boxFn) && /esc\(x\)/.test(boxFn), "where the box goes, or its lines are unescaped");
-  });
+  /* Studio Kode uses the shared kit since 15 Oct 2026 (PANDUAN.md, task 19): its tests are in lab-kit/tests.js. */
 
   /* Laci Kas Kecil uses the shared kit since 15 Oct 2026 (PANDUAN.md, task 20): its tests are in lab-kit/tests.js. */
 

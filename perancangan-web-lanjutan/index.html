@@ -67,9 +67,6 @@ button:focus{outline:2px solid var(--teal); outline-offset:2px}
 .whybox ul{margin:6px 0 8px; padding-left:20px}
 .whybox li{margin:3px 0}
 .whybox small{font-family:var(--sans); color:var(--ink-soft)}
-ul.how{padding-left:20px; margin:0 0 14px}
-ul.how li{margin:4px 0}
-ul.how li.on{color:#1B6B4A}
 .note b{font-family:var(--sans)}
 
 /* ---------- studio: editor + pratinjau ---------- */
@@ -175,6 +172,7 @@ table.t td.n{font-family:var(--mono); text-align:right}
 </div>
 <div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast" hidden></div>
+<script src="../lab-kit/kit.js"></script>
 <script>
 /* =======================================================================
    STUDIO KODE \u2014 Perancangan Web lanjutan
@@ -284,8 +282,9 @@ function whyLines(t, r, b) {
   if (b.first && n) L.push("Tantangan " + n.no + " sekarang terbuka.");
   return L;
 }
-function whyBox(t, r, b) {
+function whyBox(t, r, b, hasil) {
   if (cur !== t.id || !S.m[t.id] || !el("after")) return;
+  if (window.LabKit) { var u = umpanUji(t, r, b, hasil); u.sebelum = el("after"); LabKit.umpan(u); return; }
   var old = el("whybox"); if (old) old.parentNode.removeChild(old);
   var box = document.createElement("div");
   box.id = "whybox"; box.className = "note whybox"; box.setAttribute("role", "status");
@@ -294,30 +293,75 @@ function whyBox(t, r, b) {
   el("after").parentNode.insertBefore(box, el("after"));
 }
 /* ---------------- cara bermain ---------------- */
-function howTo() {
-  var lv = levelOf(S.xp), br = null;
-  function badgeOf(id) { for (var i = 0; i < BADGES.length; i++) if (BADGES[i].id === id) return BADGES[i]; return null; }
-  br = badgeOf("bersih");
+/* ---------------- cara bermain, kamus, umpan balik: lab-kit ----------------
+   Kata-kata lab ini; lab-kit/kit.js yang menampilkannya. Angka denda di
+   aturan harus sama dengan yang dipakai nilaiDari(). Tanpa kit, lab ini jalan
+   dan menilai sama. */
+function aturanKode() {
   var biasa = TANTANGAN.filter(function (t) { return t.kind !== "boss" && t.kind !== "proyek"; }).length;
-  modal("<h2>Cara bermain</h2>" +
-    "<h3>Nilai dan poin</h3>" +
-    "<p>Tiap tantangan dinilai 0 sampai 100. Nilai dasarnya adalah bagian butir uji yang lolos. Nilai itu menjadi poin tantangan tersebut. Total poin adalah jumlah poin semua tantangan, paling banyak " + (TANTANGAN.length * 100) + ".</p>" +
-    "<p>Tantangan boleh diulang. Yang dihitung nilai terbaikmu, jadi poin tidak pernah turun.</p>" +
-    "<h3>Denda dan bonus</h3>" +
-    "<p>Di Tantangan 1 sampai " + biasa + ", tiga uji pertama gratis. Sesudah itu tiap uji mengurangi 3 poin, paling banyak 18. Membuka petunjuk lengkap mengurangi 10 poin.</p>" +
-    "<p>Tantangan " + (biasa + 1) + " dan " + (biasa + 2) + " tanpa denda. Di Tantangan " + (biasa + 1) + " ada bonus 5 poin untuk nilai 95 atau lebih dalam 15 menit.</p>" +
-    "<h3>Level</h3><p>Level naik saat total poin mencapai angka ini:</p><ul class=\"how\">" + LEVELS.map(function (l) {
-      return "<li" + (l === lv ? ' class="on"' : "") + "><b>" + l.at + " poin</b> " + esc(l.t) + (l === lv ? " (levelmu sekarang)" : "") + "</li>";
-    }).join("") + "</ul>" +
-    "<h3>Badge</h3><p>Tiap tantangan punya satu badge. Syaratnya: semua butir uji lolos.</p><ul class=\"how\">" + TANTANGAN.map(function (t) {
-      var b = badgeOf(t.badge), got = b && inArr(S.badges, b.id);
-      return b ? "<li" + (got ? ' class="on"' : "") + "><b>" + esc(b.t) + "</b> Tantangan " + t.no + (got ? " (sudah dapat)" : "") + "</li>" : "";
-    }).join("") + (br ? "<li" + (inArr(S.badges, br.id) ? ' class="on"' : "") + "><b>" + esc(br.t) + "</b> Semua butir lolos dalam dua uji, tanpa petunjuk lengkap, di salah satu Tantangan 1 sampai " + biasa + "." +
-      (inArr(S.badges, br.id) ? " (sudah dapat)" : "") + "</li>" : "") + "</ul>" +
-    "<h3>Tantangan terkunci</h3><p>Tantangan berikutnya terbuka setelah tantangan sebelumnya diuji, berapa pun nilainya.</p>" +
-    "<h3>Tersimpan di mana</h3><p>Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export jawaban, lalu Import jawaban di perangkat baru.</p>" +
-    '<div class="bar"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
+  return [
+    { judul: "Nilai dan poin", teks: "Tiap tantangan dinilai 0 sampai 100. Nilai dasarnya adalah bagian butir uji yang lolos. Nilai itu menjadi poin tantangan tersebut. Total poin adalah jumlah poin semua tantangan, paling banyak " + (TANTANGAN.length * 100) + "." },
+    { teks: "Tantangan boleh diulang. Yang dihitung nilai terbaikmu, jadi poin tidak pernah turun." },
+    { judul: "Denda dan bonus", teks: "Di Tantangan 1 sampai " + biasa + ", tiga uji pertama gratis. Sesudah itu tiap uji mengurangi 3 poin, paling banyak 18. Membuka petunjuk lengkap mengurangi 10 poin." },
+    { teks: "Tantangan " + (biasa + 1) + " dan " + (biasa + 2) + " tanpa denda. Di Tantangan " + (biasa + 1) + " ada bonus 5 poin untuk nilai 95 atau lebih dalam 15 menit." },
+    { judul: "Level", teks: "Level naik saat total poin mencapai angka ini:", isi: LEVELS.map(function (l) { return l.at + " poin: " + l.t; }) },
+    { judul: "Badge", teks: "Tiap tantangan punya satu badge. Syaratnya: semua butir uji lolos.",
+      isi: TANTANGAN.map(function (t) { var b = BADGES.filter(function (x) { return x.id === t.badge; })[0]; return b ? b.t + ": Tantangan " + t.no : ""; }).filter(Boolean)
+        .concat(BADGES.filter(function (x) { return x.id === "bersih"; }).map(function (x) { return x.t + ": semua butir lolos dalam dua uji, tanpa petunjuk lengkap, di salah satu Tantangan 1 sampai " + biasa + "."; })) },
+    { judul: "Tantangan terkunci", teks: "Tantangan berikutnya terbuka setelah tantangan sebelumnya diuji, berapa pun nilainya." },
+    { judul: "Tersimpan di mana", teks: "Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export jawaban, lalu Import jawaban di perangkat baru." }
+  ];
 }
+var PANDUAN = {
+  id: "studiokode", nama: "Studio Kode", warna: "#0A4652",
+  langkah: [
+    { judul: "Tulis sendiri", teks: "Kamu menulis HTML dan CSS sendiri. Pratinjaunya langsung tampil." },
+    { judul: "Jalankan uji", teks: "Tekan Jalankan uji. Penguji memeriksa hasilnya, bukan cara menulismu." },
+    { judul: "Perbaiki satu-satu", teks: "Baca butir merah, lalu Cara memperbaiki di bawahnya. Perbaiki satu, uji lagi." },
+    { judul: "Tiga uji gratis", teks: "Tiga uji pertama gratis. Sesudah itu tiap uji mengurangi nilai." },
+    { judul: "Contoh dan petunjuk", teks: "Contoh potongan kode tidak mengurangi nilai. Petunjuk lengkap mengurangi 10." },
+    { judul: "Situsmu sendiri", teks: "Di tantangan terakhir kamu mengunduh situsmu dan menerbitkannya." }
+  ],
+  aturan: aturanKode,
+  kamus: [
+    { istilah: "DOCTYPE", arti: "Baris pertama halaman HTML, <!DOCTYPE html>. Memberi tahu browser bahwa ini HTML modern." },
+    { istilah: "Atribut lang", arti: "Bahasa halaman, ditulis di tag <html>, misalnya lang=\"id\". Dipakai pembaca layar dan mesin pencari." },
+    { istilah: "Meta viewport", arti: "Tag yang membuat halaman pas di layar HP, tidak diperkecil seperti layar laptop." },
+    { istilah: "Heading", arti: "Judul dan subjudul halaman, <h1> sampai <h6>. Satu <h1> per halaman, lalu urut ke bawah." },
+    { istilah: "Tag semantik", arti: "Tag yang menyebut isinya, misalnya <header>, <nav>, <main>, dan <footer>." },
+    { istilah: "Teks alt", arti: "Keterangan gambar di atribut alt. Dibacakan pembaca layar, dan tampil kalau gambar gagal dimuat." },
+    { istilah: "Rasio kontras", arti: "Perbandingan terang warna teks dan latarnya. Paling sedikit 4,5:1 untuk teks biasa." },
+    { istilah: "Box model", arti: "Ukuran sebuah kotak di CSS: isi, padding, border, dan margin." },
+    { istilah: "Flexbox", arti: "Cara CSS menata kotak dalam satu baris atau satu kolom, dengan display: flex." },
+    { istilah: "Grid", arti: "Cara CSS menata kotak dalam baris dan kolom sekaligus, dengan display: grid." },
+    { istilah: "Media query", arti: "Aturan CSS yang hanya berlaku di lebar layar tertentu, misalnya @media (min-width: 768px)." },
+    { istilah: "Label formulir", arti: "Teks yang terhubung ke kolom isian lewat <label for>. Kolomnya jadi jelas dan mudah disentuh." },
+    { istilah: "Butir uji", arti: "Satu hal yang diperiksa penguji. Tiap butir punya poin." },
+    { istilah: "Nilai dasar", arti: "Bagian butir uji yang lolos, dihitung dari poinnya, 0 sampai 100." },
+    { istilah: "Denda", arti: "Pengurangan nilai: 3 tiap uji sesudah uji ketiga, paling banyak 18, dan 10 kalau petunjuk lengkap dibuka." },
+    { istilah: "Uji", arti: "Menjalankan penguji pada kodemu. Tiga uji pertama tiap tantangan gratis." },
+    { istilah: "Pratinjau", arti: "Tampilan halamanmu yang langsung berubah saat kode diketik." }
+  ],
+  refleksi: [
+    "Butir uji mana yang paling lama merah, dan apa penyebab sebenarnya?",
+    "Apa bedanya halaman yang jalan di laptopmu dengan halaman yang lolos uji?",
+    "Bagian mana dari situsmu yang akan kamu perbaiki sesudah diterbitkan?"
+  ],
+  teksRapor: function () { return laporan(); }
+};
+/* The card after a run: each check, red ones first by their points. Its tip is
+   the way to fix the heaviest red one; the lab's own list keeps every fix. */
+function umpanUji(t, r, b, hasil) {
+  var butir = [];
+  t.checks.forEach(function (c, i) {
+    if (!hasil || hasil[i] === "skip") return;
+    butir.push(hasil[i] === true ? { ok: true, apa: c.t } : { ok: false, apa: c.t, bobot: c.w2 || 1, saran: c.b || "Baca lagi butir ini di daftar uji." });
+  });
+  var n = TANTANGAN[TANTANGAN.indexOf(t) + 1], merah = butir.some(function (x) { return !x.ok; });
+  return { misi: t.id, judul: "Tantangan " + t.no, nilai: r.nilai + "/100", butir: butir, berubah: whyLines(t, r, b),
+           tips: merah ? undefined : n ? "Lanjut ke Tantangan " + n.no + ": " + n.title + "." : "Unduh situsmu, lalu buka Cara menerbitkan situs." };
+}
+function caraBuka() { if (window.LabKit) LabKit.buka("cara"); }
 
 /* ---------------- helper ---------------- */
 function el(id) { return document.getElementById(id); }
@@ -1319,7 +1363,7 @@ function vKode(t) {
       if (!gagal.length && rec.runs <= 2 && !rec.hint) award("bersih");
       save(); paintRail(); meter();
       el("after").hidden = false; wireNext(t);
-      whyBox(t, { nilai: n.nilai, dasar: n.dasar, denda: n.denda, runs: rec.runs, hint: rec.hint, gagal: gagal.length, bersih: true }, b4);
+      whyBox(t, { nilai: n.nilai, dasar: n.dasar, denda: n.denda, runs: rec.runs, hint: rec.hint, gagal: gagal.length, bersih: true }, b4, hasil);
     });
   };
   wireNext(t);
@@ -1386,7 +1430,7 @@ function vBoss(t) {
       if (!gagal) award("boss");
       save(); paintRail();
       el("after").hidden = false; wireNext(t);
-      whyBox(t, { nilai: akhir, dasar: n.nilai, denda: 0, bonus: bonus, gagal: gagal }, b4);
+      whyBox(t, { nilai: akhir, dasar: n.nilai, denda: 0, bonus: bonus, gagal: gagal }, b4, hasil);
     });
   };
   wireNext(t);
@@ -1473,7 +1517,7 @@ function vProyek(t) {
       if (!gagal) award("proyek");
       save(); paintRail(); meter();
       el("after").hidden = false; wireNext(t);
-      whyBox(t, { nilai: n.nilai, dasar: n.dasar, denda: 0, gagal: gagal }, b4);
+      whyBox(t, { nilai: n.nilai, dasar: n.dasar, denda: 0, gagal: gagal }, b4, hasil);
     });
   };
   wireNext(t);
@@ -1648,10 +1692,13 @@ function rapor() {
   el("rn").oninput = function () { S.nama = this.value; save(); paintRail(); el("repT").value = laporan(); };
   el("rp").oninput = function () { S.npm = this.value; save(); paintRail(); el("repT").value = laporan(); };
   el("rC").onclick = function () { salin("repT"); };
+  if (window.LabKit) LabKit.rapor({ di: el("sheet") });
 }
 
 function exportDialog() {
-  var json = JSON.stringify(S, null, 2);
+  var isi = JSON.parse(JSON.stringify(S));
+  if (window.LabKit) isi.labkit = LabKit.ekspor();
+  var json = JSON.stringify(isi, null, 2);
   var nama = "studiokode-" + (S.npm || "siswa").replace(/[^a-zA-Z0-9]+/g, "") + "-" + new Date().toISOString().slice(0, 10) + ".json";
   modal("<h2>Export jawaban</h2><p>Berisi seluruh kode yang kamu tulis di setiap tantangan. Di iPhone tombol download biasanya tidak berfungsi \u2014 pakai Copy.</p>" +
     '<div class="bar"><button class="btn go" id="eC">Copy semua teks</button><button class="btn ghost" id="eD">Download .json</button></div>' +
@@ -1674,6 +1721,8 @@ function applyImport(txt) {
   try {
     var o = JSON.parse(txt);
     if (!o || o.v !== 1) throw 0;
+    if (o.labkit && window.LabKit) LabKit.impor(o.labkit);
+    delete o.labkit;
     S = o; if (!S.m) S.m = {}; if (!S.badges) S.badges = [];
     save(); closeModal(); paintRail(); go(S.cur || TANTANGAN[0].id); toast("Jawaban dimuat.");
   } catch (e) { toast("Teks tidak dikenali. Pastikan seluruh isi berkas .json tersalin."); }
@@ -1725,7 +1774,7 @@ document.addEventListener("click", function (e) {
   var b = e.target.closest("button[data-go]");
   if (b && !b.disabled) { go(b.getAttribute("data-go")); el("stage").focus(); }
 });
-el("btnHow").onclick = howTo;
+if (window.LabKit) { LabKit.pasang(PANDUAN); el("btnHow").onclick = caraBuka; } else el("btnHow").hidden = true;
 el("btnRef").onclick = acuan;
 el("btnTerbit").onclick = terbitkan;
 el("btnRapor").onclick = rapor;

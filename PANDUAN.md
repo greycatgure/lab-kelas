@@ -763,7 +763,12 @@ no more than 4 KB larger than today.
   same 20 terms.
 - [ ] **17. Ruang Usaha.** Also: the same, 16 terms.
 - [ ] **18. Meja Sekretaris.** Also: the same, 18 terms; "tugas" throughout.
-- [ ] **19. Studio Kode.** Also: Buku acuan is untouched.
+- [x] **19. Studio Kode.** Also: Buku acuan is untouched.
+  **Done 15 Oct 2026**, before tasks 15 to 18. After every run the shared
+  card lists the checks, red first by their points, and its tip is the fix
+  for the heaviest red one; the penalties and points are under "Yang
+  berubah". The lab's own list of checks, with every fix, stays under it.
+  Without the kit, the lab's own box of 9 Oct 2026 shows instead.
 - [x] **20. Laci Kas Kecil.** Also: the three mistakes are by kind of request.
   **Done 15 Oct 2026**, before tasks 15 to 19. The card after a request
   takes the place of the lab's own box (kept without the kit), and still

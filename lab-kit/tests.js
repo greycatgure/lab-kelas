@@ -445,6 +445,102 @@
     ok(/function bacaSop\(/.test(page) && /<button id="btnSop">Buku aturan<\/button>/.test(page), "Buku aturan is gone");
   });
 
+  /* ---- Task 19: Studio Kode --------------------------------------------------------
+     Moved here from kantor/tests.js with the lab. */
+  /* Studio Kode marks code by running it: a base mark from the checks that
+     pass, less a penalty for many runs and for the full hint. */
+  function kode(page, S, TANTANGAN) {
+    var src = [labPart(page, /var LEVELS = \[[\s\S]*?\n\];/, "LEVELS"), labPart(page, /var BADGES = \[[\s\S]*?\n\];/, "BADGES"),
+               labPart(page, /function levelOf\(xp\) \{[\s\S]*?\n\}/, "levelOf"), labPart(page, /function inArr\([\s\S]*?\}/, "inArr"),
+               labPart(page, /function nilaiDari\([\s\S]*?\n\}/, "nilaiDari"), labPart(page, /function sebelum\(t\) \{[\s\S]*?\n\}/, "sebelum"),
+               labPart(page, /function whyLines\([\s\S]*?\n\}/, "whyLines")].join("\n");
+    var box = { S: S, TANTANGAN: TANTANGAN };
+    vm.runInNewContext(src + "\nthis.whyLines = whyLines; this.sebelum = sebelum; this.nilaiDari = nilaiDari; this.BADGES = BADGES;", box);
+    return box;
+  }
+  test("kode: loads the kit by its one line, guards every call, and keeps no pop-up of its own", function () {
+    var page = text("perancangan-web-lanjutan/index.html");
+    usesKitProperly(page, "perancangan-web-lanjutan");
+    ok(!/function howTo\(\)/.test(page), "its own Cara bermain is still there beside the kit's");
+    ok(/if \(window\.LabKit\) \{ LabKit\.pasang\(PANDUAN\); el\("btnHow"\)\.onclick = caraBuka; \} else el\("btnHow"\)\.hidden = true;/.test(page), "the button Cara bermain does not open the kit, or shows without it");
+    ok(/function acuan\(\)/.test(page) && /<button id="btnRef">Buku acuan<\/button>/.test(page), "Buku acuan is gone");
+  });
+  test("kode: the rules give the numbers the lab marks with", function () {
+    var page = text("perancangan-web-lanjutan/index.html");
+    var T = [];
+    for (var i = 1; i <= 10; i++) T.push({ no: i, badge: "b" + i, kind: i === 9 ? "boss" : i === 10 ? "proyek" : "" });
+    var box = labBox(page, ["var LEVELS", "var BADGES", "aturanKode"], { TANTANGAN: T }), rules = box.aturanKode(), all = JSON.stringify(rules);
+    equal(rules.filter(function (r) { return r.judul; }).map(function (r) { return r.judul; }), ["Nilai dan poin", "Denda dan bonus", "Level", "Badge", "Tantangan terkunci", "Tersimpan di mana"], "parts");
+    ok(/var denda = Math\.min\(18, Math\.max\(0, \(runs - 3\) \* 3\)\) \+ \(hint \? 10 : 0\);/.test(page), "the penalty is no longer worked out as the rules say");
+    ok(/tiga uji pertama gratis\. Sesudah itu tiap uji mengurangi 3 poin, paling banyak 18\. Membuka petunjuk lengkap mengurangi 10 poin\./.test(all) && /Di Tantangan 1 sampai 8/.test(all), "the rules do not give the penalty's numbers");
+    ok(/var bonus = \(n\.nilai >= 95 && menit <= 15\) \? 5 : 0;/.test(page) && /bonus 5 poin untuk nilai 95 atau lebih dalam 15 menit/.test(all) && /Tantangan 9 dan 10 tanpa denda/.test(all), "the bonus");
+    ok(/if \(t\.badge && !gagal\.length\) award\(t\.badge\);/.test(page) && /if \(!gagal\.length && rec\.runs <= 2 && !rec\.hint\) award\("bersih"\);/.test(page) && /dalam dua uji, tanpa petunjuk lengkap/.test(all), "badges");
+    equal(rules[4].isi.length, box.LEVELS.length, "every level");
+    ok(/function terbuka\(i\) \{ return i === 0 \? true : !!S\.m\[TANTANGAN\[i - 1\]\.id\]; \}/.test(page), "a challenge no longer opens once the one before is tried");
+  });
+  test("kode: the card after a run lists the checks, red first by points, and its tip is the heaviest one's fix", function () {
+    var page = text("perancangan-web-lanjutan/index.html"), K = LabKit._;
+    var T = [{ id: "k1", no: 1, title: "Kerangka halaman" }, { id: "k2", no: 2, title: "Tag yang bermakna" }];
+    var box = labBox(page, ["umpanUji"], { TANTANGAN: T, whyLines: function () { return ["Nilai kali ini 50."]; } });
+    T[0].checks = [{ t: "Ada <!DOCTYPE html>", b: "Tulis <!DOCTYPE html> di baris pertama.", w2: 1 }, { t: "Ada meta viewport", b: "Tambahkan meta viewport.", w2: 2 },
+                   { t: "Tepat satu <h1>", b: "Pakai satu h1 saja.", w2: 1 }, { t: "Diuji di layar lebar", b: "x", w2: 1 }];
+    var u = box.umpanUji(T[0], { nilai: 50 }, {}, [true, false, false, "skip"]);
+    equal(K.periksaUmpan(u), "", "the kit would refuse the card");
+    equal([u.misi, u.judul, u.nilai, u.berubah], ["k1", "Tantangan 1", "50/100", ["Nilai kali ini 50."]], "the card's heading and what changed");
+    equal(K.urutKenapa(u.butir).map(function (b) { return [b.ok, b.apa]; }), [[false, "Ada meta viewport"], [false, "Tepat satu <h1>"], [true, "Ada <!DOCTYPE html>"]], "red first by points; a skipped check is left out");
+    equal([K.pilihTips(u), K.hasilDari(u)], ["Tambahkan meta viewport.", "sebagian"], "the tip and the result");
+    var clean = box.umpanUji(T[0], { nilai: 100 }, {}, [true, true, true, true]);
+    equal([clean.tips, K.hasilDari(clean)], ["Lanjut ke Tantangan 2: Tag yang bermakna.", "benar"], "everything passes");
+    T[1].checks = [{ t: "x", b: "y" }];
+    equal(box.umpanUji(T[1], { nilai: 100 }, {}, [true]).tips, "Unduh situsmu, lalu buka Cara menerbitkan situs.", "the last challenge");
+    var why = labPart(page, /function whyBox\(t, r, b, hasil\) \{[\s\S]*?\n\}/, "whyBox");
+    ok(/if \(window\.LabKit\) \{ var u = umpanUji\(t, r, b, hasil\); u\.sebelum = el\("after"\); LabKit\.umpan\(u\); return; \}/.test(why), "the card is not used with the kit, or the lab's own box is not kept without it");
+  });
+  test("kode: Cara bermain's steps, its Kamus, three questions, the report and Export", function () {
+    var page = text("perancangan-web-lanjutan/index.html");
+    var box = labBox(page, ["var PANDUAN"], { aturanKode: function () { return []; }, laporan: function () { return ""; } }), P = box.PANDUAN;
+    equal([P.id, P.warna, P.langkah.length, P.refleksi.length, P.kamus.length], ["studiokode", "#0A4652", 6, 3, 17], "the block");
+    sentencesShort(P.langkah.map(function (l) { return l.teks; }).concat(P.refleksi), "kode");
+    ok(/4,5:1/.test(JSON.stringify(P.kamus)) && /r >= 4\.5/.test(page), "the contrast in the Kamus is not the one the tests use");
+    ok(/if \(window\.LabKit\) LabKit\.rapor\(\{ di: el\("sheet"\) \}\);/.test(labPart(page, /function rapor\(\) \{[\s\S]*?\n\}/, "rapor")) && /teksRapor: function \(\) \{ return laporan\(\); \}/.test(page), "the report");
+    ok(/if \(window\.LabKit\) isi\.labkit = LabKit\.ekspor\(\);/.test(page) && /if \(o\.labkit && window\.LabKit\) LabKit\.impor\(o\.labkit\);\s*delete o\.labkit;/.test(page), "Export and Import");
+  });
+  test("kode: says what just happened after a run: the mark, each penalty, points, badges", function () {
+    var page = text("perancangan-web-lanjutan/index.html");
+    var T = [{ id: "k1", no: 1, badge: "kerangka" }, { id: "k2", no: 2, badge: "semantik" }, { id: "k9", no: 9, kind: "boss", badge: "boss" }];
+    // the first run, some checks failing, no penalty
+    var S = { xp: 60, badges: [], m: { k1: { score: 60, runs: 1, at: 1 } } };
+    equal(kode(page, S, T).whyLines(T[0], { nilai: 60, dasar: 60, denda: 0, runs: 1, hint: 0, gagal: 3, bersih: true }, { prev: 0, first: true, xp: 0, had: [] }),
+      ["Nilai kali ini 60, tanpa denda.", "Kamu dapat 60 poin dari tantangan ini.", "Total poin: 60. Level: Anak Ketik. Kurang 100 poin lagi ke Perakit Halaman.",
+       "Badge Kerangka Benar belum dapat. Syaratnya: semua butir uji lolos. Masih ada 3 butir merah.", "Tantangan 2 sekarang terbuka."], "the first run");
+    // the fifth run with the full hint open: both penalties named, the best mark kept
+    S = { xp: 60, badges: [], m: { k1: { score: 60, runs: 5, hint: 1, at: 1 } } };
+    equal(kode(page, S, T).whyLines(T[0], { nilai: 59, dasar: 75, denda: 16, runs: 5, hint: 1, gagal: 2, bersih: true }, { prev: 60, first: false, xp: 60, had: [] }).slice(0, 4),
+      ["Nilai kali ini 59: nilai dasar 75 dikurangi denda 16.", "Denda uji 6: ini uji ke-5. Tiga uji pertama gratis, lalu tiap uji mengurangi 3 poin, paling banyak 18.",
+       "Denda petunjuk 10: petunjuk lengkap sudah dibuka.", "Nilai terbaikmu di tantangan ini 60, jadi poin tantangan ini tetap 60."], "penalties");
+    // everything passes in two runs: the challenge's badge and the clean-pass badge
+    S = { xp: 100, badges: ["kerangka", "bersih"], m: { k1: { score: 100, runs: 2, at: 1 } } };
+    equal(kode(page, S, T).whyLines(T[0], { nilai: 100, dasar: 100, denda: 0, runs: 2, hint: 0, gagal: 0, bersih: true }, { prev: 60, first: false, xp: 60, had: [] }).slice(1),
+      ["Lebih tinggi dari nilai terbaikmu (60). Poin tantangan ini naik menjadi 100.", "Total poin: 100. Level: Anak Ketik. Kurang 60 poin lagi ke Perakit Halaman.",
+       "Badge baru: Kerangka Benar.", "Badge baru: Lolos Sekali Jalan."], "a clean pass");
+    // everything passes, but only at the fourth run: why the clean-pass badge did not come
+    S = { xp: 97, badges: ["kerangka"], m: { k1: { score: 97, runs: 4, at: 1 } } };
+    equal(kode(page, S, T).whyLines(T[0], { nilai: 97, dasar: 100, denda: 3, runs: 4, hint: 0, gagal: 0, bersih: true }, { prev: 60, first: false, xp: 60, had: [] }).slice(-2),
+      ["Badge baru: Kerangka Benar.", "Badge Lolos Sekali Jalan belum dapat. Syaratnya: semua butir lolos dalam dua uji, tanpa petunjuk lengkap."], "a pass that took too many runs");
+    // the ninth challenge: the bonus, or why not
+    S = { xp: 100, badges: ["boss"], m: { k9: { score: 100, runs: 0, at: 1 } } };
+    equal(kode(page, S, T).whyLines(T[2], { nilai: 100, dasar: 96, denda: 0, bonus: 5, gagal: 0 }, { prev: 0, first: true, xp: 0, had: [] })[0], "Nilai kali ini 100, termasuk bonus kecepatan 5.", "the bonus");
+    equal(kode(page, S, T).whyLines(T[2], { nilai: 90, dasar: 90, denda: 0, bonus: 0, gagal: 1 }, { prev: 100, first: false, xp: 100, had: ["boss"] })[0], "Nilai kali ini 90. Bonus kecepatan 5 hanya untuk nilai 95 atau lebih dalam 15 menit.", "no bonus");
+    // Opening the full hint leaves a record without a run: the run after it is still the first.
+    equal([kode(page, { xp: 0, badges: [], m: { k1: { score: 0, runs: 0, hint: 1 } } }, T).sebelum(T[0]).first, kode(page, { xp: 0, badges: [], m: { k1: { score: 0, runs: 2, hint: 1 } } }, T).sebelum(T[0]).first,
+           kode(page, { xp: 0, badges: [], m: {} }, T).sebelum(T[0]).first, kode(page, { xp: 0, badges: [], m: { k9: { score: 40, runs: 0, at: 5 } } }, T).sebelum(T[2]).first], [true, false, true, false], "first run or not");
+    // Each of the three ways of marking notes what was there before, and fills the box after the badges are given.
+    equal((page.match(/\n      var b4 = sebelum\(t\);\n      S\.m\[t\.id\] = \{/g) || []).length, 3, "places where the state before a run is noted");
+    equal((page.match(/el\("after"\)\.hidden = false; wireNext\(t\);\n      whyBox\(t, \{[^\n]*\}, b4, hasil\);/g) || []).length, 3, "places where the card is filled in");
+    var boxFn = labPart(page, /function whyBox\([\s\S]*?\n\}/, "whyBox");
+    ok(/if \(cur !== t\.id \|\| !S\.m\[t\.id\] \|\| !el\("after"\)\) return;/.test(boxFn) && /esc\(x\)/.test(boxFn), "where the box goes, or its lines are unescaped");
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;
