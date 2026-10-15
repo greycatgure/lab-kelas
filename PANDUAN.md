@@ -769,8 +769,18 @@ no more than 4 KB larger than today.
   save from today, without that note, still opens.
 - [ ] **22. Studio UMKM.** Also: every new text says "Anda"; "Jawaban terkuat"
   as P5 decides.
-- [ ] **23. Lab Analitik & Pre-Post.** Also: Panduan metrik's four notes are
+- [x] **23. Lab Analitik & Pre-Post.** Also: Panduan metrik's four notes are
   in the Kamus.
+  **Done 15 Oct 2026**, done before tasks 15 to 22 because it does not wait
+  for P5. Two differences from section 4.10. Stage 2 gets no card: its
+  findings are about the numbers of the student's content, not the student's
+  mistakes, and they are already listed with their reasons. Stage 3's card is
+  a checklist of the measurement's design (dates, overlap, length, changes
+  noted, at most three changes, a denominator of 300): admitting an outside
+  factor, two or three changes noted, and a small change all lower the score
+  but are not mistakes, so they stay listed under the card and never reach
+  "Tiga kesalahan terbesar". The card's result follows the score. Marks are
+  the same with and without the kit (tried in the browser).
 
 ### E. After
 

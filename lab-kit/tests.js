@@ -231,6 +231,89 @@
     ok(/node lab-kit\/tests\.js/.test(r) && /tests\.html/.test(r), "how to run the tests");
   });
 
+  /* ---- Task 23: Lab Analitik & Pre-Post ----------------------------------------
+     Moved here from kantor/tests.js with the lab: its rules now come from
+     aturanAnalitik(), shown by the kit. */
+  function labPart(page, re, what) { var m = re.exec(page); if (!m) throw new Error("not found in the lab's page: " + what); return m[0]; }
+  function sentencesShort(list, what) {
+    list.forEach(function (t) { String(t).split(/(?<=[.?!])\s+/).forEach(function (x) { ok(x.split(/\s+/).length <= 15, what + ": too long: " + x); }); });
+  }
+  // The lab's block, its rules and the functions given, run with what they need.
+  function labBox(page, names, extra) {
+    var src = names.map(function (n) {
+      return n.indexOf("var ") === 0 ? labPart(page, new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + " = [\\[{][\\s\\S]*?\\n[\\]}];"), n) : labPart(page, new RegExp("function " + n + "\\([^)]*\\) \\{[\\s\\S]*?\\n\\}"), n);
+    }).join("\n");
+    var box = extra || {};
+    vm.runInNewContext(src + "\n" + names.map(function (n) { var k = n.replace(/^var /, ""); return "this." + k + " = " + k + ";"; }).join(" "), box);
+    return box;
+  }
+  test("analitik: loads the kit by its one line, guards every call, and keeps no pop-up of its own", function () {
+    var page = text("analitik-prepost/index.html");
+    usesKitProperly(page, "analitik-prepost");
+    ok(!/function howTo\(\)/.test(page), "its own Cara bermain is still there beside the kit's");
+    ok(/if \(window\.LabKit\) \{ LabKit\.pasang\(PANDUAN\); el\("btnHow"\)\.onclick = caraBuka; \} else el\("btnHow"\)\.hidden = true;/.test(page), "the button Cara bermain does not open the kit, or shows without it");
+  });
+  test("analitik: Cara bermain's steps, its Kamus with Panduan metrik's four notes, and three questions", function () {
+    var page = text("analitik-prepost/index.html"), box = labBox(page, ["var CONFOUND", "aturanAnalitik", "var PANDUAN"], { buildReport: function () { return ""; } });
+    var P = box.PANDUAN;
+    equal([P.id, P.nama, P.warna, P.langkah.length, P.refleksi.length], ["labanalitik", "Lab Analitik & Pre-Post", "#1B6B4A", 5, 3], "the block");
+    sentencesShort(P.langkah.map(function (l) { return l.teks; }).concat(P.refleksi), "analitik");
+    var terms = P.kamus.map(function (t) { return t.istilah; });
+    ["Impresi", "Klik", "CTR", "Engagement rate", "Posisi rata-rata", "Bounce rate", "Sesi", "Pre-post", "Periode", "Penyebut", "Poin persentase", "Faktor luar", "Kelayakan klaim", "Sub-CPMK"].forEach(function (t) { ok(terms.indexOf(t) >= 0, "the Kamus has no " + t); });
+    // Panduan metrik's four notes, in the Kamus too.
+    var kamus = JSON.stringify(P.kamus);
+    ok(/Sebutkan penyebut yang kamu pakai/.test(kamus) && /naik 0,8 poin persentase, atau 40% relatif/.test(kamus) && /Tinggi belum tentu buruk/.test(kamus) && /kadang di posisi 3, kadang di 20/.test(kamus), "a note of Panduan metrik is not in the Kamus");
+    ok(/Engagement rate\.<\/b>/.test(page) && /function guide\(\)/.test(page), "Panduan metrik itself is gone");
+  });
+  test("analitik: the rules name each deduction with the number validity() takes", function () {
+    var page = text("analitik-prepost/index.html"), val = labPart(page, /function validity\(c\) \{[\s\S]*?\n\}/, "validity");
+    var box = labBox(page, ["var CONFOUND", "aturanAnalitik"]), rules = box.aturanAnalitik(), all = JSON.stringify(rules);
+    equal(rules.filter(function (r) { return r.judul; }).map(function (r) { return r.judul; }), ["Empat tahap", "Skor kelayakan klaim", "Yang dinilai dosen", "Tersimpan di mana"], "parts");
+    ok(/tidak punya poin, level, atau badge/.test(all), "it does not say that there are no points here");
+    var list = rules[2].isi;
+    [[40, /if \(!dPre \|\| !dPost\) hit\(40,/, "Tanggal periode belum lengkap"], [20, /if \(dPre < 7 \|\| dPost < 7\) hit\(20,/, "kurang dari 7 hari"],
+     [15, /if \(gap > 0\.2\) hit\(15,/, "berbeda lebih dari 20%"], [25, /if \(overlap\(\)\) hit\(25,/, "bertumpuk"], [30, /if \(nch === 0\) hit\(30,/, "Tidak ada perubahan yang dicatat"],
+     [20, /else if \(nch > 3\) hit\(20,/, "Lebih dari 3 perubahan sekaligus"], [15, /if \(small\) hit\(15,/, "penyebut di bawah 300"],
+     [15, /if \(moved && tiny === moved\) hit\(15,/, "Semua perubahan di bawah 10%"]].forEach(function (d) {
+      ok(d[1].test(val), "the lab no longer takes " + d[0] + " for: " + d[2]);
+      ok(list.some(function (l) { return l.indexOf("−" + d[0] + " ") === 0 && l.indexOf(d[2]) > 0; }), "the rules do not give " + d[0] + " for: " + d[2]);
+    });
+    ok(/else if \(nch > 1\) hit\(8,/.test(val) && list.some(function (l) { return /Dua atau tiga perubahan: −8\./.test(l); }), "two or three changes");
+    box.CONFOUND.forEach(function (c) { ok(list.indexOf("−" + c.w + " Faktor luar: " + c.t.charAt(0).toLowerCase() + c.t.slice(1) + ".") >= 0, "the outside factor " + c.k); });
+    ok(/if \(score >= 80\) \{ label = "Kuat";/.test(val) && /else if \(score >= 60\) \{ label = "Sedang";/.test(val) && /else if \(score >= 35\) \{ label = "Lemah";/.test(val) && /Skor 80 ke atas: Kuat\. 60 ke atas: Sedang\. 35 ke atas: Lemah\. Di bawah itu: Tidak bisa disimpulkan\./.test(all), "the labels of the score");
+    ok(/has\(c\.dPre && c\.dPost && val\.score >= 35\) \+ "<b>A3<\/b>/.test(page) && /Indikator A3 butuh skor kelayakan klaim 35 atau lebih/.test(all), "what the rubric asks of the score");
+  });
+  test("analitik: the card of stage 3 checks the measurement's design only; honesty is never counted as a mistake", function () {
+    var page = text("analitik-prepost/index.html"), val = labPart(page, /function validity\(c\) \{[\s\S]*?\n\}/, "validity");
+    var box = labBox(page, ["var CEK", "umpanKlaim"]);
+    // Each check is a deduction of validity(), with its weight; outside factors, two or three changes and small changes are not checks.
+    box.CEK.forEach(function (c) { ok(new RegExp("hit\\(" + c.w + ", \"(bad|warn|info)\", [\\s\\S]*?, \"" + c.k + "\"\\)").test(val), "the check " + c.k + " is not validity()'s deduction of " + c.w); });
+    equal(box.CEK.map(function (c) { return c.k; }).sort(), ["banyak", "beda", "kosong", "pendek", "penyebut", "tanggal", "tumpuk"], "checks");
+    ok(/hit\(CONFOUND\[j\]\.w, "warn", [\s\S]*?, "luar"\)/.test(val) && /, "beberapa"\)/.test(val) && /, "kecil"\)/.test(val), "the other deductions have no key");
+    var K = LabKit._;
+    var clean = box.umpanKlaim({ score: 100, label: "Kuat", advice: "Boleh ditulis.", pen: [] });
+    equal([clean.butir.length, clean.butir.every(function (b) { return b.ok; }), clean.tips, K.hasilDari(clean), clean.sekali], [7, true, "Boleh ditulis.", "benar", "klaim:100:"], "a clean design");
+    var u = box.umpanKlaim({ score: 45, label: "Lemah", advice: "x", pen: [
+      { k: "pendek", w: 20, t: "Periode terpendek hanya 5 hari." }, { k: "luar", w: 25, t: "Faktor luar diakui: iklan." }, { k: "kosong", w: 30, t: "Belum ada perubahan." }] });
+    equal(K.periksaUmpan(u), "", "the kit would refuse the card");
+    equal(K.urutKenapa(u.butir).slice(0, 2).map(function (b) { return [b.apa, b.kenapa]; }), [["Perubahan dicatat", "Belum ada perubahan."], ["Tiap periode paling sedikit 7 hari", "Periode terpendek hanya 5 hari."]], "the faults, costliest first");
+    equal([K.pilihTips(u), u.sekali, K.hasilDari(u)], ["Centang perubahan yang benar-benar kamu lakukan.", "klaim:45:Perubahan dicatat,Tiap periode paling sedikit 7 hari", "sebagian"], "the tip, the record's id, the result");
+    ok(!JSON.stringify(u.butir).match(/iklan/), "an outside factor the student admitted is on the card as a fault");
+    equal([K.hasilDari(box.umpanKlaim({ score: 25, label: "Tidak bisa disimpulkan", advice: "x", pen: [{ k: "luar", w: 25, t: "x" }, { k: "luar", w: 25, t: "y" }, { k: "kecil", w: 15, t: "z" }, { k: "beda", w: 15, t: "w" }] })),
+           K.hasilDari(box.umpanKlaim({ score: 75, label: "Sedang", advice: "x", pen: [{ k: "luar", w: 25, t: "x" }] }))], ["salah", "sebagian"], "the result follows the score");
+    var noDates = box.umpanKlaim({ score: 30, label: "Tidak bisa disimpulkan", advice: "x", pen: [{ k: "tanggal", w: 40, t: "Tanggal belum lengkap." }, { k: "kosong", w: 30, t: "x" }] });
+    equal(noDates.butir.map(function (b) { return b.apa; }).indexOf("Tiap periode paling sedikit 7 hari"), -1, "lengths are checked without dates");
+    ok(/var lain = val\.pen\.filter\(function \(p\) \{ return !CEK\.some\(function \(x\) \{ return x\.k === p\.k; \}\); \}\);/.test(page) && /<h3>Yang juga mengurangi skor<\/h3>/.test(page), "what else lowers the score is not listed under the card");
+    ok(/<h3>Yang melemahkan klaimmu<\/h3>/.test(page) && /val\.pen\.map\(function \(p\) \{ return '<li class="' \+ p\.c \+ '">' \+ esc\(p\.t\) \+ " <b>\(\\u2212" \+ p\.w \+ "\)<\/b><\/li>"; \}\)/.test(page), "without the kit, stage 3 no longer lists every deduction");
+  });
+  test("analitik: the report gets its three parts, and Export and Import carry the kit's record", function () {
+    var page = text("analitik-prepost/index.html");
+    ok(/if \(window\.LabKit\) LabKit\.rapor\(\{ di: el\("stage"\) \}\);\n\}/.test(labPart(page, /function view4\(\) \{[\s\S]*?\n\}/, "view4")), "stage 4 does not show the report's three parts");
+    ok(/var isi = JSON\.parse\(JSON\.stringify\(S\)\);\s*if \(window\.LabKit\) isi\.labkit = LabKit\.ekspor\(\);/.test(page), "Export does not carry the kit's record");
+    ok(/if \(o\.labkit && window\.LabKit\) LabKit\.impor\(o\.labkit\);\s*delete o\.labkit;\s*S = o;/.test(page), "Import does not take the kit's record, or keeps it in the lab's own save");
+    ok(/teksRapor: function \(\) \{ return buildReport\(\); \}/.test(page), "Copy semua teks does not hold the lab's own report");
+  });
+
   /* ---- Report ------------------------------------------------------------ */
 
   var failed = results.filter(function (r) { return !r.ok; }).length;

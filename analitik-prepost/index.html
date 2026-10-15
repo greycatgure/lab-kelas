@@ -158,6 +158,7 @@ ul.how li{margin:4px 0}
 <main id="stage" tabindex="-1"></main>
 <div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast" hidden></div>
+<script src="../lab-kit/kit.js"></script>
 <script>
 /* =======================================================================
    LAB ANALITIK & PRE-POST  \u2014 Sub-CPMK 4
@@ -435,30 +436,30 @@ function validity(c) {
   var pen = [], score = 100;
   var dPre = c.dPre, dPost = c.dPost;
 
-  function hit(w, cls, t) { score -= w; pen.push({ c: cls, t: t, w: w }); }
+  function hit(w, cls, t, k) { score -= w; pen.push({ c: cls, t: t, w: w, k: k }); }
 
-  if (!dPre || !dPost) hit(40, "bad", "Tanggal periode belum lengkap. Tanpa rentang tanggal, pre-post tidak bisa diverifikasi siapa pun \u2014 termasuk olehmu sendiri minggu depan.");
+  if (!dPre || !dPost) hit(40, "bad", "Tanggal periode belum lengkap. Tanpa rentang tanggal, pre-post tidak bisa diverifikasi siapa pun \u2014 termasuk olehmu sendiri minggu depan.", "tanggal");
   else {
-    if (dPre < 7 || dPost < 7) hit(20, "warn", "Periode terpendek hanya " + Math.min(dPre, dPost) + " hari. Di bawah 7 hari, perbedaan hari kerja dan akhir pekan saja sudah bisa membuat angkanya berubah.");
+    if (dPre < 7 || dPost < 7) hit(20, "warn", "Periode terpendek hanya " + Math.min(dPre, dPost) + " hari. Di bawah 7 hari, perbedaan hari kerja dan akhir pekan saja sudah bisa membuat angkanya berubah.", "pendek");
     var gap = Math.abs(dPre - dPost) / Math.max(dPre, dPost);
-    if (gap > 0.2) hit(15, "warn", "Panjang periode tidak sama (" + dPre + " hari vs " + dPost + " hari). Bandingkan angka per hari, jangan total \u2014 tabel di bawah sudah menyediakannya.");
+    if (gap > 0.2) hit(15, "warn", "Panjang periode tidak sama (" + dPre + " hari vs " + dPost + " hari). Bandingkan angka per hari, jangan total \u2014 tabel di bawah sudah menyediakannya.", "beda");
   }
-  if (overlap()) hit(25, "bad", "Periode sesudah dimulai sebelum periode sebelum berakhir. Dua periode yang bertumpuk tidak bisa dibandingkan.");
+  if (overlap()) hit(25, "bad", "Periode sesudah dimulai sebelum periode sebelum berakhir. Dua periode yang bertumpuk tidak bisa dibandingkan.", "tumpuk");
 
   var nch = 0, chList = [];
   for (var i = 0; i < CHANGES.length; i++) if (S.changes[CHANGES[i].k]) { nch++; chList.push(CHANGES[i].t); }
-  if (nch === 0) hit(30, "bad", "Belum ada perubahan yang dicatat. Kalau tidak ada yang diubah, tidak ada yang bisa diklaim sebagai sebab.");
-  else if (nch > 3) hit(20, "warn", nch + " perubahan dilakukan sekaligus. Angkanya boleh naik, tapi kamu tidak bisa menyebut perubahan mana penyebabnya. Tulis \u201csetelah serangkaian perbaikan\u201d, bukan \u201ckarena heading diperbaiki\u201d.");
-  else if (nch > 1) hit(8, "info", nch + " perubahan dilakukan bersamaan. Sebutkan semuanya di laporan dan jangan menunjuk satu penyebab tunggal.");
+  if (nch === 0) hit(30, "bad", "Belum ada perubahan yang dicatat. Kalau tidak ada yang diubah, tidak ada yang bisa diklaim sebagai sebab.", "kosong");
+  else if (nch > 3) hit(20, "warn", nch + " perubahan dilakukan sekaligus. Angkanya boleh naik, tapi kamu tidak bisa menyebut perubahan mana penyebabnya. Tulis \u201csetelah serangkaian perbaikan\u201d, bukan \u201ckarena heading diperbaiki\u201d.", "banyak");
+  else if (nch > 1) hit(8, "info", nch + " perubahan dilakukan bersamaan. Sebutkan semuanya di laporan dan jangan menunjuk satu penyebab tunggal.", "beberapa");
 
   var cf = 0;
-  for (var j = 0; j < CONFOUND.length; j++) if (S.confound[CONFOUND[j].k]) { hit(CONFOUND[j].w, "warn", "Faktor luar diakui: " + CONFOUND[j].t.toLowerCase() + ". Kenaikan angka sebagian atau seluruhnya bisa berasal dari sini."); cf++; }
+  for (var j = 0; j < CONFOUND.length; j++) if (S.confound[CONFOUND[j].k]) { hit(CONFOUND[j].w, "warn", "Faktor luar diakui: " + CONFOUND[j].t.toLowerCase() + ". Kenaikan angka sebagian atau seluruhnya bisa berasal dari sini.", "luar"); cf++; }
 
   var small = 0, rows = c.rows;
   var ip = num(S.pre.imp), io = num(S.post.imp), gp = num(S.pre.gimp), go = num(S.post.gimp);
   if ((ip != null && ip < 300) || (io != null && io < 300)) small++;
   if ((gp != null && gp < 300) || (go != null && go < 300)) small++;
-  if (small) hit(15, "warn", "Salah satu penyebut di bawah 300. Persentase dari angka sekecil ini tidak stabil; sertakan angka mentahnya di laporan.");
+  if (small) hit(15, "warn", "Salah satu penyebut di bawah 300. Persentase dari angka sekecil ini tidak stabil; sertakan angka mentahnya di laporan.", "penyebut");
 
   var moved = 0, tiny = 0;
   for (var r = 0; r < rows.length; r++) {
@@ -466,7 +467,7 @@ function validity(c) {
     moved++;
     if (Math.abs(rows[r].rel) < 10) tiny++;
   }
-  if (moved && tiny === moved) hit(15, "info", "Semua perubahan di bawah 10%. Selisih sekecil ini masih dalam rentang naik-turun biasa. Laporkan sebagai \u201ctidak ada perubahan berarti\u201d \u2014 itu temuan yang sah, bukan kegagalan tugas.");
+  if (moved && tiny === moved) hit(15, "info", "Semua perubahan di bawah 10%. Selisih sekecil ini masih dalam rentang naik-turun biasa. Laporkan sebagai \u201ctidak ada perubahan berarti\u201d \u2014 itu temuan yang sah, bukan kegagalan tugas.", "kecil");
 
   score = Math.max(0, Math.min(100, score));
   var label, advice;
@@ -627,6 +628,7 @@ function view2() {
 /* ---------------- 3. PRE-POST ---------------- */
 function view3() {
   var c = computeAll(), val = validity(c);
+  var lain = val.pen.filter(function (p) { return !CEK.some(function (x) { return x.k === p.k; }); });
   var rows = "", bars = "";
   for (var i = 0; i < c.rows.length; i++) {
     var r = c.rows[i];
@@ -647,7 +649,9 @@ function view3() {
     '<div class="track"><i style="width:' + val.score + '%"></i></div>' +
     '<div class="lb">' + esc(val.label) + "</div><p style=\"margin:0\">" + esc(val.advice) + "</p>" +
     '<p class="hint" style="margin:10px 0 0">Skor ini menilai rancangan pengukuranmu, bukan bagus atau jeleknya hasil. Klaim yang kuat boleh saja berbunyi \u201ctidak ada perbaikan\u201d.</p></div></div>' +
-    (val.pen.length ? "<h3>Yang melemahkan klaimmu</h3><ul class=\"find\">" +
+    (window.LabKit ? '<div id="kartu-klaim"></div>' + (lain.length ? "<h3>Yang juga mengurangi skor</h3><ul class=\"find\">" +
+      lain.map(function (p) { return '<li class="' + p.c + '">' + esc(p.t) + " <b>(\u2212" + p.w + ")</b></li>"; }).join("") + "</ul>" : "") :
+     val.pen.length ? "<h3>Yang melemahkan klaimmu</h3><ul class=\"find\">" +
       val.pen.map(function (p) { return '<li class="' + p.c + '">' + esc(p.t) + " <b>(\u2212" + p.w + ")</b></li>"; }).join("") + "</ul>"
       : '<div class="note"><b>Tidak ada catatan.</b> Rancangan pengukuranmu bersih: periode setara, perubahan tercatat, tidak ada faktor luar yang diakui.</div>') +
     "<h3>Tabel pre-post</h3><table class=\"t\"><caption>Bandingkan kolom selisih, bukan hanya kolom sesudah.</caption>" +
@@ -657,6 +661,7 @@ function view3() {
     '<button class="btn go" id="b3next">Susun laporan</button></div>';
   el("b3back").onclick = function () { go(2); };
   el("b3next").onclick = function () { go(4); };
+  if (window.LabKit) { var u = umpanKlaim(val); u.sebelum = el("kartu-klaim"); LabKit.umpan(u); }
 }
 
 /* ---------------- 4. LAPORAN ---------------- */
@@ -718,35 +723,88 @@ function view4() {
   el("rCopy").onclick = function () { el("rep").value = buildReport(); copyBox("rep"); };
   el("rRef").onclick = function () { el("rep").value = buildReport(); toast("Laporan diperbarui."); };
   el("rPrint").onclick = function () { window.print(); };
+  if (window.LabKit) LabKit.rapor({ di: el("stage") });
 }
 
-/* ---------------- cara bermain ----------------
-   Lab ini tidak punya poin, level, atau badge. Satu-satunya angka adalah
-   skor kelayakan klaim di Tahap 3. Angka pengurangan di sini harus sama
-   dengan yang dipakai validity(). */
-function howTo() {
-  modal("<h2>Cara bermain</h2>" +
-    "<h3>Empat tahap</h3>" +
-    "<p>Isi data di Tahap 1, baca diagnosis di Tahap 2, uji klaimmu di Tahap 3, lalu ambil laporan di Tahap 4. Kamu boleh pindah tahap kapan saja lewat tombol bernomor di atas.</p>" +
-    "<p>Lab ini tidak punya poin, level, atau badge. Hasil akhirnya adalah laporan yang kamu kumpulkan.</p>" +
-    "<h3>Skor kelayakan klaim</h3>" +
-    "<p>Skor mulai dari 100. Tiap hal yang melemahkan klaimmu mengurangi skor. Di Tahap 3, tiap pengurangan ditulis bersama alasannya.</p>" +
-    '<ul class="how">' +
-    "<li><b>\u221240</b> Tanggal periode belum lengkap.</li>" +
-    "<li><b>\u221225</b> Periode sebelum dan sesudah bertumpuk.</li>" +
-    "<li><b>\u221220</b> Salah satu periode kurang dari 7 hari.</li>" +
-    "<li><b>\u221215</b> Panjang dua periode berbeda lebih dari 20%.</li>" +
-    "<li><b>\u221230</b> Tidak ada perubahan yang dicatat.</li>" +
-    "<li><b>\u221220</b> Lebih dari 3 perubahan sekaligus. Dua atau tiga perubahan: \u22128.</li>" +
-    "<li><b>\u221215</b> Salah satu penyebut di bawah 300.</li>" +
-    "<li><b>\u221215</b> Semua perubahan di bawah 10%.</li>" +
-    CONFOUND.map(function (c) { return "<li><b>\u2212" + c.w + "</b> Faktor luar: " + esc(c.t.charAt(0).toLowerCase() + c.t.slice(1)) + ".</li>"; }).join("") + "</ul>" +
-    "<p>Skor 80 ke atas: Kuat. 60 ke atas: Sedang. 35 ke atas: Lemah. Di bawah itu: Tidak bisa disimpulkan.</p>" +
-    "<p>Skor ini menilai rancangan pengukuranmu, bukan bagus atau jeleknya hasil. Mengakui faktor luar memang mengurangi skor, tetapi laporanmu jadi jujur.</p>" +
-    "<h3>Yang dinilai dosen</h3><p>Lihat tombol Rubrik penilaian. Lima indikatornya dicek dari isianmu. Indikator A3 butuh skor kelayakan klaim 35 atau lebih.</p>" +
-    "<h3>Tersimpan di mana</h3><p>Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export jawaban, lalu Import jawaban di perangkat baru.</p>" +
-    '<div class="btnrow"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>');
+/* ---------------- cara bermain, kamus, umpan balik: lab-kit ----------------
+   Kata-kata lab ini ada di sini; lab-kit/kit.js yang menampilkannya, dengan
+   tampilan yang sama di semua lab (PANDUAN.md). Tanpa kit, lab ini tetap
+   jalan dan skornya sama. Angka pengurangan di aturan harus sama dengan yang
+   dipakai validity(). */
+function aturanAnalitik() {
+  return [
+    { judul: "Empat tahap", teks: "Isi data di Tahap 1, baca diagnosis di Tahap 2, uji klaimmu di Tahap 3, lalu ambil laporan di Tahap 4. Kamu boleh pindah tahap kapan saja lewat tombol bernomor di atas." },
+    { teks: "Lab ini tidak punya poin, level, atau badge. Hasil akhirnya adalah laporan yang kamu kumpulkan." },
+    { judul: "Skor kelayakan klaim", teks: "Skor mulai dari 100. Tiap hal yang melemahkan klaimmu mengurangi skor. Di Tahap 3, tiap pengurangan ditulis bersama alasannya.",
+      isi: ["−40 Tanggal periode belum lengkap.", "−25 Periode sebelum dan sesudah bertumpuk.", "−20 Salah satu periode kurang dari 7 hari.",
+            "−15 Panjang dua periode berbeda lebih dari 20%.", "−30 Tidak ada perubahan yang dicatat.",
+            "−20 Lebih dari 3 perubahan sekaligus. Dua atau tiga perubahan: −8.", "−15 Salah satu penyebut di bawah 300.",
+            "−15 Semua perubahan di bawah 10%."].concat(CONFOUND.map(function (c) { return "−" + c.w + " Faktor luar: " + c.t.charAt(0).toLowerCase() + c.t.slice(1) + "."; })) },
+    { teks: "Skor 80 ke atas: Kuat. 60 ke atas: Sedang. 35 ke atas: Lemah. Di bawah itu: Tidak bisa disimpulkan." },
+    { teks: "Skor ini menilai rancangan pengukuranmu, bukan bagus atau jeleknya hasil. Mengakui faktor luar memang mengurangi skor, tetapi laporanmu jadi jujur." },
+    { judul: "Yang dinilai dosen", teks: "Lihat tombol Rubrik penilaian. Lima indikatornya dicek dari isianmu. Indikator A3 butuh skor kelayakan klaim 35 atau lebih." },
+    { judul: "Tersimpan di mana", teks: "Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export jawaban, lalu Import jawaban di perangkat baru." }
+  ];
 }
+var PANDUAN = {
+  id: "labanalitik", nama: "Lab Analitik & Pre-Post", warna: "#1B6B4A",
+  langkah: [
+    { judul: "Isi angkamu", teks: "Isi angka sebelum dan sesudah perubahanmu. Belum punya data? Pakai Kasus latihan." },
+    { judul: "Baca diagnosis", teks: "Tahap 2 membaca angkamu dan menunjukkan bagian yang lemah." },
+    { judul: "Uji klaimmu", teks: "Tahap 3 menguji: bolehkah kenaikan itu kamu sebut hasil kerjamu?" },
+    { judul: "Ambil laporan", teks: "Tahap 4 menyusun laporan. Salin, lalu kumpulkan." },
+    { judul: "Jujur soal faktor luar", teks: "Jujurlah soal faktor luar. Itu bagian dari laporan yang baik." }
+  ],
+  aturan: aturanAnalitik,
+  kamus: [
+    { istilah: "Impresi", arti: "Berapa kali unggahan atau halamanmu tampil di layar orang." },
+    { istilah: "Klik", arti: "Berapa kali orang menekan tautan atau hasil pencarianmu." },
+    { istilah: "CTR", arti: "Klik dibagi impresi, dalam persen.", contoh: "40 klik dari 2.000 impresi berarti CTR 2%." },
+    { istilah: "Engagement rate", arti: "Interaksi (suka, balasan, repost, markah) dibagi impresi. Sebutkan penyebut yang kamu pakai, supaya angkanya bisa dibandingkan." },
+    { istilah: "Posisi rata-rata", arti: "Rata-rata peringkat halamanmu di Google Search Console. Posisi 9,4 bisa berarti kadang di posisi 3, kadang di 20." },
+    { istilah: "Bounce rate", arti: "Bagian pengunjung yang pergi tanpa membuka halaman lain. Tinggi belum tentu buruk kalau waktu bacanya panjang." },
+    { istilah: "Sesi", arti: "Satu kunjungan ke situsmu, dari datang sampai pergi." },
+    { istilah: "Pre-post", arti: "Membandingkan angka sebelum dan sesudah sebuah perubahan." },
+    { istilah: "Periode", arti: "Rentang tanggal data diambil. Sebelum dan sesudah sebaiknya sama panjang, paling sedikit 7 hari." },
+    { istilah: "Penyebut", arti: "Angka pembagi dalam sebuah rasio, misalnya impresi pada CTR. Di bawah 300, persentasenya belum stabil." },
+    { istilah: "Poin persentase", arti: "Selisih dua persentase.", contoh: "CTR 2% menjadi 2,8% berarti naik 0,8 poin persentase, atau 40% relatif." },
+    { istilah: "Faktor luar", arti: "Hal di luar perubahanmu yang ikut menggerakkan angka, misalnya iklan berbayar atau musim ramai." },
+    { istilah: "Kelayakan klaim", arti: "Seberapa boleh kenaikan angka kamu sebut sebagai hasil kerjamu. Dinilai dari rancangan pengukurannya." },
+    { istilah: "Sub-CPMK", arti: "Kemampuan yang dinilai mata kuliah. Lab ini untuk Sub-CPMK 4." }
+  ],
+  refleksi: [
+    "Perubahan mana yang paling mungkin menjadi penyebab, dan apa buktinya?",
+    "Faktor luar apa yang tidak bisa kamu singkirkan?",
+    "Kalau mengukur lagi bulan depan, apa yang kamu atur berbeda?"
+  ],
+  teksRapor: function () { return buildReport(); }
+};
+/* Kartu Tahap 3: daftar periksa rancangan pengukuran. Hanya kesalahan
+   rancangan yang masuk catatan Rapor akhir; faktor luar yang diakui dan
+   selisih yang kecil memang mengurangi skor, tetapi bukan kesalahanmu, jadi
+   tetap ditulis di halaman, di bawah kartu. */
+var CEK = [
+  { k: "tanggal", apa: "Tanggal kedua periode lengkap", w: 40, saran: "Isi tanggal mulai dan akhir untuk kedua periode." },
+  { k: "tumpuk", apa: "Periode tidak bertumpuk", w: 25, saran: "Mulai periode sesudah setelah periode sebelum selesai." },
+  { k: "kosong", apa: "Perubahan dicatat", w: 30, saran: "Centang perubahan yang benar-benar kamu lakukan." },
+  { k: "pendek", apa: "Tiap periode paling sedikit 7 hari", w: 20, perluTanggal: true, saran: "Pakai periode paling sedikit 7 hari, supaya hari kerja dan akhir pekan sama-sama masuk." },
+  { k: "banyak", apa: "Tidak lebih dari tiga perubahan sekaligus", w: 20, saran: "Ubah satu atau dua hal saja, supaya kamu tahu mana penyebabnya." },
+  { k: "beda", apa: "Panjang kedua periode setara", w: 15, perluTanggal: true, saran: "Samakan panjang kedua periode, atau bandingkan angka per hari." },
+  { k: "penyebut", apa: "Penyebut 300 atau lebih", w: 15, saran: "Kumpulkan data lebih lama sampai penyebutnya 300 atau lebih." }
+];
+function umpanKlaim(val) {
+  var kena = function (k) { return val.pen.filter(function (p) { return p.k === k; })[0]; };
+  var tanpaTanggal = !!kena("tanggal");
+  var butir = CEK.filter(function (c) { return !(c.perluTanggal && tanpaTanggal); }).map(function (c) {
+    var p = kena(c.k);
+    return p ? { ok: false, apa: c.apa, kenapa: p.t, bobot: p.w, saran: c.saran } : { ok: true, apa: c.apa, bobot: c.w };
+  });
+  var salah = butir.filter(function (b) { return !b.ok; }).map(function (b) { return b.apa; });
+  // The result follows the score: under 35 the claim cannot be made, whatever passed.
+  return { misi: "tahap3", judul: "Uji kelayakan klaim", nilai: "skor " + val.score + "/100, " + val.label,
+           hasil: val.score < 35 ? "salah" : !salah.length && val.score >= 80 ? "benar" : "sebagian", butir: butir, tips: salah.length ? undefined : val.advice, sekali: "klaim:" + val.score + ":" + salah.join(",") };
+}
+function caraBuka() { if (window.LabKit) LabKit.buka("cara"); }
 /* ---------------- modal: kasus latihan, panduan, rubrik ---------------- */
 function caseDialog() {
   modal("<h2>Kasus latihan</h2><p>Tiga set data untuk dipakai sebelum data aslimu terkumpul. Memuat kasus akan menimpa isian sekarang.</p>" +
@@ -816,7 +874,9 @@ function copyBox(id) {
   toast(ok ? "Tersalin. Tempel ke dokumen atau LMS." : "Tekan lama di kotak teks, lalu Select All \u2192 Copy.");
 }
 function exportDialog() {
-  var json = JSON.stringify(S, null, 2);
+  var isi = JSON.parse(JSON.stringify(S));
+  if (window.LabKit) isi.labkit = LabKit.ekspor();
+  var json = JSON.stringify(isi, null, 2);
   var name = "analitik-" + (S.npm || "siswa").replace(/[^a-zA-Z0-9]+/g, "") + "-" + new Date().toISOString().slice(0, 10) + ".json";
   modal("<h2>Export jawaban</h2><p>Di iPhone dan iPad, tombol download biasanya tidak berfungsi \u2014 pakai Copy, lalu tempel ke WhatsApp, email, atau kolom tugas di LMS.</p>" +
     '<div class="btnrow"><button class="btn go" id="eC">Copy semua teks</button><button class="btn ghost" id="eD">Download .json</button></div>' +
@@ -839,6 +899,8 @@ function applyImport(txt) {
   try {
     var o = JSON.parse(txt);
     if (!o || o.v !== 1) throw 0;
+    if (o.labkit && window.LabKit) LabKit.impor(o.labkit);
+    delete o.labkit;
     S = o; if (!S.pre) S.pre = {}; if (!S.post) S.post = {};
     if (!S.changes) S.changes = {}; if (!S.confound) S.confound = {};
     save(); closeModal(); go(S.step || 1); toast("Jawaban dimuat.");
@@ -874,7 +936,7 @@ el("steps").addEventListener("click", function (e) {
   if (S.step === 1) collect1();
   go(+b.getAttribute("data-s"));
 });
-el("btnHow").onclick = howTo;
+if (window.LabKit) { LabKit.pasang(PANDUAN); el("btnHow").onclick = caraBuka; } else el("btnHow").hidden = true;
 el("btnCase").onclick = caseDialog;
 el("btnGuide").onclick = guide;
 el("btnRubric").onclick = rubric;
