@@ -1447,7 +1447,8 @@
       equal((PAGE.match(/<script[^>]+src="[^"]*"/g) || []).map(function (t) { return /src="([^"]*)"/.exec(t)[1]; }), ["../lab-kit/kit.js"],
             "the only script index.html loads through a script tag is the labs' shared kit");
       truthy(!/engine|DATA|kepuasan/i.test(require("fs").readFileSync(require("path").join(__dirname, "..", "lab-kit", "kit.js"), "utf8")), "the kit names the engine or its numbers");
-      var urls = PAGE.match(/https?:\/\/[^"'\s)<]+/g) || [];
+      // The class server's address (SERVER_URL, an Apps Script web app) is talked to, not loaded as a file.
+      var urls = (PAGE.match(/https?:\/\/[^"'\s)<]+/g) || []).filter(function (u) { return !/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(u); });
       equal(urls.sort(), ["https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js",
                           "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"],
             "Three.js and its GLTF loader are the only outside files the page may load");
