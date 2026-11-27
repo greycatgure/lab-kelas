@@ -1,0 +1,106 @@
+# Deploy to the hosting at bertliussaza.me/lab/.
+#
+# On every push to main: run the three test suites. Only when all three pass,
+# upload the site by FTPS to the folder the FTP account opens in, which is
+# public_html/lab/ on bertliussaza.me. The action keeps a list of what it sent
+# (.ftp-deploy-sync-state.json on the server), so later runs upload only what
+# changed and delete files that left the repo.
+#
+# The server, username and password come from the repository secrets
+# FTP_SERVER, FTP_USERNAME and FTP_PASSWORD (Settings > Secrets and variables >
+# Actions). Never write them in this file.
+#
+# GitHub Pages is separate: it still publishes main by itself, as before.
+
+name: Deploy to hosting
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One upload at a time; a newer push waits instead of cutting one off halfway.
+concurrency:
+  group: deploy-hosting
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    name: Three test suites
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Agensi Pemasaran tests
+        run: node agensi-pemasaran/tests.js
+      - name: Kantor tests
+        run: node kantor/tests.js
+      - name: Lab Kit tests
+        run: node lab-kit/tests.js
+
+  deploy:
+    name: Upload by FTPS
+    needs: tests
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the FTP secrets are set
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          missing=""
+          for name in FTP_SERVER FTP_USERNAME FTP_PASSWORD; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secret(s):$missing. Add them under Settings > Secrets and variables > Actions, then run this workflow again."
+            exit 1
+          fi
+      - name: Upload the site
+        uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          # strict: check the server's certificate, so the password only goes
+          # to the real server. FTP_SERVER must then be the name on that
+          # certificate: the hosting server's own name, not ftp.<domain>.
+          security: strict
+          local-dir: ./
+          server-dir: ./
+          # Not part of the site: git and editor files, the raw Kenney packs,
+          # notes, tests and their data, balance scripts, local dev tools and
+          # the Apps Script source. Listing anything here replaces the
+          # action's defaults, so the .git and node_modules lines stay.
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            **/.claude/**
+            **/node_modules/**
+            agensi-pemasaran/models/**
+            **/*.md
+            **/tests.js
+            **/tests.html
+            agensi-pemasaran/fixtures.js
+            kantor/labs.sha256
+            **/balance.js
+            **/balance.py
+            **/dev-server.js
+            kantor/tools/**
+            **/apps-script/**

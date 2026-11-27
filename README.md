@@ -64,6 +64,25 @@ menu tetap berfungsi seperti biasa.
    dan ubah isinya.
 4. Tambahkan satu baris untuk lab itu ke tabel di atas.
 
+## Terbit otomatis
+
+Setiap push ke `main` terbit di dua tempat:
+
+- GitHub Pages menerbitkan `main` seperti biasa, di
+  <https://greycatgure.github.io/lab-kelas/>.
+- Workflow `.github/workflows/deploy-hosting.yml` menjalankan tiga test suite.
+  Hanya kalau semuanya lulus, situs diunggah lewat FTPS ke
+  <https://bertliussaza.me/lab/> (folder `public_html/lab/`).
+
+Workflow itu membaca tiga secret repo: `FTP_SERVER`, `FTP_USERNAME`, dan
+`FTP_PASSWORD` (Settings > Secrets and variables > Actions). Nilainya tidak
+pernah ditulis di kode. Workflow memeriksa sertifikat server FTP, jadi
+`FTP_SERVER` harus nama yang tertulis di sertifikat itu, yaitu nama server
+hosting, bukan `ftp.` + domain. Catatan (`*.md`), test, skrip balance, alat
+dev, dan `apps-script/` tidak ikut diunggah; daftar lengkapnya ada di bagian
+`exclude` workflow. Semua link di halaman relatif, jadi situs jalan di folder
+mana pun.
+
 ## Kredit
 
 Model 3D, gambar tokoh, dan suara di Kantor Lab Bisnis dibuat oleh **Kenney**
