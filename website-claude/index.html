@@ -286,14 +286,14 @@ table.cmp td:first-child{font-weight:800;width:28%}
   </div>
 
   <div class="agenda">
-    <h3>👩‍🏫 Usulan alur lab (±150 menit). Satu akun Claude per kelompok.</h3>
+    <h3>👩‍🏫 Usulan alur lab (±150 menit, +20 menit kalau membahas domain & hosting). Satu akun Claude per kelompok.</h3>
     <div class="agrow">
       <div><b>0–15'</b>Fase 1: siapkan brief, aset, dan setting Claude</div>
       <div><b>15–40'</b>Fase 2: susun prompt pakai prompt builder</div>
       <div><b>40–55'</b>Fase 3: generate pertama + cek dengan 6 prinsip</div>
       <div><b>55–100'</b>Fase 4: 4–6 putaran revisi, satu perubahan per prompt</div>
       <div><b>100–120'</b>Fase 5: download, susun folder, tes di laptop</div>
-      <div><b>120–150'</b>Fase 6: Netlify Drop, uji HP, refleksi Wix vs Claude</div>
+      <div><b>120–150'</b>Fase 6: Netlify Drop, uji HP, domain & hosting, refleksi</div>
     </div>
   </div>
 
@@ -715,6 +715,64 @@ Kamu adalah web designer dan copywriter UMKM.
    <div class="card check-list" style="width:220px"><div class="lbl" style="margin-bottom:4px">Cek di HP</div>
     ${['Tombol WA membuka chat','Pesan otomatis benar','Semua foto muncul','Teks terbaca tanpa zoom','Tidak ada yang terpotong','Nama link sudah rapi'].map(x=>`<div><input type="checkbox" style="width:16px;height:16px;accent-color:var(--green)">${x}</div>`).join('')}</div></div>`,"<b>Hasil:</b> website lolos uji di minimal 2 HP berbeda.")},
 
+{p:5,min:10,t:"Domain & hosting: dari .netlify.app ke alamat sendiri",
+ lead:"Link <code>.netlify.app</code> sudah cukup untuk lab. Tapi bisnis sungguhan biasanya punya alamat sendiri, misalnya <code>dearbrecha.com</code>. Ada dua hal yang sering tertukar: <b>domain</b> dan <b>hosting</b>.",
+ do:[
+  "<b>Domain</b> = alamat website (seperti alamat rumah). Disewa per tahun di registrar, misalnya Rumahweb, Niagahoster, atau Domainesia.",
+  "<b>Hosting</b> = tempat file website disimpan (seperti rumahnya). Netlify adalah hosting gratis untuk website statis seperti hasil lab ini. Hosting berbayar (cPanel) dibutuhkan untuk WordPress, database, atau email bisnis.",
+  "<b>DNS</b> = petunjuk jalan yang menghubungkan domain ke hosting. Inilah yang diatur saat \"menyambungkan\" domain.",
+  "Contoh nyata: <b>bertliussaza.me</b>. Domain <code>.me</code> dan hosting cPanel dibeli di Rumahweb. Di dalamnya ada WordPress, dan lab-lab ini ada di <code>bertliussaza.me/lab/</code>. HTTPS (gembok) memakai sertifikat gratis Let's Encrypt."],
+ ex:"Latihan riset 10 menit: cari 3 nama domain untuk bisnis kelompokmu (<code>.com</code>, <code>.id</code>, <code>.my.id</code>, atau lainnya). Catat: tersedia atau tidak, harga tahun pertama, dan <b>harga perpanjangan</b>.",
+ tip:"Harga promo tahun pertama sering jauh lebih murah dari harga perpanjangan. Bandingkan harga perpanjangan, karena domain dibayar setiap tahun.",
+ warn:"Untuk lab ini <b>tidak perlu membeli</b> domain. Kalau nanti membeli, daftarkan atas nama pemilik bisnis (bukan akun pribadi anggota kelompok), dan aktifkan perpanjangan otomatis supaya domain tidak lepas.",
+ teacher:"Ceritakan perjalanan bertliussaza.me: memilih .me karena lebih murah dari .id, menunggu DNS aktif (beberapa jam situs belum bisa dibuka), memasang SSL gratis, lalu memasang WordPress. Tunjukkan bahwa satu domain bisa menampung beberapa hal sekaligus: blog WordPress di beranda dan lab di /lab/.",
+ scene:()=>plain("domain + DNS + hosting",`
+  <div class="col" style="gap:12px;max-width:470px;margin:2px auto">
+   <div class="row" style="gap:10px;align-items:stretch">
+    <div class="card" style="flex:1;background:var(--lime)"><div class="lbl" style="color:var(--ink)">Domain</div><b style="font-size:15px">alamat</b><div style="font-size:11.5px">bertliussaza.me</div></div>
+    <div style="align-self:center;font-weight:800;font-size:18px">→</div>
+    <div class="card" style="flex:1;background:var(--yellow)"><div class="lbl" style="color:var(--ink)">DNS</div><b style="font-size:15px">petunjuk jalan</b><div style="font-size:11.5px">domain → server</div></div>
+    <div style="align-self:center;font-weight:800;font-size:18px">→</div>
+    <div class="card" style="flex:1;background:var(--blue)"><div class="lbl" style="color:var(--ink)">Hosting</div><b style="font-size:15px">rumah file</b><div style="font-size:11.5px">server cPanel</div></div>
+   </div>
+   <div class="card" style="font-size:12.5px"><div class="lbl" style="margin-bottom:6px">Contoh: isi bertliussaza.me</div>
+    ${[['🏠','bertliussaza.me','WordPress (blog & karya mahasiswa)'],['🧪','bertliussaza.me/lab/','lab-lab interaktif seperti halaman ini'],['🔒','https://','SSL gratis Let\'s Encrypt'],['🔎','Google & Bing','terdaftar di Search Console & Bing Webmaster']].map(([i,a,b])=>`<div class="row" style="align-items:center;padding:5px 0;border-bottom:1.5px dashed #d9ccb6"><span>${i}</span><code style="font-size:11px">${a}</code><span style="margin-left:auto;font-size:11.5px;color:var(--ink2)">${b}</span></div>`).join('')}
+   </div>
+   <table class="cmp"><tr><th>Pilihan</th><th>Alamat</th><th>Biaya</th></tr>
+    <tr><td>Netlify saja</td><td>nama.netlify.app</td><td>Gratis</td></tr>
+    <tr><td>Netlify + domain</td><td>namabisnis.com</td><td>Domain per tahun</td></tr>
+    <tr><td>Hosting cPanel + domain</td><td>namabisnis.com</td><td>Domain per tahun + hosting per bulan/tahun</td></tr></table>
+  </div>`,"<b>Hasil:</b> kelompok paham bedanya domain, DNS, dan hosting, plus daftar 3 calon domain dengan harganya.")},
+
+{p:5,min:10,t:"Menyambungkan domain ke website",
+ lead:"Kalau bisnisnya sudah punya domain, ada dua jalan untuk memasang website hasil lab. Ikuti langkah yang ditunjukkan layanan hosting, karena angka DNS-nya bisa berbeda.",
+ do:[
+  "<b>Jalan A, tetap di Netlify (gratis hosting)</b>: buka situs di Netlify → <span class='ui'>Domain management</span> → <span class='ui'>Add a domain</span> → ketik domain kalian.",
+  "Netlify menampilkan <b>record DNS</b> yang harus dipasang. Masuk ke panel registrar domain (misal Rumahweb) → menu DNS → isi record persis seperti yang diminta Netlify (biasanya satu record A dan satu CNAME untuk www).",
+  "<b>Jalan B, hosting cPanel (seperti bertliussaza.me)</b>: buka <span class='ui'>File Manager</span> → folder <code>public_html</code> → unggah <code>index.html</code> dan folder <code>img</code>. Website langsung tampil di domain itu.",
+  "Tunggu DNS menyebar (beberapa menit sampai 24–48 jam), lalu pastikan <b>HTTPS</b> aktif: Netlify memasangnya otomatis, di cPanel lewat SSL/AutoSSL."],
+ tip:"Saat bertliussaza.me pertama kali dibeli, situsnya belum bisa dibuka beberapa jam karena DNS belum menyebar. Itu normal. Cek lagi nanti sebelum panik.",
+ warn:"Jangan menghapus record DNS yang tidak kalian pahami, terutama record email (MX). Bisnis bisa tiba-tiba tidak menerima email.",
+ teacher:"Demo di proyektor tanpa mengubah apa pun: tunjukkan panel File Manager dan folder public_html, lalu tunjukkan halaman Domain management di Netlify. Mahasiswa cukup memahami alurnya; pembelian domain bukan bagian dari penilaian lab.",
+ scene:()=>ba("dua cara memasang domain",
+  `<div class="card col" style="gap:8px;max-width:440px;margin:2px auto">
+    <div class="lbl">Jalan A · Netlify</div>
+    ${['1. Netlify → Domain management','2. Add a domain: namabisnis.com','3. Salin record DNS dari Netlify','4. Tempel di panel DNS registrar','5. Tunggu DNS → HTTPS otomatis'].map(x=>`<div style="border:2px solid var(--ink);border-radius:10px;padding:6px 10px;font-size:12.5px;font-weight:700;background:#fff">${x}</div>`).join('')}
+    <div class="code" style="margin-top:4px"><span class="c">// contoh bentuk record (ikuti nilai dari Netlify)</span>
+A      @     <span class="s">[IP dari Netlify]</span>
+CNAME  www   <span class="s">nama-situs.netlify.app</span></div></div>`,
+  `<div class="card col" style="gap:8px;max-width:440px;margin:2px auto">
+    <div class="lbl">Jalan B · hosting cPanel</div>
+    <div style="font-size:13px;font-weight:700">📁 public_html <span style="font-weight:600;color:var(--ink3)">(isi = yang tampil di domain)</span></div>
+    <div style="padding-left:18px;font-size:12.5px">📄 index.html</div>
+    <div style="padding-left:18px;font-size:12.5px">📁 img</div>
+    <div style="padding-left:18px;font-size:12.5px;color:var(--ink3)">📁 lab <span style="font-size:11px">(contoh: bertliussaza.me/lab/)</span></div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${['File Manager → Upload','SSL/AutoSSL → HTTPS','Buka di HP: ada gembok 🔒'].map(x=>`<span style="border:2px solid var(--ink);border-radius:999px;padding:2px 10px;font-size:11.5px;font-weight:800;background:var(--lime)">${x}</span>`).join('')}</div></div>`,
+  "Netlify: hosting gratis, domain disambungkan lewat DNS. Cocok untuk landing page statis.",
+  "cPanel: file diunggah ke public_html. Cocok kalau butuh WordPress, email bisnis, atau beberapa website dalam satu domain.",
+  ["Netlify","Hosting cPanel"])},
+
+
 {p:5,wide:true,min:5,t:"Klinik masalah: Claude & Netlify",
  lead:"Cek daftar ini sebelum memanggil dosen. Klik masalah untuk melihat solusinya.",
  custom:()=>`<div class="faq">${[
@@ -727,6 +785,7 @@ Kamu adalah web designer dan copywriter UMKM.
   ["📄","File tersimpan sebagai index.html.txt","Aktifkan tampilan ekstensi file, lalu ganti nama menjadi index.html. Atau download ulang dari Claude."],
   ["🔒","Link Netlify minta password atau hilang","Situs belum diklaim. Seret ulang folder ke Netlify Drop, lalu langsung klik claim dan daftar akun gratis."],
   ["🔁","Sudah revisi tapi website online tidak berubah","Netlify tidak otomatis ikut berubah. Download file terbaru dari Claude, ganti di folder, lalu seret ulang folder ke dashboard situs Netlify."],
+  ["🌐","Domain sudah disambungkan tapi website belum muncul","DNS butuh waktu menyebar: beberapa menit sampai 24–48 jam. Cek record DNS sudah persis sama dengan yang diminta hosting, lalu coba lagi nanti atau buka dari jaringan lain (data HP)."],
   ["📱","Rapi di laptop, berantakan di HP","Kirim prompt revisi khusus HP dari perpustakaan (kategori 📱). Sebutkan bagian mana yang rusak dan lebar layarnya (390px)."]
  ].map(([i,q,a])=>`<details><summary><span class="fi">${i}</span>${q}</summary><div>${a}</div></details>`).join('')}</div>`,
  teacher:"Tampilkan langkah ini di proyektor selama sesi revisi dan upload, supaya pertanyaan yang berulang bisa dijawab sendiri."},
