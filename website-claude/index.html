@@ -286,14 +286,14 @@ table.cmp td:first-child{font-weight:800;width:28%}
   </div>
 
   <div class="agenda">
-    <h3>👩‍🏫 Usulan alur lab (±150 menit, +20 menit kalau membahas domain & hosting). Satu akun Claude per kelompok.</h3>
+    <h3>👩‍🏫 Usulan alur lab (±165 menit termasuk WhatsApp sebagai kasir, +20 menit kalau membahas domain & hosting). Satu akun Claude per kelompok.</h3>
     <div class="agrow">
       <div><b>0–15'</b>Fase 1: siapkan brief, aset, dan setting Claude</div>
       <div><b>15–40'</b>Fase 2: susun prompt pakai prompt builder</div>
       <div><b>40–55'</b>Fase 3: generate pertama + cek dengan 6 prinsip</div>
       <div><b>55–100'</b>Fase 4: 4–6 putaran revisi, satu perubahan per prompt</div>
       <div><b>100–120'</b>Fase 5: download, susun folder, tes di laptop</div>
-      <div><b>120–150'</b>Fase 6: Netlify Drop, uji HP, domain & hosting, refleksi</div>
+      <div><b>120–150'</b>Fase 6: Netlify Drop, uji HP, WhatsApp sebagai kasir, domain & hosting, refleksi</div>
     </div>
   </div>
 
@@ -412,7 +412,7 @@ ${secs.map((s,i)=>`${i+1}. ${s}`).join("\n")}
 
 TOMBOL & KONTAK
 - Tombol utama bertuliskan "${x(v("f_cta"))}" dan membuka ${waLink(v("f_wa"),msg)}
-- Setiap kartu produk punya tombol "Pesan" ke WhatsApp yang sama, dengan nama produk di pesannya.
+- Setiap kartu produk punya tombol "Pesan" ke WhatsApp yang sama. Pesannya berformat pesanan: baris "Produk:" sudah berisi nama produk, lalu baris kosong "Jumlah:", "Nama:", dan "Ambil / Antar (alamat):".
 
 ATURAN
 - Bahasa Indonesia yang santai, jelas, dan singkat.
@@ -714,6 +714,39 @@ Kamu adalah web designer dan copywriter UMKM.
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:6px">${'<div class="ph" style="height:40px"></div>'.repeat(2)}</div></div></div>
    <div class="card check-list" style="width:220px"><div class="lbl" style="margin-bottom:4px">Cek di HP</div>
     ${['Tombol WA membuka chat','Pesan otomatis benar','Semua foto muncul','Teks terbaca tanpa zoom','Tidak ada yang terpotong','Nama link sudah rapi'].map(x=>`<div><input type="checkbox" style="width:16px;height:16px;accent-color:var(--green)">${x}</div>`).join('')}</div></div>`,"<b>Hasil:</b> website lolos uji di minimal 2 HP berbeda.")},
+
+{p:5,min:15,t:"WhatsApp sebagai kasir",
+ lead:"Semua pesanan masuk lewat WhatsApp, jadi chat adalah kasir bisnis kalian. Tombol yang hanya membuka \"Halo kak, saya mau pesan\" membuat penjual harus bertanya satu per satu, dan banyak pembeli berhenti di situ. Rapikan alurnya dari tombol sampai pesanan selesai.",
+ do:[
+  "<b>Pesan otomatis jadi format pesanan.</b> Kirim prompt revisi di bawah ke Claude, supaya chat langsung berisi nama produk dan baris kosong untuk jumlah, nama, dan ambil/antar.",
+  "<b>Pasang WhatsApp Business</b> (gratis) di HP yang nomornya dipakai: isi profil bisnis (alamat, jam buka, link website) dan masukkan produk + harga ke <span class='ui'>Katalog</span>.",
+  "Aktifkan <span class='ui'>Pesan salam</span> untuk chat pertama dan <span class='ui'>Pesan di luar jam kerja</span> supaya pembeli tetap dijawab saat toko tutup.",
+  "Buat <span class='ui'>Balasan cepat</span>, misalnya <code>/harga</code>, <code>/rekening</code>, <code>/ongkir</code>, lalu <span class='ui'>Label</span> untuk status pesanan: Pesanan baru, Sudah bayar, Selesai.",
+  "<b>Pastikan nomornya milik bisnis</b>, bukan nomor pribadi anggota kelompok. Nomor di website publik bisa disalin siapa saja."],
+ ex:`Kirim prompt revisi ini ke Claude (ganti nama bisnisnya):<div class="code" style="margin-top:8px;white-space:pre-wrap">Ubah pesan WhatsApp di setiap tombol "Pesan" menjadi format pesanan seperti ini, dengan nama produk sudah terisi sesuai kartunya:
+
+Halo [nama bisnis], saya mau pesan:
+Produk: [nama produk]
+Jumlah:
+Nama:
+Ambil / Antar (alamat):
+
+Jangan ubah bagian lain dari website.</div>Mau lebih jauh? Minta Claude membuat <b>form pesanan kecil</b>: pembeli memilih produk dan jumlah, lalu satu tombol membuka WhatsApp dengan semua isian sudah terisi. Tetap tanpa keranjang dan checkout.`,
+ tip:"Balas pesanan secepat mungkin. Di bisnis yang berjualan lewat chat, kecepatan membalas sering lebih menentukan daripada tampilan website.",
+ warn:"Kalau kelompok belum punya nomor bisnis, jangan memasang nomor pribadi. Pakai satu nomor \"toko\" bersama atau tulis <code>[ISI NANTI]</code>, lalu sebutkan di refleksi.",
+ teacher:"Simulasi pesanan: kelompok bertukar HP, memesan lewat website kelompok lain, lalu penjual harus membalas seperti toko sungguhan (salam, konfirmasi pesanan, total harga, cara bayar). Nilai dari kelengkapan pesan yang masuk dan kecepatan balasan.",
+ scene:()=>ba("isi chat saat tombol Pesan ditekan",
+  `<div class="card col" style="gap:8px;max-width:330px;margin:2px auto;background:#efeae2">
+    <div style="align-self:flex-end;background:#d9fdd3;border:2px solid var(--ink);border-radius:12px 12px 2px 12px;padding:7px 10px;font-size:13px">Halo kak, saya mau pesan.</div>
+    <div style="align-self:flex-start;background:#fff;border:2px solid var(--ink);border-radius:12px 12px 12px 2px;padding:7px 10px;font-size:13px">Mau pesan apa kak? Berapa? Atas nama siapa? Diantar ke mana?</div>
+    <div style="align-self:flex-end;font-size:11.5px;color:var(--ink3)">… pembeli tidak membalas lagi</div></div>`,
+  `<div class="card col" style="gap:8px;max-width:330px;margin:2px auto;background:#efeae2">
+    <div style="align-self:flex-end;background:#d9fdd3;border:2px solid var(--ink);border-radius:12px 12px 2px 12px;padding:7px 10px;font-size:13px;line-height:1.45">Halo Dear Brecha, saya mau pesan:<br>Produk: <b>Gelang pink</b><br>Jumlah: 2<br>Nama: Rina<br>Ambil / Antar: antar, Jl. Merdeka 10</div>
+    <div style="align-self:flex-start;background:#fff;border:2px solid var(--ink);border-radius:12px 12px 12px 2px;padding:7px 10px;font-size:13px">Siap kak! Total Rp[…] + ongkir. Transfer ke rekening berikut ya 🙏</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap">${['Katalog','Pesan salam','Balasan cepat','Label: Pesanan baru'].map(x=>`<span style="border:2px solid var(--ink);border-radius:999px;padding:2px 10px;font-size:11px;font-weight:800;background:var(--lime)">${x}</span>`).join('')}</div></div>`,
+  "Pesan kosong: penjual harus bertanya satu per satu, pembeli sering menghilang.",
+  "Format pesanan + WhatsApp Business: semua data masuk sekaligus, penjual tinggal konfirmasi.",
+  ["Sebelum","Sesudah"])},
 
 {p:5,min:10,t:"Domain & hosting: dari .netlify.app ke alamat sendiri",
  lead:"Link <code>.netlify.app</code> sudah cukup untuk lab. Tapi bisnis sungguhan biasanya punya alamat sendiri, misalnya <code>dearbrecha.com</code>. Ada dua hal yang sering tertukar: <b>domain</b> dan <b>hosting</b>.",
