@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab: Bikin Website bareng Claude</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#121212; --ink2:#3d3a36; --ink3:#7a746b;
+  --bg:#fff6e5; --soft:#fff1d6;
+  --lime:#b9f45c; --pink:#ff86c8; --yellow:#ffd23f; --blue:#7aa2ff; --orange:#ff7a45; --red:#ff5a5a;--purple:#c4a6ff; --green:#19a463;
+  --sh:4px 4px 0 var(--ink); --sh2:6px 6px 0 var(--ink); --b:2.5px solid var(--ink);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,sans-serif;line-height:1.55}
+body{background-image:radial-gradient(#e9d9b8 1.2px,transparent 1.2px);background-size:22px 22px}
+button{font:inherit;cursor:pointer;color:inherit}
+img{max-width:100%;display:block}
+.wrap{max-width:1280px;margin:0 auto;padding:26px 26px 70px}
+.mono,code{font-family:"Space Mono",monospace;font-size:.86em}
+
+/* HERO */
+.top{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;margin-bottom:22px}
+.stickers{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.stk{border:var(--b);border-radius:999px;padding:4px 12px;font-weight:800;font-size:12.5px;box-shadow:3px 3px 0 var(--ink);background:#fff}
+.stk:nth-child(1){background:var(--lime);transform:rotate(-2deg)}.stk:nth-child(2){background:var(--pink);transform:rotate(1.5deg)}
+.stk:nth-child(3){background:var(--yellow);transform:rotate(-1deg)}.stk:nth-child(4){background:var(--blue);transform:rotate(2deg)}
+h1{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:clamp(34px,5vw,60px);line-height:1;letter-spacing:-.035em}
+h1 .hl1{background:var(--pink);padding:0 .12em;border:var(--b);border-radius:12px;display:inline-block;transform:rotate(-1.5deg);box-shadow:var(--sh)}
+h1 .hl2{background:var(--lime);padding:0 .12em;border:var(--b);border-radius:12px;display:inline-block;transform:rotate(1.2deg);box-shadow:var(--sh)}
+.sub{margin-top:16px;font-size:16.5px;color:var(--ink2);max-width:700px}
+.tools{display:flex;flex-direction:column;gap:8px}
+.tbtn{border:var(--b);background:#fff;border-radius:12px;padding:8px 14px;font-weight:700;font-size:14px;box-shadow:3px 3px 0 var(--ink);transition:transform .1s,box-shadow .1s;text-align:left}
+.tbtn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+.tbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.tbtn[aria-pressed="true"]{background:var(--ink);color:#fff}
+
+/* agenda (teacher) */
+.agenda{display:none;margin-bottom:18px;border:2.5px dashed var(--ink);border-radius:18px;background:#f2ebff;padding:14px 18px}
+body.tmode .agenda{display:block}
+.agenda h3{font-family:"Bricolage Grotesque",sans-serif;font-size:18px;margin-bottom:8px}
+.agrow{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.agrow div{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:8px 10px;font-size:13px}
+.agrow b{display:block;font-family:"Space Mono",monospace;font-size:12px}
+
+/* PROGRESS / PHASES / RAIL */
+.prog{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.ptrack{flex:1;height:18px;border:var(--b);border-radius:999px;background:#fff;overflow:hidden;box-shadow:3px 3px 0 var(--ink)}
+.pfill{height:100%;background:repeating-linear-gradient(-45deg,var(--lime) 0 12px,#a6e443 12px 24px);border-right:var(--b);transition:width .4s cubic-bezier(.3,1.4,.6,1)}
+.plabel{font-weight:800;font-size:14px;white-space:nowrap}
+.phases{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:14px}
+.phase{border:var(--b);border-radius:16px;padding:12px 14px;text-align:left;background:#fff;box-shadow:var(--sh);transition:transform .12s;position:relative}
+.phase:hover{transform:translateY(-3px) rotate(-.5deg)}
+.phase .em{font-size:22px;line-height:1}
+.phase .pn{font-family:"Space Mono",monospace;font-size:11px;font-weight:700;margin-top:6px;opacity:.75}
+.phase .pt{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:17px;line-height:1.1}
+.phase .cnt{position:absolute;top:10px;right:10px;font-family:"Space Mono",monospace;font-size:11px;font-weight:700;border:2px solid var(--ink);border-radius:999px;padding:1px 7px;background:#fff}
+.phase.on{transform:translateY(-3px);box-shadow:var(--sh2)}
+.rail{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:22px}
+.dot{width:38px;height:38px;border:var(--b);border-radius:12px;background:#fff;font-weight:800;font-size:14px;font-family:"Space Mono",monospace;transition:transform .1s}
+.dot:hover{transform:translateY(-2px)}
+.dot.cur{background:var(--ink);color:#fff;transform:translateY(-3px) rotate(-4deg);box-shadow:3px 3px 0 var(--pink)}
+
+/* STAGE */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:26px;align-items:start}
+.stage.wide{grid-template-columns:1fr}
+.panel{background:#fff;border:var(--b);border-radius:22px;padding:26px 28px;box-shadow:var(--sh2);animation:pop .35s cubic-bezier(.3,1.5,.6,1)}
+@keyframes pop{from{transform:translateY(10px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+.chip{display:inline-flex;align-items:center;gap:6px;border:var(--b);border-radius:999px;padding:4px 12px;font-weight:800;font-size:12.5px;box-shadow:2px 2px 0 var(--ink)}
+.stepno{font-family:"Space Mono",monospace;font-weight:700;font-size:13px;margin-left:10px;color:var(--ink3)}
+.panel h2{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:clamp(25px,2.7vw,34px);line-height:1.08;letter-spacing:-.025em;margin:16px 0 10px}
+.lead{font-size:16px;color:var(--ink2)}
+.who{margin-top:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;font-weight:700}
+.who .g{border:2px solid var(--ink);border-radius:999px;padding:1px 10px;background:var(--yellow);font-size:12px}
+ol.do{list-style:none;counter-reset:d;margin:16px 0 0;display:flex;flex-direction:column;gap:9px}
+ol.do li{counter-increment:d;position:relative;padding:10px 12px 10px 50px;border:2px solid var(--ink);border-radius:14px;background:var(--soft);font-size:15px}
+ol.do li::before{content:counter(d);position:absolute;left:10px;top:9px;width:28px;height:28px;border:2px solid var(--ink);border-radius:9px;background:var(--pc,#fff);font-weight:800;font-family:"Space Mono",monospace;font-size:13px;display:grid;place-items:center}
+.ui{font-weight:800;background:#fff;border:2px solid var(--ink);border-radius:7px;padding:0 6px;font-size:.88em;white-space:nowrap;box-shadow:2px 2px 0 var(--ink)}
+.callout{margin-top:14px;border:var(--b);border-radius:14px;padding:12px 14px;font-size:14.5px;display:flex;gap:10px;box-shadow:3px 3px 0 var(--ink)}
+.callout b.t{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:15.5px}
+.callout.tip{background:#e3fbc4}.callout.warn{background:#ffe0e0}
+.callout .ic{font-size:22px;line-height:1.1}
+.teacher{margin-top:14px;border:2.5px dashed var(--ink);border-radius:14px;padding:12px 14px;font-size:14px;background:#f2ebff;display:none}
+body.tmode .teacher{display:block}
+.check{margin-top:16px;display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:14.5px;cursor:pointer;user-select:none;border:var(--b);border-radius:12px;padding:8px 14px;background:#fff}
+.check input{width:20px;height:20px;accent-color:var(--green)}
+.check.on{background:var(--lime)}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:20px}
+.nbtn{border:var(--b);border-radius:14px;padding:12px 20px;font-weight:800;font-size:15.5px;background:#fff;box-shadow:var(--sh);transition:transform .1s,box-shadow .1s}
+.nbtn:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+.nbtn:active:not(:disabled){transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.nbtn.primary{background:var(--ink);color:#fff;box-shadow:4px 4px 0 var(--pink)}
+.nbtn:disabled{opacity:.3;cursor:default}
+.hint{font-size:12.5px;color:var(--ink3);text-align:center;margin-top:12px;font-family:"Space Mono",monospace}
+
+/* SCENE: before/after */
+.scr-wrap{position:sticky;top:16px}
+.scr-label{display:inline-block;font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:14px;background:var(--yellow);border:var(--b);border-radius:10px;padding:3px 12px;margin:0 0 -6px 18px;position:relative;z-index:2;transform:rotate(-2deg);box-shadow:2px 2px 0 var(--ink)}
+.screen{background:#fff;border:var(--b);border-radius:20px;box-shadow:var(--sh2);overflow:hidden;animation:pop .45s cubic-bezier(.3,1.5,.6,1)}
+.sbar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:var(--b);background:var(--soft)}
+.sbar .dots{display:flex;gap:6px}.sbar .dots i{width:11px;height:11px;border-radius:50%;border:2px solid var(--ink);display:block}
+.sbar .dots i:nth-child(1){background:var(--red)}.sbar .dots i:nth-child(2){background:var(--yellow)}.sbar .dots i:nth-child(3){background:var(--lime)}
+.sbar .ttl{flex:1;font-weight:800;font-size:13px}
+.seg{display:flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:#fff}
+.seg button{border:none;background:none;padding:4px 12px;font-weight:800;font-size:12.5px}
+.seg button.on{background:var(--ink);color:#fff}
+.seg button.on.bad{background:var(--red);color:var(--ink)}
+.seg button.on.good{background:var(--lime);color:var(--ink)}
+.cv{padding:20px;min-height:430px;background:#fffaf0;position:relative}
+.ba .after{display:none}.ba.show-after .before{display:none}.ba.show-after .after{display:block}
+.verdict{padding:12px 16px;border-top:var(--b);font-size:13.5px;background:var(--soft)}
+.verdict .before,.verdict .after{display:none}
+.ba:not(.show-after) .verdict .before{display:block}.ba.show-after .verdict .after{display:block}
+.note{position:absolute;background:var(--red);color:var(--ink);border:2px solid var(--ink);border-radius:999px;font-size:10.5px;font-weight:800;padding:2px 9px;box-shadow:2px 2px 0 var(--ink);z-index:4;white-space:nowrap;transform:rotate(-3deg)}
+.note.ok{background:var(--lime)}
+
+/* mini site parts */
+.mini{border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:#fff}
+.mnav{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;font-size:10.5px;font-weight:700;border-bottom:1px solid #eee}
+.mnav .lk{display:flex;gap:9px;color:#888;font-weight:600}
+.pbtn{display:inline-block;border-radius:999px;padding:6px 14px;font-size:11.5px;font-weight:800}
+.ph{background:repeating-linear-gradient(45deg,#e9dfcf 0 6px,#f1e9dc 6px 12px);border-radius:8px}
+.card{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:14px;box-shadow:3px 3px 0 var(--ink)}
+.lbl{font-family:"Space Mono",monospace;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.row{display:flex;gap:10px}.col{display:flex;flex-direction:column;gap:10px}
+.ratio{font-family:"Space Mono",monospace;font-weight:700;font-size:12px;border:2px solid var(--ink);border-radius:8px;padding:2px 8px;background:#fff}
+.phone{width:150px;border:6px solid var(--ink);border-radius:24px;overflow:hidden;background:#fff}
+.desk{flex:1;border:6px solid var(--ink);border-bottom-width:14px;border-radius:12px;overflow:hidden;background:#fff}
+table.map{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:12.5px}
+table.map td{background:#fff;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);padding:7px 9px;vertical-align:top}
+table.map td:first-child{border-left:2px solid var(--ink);border-radius:10px 0 0 10px;width:44%}
+table.map td:last-child{border-right:2px solid var(--ink);border-radius:0 10px 10px 0}
+table.map td.arr{width:24px;text-align:center;font-weight:800;padding:7px 0}
+.check-list div{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;padding:6px 0;border-bottom:1.5px dashed #d9ccb6}
+.check-list div:last-child{border-bottom:none}
+.ok{color:var(--green);font-weight:800}.no{color:#d13434;font-weight:800}
+
+/* KLINIK */
+.gtabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 4px}
+.gtab{border:var(--b);border-radius:12px;padding:6px 12px;background:#fff;font-weight:800;font-size:13.5px;box-shadow:3px 3px 0 var(--ink);transition:transform .1s}
+.gtab small{display:block;font-weight:600;font-size:11px;color:var(--ink3)}
+.gtab.on{background:var(--yellow);transform:translateY(-2px) rotate(-1deg)}
+.clinic{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:22px;margin-top:16px;align-items:start}
+.shot{border:var(--b);border-radius:16px;overflow:hidden;box-shadow:var(--sh);background:#fff;max-height:560px;overflow-y:auto}
+.shotcap{font-size:12px;color:var(--ink3);margin-top:8px;font-family:"Space Mono",monospace}
+.good{background:#e3fbc4;border:var(--b);border-radius:14px;padding:12px 14px;box-shadow:3px 3px 0 var(--ink)}
+.good h4,.fix h4{font-family:"Bricolage Grotesque",sans-serif;font-size:17px;margin-bottom:6px}
+.good ul{padding-left:18px;font-size:14px}
+.fixes{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.fix{border:var(--b);border-radius:14px;padding:12px 14px 12px 54px;background:#fff;position:relative;box-shadow:3px 3px 0 var(--ink);font-size:14px}
+.fix .n{position:absolute;left:12px;top:12px;width:30px;height:30px;border:2px solid var(--ink);border-radius:9px;background:var(--pink);display:grid;place-items:center;font-family:"Space Mono",monospace;font-weight:700}
+.fix .go{margin-top:8px;border:2px solid var(--ink);border-radius:999px;background:var(--yellow);font-weight:800;font-size:12px;padding:2px 10px}
+.mission{margin-top:14px;background:var(--ink);color:#fff;border-radius:14px;padding:12px 16px;font-size:14px}
+.mission b{color:var(--lime)}
+
+/* wix editor mock */
+.wed{border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:#fff;font-size:10.5px}
+.wtop{display:flex;align-items:center;gap:6px;padding:7px 8px;border-bottom:1.5px solid #ddd;background:#fff;flex-wrap:nowrap}
+.wlogo{font-weight:900;border:1.5px solid var(--ink);border-radius:5px;padding:0 5px;font-family:"Bricolage Grotesque",sans-serif}
+.wi{padding:3px 7px;border-radius:6px;font-weight:700;color:#444;position:relative;white-space:nowrap}
+.wpub{background:#116dff;color:#fff;border-radius:999px;padding:3px 10px;font-weight:800;position:relative;white-space:nowrap}
+.whl{outline:2.5px dashed var(--ink);outline-offset:2px;background:var(--yellow)!important;color:var(--ink)!important}
+.wb{position:absolute;top:-12px;right:-10px;background:var(--pink);border:1.5px solid var(--ink);border-radius:999px;font-size:9.5px;font-weight:800;min-width:18px;height:18px;display:grid;place-items:center;padding:0 5px;color:var(--ink);z-index:3;white-space:nowrap}
+.wmain{display:grid;grid-template-columns:84px 1fr;min-height:330px}
+.wleft{border-right:1.5px solid #ddd;padding:8px 5px;display:flex;flex-direction:column;gap:8px;background:#fafafa}
+.wleft .wi{white-space:normal;text-align:center;font-size:9.5px;padding:5px 3px;line-height:1.2}
+.wcanvas{position:relative;background:#eef1f6;padding:14px}
+.wcanvas .wbot .wi{background:#fff;border:1px solid #ccc}
+.wpanel{position:absolute;background:#fff;border:2px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);padding:10px;z-index:4;font-size:11px}
+.seg button.on.neu{background:var(--ink);color:#fff}
+.callout.ex{background:#fff4c2}
+.minchip{font-family:"Space Mono",monospace;font-weight:700;font-size:12px;margin-left:8px;border:2px solid var(--ink);border-radius:999px;padding:1px 8px;background:#fff}
+.inp{width:100%;border:2px solid var(--ink);border-radius:9px;padding:7px 10px;font:inherit;font-size:13px;background:#fff;resize:vertical}
+table.tt{width:100%;border-collapse:collapse;font-size:12.5px}
+table.tt th{text-align:left;font-family:"Space Mono",monospace;font-size:11px;padding:4px;border-bottom:2px solid var(--ink)}
+table.tt td{padding:6px 4px;border-bottom:1.5px dashed #d9ccb6}
+table.tt td:not(:first-child),table.tt th:not(:first-child){text-align:center;width:36px}
+table.tt input{width:17px;height:17px;accent-color:var(--green)}
+.faq{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.faq details{border:var(--b);border-radius:14px;background:#fff;box-shadow:3px 3px 0 var(--ink);padding:10px 14px}
+.faq details[open]{background:#e3fbc4}
+.faq summary{cursor:pointer;font-weight:800;font-size:14.5px;list-style:none;display:flex;gap:10px;align-items:center}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";margin-left:auto;font-family:"Space Mono",monospace;font-size:18px}
+.faq details[open] summary::after{content:"–"}
+.faq .fi{font-size:20px}
+.faq details div{font-size:14px;margin-top:8px;padding-left:30px}
+@media (max-width:940px){.faq{grid-template-columns:1fr}}
+@media (max-width:600px){.gtabs{display:grid;grid-template-columns:1fr 1fr}.gtab{font-size:12.5px}.wrap{padding:18px 14px 50px}.panel{padding:20px 18px}}
+
+/* finish overlay */
+.done-ov{position:fixed;inset:0;background:rgba(18,18,18,.45);display:none;place-items:center;z-index:50}
+.done-ov.show{display:grid}
+.done-card{background:var(--lime);border:3px solid var(--ink);border-radius:26px;padding:30px 36px;text-align:center;box-shadow:8px 8px 0 var(--ink);max-width:440px;animation:pop .4s cubic-bezier(.3,1.6,.6,1)}
+.done-card .big{font-size:56px}
+.done-card h3{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:30px;line-height:1.05;margin:6px 0 8px}
+.conf{position:fixed;top:-20px;width:10px;height:16px;border:1.5px solid var(--ink);z-index:60;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+footer{margin-top:40px;text-align:center;font-size:12.5px;color:var(--ink3);font-family:"Space Mono",monospace}
+@media (max-width:940px){
+  .top{grid-template-columns:1fr}.tools{flex-direction:row;flex-wrap:wrap}
+  .stage,.clinic{grid-template-columns:1fr}.phases{grid-template-columns:repeat(2,1fr)}.agrow{grid-template-columns:1fr 1fr}
+  .scr-wrap{position:static}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== tiruan antarmuka chat AI ===== */
+.cui{display:grid;grid-template-columns:1fr 1.15fr;min-height:420px;background:#faf9f5}
+.cui.one{grid-template-columns:1fr}
+.chat{padding:14px;display:flex;flex-direction:column;gap:10px;border-right:1.5px solid #e4ddd0;font-size:12px}
+.msg{border-radius:14px;padding:9px 11px;max-width:92%;line-height:1.45}
+.msg.u{align-self:flex-end;background:#efe9dd;border:1.5px solid #d8cfbe}
+.msg.a{align-self:flex-start;background:#fff;border:1.5px solid #e4ddd0}
+.msg .who{font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin-bottom:3px}
+.msg .att{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--ink);border-radius:8px;padding:3px 8px;background:#fff;font-size:11px;font-weight:700;margin-bottom:6px}
+.composer{margin-top:auto;border:2px solid var(--ink);border-radius:14px;background:#fff;padding:8px 10px;font-size:11.5px;color:var(--ink3);display:flex;align-items:center;gap:8px}
+.composer .plus{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--ink);display:grid;place-items:center;font-weight:800;color:var(--ink)}
+.composer .send{margin-left:auto;width:24px;height:24px;border-radius:8px;background:#d97757;color:#fff;display:grid;place-items:center;font-weight:800}
+.apanel{display:flex;flex-direction:column;background:#fff}
+.ahead{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1.5px solid #e4ddd0;font-size:11.5px;font-weight:800}
+.ahead .tabs{display:flex;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden;margin-left:auto}
+.ahead .tabs span{padding:2px 9px;font-size:10.5px}
+.ahead .tabs span.on{background:var(--ink);color:#fff}
+.ahead .ic{border:1.5px solid var(--ink);border-radius:7px;padding:2px 7px;font-size:10.5px;position:relative}
+.abody{padding:12px;flex:1;background:#f4f1ea}
+.code{font-family:"Space Mono",monospace;font-size:10px;line-height:1.5;background:#1d1b18;color:#e8e1d2;border-radius:8px;padding:10px;white-space:pre-wrap}
+.code .k{color:#ff86c8}.code .s{color:#b9f45c}.code .c{color:#8d857a}
+.hlx{outline:3px dashed var(--ink);outline-offset:3px;background:var(--yellow)!important;color:var(--ink)!important}
+
+/* ===== prompt builder ===== */
+.pb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;margin-top:16px;align-items:start}
+.pbf{display:flex;flex-direction:column;gap:10px}
+.pbf label{font-size:12.5px;font-weight:800;display:flex;flex-direction:column;gap:4px}
+.pbf .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pbf .three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pbf input[type=color]{width:100%;height:36px;border:2px solid var(--ink);border-radius:9px;padding:2px;background:#fff}
+.secs{display:flex;flex-wrap:wrap;gap:6px}
+.secs label{flex-direction:row;align-items:center;gap:6px;border:2px solid var(--ink);border-radius:999px;padding:3px 10px;background:#fff;font-weight:700;font-size:12px;cursor:pointer}
+.secs input{accent-color:var(--green)}
+.preset{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.preset button{border:2px solid var(--ink);border-radius:999px;padding:3px 10px;background:#fff;font-weight:800;font-size:12px;box-shadow:2px 2px 0 var(--ink)}
+.preset button:active{transform:translate(2px,2px);box-shadow:none}
+.pout{position:sticky;top:16px}
+.pout pre{background:#1d1b18;color:#f3ecdf;border:var(--b);border-radius:16px;padding:16px;font-family:"Space Mono",monospace;font-size:11.5px;line-height:1.55;white-space:pre-wrap;max-height:560px;overflow:auto;box-shadow:var(--sh)}
+.pout .bar{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.cnt2{font-family:"Space Mono",monospace;font-size:11.5px;color:var(--ink3)}
+
+/* ===== perpustakaan prompt revisi ===== */
+.lib{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+.lib .grp{border:var(--b);border-radius:16px;background:#fff;padding:12px;box-shadow:3px 3px 0 var(--ink)}
+.lib h4{font-family:"Bricolage Grotesque",sans-serif;font-size:16px;margin-bottom:8px}
+.pchip{display:block;width:100%;text-align:left;border:2px solid var(--ink);border-radius:11px;padding:7px 10px;margin-bottom:7px;background:var(--soft);font-size:12.5px;line-height:1.4;transition:transform .1s}
+.pchip:hover{transform:translateY(-1px);background:#fff}
+.pchip.copied{background:var(--lime)}
+.pchip::after{content:" 📋";font-size:11px}
+
+/* ===== perbandingan ===== */
+table.cmp{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:#fff}
+table.cmp th{background:var(--ink);color:#fff;padding:7px 8px;text-align:left;font-size:12px}
+table.cmp td{padding:7px 8px;border-top:1.5px solid #e4ddd0;vertical-align:top}
+table.cmp td:first-child{font-weight:800;width:28%}
+
+@media (max-width:940px){.pb{grid-template-columns:1fr}.lib{grid-template-columns:1fr}.cui{grid-template-columns:1fr}.chat{border-right:none;border-bottom:1.5px solid #e4ddd0}.pout{position:static}}
+@media (max-width:600px){.pbf .two,.pbf .three{grid-template-columns:1fr}}
+
+.toggle{width:32px;height:18px;border-radius:999px;background:var(--green);border:2px solid var(--ink);position:relative;display:inline-block;vertical-align:middle;flex:none}
+.toggle::after{content:"";position:absolute;right:1px;top:1px;width:12px;height:12px;border-radius:50%;background:#fff;border:1.5px solid var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="stickers"><span class="stk">🤖 AI jadi partner</span><span class="stk">✍️ prompt yang jelas</span><span class="stk">🔁 revisi bertahap</span><span class="stk">🌐 online gratis</span></div>
+      <h1>Bikin website <span class="hl1">bareng Claude</span>,<br>dari prompt sampai <span class="hl2">online</span></h1>
+      <p class="sub">Pakai brief dan mockup kelompokmu. Tulis prompt yang jelas, cek hasilnya dengan 6 prinsip desain, revisi sedikit demi sedikit, lalu online-kan website-nya lewat Netlify Drop. Pakai <b>← →</b> buat pindah langkah.</p>
+    </div>
+    <div class="tools">
+      <button class="tbtn" id="tBtn" aria-pressed="false">👩‍🏫 Catatan dosen</button>
+      <button class="tbtn" id="fsBtn">⛶ Layar penuh</button>
+      <button class="tbtn" id="resetBtn">↺ Reset progres</button>
+    </div>
+  </div>
+
+  <div class="agenda">
+    <h3>👩‍🏫 Usulan alur lab (±150 menit). Satu akun Claude per kelompok.</h3>
+    <div class="agrow">
+      <div><b>0–15'</b>Fase 1: siapkan brief, aset, dan setting Claude</div>
+      <div><b>15–40'</b>Fase 2: susun prompt pakai prompt builder</div>
+      <div><b>40–55'</b>Fase 3: generate pertama + cek dengan 6 prinsip</div>
+      <div><b>55–100'</b>Fase 4: 4–6 putaran revisi, satu perubahan per prompt</div>
+      <div><b>100–120'</b>Fase 5: download, susun folder, tes di laptop</div>
+      <div><b>120–150'</b>Fase 6: Netlify Drop, uji HP, refleksi Wix vs Claude</div>
+    </div>
+  </div>
+
+  <div class="prog"><div class="ptrack"><div class="pfill" id="pfill"></div></div><div class="plabel" id="plabel"></div></div>
+  <nav class="phases" id="phases"></nav>
+  <div class="rail" id="rail"></div>
+
+  <main class="stage" id="stage">
+    <section class="panel" id="panel"></section>
+    <section class="scr-wrap" id="scene"></section>
+  </main>
+
+  <footer>Lab Website dengan Claude · prompt → revisi → online</footer>
+</div>
+
+<div class="done-ov" id="doneOv"><div class="done-card">
+  <div class="big">🎉</div><h3>Website kalian udah online!</h3>
+  <p>Kumpulkan link Netlify, prompt pertama kalian, dan refleksi Wix vs Claude ya.</p>
+  <button class="nbtn primary" style="margin-top:16px" id="closeOv">Mantap, tutup</button>
+</div></div>
+
+<script>
+const PH=[
+  {n:"FASE 1",t:"Siapkan bahan",e:"🧺",c:"var(--lime)"},
+  {n:"FASE 2",t:"Tulis prompt",e:"✍️",c:"var(--pink)"},
+  {n:"FASE 3",t:"Generate & cek",e:"⚡",c:"var(--yellow)"},
+  {n:"FASE 4",t:"Revisi bertahap",e:"🔁",c:"var(--blue)"},
+  {n:"FASE 5",t:"Download & rapikan",e:"📁",c:"var(--purple)"},
+  {n:"FASE 6",t:"Online & refleksi",e:"🚀",c:"var(--orange)"}
+];
+
+/* ---------- helpers ---------- */
+const ba=(title,before,after,vb,va,L)=>`
+<span class="scr-label">${L?'👀 Klik untuk membandingkan':'👀 Klik: sebelum vs sesudah'}</span>
+<div class="screen ba" id="ba" data-neu="${L?1:''}">
+  <div class="sbar"><div class="dots"><i></i><i></i><i></i></div><div class="ttl">${title}</div>
+    <div class="seg"><button class="on ${L?'neu':'bad'}" data-ba="0">${L?L[0]:'✕ Sebelum'}</button><button data-ba="1">${L?L[1]:'✓ Sesudah'}</button></div></div>
+  <div class="cv" style="padding:0"><div class="before">${before}</div><div class="after">${after}</div></div>
+  <div class="verdict"><div class="before">${L?'👉':'✕'} ${vb}</div><div class="after">${L?'👉':'✓'} ${va}</div></div>
+</div>`;
+const plain=(title,body,cap,pad)=>`
+<span class="scr-label">👀 Contoh tampilan</span>
+<div class="screen"><div class="sbar"><div class="dots"><i></i><i></i><i></i></div><div class="ttl">${title}</div></div>
+<div class="cv" style="${pad===0?'padding:0':''}">${body}</div><div class="verdict" style="display:block">${cap}</div></div>`;
+const U=(t,att)=>`<div class="msg u"><div class="who">Kamu</div>${att?`<div class="att">🖼️ ${att}</div><br>`:''}${t}</div>`;
+const A=t=>`<div class="msg a"><div class="who">Claude</div>${t}</div>`;
+const composer=(t,hl)=>`<div class="composer"><span class="plus ${hl==='plus'?'hlx':''}">+</span><span>${t||'Tulis pesan…'}</span><span class="send">↑</span></div>`;
+const cui=(msgs,panel,one)=>`<div class="cui ${one?'one':''}"><div class="chat">${msgs}</div>${panel?`<div class="apanel">${panel}</div>`:''}</div>`;
+const apanel=(name,body,hl,tab)=>`<div class="ahead">📄 ${name}<span class="tabs"><span class="${tab!=='code'?'on':''}">Preview</span><span class="${tab==='code'?'on':''}">Code</span></span><span class="ic ${hl==='dl'?'hlx':''}">⬇ Download</span></div><div class="abody">${body}</div>`;
+const site=(o={})=>{
+  const c1=o.c1||'#4a1f33',c2=o.c2||'#fff6f8',c3=o.c3||'#ff86c8';
+  return `<div class="mini" style="background:${c2}">
+   <div class="mnav" style="background:#fff"><b style="font-family:'Playfair Display'">${o.name||'Dear Brecha'}</b><span class="lk"><span>Koleksi</span><span>Tentang</span><span>Kontak</span></span></div>
+   <div style="padding:${o.big?18:14}px;background:${c1};color:#fff;display:grid;grid-template-columns:1.2fr 1fr;gap:10px;align-items:center">
+    <div><div style="font-family:'Playfair Display';font-size:${o.big?22:18}px;line-height:1.05">${o.h||'Gelang cantik dari botol daur ulang'}</div>
+     <div style="font-size:9.5px;opacity:.85;margin:6px 0">${o.sub||'Buatan tangan, charm budaya Nusantara.'}</div>
+     <span class="pbtn" style="background:${c3};color:#121212;font-size:9.5px">${o.cta||'Pesan via WhatsApp'}</span></div>
+    <div class="ph" style="height:${o.big?90:70}px;opacity:.85"></div></div>
+   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px">${'<div style="background:#fff;border-radius:6px;padding:5px"><div class="ph" style="height:30px"></div><div style="font-size:8px;margin-top:3px;font-weight:700">Produk</div></div>'.repeat(3)}</div></div>`;
+};
+
+/* ---------- prompt builder ---------- */
+const PRE={
+ 1:{n:"Topi.co",p:"kedai kopi",l:"Palembang",t:"mahasiswa dan pekerja muda yang cari tempat ngopi",goal:"pesan atau datang ke kedai",cta:"Pesan via WhatsApp",nu:"hangat, cokelat kopi, santai",c:["#4b2e1e","#f7efe4","#c8823a"],prod:"Kopi susu - Rp [harga]\nAmericano - Rp [harga]\nCamilan - Rp [harga]"},
+ 2:{n:"Fera Collection",p:"buket bunga dan hampers",l:"Palembang",t:"orang yang mau kasih hadiah wisuda, ulang tahun, dan lebaran",goal:"pesan buket/hampers 3–7 hari sebelumnya",cta:"Pesan via WhatsApp",nu:"lembut, elegan, feminin tapi tetap mudah dibaca",c:["#5a2a3c","#fff7f4","#c9617f"],prod:"Buket bunga - Rp [harga]\nHampers sembako - Rp [harga]\nSnack tower - Rp [harga]"},
+ 3:{n:"Seegeer",p:"minuman segar dan camilan",l:"Palembang",t:"anak muda yang cari minuman segar dan murah",goal:"pesan via WhatsApp atau aplikasi ojek online",cta:"Pesan sekarang",nu:"segar, hijau, ceria",c:["#1f5a3d","#f4f8ef","#f2a93b"],prod:"Minuman unggulan 1 - Rp [harga]\nMinuman unggulan 2 - Rp [harga]\nCamilan - Rp [harga]"},
+ 4:{n:"Roti Berkah Bunda",p:"roti rumahan",l:"Palembang",t:"keluarga dan pekerja yang cari roti lembut untuk sarapan",goal:"pesan roti via WhatsApp",cta:"Pesan via WhatsApp",nu:"hangat, rumahan, berani tapi tidak ramai",c:["#8c1c1c","#fff6ef","#f08a24"],prod:"Roti cokelat - Rp 5.000\nRoti keju - Rp 5.000\nRoti sosis - Rp 5.000"},
+ 5:{n:"Rumah Seduh",p:"kopi botol sistem pre-order",l:"Palembang",t:"pekerja kantoran dan mahasiswa yang mau kopi enak tanpa antre",goal:"ikut pre-order via WhatsApp",cta:"Ikut Pre-Order",nu:"tenang, natural, krem dan cokelat, tapi kontras tinggi",c:["#3a2618","#f3ece1","#b5652b"],prod:"Kopi susu botol - Rp [harga]\nKopi aren botol - Rp [harga]\nPaket 3 botol - Rp [harga]"},
+ 6:{n:"Dear Brecha",p:"gelang manik dari botol plastik daur ulang",l:"Palembang (kirim ke seluruh Indonesia)",t:"remaja dan mahasiswi yang suka aksesori unik dan peduli lingkungan",goal:"pesan gelang via WhatsApp",cta:"Pesan gelangmu",nu:"manis, pink lembut, eco-friendly, tetap bersih",c:["#4a1f33","#fff6f8","#e86a9b"],prod:"Sweet Pastel - Rp [harga]\nNusantara Charm - Rp [harga]\nBlooming Soul - Rp [harga]"}
+};
+const SECS=["Header + menu","Hero (judul + tombol utama + foto)","Produk unggulan","Tentang kami","Cara pesan","Lokasi & jam buka","FAQ","Footer + media sosial"];
+const pbHTML=()=>`
+ <div class="pb">
+  <div class="pbf" id="pbf">
+   <div><b style="font-size:12.5px">⚡ Isi otomatis contoh kelompok:</b><div class="preset">${Object.keys(PRE).map(k=>`<button data-pre="${k}">Kel ${k}</button>`).join('')}</div></div>
+   <div class="two"><label>Nama bisnis<input class="inp" id="f_n"></label><label>Jual apa?<input class="inp" id="f_p"></label></div>
+   <div class="two"><label>Lokasi<input class="inp" id="f_l"></label><label>Nomor WhatsApp<input class="inp" id="f_wa" placeholder="0812xxxxxxxx" inputmode="tel"></label></div>
+   <label>Target pengunjung<input class="inp" id="f_t"></label>
+   <div class="two"><label>Tujuan utama website<input class="inp" id="f_goal"></label><label>Teks tombol utama<input class="inp" id="f_cta"></label></div>
+   <label>Produk (satu per baris: nama - harga)<textarea class="inp" id="f_prod" rows="3"></textarea></label>
+   <div class="three"><label>Warna utama<input type="color" id="f_c1"></label><label>Warna latar<input type="color" id="f_c2"></label><label>Warna aksen<input type="color" id="f_c3"></label></div>
+   <div class="two"><label>Font judul<input class="inp" id="f_fj" value="Playfair Display"></label><label>Font isi<input class="inp" id="f_fi" value="Plus Jakarta Sans"></label></div>
+   <label>Nuansa / gaya<input class="inp" id="f_nu"></label>
+   <div><b style="font-size:12.5px">Bagian halaman</b><div class="secs" id="f_secs">${SECS.map((s,i)=>`<label><input type="checkbox" value="${s}" ${i!==6?'checked':''}>${s}</label>`).join('')}</div></div>
+   <div class="secs"><label><input type="checkbox" id="f_att" checked>Saya melampirkan gambar mockup</label></div>
+  </div>
+  <div class="pout"><div class="bar"><b>📝 Prompt kalian</b><span class="cnt2" id="pcount"></span><button class="nbtn" id="pcopy" style="padding:6px 14px;font-size:13px;margin-left:auto">📋 Salin prompt</button></div><pre id="pout"></pre></div>
+ </div>`;
+function waLink(n,t){n=(n||"").replace(/\D/g,"");if(n.startsWith("0"))n="62"+n.slice(1);else if(n.startsWith("8"))n="62"+n;return "https://wa.me/"+(n||"62xxxxxxxxxx")+(t?"?text="+encodeURIComponent(t):"");}
+function buildPrompt(){
+ const v=id=>($(id)?.value||"").trim(), x=s=>s||"[ISI]";
+ const secs=[...document.querySelectorAll('#f_secs input:checked')].map(i=>i.value);
+ const prod=v("f_prod").split("\n").map(s=>s.trim()).filter(Boolean);
+ const msg=`Halo ${v("f_n")||"kak"}, saya mau pesan.`;
+ const p=`Kamu adalah web designer dan copywriter untuk UMKM. Buatkan website satu halaman (landing page) untuk bisnis berikut.
+
+BISNIS
+- Nama: ${x(v("f_n"))}
+- Produk/jasa: ${x(v("f_p"))}
+- Lokasi: ${x(v("f_l"))}
+- Target pengunjung: ${x(v("f_t"))}
+- Tujuan utama website: ${x(v("f_goal"))}
+
+PRODUK (pakai data ini apa adanya)
+${prod.length?prod.map(s=>"- "+s).join("\n"):"- [ISI]"}
+
+DESAIN
+- Warna utama ${v("f_c1")}, warna latar ${v("f_c2")}, warna aksen untuk tombol ${v("f_c3")}.
+- Font judul: ${x(v("f_fj"))}. Font isi: ${x(v("f_fi"))}. Ambil dari Google Fonts. Maksimal 2 font.
+- Nuansa: ${x(v("f_nu"))}.${$("f_att")?.checked?"\n- Ikuti tata letak mockup yang saya lampirkan, tapi perbaiki kontras dan kerapiannya.":""}
+- Hero hanya berisi: judul besar, satu kalimat penjelas, satu tombol utama, dan foto produk.
+- Kartu produk harus seragam: ukuran sama, foto rasio 1:1, posisi harga sama.
+
+BAGIAN HALAMAN (urut dari atas)
+${secs.map((s,i)=>`${i+1}. ${s}`).join("\n")}
+
+TOMBOL & KONTAK
+- Tombol utama bertuliskan "${x(v("f_cta"))}" dan membuka ${waLink(v("f_wa"),msg)}
+- Setiap kartu produk punya tombol "Pesan" ke WhatsApp yang sama, dengan nama produk di pesannya.
+
+ATURAN
+- Bahasa Indonesia yang santai, jelas, dan singkat.
+- Hasilnya satu file index.html (HTML, CSS, dan JavaScript dalam satu file) yang bisa saya download.
+- Responsif: rapi di HP (lebar 390px) dan di laptop.
+- Gambar pakai file lokal: img/logo.png, img/hero.jpg, img/produk-1.jpg, img/produk-2.jpg, dan seterusnya. Kalau gambar belum ada, tampilkan kotak warna polos dengan teks alt yang jelas.
+- Kontras teks minimal 4.5:1. Teks isi minimal 16px.
+- Jangan mengarang testimoni, alamat, jam buka, angka, atau harga yang tidak saya berikan. Tulis [ISI NANTI] kalau datanya kurang.
+- Tanpa keranjang belanja dan tanpa checkout. Semua pemesanan lewat WhatsApp.
+- Isi judul halaman (title) dan meta description untuk SEO, dan alt text di setiap gambar.`;
+ $("pout").textContent=p; $("pcount").textContent=p.split(/\s+/).length+" kata";
+}
+function fillPre(k){const d=PRE[k];const set=(id,val)=>{if($(id))$(id).value=val};
+ set("f_n",d.n);set("f_p",d.p);set("f_l",d.l);set("f_t",d.t);set("f_goal",d.goal);set("f_cta",d.cta);set("f_nu",d.nu);set("f_prod",d.prod);
+ set("f_c1",d.c[0]);set("f_c2",d.c[1]);set("f_c3",d.c[2]);set("f_wa","");buildPrompt();}
+
+/* ---------- perpustakaan prompt revisi ---------- */
+const LIB=[
+ ["🎯 Hierarki",["Di hero, perbesar judul jadi sekitar 48px di laptop dan 32px di HP. Jangan ubah bagian lain.","Hapus semua tombol di hero kecuali tombol utama. Tombol kedua pindahkan ke bawah bagian produk.","Pindahkan info promo dari hero ke pita kecil di atas header."]],
+ ["🌗 Kontras",["Teks di atas foto hero sulit dibaca. Tambahkan lapisan gelap transparan 60% di belakang teks.","Ganti warna teks isi menjadi #222222 dan ukuran minimal 16px di seluruh halaman.","Cek semua kombinasi warna teks dan latar. Perbaiki yang rasio kontrasnya di bawah 4.5:1, lalu sebutkan apa saja yang kamu ubah."]],
+ ["🌬️ Ruang & hiasan",["Hapus semua hiasan (emoji, ornamen, ikon dekoratif) kecuali satu di hero.","Tambah jarak antar bagian jadi 96px di laptop dan 64px di HP.","Buat bagian 'Cara pesan' berlatar warna utama dengan teks putih supaya halaman punya ritme."]],
+ ["🔤 Tipografi",["Pakai hanya 2 font: [font judul] untuk judul dan [font isi] untuk teks lain. Hapus font lainnya.","Jangan pakai huruf kapital semua untuk judul. Ubah ke huruf kapital di awal kalimat saja.","Buat skala ukuran tetap: judul 48, subjudul 28, teks isi 16, label 13."]],
+ ["🧱 Grid & kartu",["Buat semua kartu produk sama tinggi, foto rasio 1:1, nama maksimal 1 baris, dan harga sejajar.","Di HP, tampilkan produk 2 kolom. Di laptop 3 kolom.","Samakan sudut membulat semua kartu dan tombol menjadi 12px."]],
+ ["📱 HP & fungsi",["Di HP, judul hero terlalu besar dan menutupi foto. Perkecil dan pastikan foto terlihat di layar pertama.","Buat menu di HP menjadi tombol ☰ yang membuka daftar menu.","Cek semua tombol WhatsApp. Pastikan semuanya memakai link wa.me yang sama dan membuka di tab baru."]]
+];
+const libHTML=()=>`<div class="lib">${LIB.map(([h,ps])=>`<div class="grp"><h4>${h}</h4>${ps.map(p=>`<button class="pchip" data-copy="${p.replace(/"/g,'&quot;')}">${p}</button>`).join('')}</div>`).join('')}</div>`;
+
+/* ---------- LANGKAH ---------- */
+const S=[
+/* ===== FASE 1 ===== */
+{p:0,min:5,t:"Kenapa pakai AI? Dan apa bedanya dengan Wix?",
+ lead:"Di Wix, kamu menyusun website dengan drag-and-drop. Dengan Claude, kamu <b>menjelaskan</b> website yang kamu mau lewat tulisan (prompt), lalu Claude menuliskan kodenya. Hasilnya tergantung seberapa jelas penjelasanmu.",
+ do:[
+  "Peran kamu berubah: dari \"tukang susun\" jadi <b>art director</b> yang memberi arahan jelas dan menilai hasil.",
+  "Bahan yang sama tetap dipakai: brief, mockup Canva hasil revisi, kode hex warna, font, foto produk.",
+  "AI bisa salah dan bisa mengarang. Kamu tetap bertanggung jawab mengecek setiap isi website.",
+  "Di akhir lab, kalian akan membandingkan hasil Wix dan hasil Claude."],
+ tip:"Prompt yang jelas = hasil yang bagus. Prompt yang asal-asalan (\"bikinin website keren\") = hasil yang generik dan penuh tebakan.",
+ teacher:"Buka diskusi 3 menit: siapa yang sudah pernah pakai AI untuk tugas? Tekankan bahwa di lab ini AI dipakai terang-terangan sebagai alat kerja, dan yang dinilai adalah arahan, pengecekan, dan revisinya.",
+ scene:()=>ba("dua cara membuat website",
+  `<div style="padding:16px"><div class="card col" style="gap:8px"><div class="lbl">Cara Wix</div>
+   ${['🖱️ Seret section & elemen','🎨 Atur warna di panel Brand','⌨️ Ketik teks satu per satu','📱 Rapikan tampilan HP manual','🚀 Klik Publish'].map(x=>`<div style="border:2px solid var(--ink);border-radius:10px;padding:7px 10px;font-size:13px;font-weight:700;background:#fff">${x}</div>`).join('')}</div></div>`,
+  `<div style="padding:16px"><div class="card col" style="gap:8px"><div class="lbl">Cara Claude</div>
+   ${['✍️ Tulis prompt yang jelas','⚡ Claude membuat kode website','🔍 Kamu cek dengan 6 prinsip','🔁 Revisi lewat prompt, satu per satu','📁 Download index.html → online-kan'].map(x=>`<div style="border:2px solid var(--ink);border-radius:10px;padding:7px 10px;font-size:13px;font-weight:700;background:#fff">${x}</div>`).join('')}</div></div>`,
+  "Wix: kamu yang menyusun semuanya dengan tangan. Banyak klik, hasil bisa ditebak.",
+  "Claude: kamu yang mengarahkan dan menilai. Sedikit klik, tapi perlu kata-kata yang tepat.",
+  ["Wix","Claude"])},
+
+{p:0,min:10,t:"Kumpulkan bahan dari mockup revisi",
+ lead:"Claude tidak tahu apa pun tentang bisnis kalian. Semua yang tidak kalian tulis akan ditebak. Siapkan bahannya dulu.",
+ do:[
+  "Ekspor <b>satu gambar beranda</b> mockup Canva hasil revisi (PNG). Ini akan dilampirkan ke Claude sebagai acuan.",
+  "Catat <b>3 kode hex</b> warna dan <b>2 nama font</b> dari brand kalian.",
+  "Tulis data asli: nama bisnis, produk + harga, nomor WhatsApp, alamat, jam buka. Yang belum ada, tandai \"belum ada\".",
+  "Siapkan foto produk dan logo, beri nama: <code>logo.png</code>, <code>hero.jpg</code>, <code>produk-1.jpg</code>, <code>produk-2.jpg</code>…"],
+ warn:"Jangan masukkan data pribadi yang tidak perlu (NIK, alamat rumah pribadi, nomor rekening) ke dalam prompt.",
+ teacher:"Cek sebelum lanjut: tiap kelompok harus punya 1 PNG mockup, 3 hex, 2 font, dan daftar produk dengan harga.",
+ scene:()=>plain("📁 bahan-website-kelompok",`
+  <div class="row" style="gap:14px;flex-wrap:wrap;justify-content:center">
+   <div class="card col" style="width:210px;gap:7px"><div class="lbl">Untuk prompt</div>
+    ${[['PNG','mockup-beranda.png'],['TXT','brief + data asli'],['HEX','#4A1F33 · #FFF6F8 · #E86A9B'],['FONT','Playfair Display + Plus Jakarta Sans']].map(([t,n])=>`<div class="row" style="align-items:center;border:2px solid var(--ink);border-radius:10px;padding:5px 8px;font-size:11.5px"><span class="mono" style="border:1.5px solid var(--ink);border-radius:5px;padding:0 5px;background:var(--yellow);font-size:9.5px">${t}</span>${n}</div>`).join('')}</div>
+   <div class="card col" style="width:200px;gap:7px"><div class="lbl">Untuk folder website</div>
+    ${['logo.png','hero.jpg','produk-1.jpg','produk-2.jpg','produk-3.jpg'].map(n=>`<div class="row" style="align-items:center;border:2px solid var(--ink);border-radius:10px;padding:5px 8px;font-size:11.5px">🖼️ ${n}</div>`).join('')}</div></div>`,"<b>Hasil:</b> semua bahan siap sebelum membuka Claude.")},
+
+{p:0,min:5,t:"Siapkan akun & setting Claude",
+ lead:"Satu kelompok cukup satu akun. Ada satu setting yang wajib nyala supaya Claude bisa membuat website dan file.",
+ do:[
+  "Buka <b>claude.ai</b> di laptop, login (paket Free sudah cukup untuk lab ini).",
+  "Buka <span class='ui'>Settings</span> → <span class='ui'>Capabilities</span>, pastikan pembuatan file (<i>Create and edit files</i> / <i>Code execution and file creation</i>) <b>aktif</b>.",
+  "Mulai <b>chat baru</b> khusus untuk website ini. Satu website = satu chat, supaya Claude tidak tercampur dengan obrolan lain.",
+  "Tentukan <b>1 operator</b> yang mengetik. Anggota lain menyiapkan prompt revisi dan mengecek hasil."],
+ tip:"Paket Free punya batas jumlah pesan. Jangan buang pesan untuk basa-basi. Gabungkan perintah yang jelas, tapi tetap satu topik per revisi.",
+ teacher:"Siapkan rencana cadangan: kalau satu akun kelompok terkena batas pesan, operator berganti ke akun anggota lain dan menempelkan prompt terakhir + file index.html terakhir.",
+ scene:()=>plain("claude.ai · Settings",`
+  <div class="card col" style="max-width:420px;margin:6px auto;gap:10px">
+   <div class="row" style="gap:6px;font-size:12.5px;font-weight:800">${['General','Account','Capabilities','Privacy'].map(x=>`<span style="border:2px solid var(--ink);border-radius:999px;padding:2px 10px;${x==='Capabilities'?'background:var(--yellow)':''}">${x}</span>`).join('')}</div>
+   ${[['Create and edit files','Claude bisa membuat file & artifact',1],['Search and reference chats','opsional',0],['Web search','opsional',0]].map(([n,d,on])=>`<div class="row" style="align-items:center;border:2px solid var(--ink);border-radius:11px;padding:8px 10px;${on?'outline:3px dashed var(--ink);outline-offset:3px':''}"><div style="flex:1"><b style="font-size:13px">${n}</b><div style="font-size:11px;color:var(--ink3)">${d}</div></div><span class="toggle" style="${on?'':'background:#ccc'}"></span></div>`).join('')}
+  </div>`,"<b>Cek:</b> toggle pembuatan file sudah hijau. Nama menunya bisa sedikit berbeda tergantung versi aplikasi.")},
+
+/* ===== FASE 2 ===== */
+{p:1,min:5,t:"Anatomi prompt yang bagus",
+ lead:"Prompt yang bagus itu seperti brief untuk desainer: lengkap, spesifik, dan ada batasannya. Klik tombol di atas gambar untuk membandingkan.",
+ do:[
+  "<b>Peran</b>: minta Claude berperan sebagai web designer + copywriter UMKM.",
+  "<b>Konteks</b>: nama bisnis, produk + harga, target, tujuan, tombol utama.",
+  "<b>Desain</b>: hex warna, font, nuansa, bagian halaman, dan acuan mockup.",
+  "<b>Aturan</b>: satu file index.html, responsif, kontras, jangan mengarang data, tanpa checkout."],
+ tip:"Tulis prompt dalam bentuk daftar berjudul (BISNIS, DESAIN, ATURAN). Lebih mudah dibaca Claude, dan lebih mudah kamu edit nanti.",
+ teacher:"Tampilkan dua prompt ini di proyektor. Tanya kelas: \"Apa saja yang harus ditebak Claude dari prompt pertama?\" (warna, font, produk, harga, kontak, bagian, bahasa…)",
+ scene:()=>ba("prompt pertama",
+  `<div style="padding:16px"><div class="msg u" style="max-width:100%;font-size:14px">bikinin website keren buat jualan gelang dong</div>
+   <div class="card" style="margin-top:14px;font-size:12.5px"><b>Yang harus ditebak Claude:</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${['nama bisnis','warna','font','produk','harga','target','kontak','bagian halaman','bahasa','HP/laptop','format file'].map(x=>`<span style="border:2px solid var(--ink);border-radius:999px;padding:1px 9px;background:#ffe0e0;font-weight:700">${x}?</span>`).join('')}</div></div></div>`,
+  `<div style="padding:16px"><div class="code"><span class="c">// PERAN</span>
+Kamu adalah web designer dan copywriter UMKM.
+<span class="c">// BISNIS</span>
+- Nama: <span class="s">Dear Brecha</span> · gelang dari botol daur ulang
+- Target: remaja & mahasiswi peduli lingkungan
+- Tujuan: pesan via WhatsApp
+<span class="c">// DESAIN</span>
+- Warna <span class="s">#4A1F33</span> / <span class="s">#FFF6F8</span> / aksen <span class="s">#E86A9B</span>
+- Font: Playfair Display + Plus Jakarta Sans
+- Ikuti mockup terlampir
+<span class="c">// ATURAN</span>
+- Satu file index.html, responsif
+- Jangan mengarang data → tulis [ISI NANTI]</div></div>`,
+  "Satu kalimat, 11 hal harus ditebak. Hasilnya generik dan bisa salah.",
+  "Peran, konteks, desain, aturan. Claude tinggal mengeksekusi.",
+  ["Prompt asal","Prompt lengkap"])},
+
+{p:1,wide:true,min:15,t:"Susun prompt pakai Prompt Builder",
+ lead:"Isi formulir di bawah, prompt kalian langsung tersusun di sebelah kanan. Klik <b>Kel 1–6</b> untuk contoh isian, lalu <b>ganti dengan data asli kalian</b> (terutama harga, nomor WA, dan hex warna).",
+ custom:pbHTML,
+ ex:"Latihan: baca ulang prompt hasil builder bersama kelompok. Ada data yang masih [ISI]? Lengkapi dulu sebelum dikirim.",
+ teacher:"Isian contoh hanya titik awal: harga ditulis [harga] dan warna perlu diganti dengan hex brand masing-masing kelompok. Pastikan mereka tidak mengirim prompt yang masih berisi [ISI] untuk data penting."},
+
+{p:1,min:5,t:"Lampirkan mockup & kirim prompt",
+ lead:"Claude bisa \"melihat\" gambar. Melampirkan mockup membantu Claude meniru tata letak yang sudah kalian desain.",
+ do:[
+  "Di kotak chat, klik <span class='ui'>+</span> → unggah <code>mockup-beranda.png</code>.",
+  "Tempel prompt dari Prompt Builder di kotak pesan yang sama.",
+  "Kirim. Tunggu sampai Claude selesai menulis (jangan kirim pesan baru di tengah proses).",
+  "Simpan prompt pertama ini di dokumen kelompok. Nanti dikumpulkan sebagai bagian tugas."],
+ tip:"Lampirkan gambar beranda saja dulu. Terlalu banyak gambar sekaligus bisa membuat Claude bingung mana yang paling penting.",
+ teacher:"Kalau ada kelompok yang mockupnya masih berantakan, sarankan tetap lampirkan tapi tambahkan kalimat di prompt: \"perbaiki kontras dan kerapiannya\" (sudah otomatis ada di Prompt Builder).",
+ scene:()=>plain("claude.ai · chat baru",cui(
+   `<div style="text-align:center;font-family:'Bricolage Grotesque';font-size:20px;font-weight:800;margin:20px 0 10px">Mau bikin apa hari ini?</div>`+
+   U("Kamu adalah web designer dan copywriter untuk UMKM. Buatkan website satu halaman…<br><span style='color:var(--ink3)'>(prompt dari builder)</span>","mockup-beranda.png")+
+   composer("Tempel prompt di sini","plus"),null,true),"<b>Cek:</b> gambar mockup terlampir dan prompt lengkap sebelum klik kirim.",0)},
+
+/* ===== FASE 3 ===== */
+{p:2,min:5,t:"Baca hasil pertama Claude",
+ lead:"Claude akan menulis kode, lalu menampilkan pratinjau (preview) website di panel samping. Ini baru <b>draf pertama</b>, bukan hasil akhir.",
+ do:[
+  "Lihat tab <span class='ui'>Preview</span> untuk melihat tampilannya, dan <span class='ui'>Code</span> kalau ingin melihat kodenya.",
+  "Baca juga penjelasan Claude di chat. Biasanya Claude menyebutkan apa yang dibuat dan apa yang masih perlu diisi.",
+  "Gambar akan tampil sebagai kotak polos. Itu normal: foto asli baru dimasukkan saat menyusun folder (Langkah 14).",
+  "Screenshot draf pertama. Ini bahan untuk presentasi \"sebelum vs sesudah\"."],
+ tip:"Jangan langsung puas, jangan juga langsung kecewa. Draf pertama hampir selalu perlu 3–6 putaran revisi.",
+ teacher:"Minta tiap kelompok menunjukkan draf pertama mereka ke kelompok sebelah selama 1 menit. Bandingkan: kelompok dengan prompt paling lengkap biasanya punya draf paling dekat dengan mockup.",
+ scene:()=>plain("claude.ai · hasil pertama",cui(
+   U("Kamu adalah web designer… (prompt lengkap)","mockup-beranda.png")+
+   A("Siap! Saya buatkan landing page Dear Brecha dalam satu file <b>index.html</b> dengan warna dan font sesuai brief. Data yang belum ada saya tandai <b>[ISI NANTI]</b>: alamat dan jam buka.")+composer(),
+   apanel("index.html",site({big:1}),'','preview')),"<b>Hasil:</b> draf pertama + screenshot untuk dokumentasi.",0)},
+
+{p:2,min:10,t:"Cek hasil dengan 6 prinsip desain",
+ lead:"Gunakan 6 prinsip dari lab revisi sebagai daftar cek. Catat masalahnya. Jangan diperbaiki dulu, kumpulkan semua temuan.",
+ do:[
+  "Buka pratinjau dalam ukuran besar, lalu cek satu per satu daftar di sebelah kanan.",
+  "Cek tampilan HP: kecilkan jendela browser sampai sempit, atau minta Claude menjelaskan tampilan HP-nya.",
+  "Tulis setiap masalah sebagai satu baris, misal: <i>\"Judul hero terlalu kecil\"</i>, <i>\"Kartu produk tidak sejajar\"</i>.",
+  "Urutkan dari yang paling penting. Masalah inilah yang akan jadi prompt revisi di Fase 4."],
+ ex:"Latihan: setiap anggota menemukan minimal 2 masalah. Gabungkan jadi satu daftar kelompok tanpa duplikat.",
+ teacher:"Yang dilatih di sini adalah mata desain, bukan teknis AI. Minta mereka menyebut prinsipnya: \"ini masalah kontras\", \"ini masalah hierarki\".",
+ scene:()=>plain("daftar cek draf pertama",`
+  <div class="card check-list" style="max-width:450px;margin:2px auto">
+   <div class="lbl" style="margin-bottom:6px">6 prinsip + 2 cek fungsi</div>
+   ${[['🎯','Hierarki: hero punya 1 judul besar + 1 tombol utama?'],['🌗','Kontras: semua teks terbaca, isi ≥ 16px?'],['🌬️','Ruang: ada jarak lega, hiasan tidak berlebihan?'],['🔤','Tipografi: maksimal 2 font, ukuran bertingkat?'],['🧱','Grid: kartu produk seragam dan sejajar?'],['📱','HP: rapi di layar sempit, tombol mudah ditekan?'],['💬','Fungsi: tombol WA memakai link wa.me yang benar?'],['🧾','Isi: tidak ada data karangan (testimoni, harga, alamat)?']].map(([i,x])=>`<div><span style="font-size:15px">${i}</span><span style="flex:1">${x}</span><input type="checkbox" style="width:17px;height:17px;accent-color:var(--green)"></div>`).join('')}
+  </div>`,"<b>Hasil:</b> daftar masalah yang sudah diurutkan dari paling penting.")},
+
+{p:2,min:5,t:"Cek fakta: AI bisa mengarang",
+ lead:"Claude kadang mengisi kekosongan dengan tebakan yang terdengar meyakinkan: testimoni pelanggan, angka \"1000+ pembeli puas\", alamat, atau jam buka. Di website bisnis sungguhan, itu menyesatkan konsumen.",
+ do:[
+  "Baca <b>semua teks</b> di website, kalimat demi kalimat.",
+  "Tandai setiap klaim yang tidak berasal dari data kalian: testimoni, rating, jumlah pelanggan, penghargaan, alamat, harga.",
+  "Minta Claude menghapus atau mengganti dengan <code>[ISI NANTI]</code>. Lebih baik kosong daripada bohong.",
+  "Cek nomor WhatsApp dan link: benar-benar milik bisnis kalian?"],
+ warn:"Testimoni palsu dan angka karangan termasuk iklan yang menyesatkan. Ini juga etika pemasaran yang akan dinilai.",
+ teacher:"Hubungkan dengan materi etika pemasaran digital: transparansi, klaim yang bisa dibuktikan, dan perlindungan konsumen.",
+ scene:()=>ba("bagian testimoni",
+  `<div style="padding:16px;position:relative"><span class="note" style="top:6px;right:10px">dikarang AI!</span>
+   <div class="card" style="font-size:12.5px"><div style="font-family:'Playfair Display';font-size:18px">Kata pelanggan kami</div>
+    <div style="margin-top:8px">⭐⭐⭐⭐⭐ "Gelangnya bagus banget, recommended!" <i>(Sari, Jakarta)</i></div>
+    <div style="margin-top:6px">⭐⭐⭐⭐⭐ "Pengiriman cepat, packing rapi." <i>(Dinda, Bandung)</i></div>
+    <div style="margin-top:10px;font-weight:800;color:#b4532a">🏆 Lebih dari 1.000 pelanggan puas!</div></div></div>`,
+  `<div style="padding:16px;position:relative"><span class="note ok" style="top:6px;right:10px">jujur ✓</span>
+   <div class="card" style="font-size:12.5px"><div style="font-family:'Playfair Display';font-size:18px">Kata pelanggan kami</div>
+    <div style="margin-top:8px;border:2px dashed var(--ink3);border-radius:10px;padding:10px;color:var(--ink2)">[ISI NANTI: ulasan asli dari pelanggan, dengan izin mereka]</div>
+    <div style="margin-top:10px">Belum punya ulasan? Ganti bagian ini dengan <b>cerita produk</b>: gelang dibuat dari botol plastik daur ulang.</div></div></div>`,
+  "Nama, kota, bintang, dan angka 1.000 tidak pernah kalian berikan. Semuanya karangan.",
+  "Ditandai [ISI NANTI] atau diganti dengan cerita produk yang benar.")},
+
+/* ===== FASE 4 ===== */
+{p:3,min:5,t:"Cara menulis prompt revisi",
+ lead:"Revisi yang bagus itu <b>spesifik</b>: menyebut bagian mana, apa yang diubah, ukurannya berapa, dan apa yang <b>tidak</b> boleh berubah.",
+ do:[
+  "<b>Satu prompt = satu topik.</b> Kalau mengubah 6 hal sekaligus, susah melacak mana yang berhasil.",
+  "Sebut <b>lokasinya</b>: \"di hero\", \"di kartu produk\", \"di tampilan HP\".",
+  "Sebut <b>ukurannya</b>: angka px, hex warna, jumlah kolom. Hindari kata \"lebih bagus\" atau \"lebih keren\".",
+  "Tutup dengan <b>batasan</b>: \"Jangan ubah bagian lain.\""],
+ tip:"Pola mudah diingat: <b>[Di mana] + [apa yang salah] + [ubah jadi apa] + [jangan ubah apa]</b>.",
+ teacher:"Minta tiap kelompok mengubah 2 temuan dari Langkah 8 menjadi prompt revisi pakai pola ini, lalu baca keras-keras di kelas.",
+ scene:()=>ba("prompt revisi",
+  `<div style="padding:16px">${U("bikin lebih bagus lagi dong, warnanya kurang, terus produknya juga")}
+   <div class="card" style="margin-top:14px;font-size:12.5px"><b>Akibatnya:</b> Claude mengubah banyak hal sekaligus, termasuk yang sudah bagus. Warna bisa berubah total dan desain jadi berbeda dari brand.</div></div>`,
+  `<div style="padding:16px">${U("Di bagian hero, judulnya terlalu kecil dan kalah dengan foto. Perbesar judul jadi 48px di laptop dan 32px di HP. Jangan ubah warna dan bagian lain.")}
+   <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:12px;font-size:11.5px;font-weight:800">${[['di mana','var(--lime)'],['apa yang salah','var(--pink)'],['ubah jadi apa','var(--yellow)'],['jangan ubah apa','var(--blue)']].map(([t,c])=>`<span style="border:2px solid var(--ink);border-radius:999px;padding:2px 10px;background:${c}">${t}</span>`).join('')}</div></div>`,
+  "Kabur, campur 3 topik, tanpa batasan.",
+  "Satu topik, ada lokasi, ukuran, dan batasan.",
+  ["Prompt kabur","Prompt spesifik"])},
+
+{p:3,wide:true,min:30,t:"Perpustakaan prompt revisi",
+ lead:"Klik sebuah prompt untuk menyalinnya, lalu sesuaikan bagian dalam kurung [ ] dengan data kalian. Pilih yang cocok dengan daftar masalah dari Langkah 8. Kirim satu per satu, cek hasilnya, baru lanjut.",
+ custom:libHTML,
+ ex:"Target lab: 4–6 putaran revisi. Setelah tiap revisi, screenshot hasilnya supaya perjalanan desain kalian terdokumentasi.",
+ teacher:"Keliling kelas dan cek riwayat chat tiap kelompok. Nilai plus untuk kelompok yang menulis prompt revisinya sendiri (tidak hanya menyalin dari perpustakaan)."},
+
+{p:3,min:5,t:"Kalau hasilnya malah rusak",
+ lead:"Kadang revisi membuat hal lain ikut berubah atau rusak. Tenang, ada beberapa cara untuk kembali.",
+ do:[
+  "<b>Minta dikembalikan</b>: \"Revisi terakhir membuat warna berubah. Kembalikan warna seperti versi sebelumnya, tapi pertahankan ukuran judul yang baru.\"",
+  "<b>Edit pesan sebelumnya</b>: arahkan kursor ke pesanmu, klik edit, perbaiki prompt-nya. Claude membuat cabang (branch) baru tanpa menghapus yang lama.",
+  "<b>Jelaskan errornya</b>: kalau ada bagian yang hilang atau tombol tidak berfungsi, jelaskan apa yang kamu klik dan apa yang terjadi.",
+  "<b>Simpan cadangan</b>: setiap kali hasilnya bagus, download file-nya dan beri nama <code>index-v2.html</code>, <code>index-v3.html</code>…"],
+ tip:"Kode yang panjang kadang terpotong. Kalau jawaban Claude berhenti di tengah, ketik \"lanjutkan dari bagian terakhir\".",
+ teacher:"Cadangan per versi juga berguna untuk presentasi: mahasiswa bisa menunjukkan perubahan dari v1 sampai versi akhir.",
+ scene:()=>plain("claude.ai · memperbaiki revisi",cui(
+   U("Ganti warna latar kartu produk jadi putih.")+
+   A("Sudah saya ubah latar kartu produk menjadi putih.")+
+   U("Revisi terakhir juga mengubah warna tombol jadi biru. Kembalikan tombol ke aksen #E86A9B. Kartu tetap putih. Jangan ubah bagian lain.")+
+   A("Maaf, betul. Tombol sudah saya kembalikan ke #E86A9B, latar kartu tetap putih.")+composer(),
+   apanel("index.html",site(),'','preview')),"<b>Kunci:</b> sebutkan apa yang salah, apa yang harus dikembalikan, dan apa yang dipertahankan.",0)},
+
+/* ===== FASE 5 ===== */
+{p:4,min:5,t:"Download file index.html",
+ lead:"Kalau desain sudah oke, ambil file website-nya. Inilah yang nanti di-online-kan.",
+ do:[
+  "Kirim prompt penutup: <i>\"Berikan versi final sebagai satu file index.html yang bisa saya download.\"</i>",
+  "Klik file <b>index.html</b> di chat atau panel samping, lalu klik <span class='ui'>Download</span>.",
+  "Kalau tidak ada tombol download, buka tab <span class='ui'>Code</span>, salin semua kodenya, tempel ke Notepad/TextEdit, lalu simpan sebagai <code>index.html</code> (bukan .txt).",
+  "Pastikan nama file persis <code>index.html</code>, huruf kecil semua."],
+ warn:"Di Windows, aktifkan \"File name extensions\" di File Explorer supaya file tidak tersimpan diam-diam sebagai <code>index.html.txt</code>.",
+ teacher:"Di paket Free, artifact baru tidak bisa dibagikan sebagai link publik. Karena itu lab ini memakai jalur download + Netlify Drop.",
+ scene:()=>plain("claude.ai · download",cui(
+   U("Berikan versi final sebagai satu file index.html yang bisa saya download.")+
+   A("Ini versi finalnya.<div style='margin-top:8px;border:2px solid var(--ink);border-radius:10px;padding:7px 10px;display:flex;align-items:center;gap:8px;background:#fffaf0'>📄 <b>index.html</b><span style='margin-left:auto' class='hlx' >⬇</span></div>")+composer(),
+   apanel("index.html",site(),'dl','preview')),"<b>Hasil:</b> file <code>index.html</code> tersimpan di laptop.",0)},
+
+{p:4,min:15,t:"Susun folder website + foto asli",
+ lead:"Website = folder. Di dalamnya ada <code>index.html</code> dan folder <code>img</code> berisi foto. Nama file harus sama persis dengan yang tertulis di kode.",
+ do:[
+  "Buat folder baru, misal <code>website-dear-brecha</code>. Masukkan <code>index.html</code>.",
+  "Di dalamnya buat folder <code>img</code>, isi dengan <code>logo.png</code>, <code>hero.jpg</code>, <code>produk-1.jpg</code>, dst.",
+  "Klik dua kali <code>index.html</code> untuk membukanya di browser laptop. Foto asli harusnya sudah muncul.",
+  "Foto tidak muncul? Cek huruf besar-kecil dan ekstensi (<code>.jpg</code> vs <code>.jpeg</code> vs <code>.png</code>)."],
+ tip:"Kecilkan ukuran foto sebelum dimasukkan (lebar ±1200–1600 px). Foto 5 MB dari HP membuat website lambat dibuka.",
+ teacher:"Pengguna iPhone tidak bisa membuka file HTML lokal dengan mudah. Pastikan langkah ini dikerjakan di laptop.",
+ scene:()=>plain("📁 website-dear-brecha",`
+  <div class="row" style="gap:16px;flex-wrap:wrap;justify-content:center">
+   <div class="card col" style="width:220px;gap:6px;font-size:13px">
+    <div class="lbl">Struktur folder</div>
+    <div>📁 <b>website-dear-brecha</b></div>
+    <div style="padding-left:18px;outline:3px dashed var(--ink);outline-offset:2px;border-radius:6px;background:var(--yellow)">📄 index.html</div>
+    <div style="padding-left:18px">📁 img</div>
+    ${['logo.png','hero.jpg','produk-1.jpg','produk-2.jpg','produk-3.jpg'].map(n=>`<div style="padding-left:38px">🖼️ ${n}</div>`).join('')}
+   </div>
+   <div class="card" style="width:230px;font-size:12px"><div class="lbl" style="margin-bottom:6px">Di dalam kode</div>
+    <div class="code">&lt;img src=<span class="s">"img/hero.jpg"</span>
+     alt=<span class="s">"Gelang manik ungu"</span>&gt;</div>
+    <div style="margin-top:8px"><span class="ok">✓</span> <code>img/hero.jpg</code> ada → foto muncul</div>
+    <div><span class="no">✕</span> <code>img/Hero.JPG</code> → foto <b>tidak</b> muncul di internet</div></div></div>`,"<b>Hasil:</b> folder lengkap yang tampil benar saat dibuka di laptop.")},
+
+/* ===== FASE 6 ===== */
+{p:5,min:10,t:"Online-kan dengan Netlify Drop",
+ lead:"Netlify Drop mengubah folder website jadi link online. Cukup seret dan lepas (drag-and-drop), tanpa coding.",
+ do:[
+  "Buka <b>app.netlify.com/drop</b> di laptop.",
+  "Seret <b>seluruh folder</b> website (bukan hanya index.html) ke kotak Drop.",
+  "Tunggu beberapa detik sampai muncul link berakhiran <code>.netlify.app</code>.",
+  "<b>Wajib</b>: klik klaim (claim) dan daftar akun gratis. Situs yang tidak diklaim dikunci password sementara dan akan dihapus dalam waktu sekitar satu jam."],
+ tip:"Mau update website? Masuk ke dashboard situs di Netlify, lalu seret folder versi baru ke area drag-and-drop di bagian deploy.",
+ warn:"Jangan lupa klaim! Kalau tidak, link yang dikumpulkan akan mati sebelum dinilai.",
+ teacher:"Minta satu anggota tiap kelompok membuat akun Netlify (bisa daftar dengan email atau akun GitHub) sebelum lab, supaya proses klaim cepat.",
+ scene:()=>plain("app.netlify.com/drop",`
+  <div style="max-width:440px;margin:6px auto;text-align:center">
+   <div style="font-family:'Bricolage Grotesque';font-weight:800;font-size:20px;margin-bottom:12px">Drag and drop your project folder here</div>
+   <div style="border:3px dashed var(--ink);border-radius:18px;padding:26px;background:#fff;position:relative">
+    <div style="font-size:36px">📁</div><b>website-dear-brecha</b>
+    <span class="note ok" style="top:-14px;right:10px">seret foldernya</span></div>
+   <div style="font-size:24px;margin:8px 0">↓</div>
+   <div class="card" style="text-align:left;font-size:12.5px"><span class="ok">● Live</span> <span class="mono">dear-brecha-xyz.netlify.app</span>
+    <div style="margin-top:8px;display:flex;gap:8px;align-items:center"><span class="pbtn" style="background:var(--orange);border:2px solid var(--ink);outline:3px dashed var(--ink);outline-offset:3px">Claim project</span><span style="font-size:11px;color:var(--ink3)">daftar gratis supaya situs tidak hilang</span></div></div>
+  </div>`,"<b>Hasil:</b> link .netlify.app yang sudah diklaim dan bisa dibuka siapa saja.")},
+
+{p:5,min:10,t:"Uji di HP & ganti nama link",
+ lead:"Website sudah online. Sekarang tes seperti pelanggan sungguhan, di HP sungguhan.",
+ do:[
+  "Buka link di HP masing-masing anggota (Android dan iPhone kalau ada).",
+  "Tekan semua tombol WhatsApp: chat terbuka dengan pesan yang benar?",
+  "Cek semua foto muncul, teks terbaca, dan tidak ada bagian yang terpotong.",
+  "Ganti nama link yang acak di pengaturan situs Netlify (Site/Project name), misal <code>dear-brecha.netlify.app</code>."],
+ ex:"Uji silang: tukar link dengan kelompok lain. Mereka harus bisa \"memesan\" produk dalam waktu kurang dari 10 detik.",
+ teacher:"Kumpulkan semua link .netlify.app di satu dokumen kelas, lalu buka bergantian di proyektor saat presentasi.",
+ scene:()=>plain("tes di HP",`
+  <div class="row" style="gap:18px;justify-content:center;align-items:flex-start">
+   <div class="phone" style="width:170px"><div style="background:#fff6f8">
+    <div style="background:#4a1f33;color:#fff;padding:12px 10px"><div style="font-family:'Playfair Display';font-size:17px;line-height:1.05">Gelang cantik dari botol daur ulang</div>
+     <div class="ph" style="height:70px;margin:8px 0"></div>
+     <span class="pbtn" style="background:#e86a9b;color:#121212;display:block;text-align:center;font-size:10px">Pesan gelangmu</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:6px">${'<div class="ph" style="height:40px"></div>'.repeat(2)}</div></div></div>
+   <div class="card check-list" style="width:220px"><div class="lbl" style="margin-bottom:4px">Cek di HP</div>
+    ${['Tombol WA membuka chat','Pesan otomatis benar','Semua foto muncul','Teks terbaca tanpa zoom','Tidak ada yang terpotong','Nama link sudah rapi'].map(x=>`<div><input type="checkbox" style="width:16px;height:16px;accent-color:var(--green)">${x}</div>`).join('')}</div></div>`,"<b>Hasil:</b> website lolos uji di minimal 2 HP berbeda.")},
+
+{p:5,wide:true,min:5,t:"Klinik masalah: Claude & Netlify",
+ lead:"Cek daftar ini sebelum memanggil dosen. Klik masalah untuk melihat solusinya.",
+ custom:()=>`<div class="faq">${[
+  ["⏳","Muncul pesan batas penggunaan / limit habis","Paket Free punya batas pesan. Pindah ke akun anggota lain: mulai chat baru, lampirkan file index.html terakhir, lalu tulis \"Lanjutkan revisi website ini. Ini file terakhirnya.\""],
+  ["✂️","Kode terpotong di tengah","Ketik \"lanjutkan dari bagian terakhir\". Atau minta Claude memberikannya sebagai file index.html yang bisa di-download."],
+  ["🖼️","Foto tidak muncul","Di pratinjau Claude memang belum ada foto. Setelah download, cek folder img dan nama file: huruf besar-kecil dan ekstensi harus sama persis dengan di kode."],
+  ["💬","Tombol WhatsApp tidak membuka chat","Linknya harus https://wa.me/62…: diawali 62, tanpa 0, tanpa +, spasi, atau tanda hubung. Minta Claude memperbaiki semua tombol ke link yang benar."],
+  ["🎭","Claude mengubah semuanya padahal minta satu hal","Tambahkan \"Jangan ubah bagian lain\" di akhir prompt. Kalau sudah terlanjur, edit pesan sebelumnya atau minta dikembalikan (Langkah 12)."],
+  ["🧾","Ada testimoni / angka yang tidak pernah kami berikan","Itu karangan AI. Minta Claude menghapusnya atau menggantinya dengan [ISI NANTI] (Langkah 9)."],
+  ["📄","File tersimpan sebagai index.html.txt","Aktifkan tampilan ekstensi file, lalu ganti nama menjadi index.html. Atau download ulang dari Claude."],
+  ["🔒","Link Netlify minta password atau hilang","Situs belum diklaim. Seret ulang folder ke Netlify Drop, lalu langsung klik claim dan daftar akun gratis."],
+  ["🔁","Sudah revisi tapi website online tidak berubah","Netlify tidak otomatis ikut berubah. Download file terbaru dari Claude, ganti di folder, lalu seret ulang folder ke dashboard situs Netlify."],
+  ["📱","Rapi di laptop, berantakan di HP","Kirim prompt revisi khusus HP dari perpustakaan (kategori 📱). Sebutkan bagian mana yang rusak dan lebar layarnya (390px)."]
+ ].map(([i,q,a])=>`<details><summary><span class="fi">${i}</span>${q}</summary><div>${a}</div></details>`).join('')}</div>`,
+ teacher:"Tampilkan langkah ini di proyektor selama sesi revisi dan upload, supaya pertanyaan yang berulang bisa dijawab sendiri."},
+
+{p:5,min:15,t:"Refleksi: Wix vs Claude",
+ lead:"Kalian sudah membuat website dengan dua cara. Sebagai calon pebisnis digital, kapan sebaiknya memakai yang mana?",
+ do:[
+  "Bandingkan kedua website kalian berdampingan: tampilan, kecepatan membuat, kemudahan mengubah.",
+  "Diskusikan tabel di sebelah. Setuju? Ada yang kalian alami berbeda?",
+  "Tulis refleksi kelompok (maks. 1 halaman): <b>Jika kalian pemilik UMKM ini, pilih Wix atau Claude? Kenapa?</b>",
+  "Kumpulkan: link Netlify, link Wix, prompt pertama, 3 prompt revisi terbaik, screenshot v1 vs final, dan refleksi."],
+ tip:"Tidak ada jawaban yang salah. Yang dinilai adalah alasan yang masuk akal dari sisi bisnis: biaya, waktu, siapa yang akan merawat website, dan kebutuhan ke depan.",
+ teacher:"Rubrik usulan: kualitas prompt pertama 20% · kualitas & jumlah putaran revisi 25% · penerapan 6 prinsip di hasil akhir 20% · kejujuran isi (tanpa data karangan) 10% · website online & berfungsi di HP 15% · refleksi Wix vs Claude 10%.",
+ scene:()=>plain("perbandingan untuk diskusi",`
+  <table class="cmp"><tr><th>Aspek</th><th>Wix</th><th>Claude + Netlify</th></tr>
+   <tr><td>Cara kerja</td><td>Drag-and-drop visual</td><td>Prompt tertulis, AI menulis kode</td></tr>
+   <tr><td>Keahlian utama</td><td>Ketelitian menyusun</td><td>Memberi arahan jelas & menilai hasil</td></tr>
+   <tr><td>Mengubah isi</td><td>Klik & ketik langsung</td><td>Prompt lagi, download, upload ulang</td></tr>
+   <tr><td>Kebebasan desain</td><td>Terbatas pada fitur editor</td><td>Sangat bebas, tergantung prompt</td></tr>
+   <tr><td>Fitur bisnis</td><td>Formulir, toko, booking (sebagian berbayar)</td><td>Perlu dibuat atau disambungkan sendiri</td></tr>
+   <tr><td>Risiko</td><td>Terikat di platform Wix</td><td>AI bisa mengarang isi, perlu dicek</td></tr>
+   <tr><td>Cocok untuk</td><td>Pemilik yang ingin mengedit sendiri</td><td>Landing page cepat & unik</td></tr>
+  </table>`,"<b>Diskusi:</b> mana yang kalian pilih untuk bisnis kelompok kalian?")}
+];
+
+/* ---------- state & render ---------- */
+let cur=0, done=new Set();
+try{ done=new Set(JSON.parse(localStorage.getItem("labclaude-done")||"[]")); }catch(e){}
+const save=()=>{try{localStorage.setItem("labclaude-done",JSON.stringify([...done]))}catch(e){}};
+const $=id=>document.getElementById(id);
+function renderTop(){
+  const pct=Math.round(done.size/S.length*100);
+  $("pfill").style.width=pct+"%";
+  $("plabel").textContent=`${done.size}/${S.length} langkah selesai · ${pct}%`;
+  $("phases").innerHTML=PH.map((p,i)=>{
+    const idx=S.map((s,j)=>s.p===i?j:-1).filter(j=>j>=0), d=idx.filter(j=>done.has(j)).length;
+    return `<button class="phase ${S[cur].p===i?'on':''}" style="background:${S[cur].p===i?p.c:'#fff'}" data-go="${idx[0]}"><div class="em">${p.e}</div><div class="pn">${p.n}</div><div class="pt">${p.t}</div><span class="cnt">${d}/${idx.length}</span></button>`;
+  }).join('');
+  $("rail").innerHTML=S.map((s,i)=>`<button class="dot ${i===cur?'cur':''}" data-go="${i}" title="${s.t}" style="${done.has(i)&&i!==cur?`background:${PH[s.p].c}`:''}">${done.has(i)&&i!==cur?'✓':i+1}</button>`).join('');
+}
+let pbState=null;
+function render(){
+  if($("pbf")) pbState=[...document.querySelectorAll('#pbf input,#pbf textarea')].map(e=>e.type==='checkbox'?e.checked:e.value);
+  const s=S[cur], ph=PH[s.p];
+  $("stage").classList.toggle("wide",!!s.wide);
+  $("panel").innerHTML=`
+    <span class="chip" style="background:${ph.c}">${ph.e} ${ph.n} · ${ph.t}</span><span class="stepno">LANGKAH ${cur+1}/${S.length}</span>${s.min?`<span class="minchip">⏱ ${s.min} mnt</span>`:''}
+    <h2>${s.t}</h2><p class="lead">${s.lead}</p>
+    ${s.custom?`<div>${s.custom()}</div>`:''}
+    ${s.do?`<ol class="do" style="--pc:${ph.c}">${s.do.map(d=>`<li>${d}</li>`).join('')}</ol>`:''}
+    ${s.ex?`<div class="callout ex"><span class="ic">🏋️</span><div><b class="t">Latihan cepat</b>${s.ex}</div></div>`:''}
+    ${s.tip?`<div class="callout tip"><span class="ic">💡</span><div><b class="t">Tips</b>${s.tip}</div></div>`:''}
+    ${s.warn?`<div class="callout warn"><span class="ic">⚠️</span><div><b class="t">Awas jebakan!</b>${s.warn}</div></div>`:''}
+    <div class="teacher"><b>👩‍🏫 Catatan dosen:</b> ${s.teacher}</div>
+    <label class="check ${done.has(cur)?'on':''}"><input type="checkbox" id="ck" ${done.has(cur)?'checked':''}> Langkah ini sudah kami kerjakan</label>
+    <div class="nav"><button class="nbtn" id="prev" ${cur===0?'disabled':''}>← Kembali</button><button class="nbtn primary" id="next">${cur===S.length-1?'Selesai 🎉':'Lanjut →'}</button></div>
+    <div class="hint">keyboard: ← → pindah · spasi = tandai selesai</div>`;
+  const pnl=$("panel"); pnl.style.animation="none"; void pnl.offsetWidth; pnl.style.animation="";
+  $("scene").innerHTML=s.scene?s.scene():""; $("scene").style.display=s.scene?"":"none";
+  if($("pbf")){
+    const els=[...document.querySelectorAll('#pbf input,#pbf textarea')];
+    if(pbState&&pbState.length===els.length) els.forEach((e,i)=>e.type==='checkbox'?e.checked=pbState[i]:e.value=pbState[i]);
+    else fillPre(6);
+    els.forEach(e=>e.addEventListener('input',buildPrompt)); buildPrompt();
+    $("pcopy").onclick=()=>copyText($("pout").textContent,$("pcopy"),"✓ Tersalin");
+  }
+  $("ck").onchange=e=>{ e.target.checked?done.add(cur):done.delete(cur); save(); render(); };
+  $("prev").onclick=()=>go(cur-1);
+  $("next").onclick=()=>{ done.add(cur); save(); if(cur<S.length-1) go(cur+1); else { render(); celebrate(); } };
+  renderTop();
+}
+function copyText(t,btn,okText){
+  const old=btn.textContent;
+  const fb=()=>{btn.textContent="Blok & salin manual";};
+  try{ navigator.clipboard.writeText(t).then(()=>{ if(okText) btn.textContent=okText; btn.classList.add('copied'); setTimeout(()=>{btn.classList.remove('copied'); if(okText) btn.textContent=old;},1400); },fb);}catch(e){fb();}
+}
+function go(i){ cur=Math.max(0,Math.min(S.length-1,i)); if(location.hash!=="#langkah-"+(cur+1)) history.replaceState(null,"","#langkah-"+(cur+1)); render(); window.scrollTo({top:0,behavior:"smooth"}); }
+function celebrate(){
+  $("doneOv").classList.add("show");
+  const cols=["#b9f45c","#ff86c8","#ffd23f","#7aa2ff","#ff7a45"];
+  for(let i=0;i<70;i++){ const c=document.createElement("i"); c.className="conf"; c.style.left=Math.random()*100+"vw"; c.style.background=cols[i%5]; c.style.animationDuration=(1.6+Math.random()*1.8)+"s"; c.style.animationDelay=(Math.random()*.6)+"s"; document.body.appendChild(c); setTimeout(()=>c.remove(),4200); }
+}
+document.addEventListener("click",e=>{
+  const pr=e.target.closest("[data-pre]"); if(pr){ fillPre(pr.dataset.pre); return; }
+  const cp=e.target.closest("[data-copy]"); if(cp){ copyText(cp.dataset.copy,cp); return; }
+  const b=e.target.closest("[data-ba]"); if(b){ const box=$("ba"), a=b.dataset.ba==="1"; box.classList.toggle("show-after",a);
+    box.querySelectorAll("[data-ba]").forEach(x=>x.classList.remove("on","bad","good","neu")); b.classList.add("on",box.dataset.neu?"neu":(a?"good":"bad")); return; }
+  const d=e.target.closest("[data-go]"); if(d) go(+d.dataset.go);
+});
+document.addEventListener("keydown",e=>{
+  if(["INPUT","TEXTAREA"].includes(e.target.tagName)) return;
+  if(e.key==="ArrowRight") go(cur+1);
+  if(e.key==="ArrowLeft") go(cur-1);
+  if(e.key===" "){e.preventDefault(); done.has(cur)?done.delete(cur):done.add(cur); save(); render();}
+  if(e.key==="Escape") $("doneOv").classList.remove("show");
+});
+$("closeOv").onclick=()=>$("doneOv").classList.remove("show");
+$("tBtn").onclick=()=>{ const on=document.body.classList.toggle("tmode"); $("tBtn").setAttribute("aria-pressed",on); };
+$("fsBtn").onclick=()=>{ try{ document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{}); }catch(e){} };
+$("resetBtn").onclick=()=>{ done.clear(); save(); render(); };
+function fromHash(){ const m=location.hash.match(/^#langkah-(\d+)$/); if(m) cur=Math.max(0,Math.min(S.length-1,+m[1]-1)); render(); }
+window.addEventListener("hashchange",fromHash);
+fromHash();
+
+</script>
+</body>
+</html>
