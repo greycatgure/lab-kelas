@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agensi Kata</title>
+<meta name="description" content="Simulasi agensi SEO dan copywriting: pitch ke klien, riset kata kunci, tulis artikel, nilai tulisan agensi lain, lalu baca laporan seperti Google Search Console.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE playful classroom game, same family as the bertliussaza.me labs
+   IDEA an agency workroom: client briefs as cards, a research shop, a writing desk, a Search Console report
+   PICTURE the live results page (Google-style list) and the Search Console tiles after each round
+   COLOUR white desk, ink #121212, lime money/success, yellow briefs, pink rivals, blue data
+   TYPE Inter Tight 800 + Inter
+   LAYOUT top bar with round stepper and budget; one working card per phase; tablet first, stacks on phone */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#141414);--paper:light-dark(#ffffff,#1d1c1a);--ink:light-dark(#121212,#f3f1ea);--mut:light-dark(#57534d,#b2ada3);--rule:light-dark(#e3dfd6,#33312d);--lime:#b9f45c;--yel:#ffd23f;--pink:#ff86c8;--blue:#8fb3ff;--red:#ff6b57;--on:#121212}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+.btn{min-height:48px;padding:0 20px;border-radius:999px;border:2.5px solid var(--ink);background:var(--lime);color:var(--on);font-weight:700;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn.ghost{background:var(--paper);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.card{background:var(--paper);border:2.5px solid var(--ink);border-radius:20px;padding:clamp(16px,2.6vw,26px);box-shadow:5px 5px 0 var(--ink)}
+.mut{color:var(--mut)}
+.num{font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;border:2px solid var(--ink);color:var(--on);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg);padding:10px max(4vw,16px)}
+.bar .in{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.logo{font:800 18px "Inter Tight",sans-serif;display:flex;gap:8px;align-items:center}
+.logo i{width:26px;height:26px;border-radius:8px;background:var(--lime);display:inline-block;border:2px solid var(--bg)}
+.steps{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:600}
+.steps span{padding:3px 10px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--bg) 40%,transparent);opacity:.65}
+.steps span.on{background:var(--yel);color:var(--on);border-color:var(--yel);opacity:1}
+.steps span.done{opacity:.9}
+.meta{margin-left:auto;display:flex;gap:14px;font-weight:700;font-size:15px;align-items:center}
+.timer.late{color:var(--red)}
+main{max-width:1040px;margin:0 auto;padding:22px max(4vw,16px) 60px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:9;max-width:calc(100% - 32px)}
+</style>
+<header class="bar"><div class="in">
+ <div class="logo"><i></i>Agensi Kata</div>
+ <div class="steps" id="steps"></div>
+ <div class="meta"><span id="budget" class="num"></span><span id="timer" class="timer num"></span></div>
+</div></header>
+<main id="app"><p class="mut">Memuat permainan…</p></main>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center}
+.hero h1{font-size:clamp(32px,5vw,52px)}
+.flow{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.flow li{display:flex;gap:12px;align-items:flex-start;background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:10px 14px}
+.flow b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--yel);color:var(--on);border:2px solid var(--ink);font-family:"Inter Tight"}
+.field{display:grid;gap:6px;margin:14px 0}
+.field label{font-weight:700}
+.field input,.field textarea{width:100%;min-height:48px;padding:12px 14px;border:2px solid var(--ink);border-radius:12px;background:var(--paper);font-size:16px}
+.field textarea{min-height:120px;resize:vertical;line-height:1.6}
+.hint{font-size:14px;color:var(--mut)}
+.count{font-size:13px;font-weight:700;justify-self:end}
+.count.bad{color:var(--red)}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<style>
+.clients{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px;margin-top:16px}
+.client{text-align:left;background:var(--paper);border:2.5px solid var(--ink);border-radius:18px;padding:16px;cursor:pointer;display:grid;gap:8px;align-content:start}
+.client[aria-pressed=true]{background:var(--yel);color:var(--on);box-shadow:4px 4px 0 var(--ink)}
+.client h3{font-size:20px}
+.client p{margin:0;font-size:15px}
+.fee{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fee input[type=range]{flex:1;min-width:180px;accent-color:#121212;height:44px}
+.brief{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px}
+.brief dl{margin:0;display:grid;gap:10px}
+.brief dt{font-size:13px;color:var(--mut);font-weight:600}
+.brief dd{margin:0}
+.side{display:grid;gap:12px;align-content:start}
+.info{border:2px solid var(--ink);border-radius:14px;padding:12px 14px;background:color-mix(in srgb,var(--blue) 22%,var(--paper))}
+.info h4{margin:0 0 6px;font:800 15px "Inter Tight",sans-serif}
+.info ul{margin:0;padding-left:18px;font-size:15px}
+.shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px;margin:16px 0}
+.item{border:2.5px solid var(--ink);border-radius:16px;padding:14px;background:var(--paper);display:grid;gap:8px;align-content:space-between}
+.item.bought{background:var(--lime);color:var(--on)}
+.item .p{font:800 22px "Inter Tight",sans-serif}
+@media(max-width:760px){.brief{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<style>
+.desk{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:start}
+.check{position:sticky;top:76px}
+#chk ul{list-style:none;padding:0;margin:8px 0 0;font-size:14px}
+#chk li{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--rule)}
+#chk li b{flex:none;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;border:2px solid var(--ink);font-size:12px;color:var(--on)}
+.serp{border:2px solid var(--ink);border-radius:14px;padding:12px 14px;background:var(--paper);margin-top:12px}
+.serp .u{font-size:13px;color:#1a7f37}
+.serp .t{color:#1a0dab;font-size:18px;line-height:1.3}
+:root[data-theme=dark] .serp .t{color:#8ab4f8}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .serp .t{color:#8ab4f8}}
+.serp .d{font-size:14px;color:var(--mut)}
+@media(max-width:860px){.desk{grid-template-columns:minmax(0,1fr)}.check{position:static}}
+</style>
+
+<style>
+.piece{border:2.5px solid var(--ink);border-radius:18px;padding:16px;background:var(--paper);margin-top:14px}
+.piece .code{font:800 14px "Inter Tight",sans-serif;background:var(--blue);color:var(--on);padding:2px 10px;border-radius:999px;border:2px solid var(--ink)}
+.piece .bd{white-space:pre-wrap;font-size:16px;line-height:1.65;margin:10px 0}
+.rate{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:8px 12px;align-items:center;margin-top:8px}
+.rate .opts{display:flex;gap:6px;flex-wrap:wrap}
+.rate button{width:48px;height:44px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);font-weight:800;cursor:pointer}
+.rate button[aria-pressed=true]{background:var(--yel);color:var(--on)}
+@media(max-width:520px){.rate{grid-template-columns:minmax(0,1fr)}.rate button{width:44px}}
+</style>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px;margin:14px 0}
+.tile{border:2.5px solid var(--ink);border-radius:14px;padding:12px;color:var(--on)}
+.tile b{display:block;font:800 clamp(24px,3vw,32px)/1.05 "Inter Tight",sans-serif}
+.tile span{font-size:13px;font-weight:600}
+.ranks{list-style:none;padding:0;margin:10px 0 0;counter-reset:r}
+.ranks li{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--rule);font-size:15px}
+.ranks li.me{background:var(--lime);color:var(--on);border-radius:10px;font-weight:700}
+.ranks li.mate{background:color-mix(in srgb,var(--lime) 35%,var(--paper));border-radius:10px}
+.ranks li.rv{background:var(--pink);color:var(--on);border-radius:10px}
+.ranks .p{font:800 16px "Inter Tight",sans-serif;text-align:center}
+.why{margin:10px 0 0;padding-left:20px}
+.why li{margin:6px 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.mail{border:2.5px solid var(--ink);border-radius:18px;background:var(--paper);overflow:hidden}
+.mail .h{background:var(--yel);color:var(--on);padding:12px 16px;border-bottom:2.5px solid var(--ink);font-size:14px}
+.mail .b{padding:16px}
+.grade{font:800 clamp(56px,9vw,88px)/1 "Inter Tight",sans-serif}
+table.g{width:100%;border-collapse:collapse;font-size:15px}
+table.g td{padding:8px 6px;border-bottom:1px solid var(--rule)}
+table.g td:last-child{text-align:right;font-weight:700;white-space:nowrap}
+table.g.j td:last-child{white-space:normal;font-weight:600}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="example100.js"></script>
+<script>
+{
+const D = window.GAME_DATA, E = window.ENGINE;
+const app = document.getElementById("app");
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = (x, d = 0) => (+x).toLocaleString("id-ID", {minimumFractionDigits:d, maximumFractionDigits:d});
+const pct = x => fmt(x * 100, 1) + "%";
+const TIMES = {bid:5, pj:3, shop:5, write:25, review:6, email:2};
+const STEPS = [["bid","Pitch"],["pj","Juri pitch"],["shop","Riset"],["write","Tulis"],["review","Juri"],["result","Laporan"]];
+const blankPost = () => ({kw:"", title:"", meta:"", body:"", faqQ:"", faqA:"", cta:""});
+let S, rand;
+
+function newGame(){
+  const seed = Math.floor(Math.random() * 1e9);
+  rand = E.rng(seed);
+  const order = D.briefs.map(b => b.id).sort(() => rand() - 0.5);
+  S = {seed, team:"", round:1, phase:"start", money:20, rep:50, history:[], order,
+       rivals:D.rivals.map(n => ({name:n, money:20, rep:50, sat:[]})), judge:[], pitches:[], cur:null, phaseStart:Date.now()};
+}
+function save(){ try { localStorage.setItem("agensi-kata", JSON.stringify(S)); } catch(e){} }
+function load(){ try { const s = JSON.parse(localStorage.getItem("agensi-kata")); if (s && s.phase) { S = s; rand = E.rng(S.seed + S.round * 97 + S.history.length); return true; } } catch(e){} return false; }
+const brief = id => D.briefs.find(b => b.id === id);
+function toast(m){ const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+function go(phase){ S.phase = phase; S.phaseStart = Date.now(); save(); render(); window.scrollTo(0, 0); }
+
+/* ---------- top bar ---------- */
+function bar(){
+  const st = document.getElementById("steps");
+  if (S.phase === "start" || S.phase === "final") { st.innerHTML = S.phase === "final" ? "<span class='on'>Hasil akhir</span>" : ""; }
+  else {
+    const steps = S.round === 3 ? [["email","Email klien"]].concat(STEPS.slice(2)) : STEPS;
+    const idx = steps.findIndex(s => s[0] === S.phase);
+    st.innerHTML = `<span class="on">Ronde ${S.round}</span>` + steps.map((s, i) => `<span class="${i === idx ? "on" : i < idx ? "done" : ""}">${s[1]}</span>`).join("");
+  }
+  document.getElementById("budget").textContent = S.phase === "start" ? "" : "Kas Rp" + fmt(S.money, 1) + " jt";
+}
+setInterval(() => {
+  const el = document.getElementById("timer"); if (!S) return;
+  const m = S.round === 3 && S.phase === "write" ? 15 : S.round === 3 && S.phase === "shop" ? 3 : TIMES[S.phase];
+  if (!m) { el.textContent = ""; return; }
+  const left = m * 60 - Math.floor((Date.now() - S.phaseStart) / 1000);
+  el.textContent = (left < 0 ? "−" : "⏱ ") + String(Math.floor(Math.abs(left) / 60)).padStart(2, "0") + ":" + String(Math.abs(left) % 60).padStart(2, "0");
+  el.classList.toggle("late", left < 0);
+}, 1000);
+
+/* ---------- start ---------- */
+function vStart(){
+  app.innerHTML = `<div class="hero">
+   <div><h1>Agensi Kata</h1><p style="font-size:18px">Simulasi agensi SEO &amp; copywriting. Lima agensi berebut tiga klien setiap ronde. Kamu meneliti, menulis sendiri, menilai tulisan agensi lain secara anonim, lalu membaca laporan seperti Google Search Console.</p>
+   <div class="card" style="margin-top:16px;box-shadow:4px 4px 0 var(--ink)"><h3 style="font-size:20px">Latihan sendiri</h3><p style="margin:6px 0 0;font-size:15px">Main kapan saja tanpa menunggu kelas. Kamu menjadi penulis sekaligus account lead; rekan tim, empat agensi pesaing, dan juri anonim disimulasikan. Progres tersimpan di perangkat ini.</p>
+   <div class="field"><label for="tn">Nama agensimu</label><input id="tn" maxlength="30" placeholder="contoh: Huruf Kapital" value="${esc(S.team)}"></div>
+   <button class="btn" id="go">Mulai latihan</button></div>
+   <div class="card" style="margin-top:14px;box-shadow:none;opacity:.8"><h3 style="font-size:20px">Main tim di kelas</h3><p style="margin:6px 0 0;font-size:15px">Lima agensi, satu kelas, dipandu dosen dengan kode kelas. Segera hadir.</p></div></div>
+   <ol class="flow">
+    <li><b>1</b><span><strong>Pitch.</strong> Pilih klien, tawarkan harga, tulis satu kalimat pitch. Tiap klien hanya menerima 2 agensi.</span></li>
+    <li><b>2</b><span><strong>Riset.</strong> Beli data kata kunci, snapshot Google, pertanyaan pencari, atau insight audiens dari kas tim.</span></li>
+    <li><b>3</b><span><strong>Tulis.</strong> Satu artikel blog lengkap: judul SEO, meta, artikel, FAQ, dan ajakan bertindak. Tidak bisa menempel teks.</span></li>
+    <li><b>4</b><span><strong>Juri.</strong> Baca dan nilai 3 artikel lengkap dari agensi lain tanpa tahu siapa penulisnya.</span></li>
+    <li><b>5</b><span><strong>Laporan.</strong> Posisi, tayangan, klik, CTR, konversi, dan alasannya. Ronde 3: klien membalas email dan meminta perbaikan.</span></li>
+   </ol></div>`;
+  document.getElementById("go").onclick = () => { S.team = document.getElementById("tn").value.trim() || "Agensi Kamu"; startRound(); };
+}
+function startRound(){
+  const ids = S.round === 1 ? S.order.slice(0, 2) : S.order.slice(2, 4);
+  S.cur = {clients:ids, pick:ids[0], fee:null, pitch:"", research:{}, post:blankPost(), reviews:{}, spend:0};
+  go("bid");
+}
+
+/* ---------- bid ---------- */
+function vBid(){
+  const c = S.cur, b = brief(c.pick);
+  if (c.fee == null) c.fee = Math.round((b.fee[0] + b.fee[1]) / 2);
+  app.innerHTML = `<h2 style="font-size:clamp(26px,3.6vw,36px)">Dua klien mencari agensi</h2>
+   <p class="mut">Lima agensi berebut dua klien. Tiap klien menerima paling banyak 3 agensi, dipilih dari harga, kalimat pitch, dan reputasi. Kalah tender berarti dipindah ke klien lain dengan harga terendah.</p>
+   <div class="clients">${c.clients.map(id => { const x = brief(id); return `<button type="button" class="client" data-id="${id}" aria-pressed="${id === c.pick}"><span class="tag" style="background:var(--blue)">${esc(x.sector)}</span><h3>${esc(x.brand)}</h3><p>${esc(x.goal)}</p><p class="mut" style="font-size:14px">Anggaran Rp${x.fee[0]}–${x.fee[1]} jt</p></button>`; }).join("")}</div>
+   <div class="card" style="margin-top:18px"><div class="brief"><dl>
+     <div><dt>Situasi</dt><dd>${esc(b.situation)}</dd></div>
+     <div><dt>Tujuan klien</dt><dd>${esc(b.goal)}</dd></div>
+     <div><dt>Topik</dt><dd>${esc(b.area)}</dd></div>
+     <div><dt>Nada</dt><dd>${esc(b.tone)}</dd></div></dl>
+    <div class="side">
+     <div class="field" style="margin:0"><label for="fee">Harga tawaranmu: <span id="fv" class="num">Rp${c.fee} jt</span></label>
+      <div class="fee"><input type="range" id="fee" min="${b.fee[0]}" max="${b.fee[1]}" step="1" value="${c.fee}"></div>
+      <span class="hint">Lebih murah = lebih mungkin dipilih, tapi pemasukan lebih kecil.</span></div>
+     <div class="field" style="margin:0"><label for="pitch">Kalimat pitch (dibaca klien)</label><textarea id="pitch" style="min-height:96px" placeholder="Kenapa ${esc(b.brand)} harus memilih agensimu?">${esc(c.pitch)}</textarea></div>
+     <button class="btn" id="send">Kirim penawaran</button></div></div></div>`;
+  app.querySelectorAll(".client").forEach(el => el.onclick = () => { c.pick = el.dataset.id; c.fee = null; save(); vBid(); });
+  const fee = document.getElementById("fee"); fee.oninput = () => { c.fee = +fee.value; document.getElementById("fv").textContent = "Rp" + c.fee + " jt"; };
+  const pt = document.getElementById("pitch"); pt.oninput = () => { c.pitch = pt.value; save(); };
+  document.getElementById("send").onclick = () => { if (c.pitch.trim().split(/\s+/).length < 6) return toast("Tulis pitch minimal satu kalimat (6 kata)."); go("pj"); };
+}
+function vPj(){
+  const c = S.cur;
+  if (!c.pj) { const other = c.clients.find(x => x !== c.pick) || c.pick, b = brief(other), T = D.pitchTemplates.slice().sort(() => rand() - 0.5).slice(0, 3);
+    const lowFirst = s => s.charAt(0).toLowerCase() + s.slice(1);
+    c.pj = T.map(t => ({yes:t.yes, client:b.brand, text:t.t.replace(/\{Brand\}/g, b.brand).replace(/\{goal\}/g, lowFirst(b.goal).replace(/\.$/, "")).replace(/\{area\}/g, b.area).replace(/\{aud\}/g, lowFirst(b.audience.split(",")[0])).replace(/\{problem\}/g, lowFirst(b.situation.split(". ")[1] || b.situation).replace(/\.$/, "")), a:{}}));
+    save(); }
+  const Qs = [["masalah","Menjawab masalah klien?"],["rencana","Ada rencana yang jelas?"],["pilih","Saya akan memilih agensi ini?"]];
+  app.innerHTML = `<h2 style="font-size:clamp(24px,3.4vw,34px)">Juri pitch: ${esc(c.pj[0].client)}</h2>
+   <p class="mut">Agensimu tidak menawar klien ini, jadi kalian menjadi panel juri. Jawab ya atau tidak; nama agensi disembunyikan. Pitch agensimu sedang dinilai tim lain dengan cara yang sama.</p>
+   ${c.pj.map((x, i) => `<div class="piece"><span class="code">Pitch ${i + 1}</span><p style="font-size:17px;margin:10px 0">“${esc(x.text)}”</p>${Qs.map(([k, l]) => `<div class="rate"><b>${l}</b><div class="opts">${["Ya","Tidak"].map(v => `<button type="button" style="width:auto;padding:0 18px" data-i="${i}" data-k="${k}" data-v="${v}" aria-pressed="${x.a[k] === v}">${v}</button>`).join("")}</div></div>`).join("")}</div>`).join("")}
+   <div style="margin-top:18px"><button class="btn" id="done">Kirim penilaian pitch</button></div>`;
+  app.querySelectorAll(".rate button").forEach(el => el.onclick = () => { c.pj[+el.dataset.i].a[el.dataset.k] = el.dataset.v; save(); el.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === el)); });
+  document.getElementById("done").onclick = () => {
+    if (c.pj.some(x => Object.keys(x.a).length < 3)) return toast("Jawab ketiga pertanyaan untuk setiap pitch.");
+    c.pj.forEach(x => { const share = Object.values(x.a).filter(v => v === "Ya").length / 3; S.judge.push(Math.abs(share - x.yes) * 4); });
+    allocate();
+  };
+}
+function pitchScore(t, b){
+  const w = t.toLowerCase(); let s = 40;
+  if (w.includes(b.brand.toLowerCase())) s += 15;
+  if (b.cues.some(x => w.includes(x))) s += 15;
+  const n = t.trim().split(/\s+/).length; if (n >= 10 && n <= 40) s += 15;
+  if (/\d/.test(w)) s += 5; if (/(kami|tim)/.test(w)) s += 5;
+  return Math.min(s, 95);
+}
+function allocate(){
+  const c = S.cur, bids = [];
+  const sc = (pitch, fee, b, rep) => 0.5 * pitch + 0.3 * 100 * (b.fee[1] - fee) / (b.fee[1] - b.fee[0]) + 0.2 * rep;
+  const myB = brief(c.pick), rub = E.pitchRubric(c.pitch, myB);
+  c.pitchRubric = rub; c.pitchPeer = Math.round(E.clamp(rub.score * 0.8 + 10 + (rand() - 0.5) * 30, 0, 100)); c.pitchScore = Math.round(0.5 * rub.score + 0.5 * c.pitchPeer);
+  S.pitches = S.pitches || []; S.pitches.push(c.pitchScore);
+  bids.push({who:"me", id:c.pick, fee:c.fee, score:sc(c.pitchScore, c.fee, myB, S.rep)});
+  S.rivals.forEach((r, i) => { const id = c.clients[Math.floor(rand() * c.clients.length)], b = brief(id), fee = Math.round(b.fee[0] + rand() * (b.fee[1] - b.fee[0])); bids.push({who:i, id, fee, score:sc(45 + rand() * 40, fee, b, r.rep)}); });
+  const slots = {}; c.clients.forEach(id => slots[id] = []);
+  bids.sort((a, b) => b.score - a.score).forEach(bd => { if (slots[bd.id].length < 3) slots[bd.id].push(bd); else bd.lost = true; });
+  bids.filter(bd => bd.lost).forEach(bd => { const id = c.clients.find(x => slots[x].length < 3); bd.moved = bd.id; bd.id = id; bd.fee = brief(id).fee[0]; slots[id].push(bd);
+    if (bd.who === "me") { S.rep = Math.max(20, S.rep - 5); S.money = +(S.money - 1).toFixed(1); } else { const r = S.rivals[bd.who]; r.rep = Math.max(20, r.rep - 5); r.money = +(r.money - 1).toFixed(1); } });
+  const me = bids.find(b => b.who === "me");
+  c.client = me.id; c.fee = me.fee; c.lost = !!me.lost; c.lostTo = me.moved;
+  c.rivals = slots[me.id].filter(b => b.who !== "me").map(b => b.who);
+  c.allBids = Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, v.map(x => x.who === "me" ? S.team : S.rivals[x.who].name)]));
+  go("shop");
+}
+
+/* ---------- shop ---------- */
+function vShop(){
+  const c = S.cur, b = brief(c.client), mult = S.round === 3 ? 2 : 1;
+  const won = !c.lost ? `<span class="tag" style="background:var(--lime)">Pitch diterima</span>` : `<span class="tag" style="background:var(--pink)">Kalah tender</span>`;
+  const head = S.round === 3 ? `<h2 style="font-size:clamp(24px,3.4vw,34px)">Riset tambahan (biaya kilat ×2)</h2><p class="mut">Data dari ronde 2 tetap kamu miliki. Beli yang belum ada jika perlu untuk menjawab email klien.</p>`
+   : `<div>${won}</div><h2 style="font-size:clamp(24px,3.4vw,34px);margin-top:10px">Klienmu: ${esc(b.brand)}</h2>
+     <p>${c.lost ? `${esc(brief(c.lostTo).brand)} sudah memilih 3 agensi lain dengan tawaran lebih kuat. Kamu tetap bekerja, tapi dipindah ke ${esc(b.brand)} dengan harga terendah Rp${c.fee} jt. Akibat kalah tender: <b>reputasi −5</b> dan <b>biaya pitch Rp1 jt</b>. ` : `Kontrak Rp${c.fee} jt. `}Agensi pesaing untuk klien ini: <b>${(c.rivals || []).map(i => esc(S.rivals[i].name)).join(", ") || "belum ada"}</b>. Kalian berebut kata kunci yang sama.</p>`;
+  app.innerHTML = head + (S.round < 3 ? pitchCard(c) : "") + `<div class="shop">${D.shop.map(it => { const own = c.research[it.id], p = it.price * mult; return `<div class="item ${own ? "bought" : ""}"><div><h3 style="font-size:18px">${esc(it.name)}</h3><p style="margin:6px 0 0;font-size:15px">${esc(it.desc)}</p></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="p num">${own ? "✓ Dimiliki" : "Rp" + p + " jt"}</span>${own ? "" : `<button class="btn ghost" data-buy="${it.id}" ${S.money < p ? "disabled" : ""}>Beli</button>`}</div></div>`; }).join("")}</div>
+   ${researchPanels(b, c.research)}
+   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="btn" id="next">${S.round === 3 ? "Mulai revisi" : "Mulai menulis"}</button></div>`;
+  app.querySelectorAll("[data-buy]").forEach(el => el.onclick = () => { const it = D.shop.find(x => x.id === el.dataset.buy), p = it.price * mult; S.money -= p; c.spend += p; c.research[it.id] = true; save(); render(); });
+  document.getElementById("next").onclick = () => go("write");
+}
+function pitchCard(c){
+  return `<div class="info" style="margin-top:12px;background:color-mix(in srgb,var(--yel) 25%,var(--paper))"><h4>Nilai pitchmu: ${c.pitchScore}/100</h4><p style="margin:0 0 6px;font-size:14px">50% rubrik objektif (${c.pitchRubric.score}) + 50% juri anonim dari agensi lain (${c.pitchPeer}% menjawab "ya").</p><ul>${c.pitchRubric.checks.map(x => `<li>${x.ok ? "✓" : "✗"} ${esc(x.name)}</li>`).join("")}</ul></div>`;
+}
+function researchPanels(b, r){
+  const out = [];
+  if (r.kw) out.push(`<div class="info"><h4>Data kata kunci</h4><ul><li><b>${esc(b.kw.main)}</b>: ${fmt(b.kw.vol)}/bulan, KD ${b.kw.kd}</li>${b.kw.variants.map(v => `<li>${esc(v[0])}: ${fmt(v[1])}/bulan, KD ${v[2]}</li>`).join("")}</ul></div>`);
+  if (r.serp) out.push(`<div class="info"><h4>Subtopik di 10 besar</h4><ul>${b.subtopics.map(s => `<li>${esc(s)}</li>`).join("")}</ul></div>`);
+  if (r.paa) out.push(`<div class="info"><h4>Orang juga bertanya</h4><ul>${b.paa.map(s => `<li>${esc(s)}</li>`).join("")}</ul></div>`);
+  if (r.aud) out.push(`<div class="info"><h4>Insight audiens</h4><p style="margin:0;font-size:15px">${esc(b.audience)}</p></div>`);
+  return out.length ? `<div class="shop" style="margin-top:4px">${out.join("")}</div>` : "";
+}
+
+/* ---------- write ---------- */
+const FIELDS = [["kw","Kata kunci fokus","input","Kata kunci yang ingin kamu menangkan di Google."],["title","Judul SEO","input","Muncul sebagai judul biru di Google. Ideal 30–60 karakter."],["meta","Meta description","textarea","Cuplikan di bawah judul. Ideal 120–155 karakter."],["body","Artikel","textarea","Tulis artikel lengkap. Awali subjudul dengan ## (contoh: ## Berapa harganya?). Pisahkan paragraf dengan baris kosong."],["faqQ","Pertanyaan FAQ","input","Satu pertanyaan yang sering dicari pembaca."],["faqA","Jawaban FAQ","textarea","Jawab langsung di kalimat pertama, lalu jelaskan."],["cta","Ajakan bertindak (CTA)","input","Apa yang harus pembaca lakukan setelah membaca?"]];
+function vWrite(){
+  const c = S.cur, b = brief(c.client), p = c.post;
+  const mail = S.round === 3 ? `<div class="mail" style="margin-bottom:16px"><div class="h"><b>Dari: ${esc(b.brand)}</b> · ${esc(c.mail.subj)}</div><div class="b">${esc(c.mail.body)}<p class="mut" style="margin:8px 0 0;font-size:14px">Yang perlu diperbaiki: ${esc(c.mail.fix)}</p></div></div>` : "";
+  app.innerHTML = mail + `<div class="desk"><div class="card editor">
+    <h2 style="font-size:24px">${S.round === 3 ? "Revisi artikel" : "Artikel untuk " + esc(b.brand)}</h2>
+    <p class="mut" style="margin:6px 0 0;font-size:15px">${esc(b.goal)} Nada: ${esc(b.tone)}</p>
+    ${FIELDS.map(([k, l, t, h]) => `<div class="field"><label for="f-${k}">${l}</label>${t === "input" ? `<input id="f-${k}" data-k="${k}" value="${esc(p[k])}" autocomplete="off">` : `<textarea id="f-${k}" data-k="${k}" style="min-height:${k === "body" ? 340 : 110}px">${esc(p[k])}</textarea>`}<span class="hint">${h}</span>${k === "title" || k === "meta" || k === "body" ? `<span class="count" id="c-${k}"></span>` : ""}</div>`).join("")}
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" id="done">Kirim tulisan</button>${location.hash === "#uji" ? `<button class="btn ghost" id="demo" type="button" style="min-height:44px;font-size:14px">Mode uji: isi contoh</button>` : ""}<button class="btn ghost" id="ex" type="button" style="min-height:44px;font-size:14px">Lihat contoh skor SEO 100</button></div><div id="exbox"></div>
+   </div>
+   <aside class="check card"><h3 style="font-size:19px">Cek SEO</h3><p class="mut" style="margin:4px 0 0;font-size:14px">Seperti Rank Math. Skor akhir juga dipengaruhi penilaian juri anonim.</p><div id="chk"></div>
+    <div class="serp" id="prev"></div>${researchPanels(b, c.research).replace('class="shop"', 'style="display:grid;gap:10px;margin-top:12px"')}</aside></div>`;
+  const upd = () => {
+    const s = E.seoScore(p, b, c.research);
+    document.getElementById("chk").innerHTML = `<p style="margin:10px 0 0;font:800 28px 'Inter Tight',sans-serif">${s.score}<span style="font-size:15px" class="mut"> /100</span></p><ul>${s.checks.map(x => `<li><b style="background:${x.ok ? "var(--lime)" : x.pts > 0 ? "var(--yel)" : "var(--paper)"}">${x.ok ? "✓" : x.pts < 0 ? "!" : ""}</b><span>${esc(x.name)}${x.ok ? "" : `<br><span class="mut">${esc(x.tip)}</span>`}</span></li>`).join("")}</ul><p class="mut" style="font-size:13px;margin:6px 0 0">${s.words} kata${s.words < 300 ? " · artikel di bawah 300 kata dinilai kurang lengkap" : ""}</p>`;
+    document.getElementById("prev").innerHTML = `<div class="u">${esc(b.brand.toLowerCase().replace(/\s+/g, ""))}.id › blog</div><div class="t">${esc(p.title || "Judul SEO kamu")}</div><div class="d">${esc(p.meta || "Meta description muncul di sini.")}</div>`;
+    const cnt = (k, a, z) => { const el = document.getElementById("c-" + k), n = k === "body" ? E.parseBody(p.body).text.split(/\s+/).filter(Boolean).length : (p[k] || "").length; el.textContent = n + (k === "body" ? " kata" : " karakter"); el.classList.toggle("bad", k !== "body" && n > 0 && (n < a || n > z)); };
+    cnt("title", 30, 60); cnt("meta", 120, 160); cnt("body", 0, 1e9);
+  };
+  app.querySelectorAll("[data-k]").forEach(el => el.oninput = () => { p[el.dataset.k] = el.value; save(); upd(); });
+  const ed = app.querySelector(".editor");
+  ["paste", "drop"].forEach(ev => ed.addEventListener(ev, e => { e.preventDefault(); toast("Menempel teks dinonaktifkan. Tulis sendiri, ya."); }));
+  const demo = document.getElementById("demo"); if (demo) demo.onclick = () => { Object.assign(p, demoPost(b, c.research)); save(); vWrite(); toast("Contoh diisi untuk uji coba. Di kelas tombol ini tidak ada."); };
+  document.getElementById("ex").onclick = () => { const box = document.getElementById("exbox"); box.innerHTML = box.innerHTML ? "" : example100(); if (box.innerHTML) box.scrollIntoView({behavior:"smooth", block:"start"}); };
+  document.getElementById("done").onclick = () => {
+    if (E.parseBody(p.body).text.split(/\s+/).filter(Boolean).length < 80) return toast("Artikel masih terlalu pendek untuk dikirim (minimal 80 kata).");
+    if (!p.kw.trim() || !p.title.trim()) return toast("Isi kata kunci fokus dan judul SEO dulu.");
+    go("review");
+  };
+  upd();
+}
+function example100(){
+  const X = window.EXAMPLE_100, b = brief(X.brief), s = E.seoScore(X.post, b, X.research), P = E.parseBody(X.post.body);
+  const body = X.post.body.split("\n").map(l => /^##\s/.test(l) ? `<h4 style="font:800 17px 'Inter Tight',sans-serif;margin:14px 0 4px">${esc(l.replace(/^##\s+/, ""))}</h4>` : l.trim() ? `<p style="margin:0 0 8px">${esc(l)}</p>` : "").join("");
+  return `<div class="card" style="margin-top:16px;background:color-mix(in srgb,var(--lime) 14%,var(--paper))"><h3 style="font-size:20px">Contoh skor SEO ${s.score}: ${esc(b.brand)}</h3><p class="mut" style="font-size:14px;margin:4px 0 0">Kata kunci fokus: <b>${esc(X.post.kw)}</b> (kata kunci utama dari data riset) · ${s.words} kata · kepadatan ${fmt(s.density, 1)}% · kalimat rata-rata ${Math.round(s.avgSent)} kata. Tim membeli data kata kunci, snapshot 10 besar, dan "Orang juga bertanya".</p>
+   <div class="serp"><div class="u">laundrykilat24.id › blog</div><div class="t">${esc(X.post.title)}</div><div class="d">${esc(X.post.meta)}</div></div>
+   <div style="margin-top:12px;font-size:15px">${body}<h4 style="font:800 17px 'Inter Tight',sans-serif;margin:14px 0 4px">FAQ: ${esc(X.post.faqQ)}</h4><p style="margin:0">${esc(X.post.faqA)}</p><p style="margin:12px 0 0"><b>CTA:</b> ${esc(X.post.cta)}</p></div>
+   <ul style="list-style:none;padding:0;margin:14px 0 0;font-size:14px">${s.checks.map(c => `<li style="padding:4px 0">✓ <b>${esc(c.name)}</b> (${c.pts}/${c.max})</li>`).join("")}</ul>
+   <p class="mut" style="font-size:14px;margin:10px 0 0">Skor SEO 100 belum tentu menang: posisi juga ditentukan skor juri (copywriting), riset, dan reputasi agensi.</p></div>`;
+}
+function demoPost(b, r){
+  const kw = r.kw ? b.kw.main : b.area, K = kw.charAt(0).toUpperCase() + kw.slice(1), sub = b.subtopics;
+  return {kw, title:(K + ": " + D.benefits[b.id][0]).slice(0, 60), meta:`Cari ${kw}? ${b.brand} punya ${D.benefits[b.id][0]} dan ${D.benefits[b.id][1]}. Cek ${sub[0]} dan ${sub[1]} di sini, lalu coba sendiri.`.slice(0, 158),
+   body:`Kamu pernah ${D.pains[b.id]}? Banyak orang mengalaminya. Di artikel ini kami jelaskan ${kw} dari ${b.brand} secara jujur dan sederhana.\n\n${b.brand} adalah ${b.sector.toLowerCase()} yang ${b.situation.split(".")[0].toLowerCase().replace(b.brand.toLowerCase(), "").trim()}. Kami ingin kamu tahu apa yang kamu dapat sebelum memutuskan.\n\n## Kenapa memilih ${kw}?\nAlasan pertama adalah ${sub[0]}. Banyak pembaca bertanya soal ini, jadi kami jawab langsung. Alasan kedua adalah ${sub[1]}, yang sering terlupakan padahal penting.\n\nKami juga membahas ${sub[2]} supaya kamu tidak kaget. Semua kami jelaskan apa adanya, tanpa janji berlebihan.\n\n## ${sub[3].charAt(0).toUpperCase() + sub[3].slice(1)} dan ${sub[4]}\nBanyak orang bingung soal ${sub[3]}. Jawabannya sederhana: tanyakan langsung dan bandingkan. Untuk ${sub[4]}, kami punya penjelasan singkat yang mudah diikuti.\n\nTerakhir, soal ${sub[5]}. Ini langkah kecil, tapi membuat pengalamanmu jauh lebih nyaman.\n\n## Mulai dari langkah kecil\nKamu tidak perlu mengubah semuanya hari ini. Coba sekali, lihat hasilnya, lalu putuskan sendiri.`,
+   faqQ:b.paa[0], faqA:`Jawaban singkatnya: ya, ${kw} di ${b.brand} bisa kamu cek dan bandingkan sendiri. Kami menjelaskan ${sub[0]} dan ${sub[1]} secara terbuka.`, cta:`Coba ${b.brand} minggu ini dan ceritakan pengalamanmu ke kami.`};
+}
+
+/* ---------- peer review ---------- */
+function reviewSet(){
+  const c = S.cur;
+  if (c.pieces) return c.pieces;
+  const ids = S.round === 3 ? [c.client] : c.clients;
+  c.pieces = D.reviewTemplates.map((t, i) => {
+    const b = brief(ids[i % ids.length]), kw = b.kw.main, cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+    const f = s => s.replace(/\{Kw\}/g, cap(kw)).replace(/\{kw\}/g, kw).replace(/\{Brand\}/g, b.brand).replace(/\{brand\}/g, b.brand).replace(/\{benefitCap\}/g, cap(D.benefits[b.id][0])).replace(/\{benefit\}/g, D.benefits[b.id][0]).replace(/\{pain\}/g, D.pains[b.id]).replace(/\{sector\}/g, b.sector.toLowerCase()).replace(/\{sub1\}/g, b.subtopics[0]).replace(/\{sub2\}/g, b.subtopics[1]).replace(/\{sub3\}/g, b.subtopics[2]);
+    return {code:String.fromCharCode(65 + Math.floor(rand() * 20)) + "-" + (10 + Math.floor(rand() * 89)), client:b.brand, goal:b.goal, q:t.q, title:f(t.t), meta:f(t.m), body:f(t.b)};
+  }).sort(() => rand() - 0.5).slice(0, 3);
+  save(); return c.pieces;
+}
+function vReview(){
+  const c = S.cur, P = reviewSet(), crit = [["clarity","Jelas"],["persuasion","Meyakinkan"],["fit","Sesuai brief"]];
+  app.innerHTML = `<h2 style="font-size:clamp(24px,3.4vw,34px)">Jadi juri: nilai 3 tulisan agensi lain</h2><p class="mut">Penulis dan agensinya disembunyikan. Nilaimu dibandingkan dengan konsensus juri lain: penilaian yang jujur menaikkan skor kredibilitasmu.</p>
+   ${P.map((x, i) => `<div class="piece"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="code">${esc(x.code)}</span><span class="mut" style="font-size:14px">Klien: ${esc(x.client)} · ${esc(x.goal)}</span></div>
+     <div class="serp"><div class="t">${esc(x.title)}</div><div class="d">${esc(x.meta)}</div></div><div class="bd">${esc(x.body)}</div>
+     ${crit.map(([k, l]) => `<div class="rate"><b>${l}</b><div class="opts">${[1,2,3,4,5].map(n => `<button type="button" data-i="${i}" data-c="${k}" data-v="${n}" aria-pressed="${(c.reviews[i] || {})[k] === n}">${n}</button>`).join("")}</div></div>`).join("")}</div>`).join("")}
+   <div style="margin-top:18px"><button class="btn" id="done">Kirim penilaian</button></div>`;
+  app.querySelectorAll(".rate button").forEach(el => el.onclick = () => { const i = +el.dataset.i; c.reviews[i] = c.reviews[i] || {}; c.reviews[i][el.dataset.c] = +el.dataset.v; save(); el.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === el)); });
+  document.getElementById("done").onclick = () => {
+    const missing = P.some((x, i) => !c.reviews[i] || Object.keys(c.reviews[i]).length < 3);
+    if (missing) return toast("Lengkapi semua penilaian (3 kriteria untuk setiap tulisan).");
+    P.forEach((x, i) => { const r = c.reviews[i], avg = (r.clarity + r.persuasion + r.fit) / 3; S.judge.push(Math.abs(avg - x.q)); });
+    compute(); go("result");
+  };
+}
+
+/* ---------- results ---------- */
+function compute(){
+  const c = S.cur, b = brief(c.client), p = c.post;
+  const seo = E.seoScore(p, b, c.research);
+  const req = S.round === 3 ? E.requestAnswered(c.mail, c.before, p) : null;
+  const peer = E.peerScore(p, b, seo, c.research, rand, req);
+  const R = E.researchScore(c.research), noise = () => (rand() - 0.5) * 6;
+  const mine = {name:S.team + " (tulisanmu)", me:true, strength:E.strength(seo.score, peer.Q, R, S.rep, noise()), snippet:peer.snippet, fit:peer.crit.fit, hasCTA:(p.cta || "").trim().split(/\s+/).length >= 3};
+  if (!c.mates) c.mates = [0, 1, 2].map(() => ({S:48 + rand() * 30, Q:48 + rand() * 28}));
+  const bestMate = c.mates.map(m => E.strength(m.S, m.Q, R, S.rep, noise())).sort((a, b) => b - a)[0];
+  const mate = {name:S.team + " (rekan tim, anonim)", mate:true, strength:bestMate, snippet:1, fit:3.2, hasCTA:true};
+  const pages = [mine, mate];
+  (c.rivals || []).forEach(i => { const r = S.rivals[i]; pages.push({name:r.name, rv:true, strength:E.strength(52 + rand() * 30, 52 + rand() * 28, 50 + rand() * 40, r.rep, noise()), snippet:0.8 + rand() * 0.5, fit:2.5 + rand() * 2, hasCTA:true}); });
+  const serp = E.serp(b, pages, b.kw.vol);
+  const team = mine.strength >= mate.strength ? mine : mate;
+  let kpi, target, val, att;
+  if (S.round === 3) { kpi = c.mail.kpi; target = c.mail.target; val = E.reqKpiValue(c.mail, team === mine ? mine : team, peer, seo, p, b); att = E.reqAttain(c.mail, val); }
+  else { kpi = b.kpi; target = E.kpiTarget(b, kpi); val = E.kpiValue(kpi, team, peer, seo); att = E.clamp(val / target, 0, 1.3); }
+  const pay = S.round === 3 ? c.fee * 0.5 : c.fee;
+  const earned = +(pay * Math.min(att, 1.2)).toFixed(1);
+  S.money = +(S.money + earned).toFixed(1);
+  const sat = Math.round(E.clamp(att * 100, 0, 120));
+  S.rep = Math.round(E.clamp(50 + (sat - 70) / 2 + (S.rep - 50) * 0.5, 20, 90));
+  S.rivals.forEach((r, i) => { const a = 0.45 + rand() * 0.7, f = 9 + rand() * 7; r.money = +(r.money - 3 - rand() * 4 + f * Math.min(a, 1.2) * (S.round === 3 ? 0.5 : 1)).toFixed(1); r.sat.push(Math.round(Math.min(a, 1.2) * 100)); r.rep = Math.round(E.clamp(50 + (Math.min(a, 1.2) * 100 - 70) / 2, 20, 90)); });
+  c.result = {seo, peer, R, serp:serp.map(x => ({name:x.name, pos:x.pos, me:!!x.me, mate:!!x.mate, rv:!!x.rv, npc:!!x.npc})), mine:pick(mine), team:pick(team), kpi, target, val, att, earned, sat, brief:b.id};
+  S.history.push({round:S.round, client:b.brand, potential:+(pay * 1.2).toFixed(1), S:seo.score, Q:peer.Q, crit:peer.crit, kpi, val, target, att, sat, earned, spend:c.spend, mine:pick(mine), team:pick(team), post:JSON.parse(JSON.stringify(p)), mail:c.mail || null});
+  save();
+}
+const pick = x => ({pos:x.pos, impr:x.impr, clicks:x.clicks, ctr:x.ctr, conv:x.conv});
+function reasons(r, b){
+  const out = [], s = r.seo, fails = s.checks.filter(c => !c.ok).sort((a, z) => (z.max - z.pts) - (a.max - a.pts));
+  if (s.lenF < 1) out.push(`Artikel hanya ${s.words} kata. Di bawah 300 kata dianggap kurang lengkap, jadi skor SEO dikurangi ${Math.round((1 - s.lenF) * 100)}%.`);
+  if (s.match.f < 1) out.push(`Kata kuncimu dinilai "${s.match.label}" (${Math.round(s.match.f * 100)}% kekuatan). ${r.R < 35 ? "Tim tidak membeli data kata kunci." : "Data kata kunci sudah ada, tapi kata kunci utama tidak dipakai."}`);
+  fails.slice(0, 2).forEach(c => out.push(`${c.name}: ${c.tip}`));
+  const cr = r.peer.crit, lowC = Object.entries(cr).sort((a, z) => a[1] - z[1])[0];
+  out.push(`Juri anonim memberi nilai terendah untuk "${({clarity:"Jelas", persuasion:"Meyakinkan", fit:"Sesuai brief", request:"Menjawab permintaan klien"})[lowC[0]]}" (${fmt(lowC[1], 1)}/5).`);
+  if (r.mine.pos <= 10 && r.mine.ctr < E.expCTR(r.mine.pos) * 0.9) out.push(`CTR ${pct(r.mine.ctr)} di bawah rata-rata posisi #${r.mine.pos} (${pct(E.expCTR(r.mine.pos))}): judul dan meta kurang menarik untuk diklik.`);
+  if (r.mine.pos > 10) out.push(`Halamanmu di halaman 2 Google (posisi ${r.mine.pos}): hampir tidak ada yang melihatnya.`);
+  return out.slice(0, 4);
+}
+function vResult(){
+  const c = S.cur, r = c.result, b = brief(c.client), m = r.mine;
+  const kv = x => r.kpi === "ctr" ? pct(x) : r.kpi === "position" ? "#" + x : fmt(x, r.kpi === "conversions" || r.kpi === "fit" ? 1 : 0);
+  app.innerHTML = `<h2 style="font-size:clamp(24px,3.4vw,34px)">Laporan ronde ${S.round}: ${esc(b.brand)}</h2>
+   <p class="mut">Kata kunci: "${esc(b.kw.main)}" · ${fmt(b.kw.vol)} pencarian dalam periode ini.</p>
+   <div class="tiles">
+    <div class="tile" style="background:var(--blue)"><b class="num">#${m.pos}</b><span>Posisi tulisanmu</span></div>
+    <div class="tile" style="background:#c9b8ff"><b class="num">${fmt(m.impr)}</b><span>Tayangan</span></div>
+    <div class="tile" style="background:#7fd6c2"><b class="num">${fmt(m.clicks)}</b><span>Klik</span></div>
+    <div class="tile" style="background:var(--yel)"><b class="num">${pct(m.ctr)}</b><span>CTR</span></div>
+    <div class="tile" style="background:var(--pink)"><b class="num">${fmt(m.conv, 1)}</b><span>Konversi</span></div></div>
+   <div class="two">
+    <div class="card"><h3 style="font-size:20px">Hasil pencarian Google</h3><ol class="ranks">${r.serp.slice(0, 10).map(x => `<li class="${x.me ? "me" : x.mate ? "mate" : x.rv ? "rv" : ""}"><span class="p">${x.pos}</span><span>${esc(x.name)}</span><span></span></li>`).join("")}</ol>${r.serp.find(x => x.me).pos > 10 ? `<p class="mut" style="margin:8px 0 0">Tulisanmu di posisi ${r.serp.find(x => x.me).pos} (halaman 2).</p>` : ""}</div>
+    <div class="card"><h3 style="font-size:20px">Target klien</h3>
+     <p style="margin:8px 0 2px">${esc(E.kpiLabel[r.kpi])}: <b class="num">${kv(r.val)}</b> dari target <b class="num">${kv(r.target)}</b></p>
+     <div style="height:18px;border:2px solid var(--ink);border-radius:8px;overflow:hidden;margin:6px 0 12px"><div style="height:100%;width:${Math.min(100, r.att * 100)}%;background:${r.att >= 1 ? "var(--lime)" : r.att >= 0.6 ? "var(--yel)" : "var(--red)"}"></div></div>
+     <table class="g"><tr><td>Skor SEO</td><td>${r.seo.score}/100</td></tr><tr><td>Skor juri (copywriting)</td><td>${r.peer.Q}/100</td></tr><tr><td>Riset yang dibeli</td><td>${r.R}/100</td></tr><tr><td>Kepuasan klien</td><td>${r.sat}%</td></tr><tr><td>Pemasukan dari klien</td><td>Rp${fmt(r.earned, 1)} jt</td></tr></table></div></div>
+   <div class="card" style="margin-top:18px"><h3 style="font-size:20px">Kenapa hasilnya begini?</h3><ul class="why">${reasons(r, b).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+    <p class="mut" style="font-size:14px;margin:10px 0 0">Nilai juri: Jelas ${fmt(r.peer.crit.clarity, 1)} · Meyakinkan ${fmt(r.peer.crit.persuasion, 1)} · Sesuai brief ${fmt(r.peer.crit.fit, 1)}${r.peer.crit.request ? " · Menjawab permintaan " + fmt(r.peer.crit.request, 1) : ""} (simulasi untuk prototipe).</p></div>
+   <div class="card" style="margin-top:18px"><h3 style="font-size:20px">Papan skor agensi</h3>${board()}</div>
+   <div style="margin-top:18px"><button class="btn" id="next">${S.round === 1 ? "Lanjut ke Ronde 2" : S.round === 2 ? "Buka email klien (Ronde 3)" : "Lihat hasil akhir"}</button></div>`;
+  document.getElementById("next").onclick = () => {
+    if (S.round === 1) { S.round = 2; startRound(); }
+    else if (S.round === 2) { const last = S.cur; S.round = 3; S.cur = {client:last.client, fee:last.fee, rivals:last.rivals, research:Object.assign({}, last.research), post:JSON.parse(JSON.stringify(last.post)), before:JSON.parse(JSON.stringify(last.post)), reviews:{}, spend:0, mates:last.mates, mail:E.diagnose({team:last.result.team, peer:last.result.peer, brief:brief(last.client)})}; go("email"); }
+    else go("final");
+  };
+}
+function board(){
+  const rows = [{name:S.team, money:S.money, me:true}].concat(S.rivals.map(r => ({name:r.name, money:r.money}))).sort((a, b) => b.money - a.money);
+  return `<ol class="ranks">${rows.map((x, i) => `<li class="${x.me ? "me" : ""}"><span class="p">${i + 1}</span><span>${esc(x.name)}</span><span class="num">Rp${fmt(x.money, 1)} jt</span></li>`).join("")}</ol>`;
+}
+
+/* ---------- round 3 email ---------- */
+function vEmail(){
+  const c = S.cur, b = brief(c.client), m = c.mail;
+  app.innerHTML = `<h2 style="font-size:clamp(24px,3.4vw,34px)">Ronde 3: klien membalas laporanmu</h2><p class="mut">Klien yang sama, tujuan baru berdasarkan hasil ronde 2. Perbaiki artikel yang sama; tidak menulis dari nol.</p>
+   <div class="mail" style="margin-top:14px"><div class="h"><b>Dari: ${esc(b.brand)}</b><br>Perihal: ${esc(m.subj)}</div><div class="b"><p style="margin:0">${esc(m.body)}</p><p style="margin:12px 0 0"><span class="tag" style="background:var(--lime)">KPI baru: ${esc(E.kpiLabel[m.kpi])}</span></p><p class="mut" style="margin:10px 0 0;font-size:15px">Bagian yang perlu disentuh: ${esc(m.fix)}</p></div></div>
+   <div style="margin-top:18px"><button class="btn" id="next">Lanjut ke riset tambahan</button></div>`;
+  document.getElementById("next").onclick = () => go("shop");
+}
+
+/* ---------- final ---------- */
+function vFinal(){
+  const H = S.history, avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const aS = avg(H.map(h => h.S)), aQ = avg(H.map(h => h.Q));
+  const r3 = H.find(h => h.round === 3), impr = r3 ? E.clamp(r3.att * 100, 0, 100) : 0;
+  const cred = S.judge.length ? E.clamp(100 - avg(S.judge) * 25, 0, 100) : 0;
+  const aP = (S.pitches || []).length ? avg(S.pitches) : 0;
+  const ind = 0.4 * aS + 0.35 * aQ + 0.05 * aP + 0.1 * impr + 0.1 * cred;
+  const all = [S.money].concat(S.rivals.map(r => r.money));
+  const potential = H.reduce((a, h) => a + (h.potential || 0), 0), net = H.reduce((a, h) => a + h.earned - h.spend, 0);
+  const profit = potential > 0 ? E.clamp(net / potential * 100, 0, 100) : 0;
+  const sat = E.clamp(avg(H.map(h => h.sat)), 0, 100);
+  const rank = all.filter(x => x > S.money).length + 1, rankS = 100 - (rank - 1) * 10;
+  const team = 0.4 * profit + 0.4 * sat + 0.2 * rankS, total = 0.6 * ind + 0.4 * team;
+  app.innerHTML = `<div class="hero"><div><h2 style="font-size:clamp(28px,4vw,40px)">Nilai akhir simulasi</h2><p class="mut">${esc(S.team)} · peringkat ${rank} dari 5 agensi</p><div class="grade num">${fmt(total, 0)}</div><p class="mut">60% individu + 40% tim</p></div>
+    <div class="card"><table class="g">
+     <tr><td colspan="2"><b>Individu (60%): ${fmt(ind, 0)}</b></td></tr>
+     <tr><td>Rata-rata skor SEO (40%)</td><td>${fmt(aS, 0)}</td></tr><tr><td>Rata-rata skor juri (35%)</td><td>${fmt(aQ, 0)}</td></tr><tr><td>Nilai pitch sebagai account lead (5%)</td><td>${fmt(aP, 0)}</td></tr>
+     <tr><td>Perbaikan sesuai permintaan klien (10%)</td><td>${fmt(impr, 0)}</td></tr><tr><td>Kredibilitas sebagai juri (10%)</td><td>${fmt(cred, 0)}</td></tr>
+     <tr><td colspan="2" style="padding-top:14px"><b>Tim (40%): ${fmt(team, 0)}</b></td></tr>
+     <tr><td>Keuntungan dari potensi pemasukan (40%)</td><td>${fmt(profit, 0)}</td></tr><tr><td>Kepuasan klien (40%)</td><td>${fmt(sat, 0)}</td></tr><tr><td>Peringkat akhir (20%; juara 100, terakhir 60)</td><td>${fmt(rankS, 0)}</td></tr></table></div></div>
+   <div class="card" style="margin-top:18px"><h3 style="font-size:20px">Perjalanan tiap ronde</h3><table class="g j">${H.map(h => `<tr><td>Ronde ${h.round} · ${esc(h.client)}${h.mail ? " · " + esc(E.kpiLabel[h.kpi]) : ""}</td><td>SEO ${h.S} · Juri ${h.Q} · Posisi #${h.mine.pos} · Kepuasan ${h.sat}%</td></tr>`).join("")}</table></div>
+   <div class="card" style="margin-top:18px"><h3 style="font-size:20px">Papan skor akhir</h3>${board()}</div>
+   <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="again">Main lagi</button></div>`;
+  document.getElementById("again").onclick = () => { newGame(); save(); render(); };
+}
+
+function render(){
+  bar();
+  ({start:vStart, bid:vBid, pj:vPj, shop:vShop, write:vWrite, review:vReview, result:vResult, email:vEmail, final:vFinal})[S.phase]();
+}
+if (!load()) newGame();
+render();
+}
+</script>
+</body>
+</html>
