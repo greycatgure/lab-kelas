@@ -3,7 +3,7 @@
    class's state every few seconds and shows the screen for the current phase. */
 (function () {
   "use strict";
-  var SERVER_URL = "";   // Apps Script web-app address; see README.md
+  var SERVER_URL = "https://script.google.com/macros/s/AKfycbwxcNzvbyd-QD3jsJCB3JkG47xYqBtjCrY3EG2VaaagnTgkF_OHn_ZyiETHpxwkYwUb/exec";   // Apps Script web-app address; see README.md
   if (!SERVER_URL && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]api=1/.test(location.search)) SERVER_URL = "/api";
   var A = window.AK, D = window.GAME_DATA, E = window.ENGINE, app = document.getElementById("app");
   var esc = A.esc, fmt = A.fmt, pct = A.pct, toast = A.toast, brief = A.brief;

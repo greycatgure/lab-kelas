@@ -49,7 +49,7 @@ td.r,th.r{text-align:right}
 <script src="../data.js"></script>
 <script>
 {
-var SERVER_URL = "";   // the same Apps Script address as in ../team.js; see ../README.md
+var SERVER_URL = "https://script.google.com/macros/s/AKfycbwxcNzvbyd-QD3jsJCB3JkG47xYqBtjCrY3EG2VaaagnTgkF_OHn_ZyiETHpxwkYwUb/exec";   // the same Apps Script address as in ../team.js; see ../README.md
 if (!SERVER_URL && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]api=1/.test(location.search)) SERVER_URL = "/api";
 const D = window.GAME_DATA, app = document.getElementById("app");
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
