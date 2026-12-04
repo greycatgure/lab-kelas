@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Website Baru ke Google · Bertliussaza</title>
+<meta name="description" content="Rekap 9 langkah membawa website baru sampai terindeks dan muncul di Google: domain, WordPress, Rank Math, Search Console, Bing, IndexNow, GA4, konten, dan kecepatan.">
+<link rel="canonical" href="https://bertliussaza.me/lab/website-ke-google/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday teaching recap, playful like bertliussaza.me
+   IDEA a transit route map: the website rides from "baru online" to "muncul di Google"
+   PICTURE one bold route line with 9 stations, coloured by zone
+   COLOUR white ground, ink #121212, lime #b9f45c, pink #ff86c8, yellow #ffd23f, blue #7aa2ff
+   TYPE Inter Tight 800 + Inter
+   LAYOUT title over full-width route; stations become cards in two columns, one column on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#121212,#f4f2ec);--mut:light-dark(#4a4844,#b9b5ab);--card:light-dark(#fbfaf6,#1d1c1a);--line:light-dark(#121212,#f4f2ec);--lime:#b9f45c;--pink:#ff86c8;--yel:#ffd23f;--blue:#7aa2ff;--on:#121212}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+code{font-size:.9em;background:color-mix(in srgb,var(--yel) 45%,transparent);padding:0 4px;border-radius:5px;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px 48px;align-items:end}
+.top h1{font-size:clamp(34px,5vw,52px);text-wrap:balance}
+.lead{font-size:17px;color:var(--mut);max-width:60ch;margin:16px 0 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.st{border:2.5px solid var(--line);border-radius:16px;padding:12px 14px;color:var(--on)}
+.st b{display:block;font:800 clamp(24px,3vw,32px)/1.05 "Inter Tight",sans-serif;white-space:nowrap}
+.st span{font-size:13px;font-weight:600}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="band"><div class="wrap top">
+ <div>
+  <h1>Dari website baru sampai muncul di Google</h1>
+  <p class="lead">Rekap langkah yang kami kerjakan untuk bertliussaza.me: dari website yang baru online dan belum dikenal mesin pencari, sampai terindeks, muncul di posisi pertama untuk nama sendiri, dan siap dikutip AI.</p>
+ </div>
+ <div class="stats">
+  <div class="st" style="background:var(--lime)"><b>#1</b><span>di Google untuk nama sendiri</span></div>
+  <div class="st" style="background:var(--pink)"><b>22</b><span>tulisan mahasiswa skor hijau</span></div>
+  <div class="st" style="background:var(--yel)"><b>0,13 dtk</b><span>muat halaman (dari 1,2 dtk)</span></div>
+ </div>
+</div></header>
+
+<style>
+.mapband{background:var(--card);border-block:2.5px solid var(--line)}
+.fig{position:relative;height:260px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:14px;font-weight:600}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;border:2px solid var(--line);vertical-align:-2px;margin-right:6px}
+@media(max-width:620px){.fig{height:520px}}
+@media(max-width:480px){.st b{font-size:21px}.st{padding:10px}}
+</style>
+<section class="band mapband"><div class="wrap">
+ <h2 style="font-size:clamp(24px,3vw,32px)">Rutenya: 9 halte, 4 zona</h2>
+ <div class="fig"><svg id="route" role="img" aria-label="Peta rute 9 langkah dari website baru sampai muncul di Google"></svg></div>
+ <div class="legend"><span><i style="background:var(--lime)"></i>Fondasi website</span><span><i style="background:var(--yel)"></i>Daftar ke mesin pencari</span><span><i style="background:var(--blue)"></i>Ukur & siap AI</span><span><i style="background:var(--pink)"></i>Konten & kecepatan</span></div>
+</div></section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+.stp{background:var(--card);border:2.5px solid var(--line);border-radius:18px;padding:18px 20px;box-shadow:5px 5px 0 var(--line)}
+.stp .hd{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.num{flex:none;width:40px;height:40px;border-radius:50%;border:2.5px solid var(--line);display:grid;place-items:center;font:800 17px "Inter Tight",sans-serif;color:var(--on)}
+.stp h3{font-size:20px}
+.stp p{margin:6px 0}
+.where{font-size:14px;color:var(--mut)}
+.why{font-size:15px;border-left:4px solid var(--line);padding-left:10px;margin-top:10px}
+@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="wrap">
+ <h2 style="font-size:clamp(26px,3.4vw,36px)">Apa yang dikerjakan di setiap halte</h2>
+ <div class="steps" id="steps"></div>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.ck{list-style:none;padding:0;margin:14px 0 0}
+.ck li{display:flex;gap:10px;padding:9px 0;border-bottom:1.5px dashed color-mix(in srgb,var(--ink) 30%,transparent)}
+.ck li::before{content:"";flex:none;width:20px;height:20px;border:2.5px solid var(--line);border-radius:6px;margin-top:2px}
+.btn{font:700 15px Inter,sans-serif;min-height:44px;padding:0 18px;border:2.5px solid var(--line);border-radius:999px;background:var(--lime);color:var(--on);cursor:pointer;box-shadow:3px 3px 0 var(--line);margin-top:14px}
+.btn:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+details{border:2.5px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:12px;background:var(--card)}
+summary{font-weight:700;cursor:pointer;min-height:28px}
+details p{margin:8px 0 2px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="background:color-mix(in srgb,var(--lime) 22%,var(--bg));border-top:2.5px solid var(--line)"><div class="wrap two">
+ <div>
+  <h2 style="font-size:clamp(24px,3vw,32px)">Checklist untuk website berikutnya</h2>
+  <ul class="ck" id="ck"></ul>
+  <button class="btn" id="copy" type="button">Salin checklist</button>
+ </div>
+ <div>
+  <h2 style="font-size:clamp(24px,3vw,32px)">Pertanyaan yang sering muncul</h2>
+  <details open><summary>Kenapa tidak langsung muncul di Google?</summary><p>Google harus menemukan, merayapi, lalu mengindeks halaman. Untuk website baru ini bisa beberapa hari sampai beberapa minggu. Sitemap dan "Minta pengindeksan" di Search Console mempercepat penemuannya, tapi tidak menjamin posisi.</p></details>
+  <details><summary>Kenapa repot daftar ke Bing juga?</summary><p>Bing punya mesin pencarinya sendiri, dan indeks Bing dipakai juga oleh layanan lain, termasuk beberapa asisten AI. Mendaftar ke Bing Webmaster Tools dan IndexNow membuka jalur di luar Google.</p></details>
+  <details><summary>Bagaimana cek sudah terindeks?</summary><p>Ketik <code>site:bertliussaza.me</code> di Google untuk melihat halaman yang sudah masuk indeks. Untuk satu halaman, tempel URL-nya di "Inspeksi URL" Search Console.</p></details>
+  <details><summary>Apa bedanya llms.txt dengan sitemap?</summary><p>Sitemap adalah daftar halaman untuk mesin pencari. llms.txt adalah ringkasan isi situs dalam teks sederhana untuk dibaca model AI. Google menyatakan Google Search tidak memakainya; layanan AI lain mungkin membacanya. Biayanya nol, tapi isi tulisan jauh lebih menentukan.</p></details>
+ </div>
+</div></section>
+
+<footer class="band" style="padding-block:24px;font-size:14px;color:var(--mut)"><div class="wrap">Rekap kerja bertliussaza.me, November–Desember 2026. Angka kecepatan diukur 4 Desember 2026 untuk pengunjung tanpa login. · <a href="https://bertliussaza.me/geo-dan-aeo/" style="color:inherit">Lanjut: GEO dan AEO</a> · <a href="https://bertliussaza.me/" style="color:inherit">bertliussaza.me</a></div></footer>
+
+<script>
+{
+const Z={a:"var(--lime)",b:"var(--yel)",c:"var(--blue)",d:"var(--pink)"};
+const S=[
+ {z:"a",s:"Domain & hosting",t:"Domain, hosting, HTTPS",w:"Domain bertliussaza.me + hosting cPanel (server LiteSpeed)",d:"Website punya alamat sendiri dan gembok HTTPS dari sertifikat SSL gratis.",y:"Tanpa alamat tetap dan HTTPS, Google dan pengunjung tidak percaya pada situs."},
+ {z:"a",s:"WordPress",t:"WordPress + struktur halaman",w:"Beranda, Kelas, Karya Mahasiswa, Permainan, Tentang",d:"Halaman utama disusun dengan menu yang jelas, lalu mahasiswa mendapat akun penulis untuk mengirim tulisan.",y:"Struktur yang jelas memudahkan Google memahami isi situs dan hubungan antarhalaman."},
+ {z:"a",s:"Rank Math",t:"Rank Math SEO + sitemap",w:"Plugin → Rank Math → Sitemap Settings",d:"Rank Math dipasang (Yoast dinonaktifkan, lalu dihapus). Sitemap otomatis tersedia di /sitemap_index.xml.",y:"Sitemap adalah daftar semua halaman yang ingin kita tunjukkan ke mesin pencari."},
+ {z:"b",s:"Search Console",t:"Google Search Console",w:"search.google.com/search-console",d:"Kepemilikan situs diverifikasi, sitemap dikirim, lalu halaman penting dimintakan pengindeksan lewat Inspeksi URL.",y:"Ini pintu resmi untuk memberi tahu Google bahwa situs ini ada, dan tempat melihat kata kunci serta klik."},
+ {z:"b",s:"Bing & IndexNow",t:"Bing Webmaster Tools + IndexNow",w:"Verifikasi meta tag di Rank Math → General → Webmaster Tools",d:"Bing diverifikasi lewat meta tag, sitemap dikirim, lalu 30 URL dikirim sekaligus lewat IndexNow.",y:"IndexNow memberi tahu Bing dan mesin pencari lain dalam hitungan menit setiap ada halaman baru atau berubah."},
+ {z:"c",s:"Analytics",t:"Google Analytics 4",w:"Rank Math → Analytics (properti G-72T08Z74FM)",d:"GA4 disambungkan supaya jumlah pengunjung, halaman populer, dan sumber kunjungan tercatat.",y:"Search Console menunjukkan apa yang terjadi di Google; GA4 menunjukkan apa yang terjadi di dalam situs."},
+ {z:"c",s:"llms.txt",t:"llms.txt untuk AI",w:"Rank Math → General → Edit llms.txt",d:"File bertliussaza.me/llms.txt diaktifkan: ringkasan isi situs dalam teks sederhana.",y:"Bisa dibaca sebagian layanan AI. Google Search sendiri tidak memakainya, jadi isi tulisan tetap yang paling menentukan."},
+ {z:"d",s:"Konten hijau",t:"22 tulisan ke skor hijau",w:"Panduan Menulis, Studi Kasus, dan halaman Hasil Perbaikan SEO",d:"Semua tulisan mahasiswa dirapikan: focus keyword, judul, meta description, heading, alt text, link internal dan sumber luar, daftar isi.",y:"Mesin pencari butuh konten yang jelas topiknya. Situs kosong tidak akan muncul walau teknisnya lengkap."},
+ {z:"d",s:"Cepat & sehat",t:"Cache + Kesehatan Situs",w:"LiteSpeed Cache, Alat → Kesehatan Situs",d:"Cache halaman dipasang (muat 1,2 dtk → 0,13 dtk), plugin dan tema tak terpakai dihapus. Status Kesehatan Situs: Baik.",y:"Kecepatan ikut dinilai Google, dan pengunjung HP cepat pergi kalau halaman lambat."}
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.getElementById("steps").innerHTML=S.map((x,i)=>`<article class="stp"><div class="hd"><span class="num" style="background:${Z[x.z]}">${i+1}</span><h3>${esc(x.t)}</h3></div><p class="where">${esc(x.w)}</p><p>${esc(x.d)}</p><p class="why"><b>Kenapa:</b> ${esc(x.y)}</p></article>`).join("");
+const CK=["Domain sendiri + HTTPS aktif","Menu dan halaman utama tersusun","Plugin SEO + sitemap aktif","Search Console: verifikasi, kirim sitemap, minta pengindeksan","Bing Webmaster Tools + IndexNow","Google Analytics 4 tersambung","llms.txt aktif","Minimal 5 tulisan berkualitas, skor hijau","Cache aktif, Kesehatan Situs: Baik","Cek site:namadomain di Google setelah 1–2 minggu"];
+document.getElementById("ck").innerHTML=CK.map(c=>`<li>${esc(c)}</li>`).join("");
+document.getElementById("copy").addEventListener("click",async e=>{try{await navigator.clipboard.writeText(CK.map(c=>"[ ] "+c).join("\n"));e.target.textContent="Tersalin"}catch(_){e.target.textContent="Salin manual dari daftar"}setTimeout(()=>e.target.textContent="Salin checklist",2000)});
+const s=document.getElementById("route");
+const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;const v=W<620;const n=S.length;let pts;
+ if(v){const top=40,bot=H-50;pts=S.map((x,i)=>[46,top+i*(bot-top)/(n-1)])}
+ else{const L=70,R=W-70,mid=H/2;pts=S.map((x,i)=>[L+i*(R-L)/(n-1),mid+(i%2?44:-44)*0])}
+ let path="M"+pts.map(p=>p.join(",")).join(" L");
+ let o=`<path d="${path}" fill="none" stroke="var(--line)" stroke-width="${v?14:16}" stroke-linecap="round" stroke-linejoin="round"/>`;
+ for(let i=0;i<n-1;i++){o+=`<line x1="${pts[i][0]}" y1="${pts[i][1]}" x2="${pts[i+1][0]}" y2="${pts[i+1][1]}" stroke="${Z[S[i].z]}" stroke-width="${v?7:8}" stroke-linecap="round"/>`}
+ pts.forEach((p,i)=>{const x=S[i];const r=v?17:21;o+=`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${Z[x.z]}" stroke="var(--line)" stroke-width="3"/><text x="${p[0]}" y="${p[1]+6}" text-anchor="middle" font-family="Inter Tight,sans-serif" font-weight="800" font-size="${v?15:17}" fill="#121212">${i+1}</text>`;
+  if(v){o+=`<text x="${p[0]+32}" y="${p[1]+6}" font-size="15" font-weight="700" fill="var(--ink)">${esc(x.s)}</text>`}
+  else{const up=i%2===0;const words=x.s.split(" & ");const ty=up?p[1]-42:p[1]+50;o+=`<text x="${p[0]}" y="${ty}" text-anchor="middle" font-size="${W<1000?13:14}" font-weight="700" fill="var(--ink)">${words.map((w,k)=>`<tspan x="${p[0]}" dy="${k?16:0}">${esc(w)}${k<words.length-1?" &amp;":""}</tspan>`).join("")}</text>`}});
+ const a=pts[0],b=pts[n-1];
+ if(v){o+=`<text x="${a[0]+32}" y="${a[1]-20}" font-size="13" fill="var(--mut)">Baru online</text><text x="${b[0]+32}" y="${b[1]+30}" font-size="13" font-weight="700" fill="var(--ink)">Muncul di Google ✓</text>`}
+ else{o+=`<text x="${a[0]-6}" y="${H/2+80}" font-size="13" fill="var(--mut)">Baru online</text><text x="${b[0]+6}" y="${H/2-80}" text-anchor="end" font-size="13" font-weight="700" fill="var(--ink)">Muncul di Google ✓</text>`}
+ s.innerHTML=o;};
+const ro=new ResizeObserver(draw);ro.observe(s);draw();
+}
+</script>
+</body>
+</html>
