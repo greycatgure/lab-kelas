@@ -133,6 +133,29 @@ test("phases: actions outside their phase are refused", function () {
   refused(function () { next(); }, "a phase after final");
 });
 
+test("close and delete: a closed class locks students out, can reopen, and delete removes only its rows", function () {
+  var D2 = "dosen123", K2 = H("createClass", { kodeDosen: D2, kode: "UAS2", agensi: ["Satu", "Dua"] }).kode;
+  var t2 = H("join", { kode: K2, nama: "Rina Sari", agensi: "Satu" }).token;
+  H("next", { kodeDosen: D2, kode: K2 });
+  refused(function () { H("closeClass", { kodeDosen: "salah", kode: K2 }); }, "closing with a wrong lecturer code");
+  H("closeClass", { kodeDosen: D2, kode: K2, tutup: true });
+  refused(function () { H("state", { kode: K2, token: t2 }); }, "a student polling a closed class");
+  refused(function () { H("join", { kode: K2, nama: "Budi", agensi: "Dua" }); }, "joining a closed class");
+  refused(function () { H("classInfo", { kode: K2 }); }, "looking up a closed class");
+  refused(function () { H("next", { kodeDosen: D2, kode: K2 }); }, "moving a closed class to the next phase");
+  ok(H("classes", { kodeDosen: D2 }).filter(function (c) { return c.kode === K2; })[0].tutup, "the class list marks it closed");
+  ok(H("dash", { kodeDosen: D2, kode: K2 }).kelas.tutup, "the dashboard still opens and marks it closed");
+  ok(Array.isArray(H("export", { kodeDosen: D2, kode: K2 }).nilai), "a closed class can still be exported");
+  H("closeClass", { kodeDosen: D2, kode: K2, tutup: false });
+  ok(H("state", { kode: K2, token: t2 }).tahap === "bid", "reopened: the student is back where the class was");
+  var before = db.raw.Siswa.filter(function (r) { return r.kelas === K; }).length;
+  refused(function () { H("deleteClass", { kodeDosen: "salah", kode: K2 }); }, "deleting with a wrong lecturer code");
+  H("deleteClass", { kodeDosen: D2, kode: K2 });
+  refused(function () { H("dash", { kodeDosen: D2, kode: K2 }); }, "the deleted class");
+  ok(!db.raw.Siswa.some(function (r) { return r.kelas === K2; }) && !db.raw.Agensi.some(function (r) { return r.kelas === K2; }), "its rows are gone");
+  ok(db.raw.Siswa.filter(function (r) { return r.kelas === K; }).length === before && before === 20, "the other class is untouched");
+});
+
 test("apps script: Bundle.gs is up to date with data.js, engine.js, server.js and Code.gs", function () {
   var fs = require("fs"), path = require("path");
   ok(fs.readFileSync(path.join(__dirname, "apps-script", "Bundle.gs"), "utf8") === require("./apps-script/build.js").bundle(), "run node agensi-kata/apps-script/build.js");

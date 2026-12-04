@@ -56,7 +56,7 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp
 const brief = id => D.briefs.find(b => b.id === id) || {brand:id};
 const NAMES = {join:"Menunggu mahasiswa", bid:"Pitch", pj:"Juri pitch", shop:"Riset", write:"Menulis", review:"Juri artikel", report:"Laporan", email:"Email klien", final:"Selesai"};
 const FLOW = [["join",0]].concat(["bid","pj","shop","write","review","report"].map(t => [t,1]), ["bid","pj","shop","write","review","report"].map(t => [t,2]), ["email","shop","write","review","report"].map(t => [t,3]), [["final",3]]);
-let A = {kode: "", cls: null, d: null, offset: 0, poll: null, proj: false, confirm: false};
+let A = {kode: "", cls: null, d: null, offset: 0, poll: null, proj: false, confirm: false, manage: null};
 try { A.kode = sessionStorage.getItem("ak-dosen") || ""; } catch (e) {}
 function toast(m){ const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2800); }
 function call(action, params){
@@ -73,22 +73,40 @@ function vLogin(){
   document.getElementById("in").onclick = () => { A.kode = document.getElementById("kd").value.trim(); call("classes").then(list => { try { sessionStorage.setItem("ak-dosen", A.kode); } catch (e) {} vClasses(list); }).catch(fail); };
 }
 function vClasses(list){
-  clearInterval(A.poll); A.cls = null;
+  clearInterval(A.poll); A.cls = null; A.manage = null; A.d = null;
   app.innerHTML = `<h1 style="font-size:32px">Kelas Agensi Kata</h1>
    <div class="grid"><div class="card"><h2 style="font-size:22px">Buat kelas baru</h2>
     <label for="kc">Kode kelas (opsional)</label><input id="kc" placeholder="contoh: UAS-SEO" style="text-transform:uppercase">
     <label>Nama 5 agensi mahasiswa</label>${[0,1,2,3,4].map(i => `<input data-ag="${i}" placeholder="Agensi ${i + 1}" style="margin-bottom:8px">`).join("")}
     <p><button class="btn" id="mk">Buat kelas</button></p></div>
-    <div class="card"><h2 style="font-size:22px">Kelas yang ada</h2>${list.length ? `<table><tr><th>Kode</th><th>Tahap</th><th class="r">Mahasiswa</th><th></th></tr>${list.map(c => `<tr><td><b>${esc(c.kode)}</b></td><td>${c.ronde ? "Ronde " + c.ronde + " · " : ""}${esc(NAMES[c.tahap] || c.tahap)}</td><td class="r num">${c.siswa}</td><td class="r"><button class="btn ghost" data-open="${esc(c.kode)}" style="min-height:40px">Buka</button></td></tr>`).join("")}</table>` : '<p class="mut">Belum ada kelas.</p>'}</div></div>`;
+    <div class="card"><h2 style="font-size:22px">Kelas yang ada</h2>${classRows(list.filter(c => !c.tutup), "Belum ada kelas yang berjalan.")}
+     ${list.some(c => c.tutup) ? `<h3 style="font-size:18px;margin-top:18px">Kelas yang ditutup</h3>${classRows(list.filter(c => c.tutup), "")}` : ""}<div id="delbox"></div></div></div>`;
   document.getElementById("mk").onclick = () => {
     const ag = [...app.querySelectorAll("[data-ag]")].map(i => i.value.trim()).filter(Boolean);
     call("createClass", {kode: document.getElementById("kc").value.trim(), agensi: ag}).then(r => openClass(r.kode)).catch(fail);
   };
   app.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openClass(b.dataset.open));
+  app.querySelectorAll("[data-del]").forEach(b => b.onclick = () => askDelete(b.dataset.del, document.getElementById("delbox"), () => call("classes").then(vClasses)));
 }
-function openClass(kode){ A.cls = kode; A.confirm = false; refresh(true); clearInterval(A.poll); A.poll = setInterval(() => { if (!document.hidden) refresh(false); }, 5000); }
+function classRows(list, empty){
+  if (!list.length) return empty ? `<p class="mut">${empty}</p>` : "";
+  return `<table><tr><th>Kode</th><th>Tahap</th><th class="r">Mahasiswa</th><th></th></tr>${list.map(c => `<tr><td><b>${esc(c.kode)}</b></td><td>${c.tutup ? '<span class="tag" style="background:#d6d2c8">Ditutup</span> ' : ""}${c.ronde ? "Ronde " + c.ronde + " · " : ""}${esc(NAMES[c.tahap] || c.tahap)}</td><td class="r num">${c.siswa}</td><td class="r"><div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap"><button class="btn ghost" data-open="${esc(c.kode)}" style="min-height:40px">Buka</button>${c.tutup ? `<button class="btn ghost" data-del="${esc(c.kode)}" style="min-height:40px">Hapus</button>` : ""}</div></td></tr>`).join("")}</table>`;
+}
+// Deleting is permanent, so the lecturer types the class code to confirm.
+function askDelete(kode, box, done){
+  A.manage = "delete";
+  box.innerHTML = `<div class="confirm" style="margin-top:14px"><b>Hapus kelas ${esc(kode)} untuk selamanya?</b> Semua mahasiswa, tulisan, nilai juri dan hasil kelas ini dihapus dari Google Sheet dan tidak bisa dikembalikan. Ekspor nilai dan tulisan dulu kalau masih perlu.
+    <label for="delk" style="margin-top:10px">Ketik <b>${esc(kode)}</b> untuk mengonfirmasi</label><input id="delk" autocomplete="off" style="text-transform:uppercase">
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="delyes" disabled style="background:#d9381e;border-color:#d9381e">Hapus kelas</button><button class="btn ghost" id="delno">Batal</button></div></div>`;
+  const inp = document.getElementById("delk"), yes = document.getElementById("delyes");
+  inp.oninput = () => { yes.disabled = inp.value.trim().toUpperCase() !== String(kode).toUpperCase(); };
+  inp.focus();
+  document.getElementById("delno").onclick = () => { A.manage = null; box.innerHTML = ""; };
+  yes.onclick = () => { yes.disabled = true; call("deleteClass", {kode}).then(() => { clearInterval(A.poll); A.cls = null; A.manage = null; toast("Kelas " + kode + " dihapus."); done(); }).catch(e => { yes.disabled = false; fail(e); }); };
+}
+function openClass(kode){ A.cls = kode; A.confirm = false; A.manage = null; A.hold = false; refresh(true); clearInterval(A.poll); A.poll = setInterval(() => { if (!document.hidden) refresh(false); }, 5000); }
 function refresh(force){
-  call("dash", {kode: A.cls}).then(d => { A.offset = 0; const changed = !A.d || A.d.kelas.tahap !== d.kelas.tahap || A.d.kelas.ronde !== d.kelas.ronde; A.d = d; if (force || changed || (!A.confirm && !A.hold)) render(); }).catch(fail);
+  call("dash", {kode: A.cls}).then(d => { A.offset = 0; const changed = !A.d || A.d.kelas.tahap !== d.kelas.tahap || A.d.kelas.ronde !== d.kelas.ronde; A.d = d; if (force || changed || (!A.confirm && !A.manage && !A.hold)) render(); }).catch(fail);
 }
 setInterval(() => { const el = document.getElementById("tmr"); if (!el || !A.d) return; const s = A.d.kelas.sampai; if (!s) { el.textContent = "–"; return; } const left = Math.floor((Date.parse(s) - Date.now()) / 1000); el.textContent = left < 0 ? "Waktu habis" : String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0"); el.style.color = left < 0 ? "#d9381e" : ""; }, 1000);
 
@@ -109,17 +127,28 @@ function render(){
    <div class="strip">${FLOW.map((f, n) => `<span class="${n === i ? "on" : n < i ? "done" : ""}">${f[1] ? "R" + f[1] + " " : ""}${NAMES[f[0]]}</span>`).join("")}</div>
    <div class="card"><div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center"><div><p class="mut" style="margin:0">Sekarang</p><h2 style="font-size:28px">${k.ronde ? "Ronde " + k.ronde + " · " : ""}${esc(NAMES[k.tahap])}</h2>${k.klien[ro] && k.tahap !== "join" ? `<p class="mut" style="margin:4px 0 0">Klien: ${k.klien[ro].map(c => esc(brief(c).brand)).join(" · ")}</p>` : ""}</div>
      <div style="text-align:right"><p class="mut" style="margin:0">Sisa waktu</p><p class="num" id="tmr" style="font:800 34px 'Inter Tight',sans-serif;margin:0">–</p></div></div>
-     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">${nxt ? `<button class="btn" id="nx">Tutup tahap ini → ${nxt[1] && nxt[1] !== k.ronde ? "Ronde " + nxt[1] + " · " : ""}${esc(NAMES[nxt[0]])}</button>` : ""}${k.sampai ? '<button class="btn ghost" id="ext">+2 menit</button>' : ""}${k.tahap === "final" ? '<button class="btn ghost" id="exp">Ekspor nilai dan tulisan</button>' : ""}</div>
+     ${k.tutup ? '<div class="confirm" style="margin-top:14px"><b>Kelas ini sudah ditutup.</b> Mahasiswa tidak bisa masuk, mengirim, atau melihat kelas ini lagi. Nilai dan tulisan tetap tersimpan dan bisa diekspor.</div>' : ""}
+     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">${nxt && !k.tutup ? `<button class="btn" id="nx">Tutup tahap ini → ${nxt[1] && nxt[1] !== k.ronde ? "Ronde " + nxt[1] + " · " : ""}${esc(NAMES[nxt[0]])}</button>` : ""}${k.sampai && !k.tutup ? '<button class="btn ghost" id="ext">+2 menit</button>' : ""}${k.tahap === "final" || k.tutup ? '<button class="btn ghost" id="exp">Ekspor nilai dan tulisan</button>' : ""}</div>
      ${A.confirm ? `<div class="confirm"><b>Yakin menutup tahap ${esc(NAMES[k.tahap])}?</b> ${({pj:"Penawaran akan dialokasikan ke klien.", write:"Semua draf dikirim apa adanya dan juri dibagikan.", review:"Laporan ronde ini dihitung dari nilai yang sudah masuk."})[k.tahap] || "Mahasiswa pindah ke tahap berikutnya."}<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="yes">Ya, lanjut</button><button class="btn ghost" id="no">Batal</button></div></div>` : ""}
      <div id="expbox"></div></div>
    ${d.nilai ? gradesTable(d.nilai) : ""}
-   <div class="grid">${d.agensi.map(a => agencyCard(a, k, ro)).join("")}</div>`;
+   <div class="grid">${d.agensi.map(a => agencyCard(a, k, ro)).join("")}</div>
+   <div class="card" style="margin-top:16px"><h2 style="font-size:22px">Kelola kelas</h2>
+    <p class="mut" style="margin:4px 0 12px">${k.tutup ? "Buka lagi kalau kelas ini masih mau dilanjutkan. Hapus kalau datanya sudah tidak diperlukan." : "Tutup kelas setelah ujian selesai supaya mahasiswa tidak bisa masuk lagi. Data tetap tersimpan."}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${k.tutup ? '<button class="btn ghost" id="reopen">Buka lagi kelas</button><button class="btn ghost" id="del">Hapus kelas</button>' : '<button class="btn ghost" id="close">Tutup kelas</button>'}</div>
+    ${A.manage === "close" ? `<div class="confirm" style="margin-top:12px"><b>Tutup kelas ${esc(k.kode)}?</b> ${k.tahap === "final" ? "" : "Permainan belum selesai (" + (k.ronde ? "Ronde " + k.ronde + " · " : "") + esc(NAMES[k.tahap]) + "). "}Mahasiswa langsung keluar dari kelas dan tidak bisa masuk lagi. Semua data tetap tersimpan, dan kelas bisa dibuka lagi.<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="closeyes">Ya, tutup kelas</button><button class="btn ghost" id="closeno">Batal</button></div></div>` : ""}
+    <div id="delbox"></div></div>`;
   document.getElementById("proj").onclick = () => { A.proj = true; render(); };
   document.getElementById("back").onclick = () => call("classes").then(vClasses).catch(fail);
   const nx = document.getElementById("nx"); if (nx) nx.onclick = () => { A.confirm = true; render(); };
   const yes = document.getElementById("yes"); if (yes) yes.onclick = () => { yes.disabled = true; call("next", {kode: k.kode}).then(() => { A.confirm = false; refresh(true); }).catch(e => { A.confirm = false; fail(e); render(); }); };
   const no = document.getElementById("no"); if (no) no.onclick = () => { A.confirm = false; render(); };
   const ext = document.getElementById("ext"); if (ext) ext.onclick = () => call("extend", {kode: k.kode, menit: 2}).then(() => refresh(false)).catch(fail);
+  const cl = document.getElementById("close"); if (cl) cl.onclick = () => { A.manage = "close"; render(); };
+  const cy = document.getElementById("closeyes"); if (cy) cy.onclick = () => { cy.disabled = true; call("closeClass", {kode: k.kode, tutup: true}).then(() => { A.manage = null; toast("Kelas " + k.kode + " ditutup."); refresh(true); }).catch(e => { A.manage = null; fail(e); render(); }); };
+  const cn = document.getElementById("closeno"); if (cn) cn.onclick = () => { A.manage = null; render(); };
+  const ro2 = document.getElementById("reopen"); if (ro2) ro2.onclick = () => { ro2.disabled = true; call("closeClass", {kode: k.kode, tutup: false}).then(() => { toast("Kelas " + k.kode + " dibuka lagi."); refresh(true); }).catch(fail); };
+  const del = document.getElementById("del"); if (del) del.onclick = () => askDelete(k.kode, document.getElementById("delbox"), () => call("classes").then(vClasses));
   const exp = document.getElementById("exp"); if (exp) exp.onclick = () => call("export", {kode: k.kode}).then(showExport).catch(fail);
 }
 function agencyCard(a, k, ro){

@@ -58,7 +58,7 @@
       T.st = s; bar(s);
       if (force || changed) { T.key = key; T.draft = null; render(); window.scrollTo(0, 0); }
       else if (s.tahap === "shop" || s.tahap === "join" || (s.tahap === "bid" && !s.isLead) || s.tahap === "report") { if (JSON.stringify(prev) !== JSON.stringify(s)) render(); }
-    }).catch(function (e) { T.busy = false; if (/Sesi tidak dikenali|Kode kelas tidak ditemukan/.test(e.message)) { toast(e.message); leave(); } });
+    }).catch(function (e) { T.busy = false; if (/Sesi tidak dikenali|Kode kelas tidak ditemukan|sudah ditutup/.test(e.message)) { toast(e.message); leave(); } });
   }
 
   /* ---- top bar ------------------------------------------------------------ */

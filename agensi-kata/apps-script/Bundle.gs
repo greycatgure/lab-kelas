@@ -330,7 +330,7 @@ var Server = (function () {
   var E = typeof ENGINE !== "undefined" ? ENGINE : require("./engine.js");
 
   var TABS = {
-    Kelas:   ["kode", "agensi", "ronde", "tahap", "sampai", "klien", "seed", "dibuat"],
+    Kelas:   ["kode", "agensi", "ronde", "tahap", "sampai", "klien", "seed", "dibuat", "tutup"],
     Siswa:   ["kelas", "nama", "agensi", "token", "urut", "waktu"],
     Agensi:  ["kelas", "agensi", "kas", "rep", "riset", "alokasi", "hasil", "email"],
     Tawaran: ["kelas", "ronde", "agensi", "klien", "fee", "pitch", "oleh", "waktu"],
@@ -362,11 +362,11 @@ var Server = (function () {
   function getClass(db, kode) {
     var k = db.get("Kelas").filter(function (r) { return same(r.kode, kode); })[0];
     if (!k) refuse("Kode kelas tidak ditemukan. Periksa lagi kodenya.");
-    k.agensi = parse(k.agensi, []); k.klien = parse(k.klien, {}); k.ronde = num(k.ronde); k.seed = num(k.seed);
+    k.agensi = parse(k.agensi, []); k.klien = parse(k.klien, {}); k.ronde = num(k.ronde); k.seed = num(k.seed); k.tutup = txt(k.tutup);
     return k;
   }
   function saveClass(db, k) {
-    var rows = db.get("Kelas").map(function (r) { return same(r.kode, k.kode) ? { kode: k.kode, agensi: js(k.agensi), ronde: k.ronde, tahap: k.tahap, sampai: k.sampai, klien: js(k.klien), seed: k.seed, dibuat: k.dibuat } : r; });
+    var rows = db.get("Kelas").map(function (r) { return same(r.kode, k.kode) ? { kode: k.kode, agensi: js(k.agensi), ronde: k.ronde, tahap: k.tahap, sampai: k.sampai, klien: js(k.klien), seed: k.seed, dibuat: k.dibuat, tutup: k.tutup || "" } : r; });
     db.put("Kelas", rows);
   }
   function agencies(db, kode) {
@@ -396,6 +396,7 @@ var Server = (function () {
   }
   function isLead(db, k, s) { return same(lead(db, k.kode, s.agensi, Math.max(1, k.ronde)), s.nama); }
   function needPhase(k, ph) { if (k.tahap !== ph) refuse("Tahap ini sudah ditutup atau belum dibuka oleh dosen."); }
+  function needOpen(k) { if (k.tutup) refuse("Kelas ini sudah ditutup oleh dosen."); }
   function needDosen(env, p) { if (!env.kodeDosen || txt(p.kodeDosen) !== txt(env.kodeDosen)) refuse("Kode dosen salah."); }
   function clientOf(a, ronde) { var r = a.alokasi[ronde >= 3 ? 2 : ronde]; return r ? r.client : null; }
   function riset(a, ronde) { var r = {}, own = a.riset || {}; [1, 2, 3].forEach(function (x) { if (x === ronde || (ronde === 3 && x === 2)) Object.keys(own[x] || {}).forEach(function (k) { r[k] = true; }); }); return r; }
@@ -418,7 +419,7 @@ var Server = (function () {
 
   function next(db, p, env) {
     needDosen(env, p);
-    var k = getClass(db, p.kode);
+    var k = getClass(db, p.kode); needOpen(k);
     if (k.tahap === "final") refuse("Permainan sudah selesai.");
     var list = PHASES[Math.max(1, k.ronde)], i = list.indexOf(k.tahap);
     var from = k.tahap, to, ronde = k.ronde;
@@ -598,7 +599,7 @@ var Server = (function () {
     var k = getClass(db, p.kode), R = Math.max(1, k.ronde), A = agencies(db, k.kode), S = members(db, k.kode);
     var T = rows(db, "Tulisan", k.kode, R), N = rows(db, "Nilai", k.kode, R), bids = rows(db, "Tawaran", k.kode, R), V = rows(db, "Pitch", k.kode, R);
     return {
-      kelas: { kode: k.kode, ronde: k.ronde, tahap: k.tahap, sampai: k.sampai, klien: k.klien },
+      kelas: { kode: k.kode, ronde: k.ronde, tahap: k.tahap, sampai: k.sampai, klien: k.klien, tutup: k.tutup },
       agensi: A.map(function (a) {
         return { agensi: a.agensi, kas: a.kas, rep: a.rep, alokasi: a.alokasi, hasil: a.hasil, email: a.email, tawaran: !!bids.filter(function (b) { return same(b.agensi, a.agensi); })[0], lead: lead(db, k.kode, a.agensi, R),
           anggota: S.filter(function (s) { return same(s.agensi, a.agensi); }).map(function (s) {
@@ -752,28 +753,36 @@ var Server = (function () {
 
   function extend(db, p, env) {
     needDosen(env, p);
-    var k = getClass(db, p.kode), m = Math.max(1, Math.min(30, Math.round(num(p.menit) || 2)));
+    var k = getClass(db, p.kode); needOpen(k); var m = Math.max(1, Math.min(30, Math.round(num(p.menit) || 2)));
     k.sampai = addMin(k.sampai && k.sampai > env.now ? k.sampai : env.now, m); saveClass(db, k);
     return { sampai: k.sampai };
   }
   function classes(db, p, env) {
     needDosen(env, p);
-    return db.get("Kelas").map(function (r) { return { kode: r.kode, ronde: num(r.ronde), tahap: r.tahap, dibuat: r.dibuat, siswa: members(db, r.kode).length }; });
+    return db.get("Kelas").map(function (r) { return { kode: r.kode, ronde: num(r.ronde), tahap: r.tahap, dibuat: r.dibuat, tutup: txt(r.tutup), siswa: members(db, r.kode).length }; });
   }
   function deleteClass(db, p, env) {
     needDosen(env, p); var k = getClass(db, p.kode);
     Object.keys(TABS).forEach(function (t) { db.put(t, db.get(t).filter(function (r) { return !same(t === "Kelas" ? r.kode : r.kelas, k.kode); })); });
     return { ok: true };
   }
+  // Close a class: students can no longer join, play or see it; the lecturer keeps the dashboard and the export. It can be opened again.
+  function closeClass(db, p, env) {
+    needDosen(env, p); var k = getClass(db, p.kode);
+    k.tutup = p.tutup === false ? "" : (k.tutup || env.now); saveClass(db, k);
+    return { kode: k.kode, tutup: k.tutup };
+  }
   function classInfo(db, p) { var k = getClass(db, p.kode); return { kode: k.kode, agensi: k.agensi, tahap: k.tahap }; }
 
+  var STUDENT = { join: 1, state: 1, bid: 1, vote: 1, buy: 1, save: 1, rate: 1, classInfo: 1 };
   var ACTIONS = { join: join, state: state, bid: bid, vote: vote, buy: buy, save: save, rate: rate, classInfo: classInfo,
-                  createClass: createClass, next: next, extend: extend, dash: dash, classes: classes, deleteClass: deleteClass, "export": exportAll };
+                  createClass: createClass, next: next, extend: extend, dash: dash, classes: classes, deleteClass: deleteClass, closeClass: closeClass, "export": exportAll };
   function handle(db, action, params, env) {
     var f = ACTIONS[action]; if (!f) refuse("Permintaan tidak dikenal.");
+    if (STUDENT[action]) needOpen(getClass(db, (params || {}).kode));
     return f(db, params || {}, env || {});
   }
-  return { TABS: TABS, PHASES: PHASES, handle: handle, writes: ["join", "bid", "vote", "buy", "save", "rate", "createClass", "next", "extend", "deleteClass"], _: { code: code, grades: grades } };
+  return { TABS: TABS, PHASES: PHASES, handle: handle, writes: ["join", "bid", "vote", "buy", "save", "rate", "createClass", "next", "extend", "deleteClass", "closeClass"], _: { code: code, grades: grades } };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = Server;
 
