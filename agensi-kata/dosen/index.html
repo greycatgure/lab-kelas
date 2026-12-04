@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Agensi Kata · Dosen</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE control room for the lecturer: calm, dense, readable from the projector
+   IDEA a stage manager's board: one big "next phase" control, live progress per agency
+   PICTURE the phase strip with timer, and the agency progress table
+   COLOUR white, ink #121212, lime go, yellow waiting, pink attention
+   TYPE Inter Tight 800 + Inter
+   LAYOUT header strip, control card, agency cards in a grid; projector view is one huge timer and scoreboard */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#141414);--paper:light-dark(#fff,#1d1c1a);--ink:light-dark(#121212,#f3f1ea);--mut:light-dark(#57534d,#b2ada3);--rule:light-dark(#e3dfd6,#33312d);--lime:#b9f45c;--yel:#ffd23f;--pink:#ff86c8;--blue:#8fb3ff;--on:#121212}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+main{max-width:1200px;margin:0 auto;padding:22px max(4vw,16px) 60px}
+.card{background:var(--paper);border:2.5px solid var(--ink);border-radius:18px;padding:18px 20px}
+.btn{min-height:46px;padding:0 18px;border-radius:999px;border:2.5px solid var(--ink);background:var(--lime);color:var(--on);font:700 15px Inter,sans-serif;cursor:pointer}
+.btn.ghost{background:var(--paper);color:var(--ink)}
+.btn:disabled{opacity:.45}
+input,textarea{font:inherit;color:inherit;width:100%;min-height:46px;padding:10px 12px;border:2px solid var(--ink);border-radius:12px;background:var(--paper)}
+label{font-weight:700;display:block;margin:12px 0 4px}
+.mut{color:var(--mut)}
+.num{font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;border:2px solid var(--ink);color:var(--on);white-space:nowrap}
+.strip{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.strip span{padding:4px 12px;border-radius:999px;border:2px solid var(--ink);font-size:14px;font-weight:600;opacity:.55}
+.strip span.on{background:var(--yel);color:var(--on);opacity:1}
+.strip span.done{opacity:.85}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;margin-top:16px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:12px;color:var(--mut);font-weight:600}
+td.r,th.r{text-align:right}
+.big{font:800 clamp(40px,7vw,96px)/1 "Inter Tight",sans-serif}
+.scroll{overflow-x:auto}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:9;max-width:calc(100% - 32px)}
+.confirm{border:2.5px solid var(--ink);border-radius:14px;padding:12px 14px;background:color-mix(in srgb,var(--yel) 30%,var(--paper));margin-top:12px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+</style>
+</head>
+<body>
+<main id="app"><p class="mut">Memuat…</p></main>
+<script src="../data.js"></script>
+<script>
+{
+var SERVER_URL = "";   // the same Apps Script address as in ../team.js; see ../README.md
+if (!SERVER_URL && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]api=1/.test(location.search)) SERVER_URL = "/api";
+const D = window.GAME_DATA, app = document.getElementById("app");
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const brief = id => D.briefs.find(b => b.id === id) || {brand:id};
+const NAMES = {join:"Menunggu mahasiswa", bid:"Pitch", pj:"Juri pitch", shop:"Riset", write:"Menulis", review:"Juri artikel", report:"Laporan", email:"Email klien", final:"Selesai"};
+const FLOW = [["join",0]].concat(["bid","pj","shop","write","review","report"].map(t => [t,1]), ["bid","pj","shop","write","review","report"].map(t => [t,2]), ["email","shop","write","review","report"].map(t => [t,3]), [["final",3]]);
+let A = {kode: "", cls: null, d: null, offset: 0, poll: null, proj: false, confirm: false};
+try { A.kode = sessionStorage.getItem("ak-dosen") || ""; } catch (e) {}
+function toast(m){ const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2800); }
+function call(action, params){
+  if (!SERVER_URL) return Promise.reject(new Error("Alamat server belum diisi."));
+  params = Object.assign({kodeDosen: A.kode}, params || {});
+  return fetch(SERVER_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action, params})}).then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.error || "Server bermasalah."); return j.data; });
+}
+const fail = e => toast(e.message);
+
+function vLogin(){
+  app.innerHTML = `<div class="card" style="max-width:480px;margin:40px auto"><h1 style="font-size:30px">Agensi Kata · Dosen</h1>
+   ${SERVER_URL ? "" : '<p class="mut">Alamat server belum diisi. Isi <b>SERVER_URL</b> di berkas ini dan di <code>team.js</code> (lihat README).</p>'}
+   <label for="kd">Kode dosen</label><input id="kd" type="password" autocomplete="current-password"><p><button class="btn" id="in" ${SERVER_URL ? "" : "disabled"}>Masuk</button></p></div>`;
+  document.getElementById("in").onclick = () => { A.kode = document.getElementById("kd").value.trim(); call("classes").then(list => { try { sessionStorage.setItem("ak-dosen", A.kode); } catch (e) {} vClasses(list); }).catch(fail); };
+}
+function vClasses(list){
+  clearInterval(A.poll); A.cls = null;
+  app.innerHTML = `<h1 style="font-size:32px">Kelas Agensi Kata</h1>
+   <div class="grid"><div class="card"><h2 style="font-size:22px">Buat kelas baru</h2>
+    <label for="kc">Kode kelas (opsional)</label><input id="kc" placeholder="contoh: UAS-SEO" style="text-transform:uppercase">
+    <label>Nama 5 agensi mahasiswa</label>${[0,1,2,3,4].map(i => `<input data-ag="${i}" placeholder="Agensi ${i + 1}" style="margin-bottom:8px">`).join("")}
+    <p><button class="btn" id="mk">Buat kelas</button></p></div>
+    <div class="card"><h2 style="font-size:22px">Kelas yang ada</h2>${list.length ? `<table><tr><th>Kode</th><th>Tahap</th><th class="r">Mahasiswa</th><th></th></tr>${list.map(c => `<tr><td><b>${esc(c.kode)}</b></td><td>${c.ronde ? "Ronde " + c.ronde + " · " : ""}${esc(NAMES[c.tahap] || c.tahap)}</td><td class="r num">${c.siswa}</td><td class="r"><button class="btn ghost" data-open="${esc(c.kode)}" style="min-height:40px">Buka</button></td></tr>`).join("")}</table>` : '<p class="mut">Belum ada kelas.</p>'}</div></div>`;
+  document.getElementById("mk").onclick = () => {
+    const ag = [...app.querySelectorAll("[data-ag]")].map(i => i.value.trim()).filter(Boolean);
+    call("createClass", {kode: document.getElementById("kc").value.trim(), agensi: ag}).then(r => openClass(r.kode)).catch(fail);
+  };
+  app.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openClass(b.dataset.open));
+}
+function openClass(kode){ A.cls = kode; A.confirm = false; refresh(true); clearInterval(A.poll); A.poll = setInterval(() => { if (!document.hidden) refresh(false); }, 5000); }
+function refresh(force){
+  call("dash", {kode: A.cls}).then(d => { A.offset = 0; const changed = !A.d || A.d.kelas.tahap !== d.kelas.tahap || A.d.kelas.ronde !== d.kelas.ronde; A.d = d; if (force || changed || (!A.confirm && !A.hold)) render(); }).catch(fail);
+}
+setInterval(() => { const el = document.getElementById("tmr"); if (!el || !A.d) return; const s = A.d.kelas.sampai; if (!s) { el.textContent = "–"; return; } const left = Math.floor((Date.parse(s) - Date.now()) / 1000); el.textContent = left < 0 ? "Waktu habis" : String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0"); el.style.color = left < 0 ? "#d9381e" : ""; }, 1000);
+
+function stepIndex(k){ return FLOW.findIndex(f => f[0] === k.tahap && (f[1] === k.ronde || (k.tahap === "join"))); }
+function render(){
+  const d = A.d, k = d.kelas, i = stepIndex(k), nxt = FLOW[i + 1];
+  const papan = d.agensi.slice().sort((a, b) => b.kas - a.kas);
+  if (A.proj) {
+    app.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h1 style="font-size:clamp(28px,4vw,48px)">${k.ronde ? "Ronde " + k.ronde + " · " : ""}${esc(NAMES[k.tahap])}</h1><button class="btn ghost" id="pj">Tutup tampilan proyektor</button></div>
+     <p class="big num" id="tmr" style="margin:20px 0"></p><p class="mut" style="font-size:20px">Kode kelas: <b>${esc(k.kode)}</b> · bertliussaza.me/lab/agensi-kata/</p>
+     <ol style="list-style:none;padding:0;margin:20px 0 0;font-size:clamp(20px,2.4vw,30px)">${papan.map((a, n) => `<li style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:2px solid var(--rule)"><span><b>${n + 1}.</b> ${esc(a.agensi)}</span><span class="num">Rp${a.kas.toFixed(1).replace(".", ",")} jt</span></li>`).join("")}</ol>`;
+    document.getElementById("pj").onclick = () => { A.proj = false; render(); };
+    return;
+  }
+  const ro = Math.max(1, k.ronde);
+  app.innerHTML = `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><div><h1 style="font-size:30px">Kelas ${esc(k.kode)}</h1><p class="mut" style="margin:4px 0 0">Mahasiswa masuk di bertliussaza.me/lab/agensi-kata/ → Main tim di kelas → kode <b>${esc(k.kode)}</b></p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="proj">Tampilan proyektor</button><button class="btn ghost" id="back">Semua kelas</button></div></div>
+   <div class="strip">${FLOW.map((f, n) => `<span class="${n === i ? "on" : n < i ? "done" : ""}">${f[1] ? "R" + f[1] + " " : ""}${NAMES[f[0]]}</span>`).join("")}</div>
+   <div class="card"><div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center"><div><p class="mut" style="margin:0">Sekarang</p><h2 style="font-size:28px">${k.ronde ? "Ronde " + k.ronde + " · " : ""}${esc(NAMES[k.tahap])}</h2>${k.klien[ro] && k.tahap !== "join" ? `<p class="mut" style="margin:4px 0 0">Klien: ${k.klien[ro].map(c => esc(brief(c).brand)).join(" · ")}</p>` : ""}</div>
+     <div style="text-align:right"><p class="mut" style="margin:0">Sisa waktu</p><p class="num" id="tmr" style="font:800 34px 'Inter Tight',sans-serif;margin:0">–</p></div></div>
+     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">${nxt ? `<button class="btn" id="nx">Tutup tahap ini → ${nxt[1] && nxt[1] !== k.ronde ? "Ronde " + nxt[1] + " · " : ""}${esc(NAMES[nxt[0]])}</button>` : ""}${k.sampai ? '<button class="btn ghost" id="ext">+2 menit</button>' : ""}${k.tahap === "final" ? '<button class="btn ghost" id="exp">Ekspor nilai dan tulisan</button>' : ""}</div>
+     ${A.confirm ? `<div class="confirm"><b>Yakin menutup tahap ${esc(NAMES[k.tahap])}?</b> ${({pj:"Penawaran akan dialokasikan ke klien.", write:"Semua draf dikirim apa adanya dan juri dibagikan.", review:"Laporan ronde ini dihitung dari nilai yang sudah masuk."})[k.tahap] || "Mahasiswa pindah ke tahap berikutnya."}<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="yes">Ya, lanjut</button><button class="btn ghost" id="no">Batal</button></div></div>` : ""}
+     <div id="expbox"></div></div>
+   ${d.nilai ? gradesTable(d.nilai) : ""}
+   <div class="grid">${d.agensi.map(a => agencyCard(a, k, ro)).join("")}</div>`;
+  document.getElementById("proj").onclick = () => { A.proj = true; render(); };
+  document.getElementById("back").onclick = () => call("classes").then(vClasses).catch(fail);
+  const nx = document.getElementById("nx"); if (nx) nx.onclick = () => { A.confirm = true; render(); };
+  const yes = document.getElementById("yes"); if (yes) yes.onclick = () => { yes.disabled = true; call("next", {kode: k.kode}).then(() => { A.confirm = false; refresh(true); }).catch(e => { A.confirm = false; fail(e); render(); }); };
+  const no = document.getElementById("no"); if (no) no.onclick = () => { A.confirm = false; render(); };
+  const ext = document.getElementById("ext"); if (ext) ext.onclick = () => call("extend", {kode: k.kode, menit: 2}).then(() => refresh(false)).catch(fail);
+  const exp = document.getElementById("exp"); if (exp) exp.onclick = () => call("export", {kode: k.kode}).then(showExport).catch(fail);
+}
+function agencyCard(a, k, ro){
+  const al = a.alokasi[ro >= 3 ? 2 : ro], h = a.hasil[ro];
+  const col = k.tahap === "pj" ? "Juri pitch" : k.tahap === "write" ? "Kata" : k.tahap === "review" ? "Dinilai" : "";
+  return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><h3 style="font-size:20px">${esc(a.agensi)}</h3><span class="num" style="font-weight:700">Rp${a.kas.toFixed(1).replace(".", ",")} jt · rep ${a.rep}</span></div>
+   <p class="mut" style="margin:4px 0 8px;font-size:14px">${k.tahap === "bid" ? (a.tawaran ? '<span class="tag" style="background:var(--lime)">Penawaran masuk</span>' : '<span class="tag" style="background:var(--yel)">Belum menawar</span>') + " · lead: " + esc(a.lead) : al ? "Klien: <b>" + esc(brief(al.client).brand) + "</b>" + (al.lost ? " · kalah tender" : al.none ? " · tidak menawar" : "") + (al.pitch ? " · pitch " + al.pitch : "") : "lead: " + esc(a.lead)}${h ? " · KPI " + Math.round(h.att * 100) + "% · kepuasan " + h.sat + "%" : ""}${a.email && ro === 3 ? " · email: " + esc(a.email.subj) : ""}</p>
+   <table><tr><th>Anggota</th>${col ? `<th class="r">${col}</th>` : ""}${k.tahap === "write" ? '<th class="r">Selesai</th><th>AI</th>' : ""}</tr>${a.anggota.map(m => `<tr><td>${esc(m.nama)}</td>${k.tahap === "pj" ? `<td class="r num">${m.pitchVote}</td>` : k.tahap === "write" ? `<td class="r num" style="color:${m.kata >= 300 ? "inherit" : "#c2410c"}">${m.kata}</td><td class="r">${m.kirim ? "✓" : ""}</td><td style="font-size:12px">${esc(m.ai)}</td>` : k.tahap === "review" ? `<td class="r num">${m.dinilai}/${m.juri}</td>` : ""}</tr>`).join("") || `<tr><td class="mut">Belum ada anggota</td></tr>`}</table></div>`;
+}
+function gradesTable(g){
+  return `<div class="card" style="margin-top:16px"><h2 style="font-size:22px">Nilai akhir</h2><div class="scroll"><table><tr><th>Nama</th><th>Agensi</th><th class="r">SEO</th><th class="r">Juri</th><th class="r">Pitch</th><th class="r">Perbaikan</th><th class="r">Kredibilitas</th><th class="r">Individu</th><th class="r">Tim</th><th class="r">Akhir</th></tr>
+   ${g.slice().sort((a, b) => b.akhir - a.akhir).map(x => `<tr><td>${esc(x.nama)}</td><td>${esc(x.agensi)}</td><td class="r num">${x.seo}</td><td class="r num">${x.copy}</td><td class="r num">${x.pitch == null ? "–" : x.pitch}</td><td class="r num">${x.perbaikan}</td><td class="r num">${x.kredibilitas}</td><td class="r num">${x.individu}</td><td class="r num">${x.tim}</td><td class="r num"><b>${x.akhir}</b></td></tr>`).join("")}</table></div></div>`;
+}
+function csv(rows){ return rows.map(r => r.map(v => { v = String(v == null ? "" : v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(",")).join("\n"); }
+function showExport(x){
+  A.hold = true;
+  const g = csv([["nama","agensi","seo","juri","pitch","perbaikan","kredibilitas","individu","tim","akhir"]].concat(x.nilai.map(n => [n.nama, n.agensi, n.seo, n.copy, n.pitch == null ? "" : n.pitch, n.perbaikan, n.kredibilitas, n.individu, n.tim, n.akhir])));
+  const t = csv([["ronde","nama","agensi","klien","kata kunci","judul","meta","artikel","faq tanya","faq jawab","cta","deklarasi AI"]].concat(x.tulisan.map(p => [p.ronde, p.nama, p.agensi, p.klien, p.post.kw, p.post.title, p.post.meta, p.post.body, p.post.faqQ, p.post.faqA, p.post.cta, p.ai])));
+  const box = document.getElementById("expbox");
+  const blk = (id, title, text, file) => `<div style="margin-top:14px"><b>${title}</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"><button class="btn ghost" data-copy="${id}">Copy semua teks</button><a class="btn ghost" style="display:inline-flex;align-items:center;text-decoration:none" download="${file}" href="data:text/csv;charset=utf-8,${encodeURIComponent("﻿" + text)}">Unduh CSV</a></div><textarea id="${id}" readonly style="min-height:120px;font-size:12px">${esc(text)}</textarea></div>`;
+  box.innerHTML = blk("eg", "Nilai (" + x.nilai.length + " mahasiswa)", g, "agensi-kata-nilai.csv") + blk("et", "Semua tulisan (" + x.tulisan.length + ")", t, "agensi-kata-tulisan.csv");
+  box.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => { const ta = document.getElementById(b.dataset.copy); ta.select(); (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).then(() => toast("Tersalin.")).catch(() => { try { document.execCommand("copy"); toast("Tersalin."); } catch (e) { toast("Pilih teks lalu salin manual."); } }); });
+}
+if (A.kode && SERVER_URL) call("classes").then(vClasses).catch(() => vLogin()); else vLogin();
+}
+</script>
+</body>
+</html>

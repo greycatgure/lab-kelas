@@ -1,6 +1,5 @@
 // Scoring engine: SEO score (S), simulated peer copy score (Q), ranking, funnel metrics, KPI, client email.
-(function(){
-const D = window.GAME_DATA;
+var ENGINE = (function(){
 const E = {};
 E.rng = function(seed){ let s = seed >>> 0 || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; };
 const low = s => (s || "").toLowerCase();
@@ -83,6 +82,14 @@ E.peerScore = function(post, brief, seo, research, rand, request){
   return {Q:Math.round(clamp(avg * 20, 20, 98)), crit, snippet:clamp(snip, 0.6, 1.4)};
 };
 
+// Snippet factor (CTR multiplier 0.6–1.4) from the title, meta and how persuasive the judges found the copy.
+E.snippet = function(post, pers){
+  const t = low(post.title), m = low(post.meta);
+  const v = 0.8 + (/\d/.test(t) ? 0.1 : 0) + (/(kamu|anda|cara|kenapa|tips|panduan)/.test(t) ? 0.1 : 0) + ((post.meta || "").length >= 100 ? 0.1 : 0) + (/(coba|pesan|lihat|cek|temukan|dapatkan|yuk)/.test(m) ? 0.15 : 0) + (pers - 3) * 0.08;
+  return clamp(v, 0.6, 1.4);
+};
+E.hasCTA = post => (post.cta || "").trim().split(/\s+/).filter(Boolean).length >= 3;
+E.words = words;
 E.researchScore = r => (r.kw ? 35 : 0) + (r.serp ? 25 : 0) + (r.paa ? 20 : 0) + (r.aud ? 20 : 0);
 E.ctrCurve = [0.28, 0.15, 0.11, 0.08, 0.06, 0.05, 0.04, 0.03, 0.025, 0.02];
 E.vis = p => p <= 10 ? 1 - (p - 1) * 0.045 : 0.06;
@@ -169,5 +176,7 @@ E.pitchRubric = function(t, b){
   ].map(([name, ok]) => ({name, ok}));
   return {score:checks.filter(c => c.ok).length * 20, checks};
 };
-window.ENGINE = E;
+return E;
 })();
+if (typeof window !== "undefined") window.ENGINE = ENGINE;
+if (typeof module !== "undefined" && module.exports) module.exports = ENGINE;

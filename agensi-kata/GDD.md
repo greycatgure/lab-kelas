@@ -11,8 +11,10 @@ Two modes share one engine (`engine.js`) and one set of clients (`data.js`):
 | **Latihan sendiri** (single play) | Any student, any time | The student is writer and account lead; teammates, 4 rival agencies and the judges are simulated | The student's device (`localStorage`) |
 | **Main tim** (team play) | One class, 20 students, 5 agencies of 4 | The lecturer opens and closes each phase; all judging is done by students | Google Sheet through Apps Script, like Agensi Pemasaran |
 
-Single play is live. This document fixes the rules for team play before it is
-built. Open points are marked **[decide]**.
+Both modes are built. Decisions taken on 4 Dec 2026: absolute team score;
+AI allowed for research if declared (each student fills a declaration field);
+agencies are the students' own, entered by the lecturer when creating the
+class; one class of 20 (5 agencies of 4).
 
 ## 1. Session (team play, 150 minutes)
 
@@ -69,7 +71,7 @@ Phase times (lecturer can extend any phase):
 - **Minimum 300 words** (article + FAQ answer). Below that the SEO score is cut
   in proportion.
 - Pasting and dropping text are blocked in the writing boxes. AI is not used
-  during writing; research may use AI if declared **[decide: keep]**.
+  during writing; research may use AI if declared in the field under the editor.
 - A live SEO check and a Google preview update while typing.
 - Round 3 revises the same post; the round-2 version is kept for comparison.
 
@@ -144,9 +146,9 @@ Two agencies for the same client can get different emails.
 | Client satisfaction (capped at 100) | 40% |
 | Final rank: 1st 100, then −10 per place (5th = 60) | 20% |
 
-Team score is absolute, so a strong writer can reach 80+ on any team
-**[decide: confirm absolute, not relative]**. A strong team adds about
-5–8 points.
+Team score is absolute, so a strong writer can reach 80+ on any team. A
+strong team adds about 5–8 points. A student who never leads a pitch has the
+pitch's 5% added to the copy score (40%).
 
 ## 8. Team play: what gets built
 
@@ -165,9 +167,6 @@ Team score is absolute, so a strong writer can reach 80+ on any team
 - Tablet first: one working card per phase, 44 px targets, the writing boxes
   sit above the on-screen keyboard.
 
-## 9. Open points
+## 9. Later
 
-1. Confirm the absolute team score (section 7).
-2. AI during research: allowed if declared, or not at all?
-3. Agencies: does the lecturer form them, or do students choose?
-4. What happens if a class has 18 or 22 students (agencies of 3 or 5)?
+- Classes that are not 20 students (agencies of 3 or 5).

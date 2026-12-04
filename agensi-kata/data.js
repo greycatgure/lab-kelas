@@ -1,6 +1,6 @@
 // Client briefs, research data and simulated agencies for the SEO & Copywriting agency game.
 // All brands are fictional.
-window.GAME_DATA = {
+var GAME_DATA = {
   rivals: ["Kata Kunci Co.", "Rangkai Digital", "Tinta Agency", "Pena & Piksel"],
   briefs: [
     {id:"kopi", type:"launch", brand:"Kopi Rimba", sector:"Kedai kopi baru",
@@ -108,3 +108,5 @@ window.GAME_DATA = {
   benefits: {kopi:["tempat nugas dengan wifi kencang","tidak pernah kehabisan colokan"], laundry:["cucian bersih dalam sehari","antar jemput gratis"], refill:["isi ulang yang lebih hemat dari sachet","cara mudah mengurangi sampah"], glowlab:["penjelasan jujur soal kandungan","fakta BPOM yang bisa kamu cek"], catering:["masakan rumahan dengan bahan segar","menu berganti setiap minggu"], songket:["songket yang bisa dipakai sehari-hari","motif dengan cerita di baliknya"], hampers:["hampers cantik siap kirim","kue kering buatan rumah"], antarin:["syarat promo yang jelas","kompensasi untuk yang dirugikan"]},
   pains: {kopi:"bingung cari tempat nugas yang nyaman", laundry:"kehabisan baju bersih di tengah minggu", refill:"melihat tumpukan sachet di tempat sampah", glowlab:"ragu memakai skincare setelah membaca berita", catering:"tidak sempat memasak setelah pulang kerja", songket:"merasa songket hanya untuk acara orang tua", hampers:"bingung memilih hadiah Lebaran", antarin:"merasa tertipu oleh promo"}
 };
+if (typeof window !== "undefined") window.GAME_DATA = GAME_DATA;
+if (typeof module !== "undefined" && module.exports) module.exports = GAME_DATA;

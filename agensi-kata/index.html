@@ -186,7 +186,7 @@ function bar(){
   document.getElementById("budget").textContent = S.phase === "start" ? "" : "Kas Rp" + fmt(S.money, 1) + " jt";
 }
 setInterval(() => {
-  const el = document.getElementById("timer"); if (!S) return;
+  const el = document.getElementById("timer"); if (!S || window.TEAM_ON) return;
   const m = S.round === 3 && S.phase === "write" ? 15 : S.round === 3 && S.phase === "shop" ? 3 : TIMES[S.phase];
   if (!m) { el.textContent = ""; return; }
   const left = m * 60 - Math.floor((Date.now() - S.phaseStart) / 1000);
@@ -201,7 +201,7 @@ function vStart(){
    <div class="card" style="margin-top:16px;box-shadow:4px 4px 0 var(--ink)"><h3 style="font-size:20px">Latihan sendiri</h3><p style="margin:6px 0 0;font-size:15px">Main kapan saja tanpa menunggu kelas. Kamu menjadi penulis sekaligus account lead; rekan tim, empat agensi pesaing, dan juri anonim disimulasikan. Progres tersimpan di perangkat ini.</p>
    <div class="field"><label for="tn">Nama agensimu</label><input id="tn" maxlength="30" placeholder="contoh: Huruf Kapital" value="${esc(S.team)}"></div>
    <button class="btn" id="go">Mulai latihan</button></div>
-   <div class="card" style="margin-top:14px;box-shadow:none;opacity:.8"><h3 style="font-size:20px">Main tim di kelas</h3><p style="margin:6px 0 0;font-size:15px">Lima agensi, satu kelas, dipandu dosen dengan kode kelas. Segera hadir.</p></div></div>
+   <div class="card" style="margin-top:14px;box-shadow:4px 4px 0 var(--ink)"><h3 style="font-size:20px">Main tim di kelas</h3><p style="margin:6px 0 0;font-size:15px">Agensimu bersaing dengan agensi lain di kelas. Dosen membuka setiap tahap; kamu masuk dengan kode kelas dari dosen.</p><button class="btn ghost" id="team" style="margin-top:12px">Masuk dengan kode kelas</button></div></div>
    <ol class="flow">
     <li><b>1</b><span><strong>Pitch.</strong> Pilih klien, tawarkan harga, tulis satu kalimat pitch. Tiap klien hanya menerima 2 agensi.</span></li>
     <li><b>2</b><span><strong>Riset.</strong> Beli data kata kunci, snapshot Google, pertanyaan pencari, atau insight audiens dari kas tim.</span></li>
@@ -210,6 +210,7 @@ function vStart(){
     <li><b>5</b><span><strong>Laporan.</strong> Posisi, tayangan, klik, CTR, konversi, dan alasannya. Ronde 3: klien membalas email dan meminta perbaikan.</span></li>
    </ol></div>`;
   document.getElementById("go").onclick = () => { S.team = document.getElementById("tn").value.trim() || "Agensi Kamu"; startRound(); };
+  document.getElementById("team").onclick = () => window.TeamPlay && window.TeamPlay.open();
 }
 function startRound(){
   const ids = S.round === 1 ? S.order.slice(0, 2) : S.order.slice(2, 4);
@@ -323,13 +324,7 @@ function vWrite(){
    </div>
    <aside class="check card"><h3 style="font-size:19px">Cek SEO</h3><p class="mut" style="margin:4px 0 0;font-size:14px">Seperti Rank Math. Skor akhir juga dipengaruhi penilaian juri anonim.</p><div id="chk"></div>
     <div class="serp" id="prev"></div>${researchPanels(b, c.research).replace('class="shop"', 'style="display:grid;gap:10px;margin-top:12px"')}</aside></div>`;
-  const upd = () => {
-    const s = E.seoScore(p, b, c.research);
-    document.getElementById("chk").innerHTML = `<p style="margin:10px 0 0;font:800 28px 'Inter Tight',sans-serif">${s.score}<span style="font-size:15px" class="mut"> /100</span></p><ul>${s.checks.map(x => `<li><b style="background:${x.ok ? "var(--lime)" : x.pts > 0 ? "var(--yel)" : "var(--paper)"}">${x.ok ? "✓" : x.pts < 0 ? "!" : ""}</b><span>${esc(x.name)}${x.ok ? "" : `<br><span class="mut">${esc(x.tip)}</span>`}</span></li>`).join("")}</ul><p class="mut" style="font-size:13px;margin:6px 0 0">${s.words} kata${s.words < 300 ? " · artikel di bawah 300 kata dinilai kurang lengkap" : ""}</p>`;
-    document.getElementById("prev").innerHTML = `<div class="u">${esc(b.brand.toLowerCase().replace(/\s+/g, ""))}.id › blog</div><div class="t">${esc(p.title || "Judul SEO kamu")}</div><div class="d">${esc(p.meta || "Meta description muncul di sini.")}</div>`;
-    const cnt = (k, a, z) => { const el = document.getElementById("c-" + k), n = k === "body" ? E.parseBody(p.body).text.split(/\s+/).filter(Boolean).length : (p[k] || "").length; el.textContent = n + (k === "body" ? " kata" : " karakter"); el.classList.toggle("bad", k !== "body" && n > 0 && (n < a || n > z)); };
-    cnt("title", 30, 60); cnt("meta", 120, 160); cnt("body", 0, 1e9);
-  };
+  const upd = liveCheck(p, b, c.research);
   app.querySelectorAll("[data-k]").forEach(el => el.oninput = () => { p[el.dataset.k] = el.value; save(); upd(); });
   const ed = app.querySelector(".editor");
   ["paste", "drop"].forEach(ev => ed.addEventListener(ev, e => { e.preventDefault(); toast("Menempel teks dinonaktifkan. Tulis sendiri, ya."); }));
@@ -341,6 +336,15 @@ function vWrite(){
     go("review");
   };
   upd();
+}
+function liveCheck(p, b, research){
+  return () => {
+    const s = E.seoScore(p, b, research);
+    document.getElementById("chk").innerHTML = `<p style="margin:10px 0 0;font:800 28px 'Inter Tight',sans-serif">${s.score}<span style="font-size:15px" class="mut"> /100</span></p><ul>${s.checks.map(x => `<li><b style="background:${x.ok ? "var(--lime)" : x.pts > 0 ? "var(--yel)" : "var(--paper)"}">${x.ok ? "✓" : x.pts < 0 ? "!" : ""}</b><span>${esc(x.name)}${x.ok ? "" : `<br><span class="mut">${esc(x.tip)}</span>`}</span></li>`).join("")}</ul><p class="mut" style="font-size:13px;margin:6px 0 0">${s.words} kata${s.words < 300 ? " · artikel di bawah 300 kata dinilai kurang lengkap" : ""}</p>`;
+    document.getElementById("prev").innerHTML = `<div class="u">${esc(b.brand.toLowerCase().replace(/\s+/g, ""))}.id › blog</div><div class="t">${esc(p.title || "Judul SEO kamu")}</div><div class="d">${esc(p.meta || "Meta description muncul di sini.")}</div>`;
+    const cnt = (k, a, z) => { const el = document.getElementById("c-" + k), n = k === "body" ? E.parseBody(p.body).text.split(/\s+/).filter(Boolean).length : (p[k] || "").length; el.textContent = n + (k === "body" ? " kata" : " karakter"); el.classList.toggle("bad", k !== "body" && n > 0 && (n < a || n > z)); };
+    cnt("title", 30, 60); cnt("meta", 120, 160); cnt("body", 0, 1e9);
+  };
 }
 function example100(){
   const X = window.EXAMPLE_100, b = brief(X.brief), s = E.seoScore(X.post, b, X.research), P = E.parseBody(X.post.body);
@@ -495,12 +499,15 @@ function vFinal(){
 }
 
 function render(){
+  if (window.TEAM_ON) return;
   bar();
   ({start:vStart, bid:vBid, pj:vPj, shop:vShop, write:vWrite, review:vReview, result:vResult, email:vEmail, final:vFinal})[S.phase]();
 }
 if (!load()) newGame();
+window.AK = {esc, fmt, pct, toast, brief, researchPanels, example100, FIELDS, liveCheck, reasons, home: () => { window.TEAM_ON = false; render(); }};
 render();
 }
 </script>
+<script src="team.js"></script>
 </body>
 </html>
