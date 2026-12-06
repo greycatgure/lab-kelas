@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruang Mesin — Kesekretariatan 2</title>
+<meta name="description" content="Simulasi setahun mengurus mesin kantor: membaca volume pekerjaan, membandingkan beli, sewa, dan jasa luar, menghitung biaya total, dan menimbang risikonya.">
+<style>
+/* =========================================================
+   RUANG MESIN — setahun mengurus mesin kantor
+   Sekeluarga dengan Meja Sekretaris dan Laci Kas Kecil.
+   ========================================================= */
+:root{
+  --paper:#F1F2EC; --card:#FBFBF7; --ink:#17202B; --ink-soft:#4A5563; --rule:#CDD1C2;
+  --amber:#9A5B13; --amber-dk:#7A470D; --good:#2E6B45; --bad:#A32020; --info:#2547C8; --desk:#C9A578; --desk-dk:#8C6A3F;
+  --sans:"Arial Narrow","Helvetica Neue Condensed","Liberation Sans Narrow",system-ui,sans-serif;
+  --serif:Georgia,"Iowan Old Style","Palatino Linotype",serif;
+  --mono:ui-monospace,"SFMono-Regular","Consolas","Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--paper); color:var(--ink); font-family:var(--serif); font-size:17px; line-height:1.6; -webkit-text-size-adjust:100%}
+h1,h2,h3,h4{font-family:var(--sans); letter-spacing:-.01em; font-weight:700; line-height:1.1}
+h1{font-size:2.3rem;margin:0}
+h2{font-size:1.6rem;margin:0 0 6px}
+h3{font-size:1.1rem;margin:18px 0 6px}
+p{margin:0 0 .85em; max-width:66ch}
+:focus-visible{outline:3px solid var(--amber); outline-offset:2px}
+
+header.top{background:var(--ink); color:#E7EAE2; padding:12px 18px; display:flex; flex-wrap:wrap; gap:12px 22px; align-items:center; justify-content:space-between}
+.wm{font-family:var(--sans); font-size:1.25rem; line-height:1}
+.wm span{display:block; font-family:var(--mono); font-size:.66rem; color:#9AA69B; margin-top:4px}
+.hud{display:flex; gap:16px; flex-wrap:wrap; font-family:var(--sans); font-size:.86rem}
+.hud div{display:flex; flex-direction:column; line-height:1.15}
+.hud small{font-family:var(--mono); font-size:.64rem; color:#9AA69B; text-transform:uppercase; letter-spacing:.04em}
+.hud b{font-size:1.1rem; color:#fff}
+.hud b.no{color:#F28B82}
+.hud .sp{display:flex; gap:4px; align-items:center}
+.hud .sp i{display:inline-block; width:22px; height:26px; border-radius:2px; background:#2C3C4E; border:1px solid #3A4C60; font-style:normal; font-family:var(--mono); font-size:.62rem; color:#7E8A80; text-align:center; line-height:26px}
+.hud .sp i.on{background:var(--bad); border-color:#F28B82; color:#fff}
+.bar{width:96px; height:8px; background:#0E151D; border-radius:99px; overflow:hidden; margin-top:3px}
+.bar i{display:block; height:100%; transition:width .5s, background .5s}
+.tools{display:flex; gap:6px; flex-wrap:wrap}
+.tools button{background:none; border:1px solid #3A4C60; color:#C9D0C6; font-family:var(--sans); font-size:.86rem; padding:7px 11px; border-radius:3px; cursor:pointer; min-height:36px}
+.tools button:hover{background:#22303F; color:#fff}
+
+main{max-width:1060px; margin:0 auto; padding:20px 16px 80px}
+.dayband{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; gap:10px; flex-wrap:wrap}
+.dayband h2{margin:0}
+.dayband .q{font-family:var(--mono); font-size:.78rem; color:var(--ink-soft)}
+
+/* ---------- ruangan ---------- */
+.office{position:relative; height:250px; border-radius:6px; overflow:hidden; margin-bottom:14px; border:1px solid var(--rule);
+  background:linear-gradient(180deg,#E9EDE4 0,#E9EDE4 62%,var(--desk) 62%,var(--desk) 100%)}
+.office .win{position:absolute; top:22px; left:24px; width:110px; height:80px; background:linear-gradient(180deg,#CFE3EE,#E8F2F7); border:4px solid #fff; box-shadow:0 0 0 1px var(--rule)}
+.office .cal{position:absolute; top:22px; right:24px; width:62px; background:#fff; border:1px solid var(--rule); text-align:center; font-family:var(--sans); box-shadow:2px 2px 0 rgba(0,0,0,.06)}
+.office .cal b{display:block; background:var(--bad); color:#fff; font-size:.7rem; padding:2px 0}
+.office .cal span{display:block; font-size:1.3rem; padding:2px 0 4px}
+.office .desk{position:absolute; left:0; right:0; bottom:0; height:38%; background:linear-gradient(180deg,var(--desk),var(--desk-dk))}
+.office .mesin{position:absolute; bottom:36%; right:110px; width:120px}
+.office .mesin svg{display:block}
+.npc{position:absolute; bottom:34px; left:30%; width:120px; text-align:center; animation:masuk .6s cubic-bezier(.2,.8,.3,1) both}
+.npc svg{display:block; margin:0 auto; animation:napas 3.2s ease-in-out infinite}
+.npc .nm{font-family:var(--sans); font-size:.82rem; background:var(--ink); color:#fff; display:inline-block; padding:1px 8px; border-radius:99px; margin-top:-4px; position:relative}
+.bubble{position:absolute; bottom:120px; left:calc(30% + 126px); right:16px; max-width:430px; background:#fff; border:2px solid var(--ink); border-radius:12px; padding:10px 13px;
+  font-size:.95rem; line-height:1.45; box-shadow:3px 3px 0 var(--ink); animation:muncul .3s .35s both}
+.bubble:before{content:""; position:absolute; left:-12px; bottom:18px; border:6px solid transparent; border-right-color:var(--ink); border-right-width:12px; border-left:0}
+.bubble .peran{display:block; font-family:var(--mono); font-size:.66rem; color:var(--ink-soft); margin-bottom:2px}
+@keyframes masuk{from{transform:translateX(160%); opacity:0} to{transform:none; opacity:1}}
+@keyframes napas{0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)}}
+@keyframes muncul{from{opacity:0; transform:scale(.85)} to{opacity:1; transform:none}}
+.stamp{position:absolute; top:34%; left:50%; z-index:5; font-family:var(--sans); font-size:2.1rem; font-weight:700; letter-spacing:.08em; padding:6px 18px; border:5px solid currentColor; border-radius:6px;
+  transform:translate(-50%,-50%) rotate(-12deg); animation:capp .5s cubic-bezier(.2,1.4,.4,1) both; background:rgba(255,255,255,.85); pointer-events:none; white-space:nowrap}
+.stamp.ok{color:var(--good)} .stamp.no{color:var(--bad)} .stamp.mid{color:var(--amber)}
+@keyframes capp{0%{transform:translate(-50%,-50%) scale(3) rotate(-22deg); opacity:0} 70%{opacity:1} 100%{transform:translate(-50%,-50%) scale(1) rotate(-12deg); opacity:1}}
+
+/* ---------- kartu & tombol ---------- */
+.card{background:var(--card); border:1px solid var(--rule); border-radius:5px; padding:14px 16px; margin-bottom:14px}
+.card>h3:first-child{margin-top:0}
+.hint{font-family:var(--mono); font-size:.74rem; color:var(--ink-soft); margin:-2px 0 10px}
+ul.how{padding-left:20px; margin:0 0 12px; font-size:.95rem}
+ul.how li{margin:4px 0}
+.btn{font-family:var(--sans); font-size:1rem; background:var(--ink); color:#fff; border:0; padding:10px 18px; border-radius:3px; cursor:pointer; min-height:44px}
+.btn:hover{background:#0E151D}
+.btn.amb{background:var(--amber)} .btn.amb:hover{background:var(--amber-dk)}
+.btn.no{background:var(--bad)}
+.btn.ghost{background:none; color:var(--ink); border:1px solid var(--ink)}
+.btn.ghost:hover{background:#E6E9DC}
+.btn:disabled{opacity:.42; cursor:not-allowed}
+.row{display:flex; gap:9px; flex-wrap:wrap; align-items:center; margin:10px 0 4px}
+label.fl{display:block; font-family:var(--sans); font-size:.95rem; margin:10px 0 4px}
+input[type=text],input.num{width:100%; font-family:var(--mono); font-size:1.05rem; padding:10px; border:1px solid var(--rule); border-radius:3px; background:#FFFEF7; min-height:44px}
+input[type=text].nama{font-family:var(--serif)}
+textarea{width:100%; font-family:var(--serif); font-size:1rem; line-height:1.55; padding:10px; border:1px solid var(--rule); border-radius:3px; background:#FFFEF7}
+.rp-note{font-family:var(--serif); font-style:italic; font-size:.84rem; color:var(--ink-soft); min-height:1.2em; margin-top:3px}
+
+/* pilihan tombol */
+.pilih{display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.pilih button{text-align:left; background:#fff; border:2px solid var(--rule); border-radius:5px; padding:10px 12px; cursor:pointer; font-family:var(--serif); font-size:.95rem; min-height:48px; color:var(--ink)}
+.pilih button b{display:block; font-family:var(--sans); font-size:1.02rem}
+.pilih button small{display:block; color:var(--ink-soft); font-size:.82rem}
+.pilih button[aria-pressed="true"]{border-color:var(--amber); box-shadow:inset 0 0 0 1px var(--amber); background:#FFF8EC}
+.pilih button:disabled{cursor:default}
+
+/* catatan volume */
+.vol{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:6px 0 4px}
+.vol div{position:relative; background:#fff; border:1px solid var(--rule); border-radius:3px; padding:5px 8px 5px; overflow:hidden; font-family:var(--sans)}
+.vol div i{position:absolute; left:0; bottom:0; height:4px; background:var(--amber); opacity:.7}
+.vol div small{display:block; font-family:var(--mono); font-size:.66rem; color:var(--ink-soft)}
+.vol div b{font-size:1.02rem}
+@media (min-width:700px){ .vol{grid-template-columns:repeat(6,minmax(0,1fr))} }
+
+/* kartu pilihan pengadaan */
+.opsi{display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.op{background:#fff; border:2px solid var(--rule); border-radius:6px; padding:12px 14px; display:flex; flex-direction:column}
+.op h4{font-size:1.06rem; margin:4px 0 6px}
+.op .tag{align-self:flex-start; font-family:var(--sans); font-size:.75rem; font-weight:700; padding:1px 9px; border-radius:99px; color:#fff; background:var(--ink-soft)}
+.op .tag.beli{background:var(--info)} .op .tag.sewa{background:#6B4FA0} .op .tag.jasa{background:#1F7A6E} .op .tag.tunda{background:#6B6455}
+.op dl{display:grid; grid-template-columns:auto 1fr; gap:2px 10px; margin:0 0 10px; font-size:.88rem}
+.op dt{font-family:var(--sans); color:var(--ink-soft)}
+.op dd{margin:0; font-family:var(--mono); font-size:.84rem}
+.op dd.w{color:var(--bad)}
+.op .btn{margin-top:auto}
+.op.on{border-color:var(--amber); box-shadow:0 0 0 2px var(--amber)}
+
+/* umpan balik */
+.fb{border-radius:5px; padding:13px 16px; margin-bottom:14px; animation:muncul .3s both}
+.fb.ok{background:#E3F0E6; border:1px solid #9DC6A8}
+.fb.no{background:#F7E4E2; border:1px solid #E0A6A1}
+.fb.part{background:#F6EBD6; border:1px solid #DDBE86}
+.fb h3{margin:0 0 5px}
+.fb ul{margin:6px 0 0; padding-left:20px; font-size:.94rem}
+table.t{width:100%; border-collapse:collapse; font-size:.88rem; margin:8px 0 12px}
+table.t th,table.t td{border-bottom:1px solid var(--rule); padding:6px 6px; text-align:left; vertical-align:top}
+table.t th{font-family:var(--sans)}
+table.t td.n{font-family:var(--mono); text-align:right; white-space:nowrap}
+table.t tr.me td{background:#FFF3DC}
+.scroll{overflow-x:auto}
+.ev{border-left:4px solid var(--rule); padding:6px 10px; margin:8px 0; background:#fff; font-size:.95rem}
+.ev.no{border-color:var(--bad)} .ev.ok{border-color:var(--good)} .ev b{font-family:var(--mono); font-size:.8rem}
+.cek li{list-style:none; margin:3px 0 3px -18px}
+.cek li:before{content:"\25CB  "; color:var(--ink-soft)}
+.cek li.on:before{content:"\25CF  "; color:var(--good)}
+
+.pedoman{counter-reset:r; list-style:none; padding:0; margin:0}
+.pedoman li{counter-increment:r; position:relative; padding:7px 0 7px 36px; border-bottom:1px solid var(--rule); font-size:.95rem; max-width:70ch}
+.pedoman li:before{content:counter(r); position:absolute; left:0; top:7px; width:24px; height:24px; background:var(--amber); color:#fff; border-radius:50%; display:grid; place-items:center; font-family:var(--mono); font-size:.78rem}
+.pedoman li.big{background:#FDF1F0}
+.pedoman li.big:before{background:var(--bad)}
+
+.medal{display:inline-grid; place-items:center; width:84px; height:84px; border-radius:50%; font-family:var(--sans); font-size:1.6rem; font-weight:700; color:#fff}
+.badges{display:flex; gap:6px; flex-wrap:wrap; margin:8px 0}
+.badge{font-family:var(--sans); font-size:.82rem; border:1px solid var(--rule); color:var(--ink-soft); padding:3px 9px; border-radius:99px; background:#fff}
+.badge.on{background:var(--amber); color:#fff; border-color:var(--amber)}
+.modal{position:fixed; inset:0; background:rgba(23,32,43,.72); display:grid; place-items:center; padding:16px; z-index:60}
+.modal[hidden]{display:none}
+.sheet{background:var(--paper); border-radius:5px; padding:22px; max-width:720px; width:100%; max-height:88vh; overflow:auto}
+.toast{position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:var(--ink); color:#fff; font-family:var(--sans); padding:10px 17px; border-radius:3px; z-index:70; max-width:90vw}
+.toast[hidden]{display:none}
+.rep{font-family:var(--mono); font-size:.76rem; width:100%; min-height:200px; padding:9px; border:1px solid var(--rule); border-radius:3px}
+.surat{position:fixed; inset:0; z-index:85; display:grid; place-items:center; background:rgba(23,32,43,.6); padding:16px}
+.surat .kertas{background:#FFFEF7; max-width:440px; width:100%; padding:22px 24px; border:1px solid #D9D3BC; box-shadow:0 12px 40px rgba(0,0,0,.35); animation:suratJatuh .7s cubic-bezier(.2,1.2,.4,1) both; position:relative}
+.surat .kertas h2{color:var(--bad); font-size:1.5rem; margin:0 0 4px}
+.surat .kertas .kop{font-family:var(--sans); font-size:.8rem; color:var(--ink-soft); border-bottom:2px solid var(--ink); padding-bottom:6px; margin-bottom:12px}
+.surat .kertas .cap2{position:absolute; right:22px; top:58px; color:var(--bad); border:3px solid var(--bad); border-radius:6px; padding:3px 10px; font-family:var(--sans); font-weight:700; transform:rotate(-14deg)}
+@keyframes suratJatuh{0%{transform:translateY(-120vh) rotate(-8deg)} 100%{transform:none}}
+.kilat{position:fixed; inset:0; pointer-events:none; z-index:80; animation:kilat .6s both}
+.kilat.merah{background:rgba(163,32,32,.35)}
+@keyframes kilat{from{opacity:1} to{opacity:0}}
+.konfeti{position:fixed; inset:0; pointer-events:none; z-index:83; overflow:hidden}
+.konfeti i{position:absolute; top:-12px; width:8px; height:14px; animation:jatuhK 1.8s ease-in forwards}
+@keyframes jatuhK{to{transform:translateY(110vh) rotate(720deg)}}
+.gameover{text-align:center; padding:20px 10px}
+.gameover h1{color:var(--bad); font-size:2.6rem}
+details.data summary{cursor:pointer; font-family:var(--sans); font-size:.95rem; padding:4px 0}
+
+@media (max-width:860px){
+  .office{height:230px}
+  .npc{left:4%}
+  .bubble{left:calc(4% + 122px); bottom:110px; font-size:.88rem}
+  .office .mesin{display:none}
+}
+@media (max-width:480px){
+  .bubble{left:12px; right:12px; bottom:auto; top:10px; max-width:none}
+  .bubble:before{display:none}
+  .npc{left:50%; margin-left:-60px}
+  .office .cal{display:none}
+  .stamp{font-size:1.35rem; border-width:4px; padding:4px 12px}
+  .office{height:300px}
+  h1{font-size:1.8rem}
+  .hud{gap:10px 14px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
+@media print{header.top,.row,.modal{display:none!important} body{background:#fff}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wm">RUANG MESIN<span>setahun mengurus mesin kantor &middot; pt maju bersama</span></div>
+  <div class="hud" id="hud"></div>
+  <div class="tools">
+    <button id="btnHow">Cara bermain</button>
+    <button id="btnPedoman">Pedoman</button>
+    <button id="btnRapor">Rapor</button>
+    <button id="btnExport">Export</button>
+    <button id="btnImport">Import</button>
+    <button id="btnReset">Mulai ulang</button>
+  </div>
+</header>
+<main id="stage" tabindex="-1"></main>
+<div class="modal" id="modal" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden></div>
+<script src="../lab-kit/kit.js"></script>
+<script>
+/* =======================================================================
+   RUANG MESIN — Kesekretariatan 2, Pertemuan 6 (Mesin-mesin kantor)
+   Kamu staf Bagian Umum PT Maju Bersama yang mengurus mesin kantor
+   selama tahun 2027. Enam usulan pengadaan, tiga keputusan perawatan,
+   satu kartu riwayat, satu rekomendasi tertulis. Tiap tahun diacak.
+   Tiga Surat Peringatan berarti diberhentikan.
+   ======================================================================= */
+"use strict";
+/* ==MESIN-ENGINE== (pure: no page, no storage; tests.js runs this block in Node) */
+var BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+var KELOMPOK = [
+  { k: "komunikasi", t: "Mesin komunikasi", d: "Telepon, faksimile, konferensi video, interkom" },
+  { k: "olah", t: "Mesin pengolah data", d: "Komputer, laptop, tablet, mesin hitung" },
+  { k: "ganda", t: "Mesin penggandaan", d: "Fotokopi, pencetak, pemindai, cetak label" },
+  { k: "arsip", t: "Mesin penunjang arsip", d: "Penghancur kertas, penjilid, laminasi, absensi, penomor" }
+];
+var RUTE = { beli: "Beli", sewa: "Sewa", jasa: "Jasa luar", tunda: "Tunda usulan" };
+var RISIKO = [
+  { k: "biaya", t: "Biaya bahan habis pakai dan perawatan membengkak", a: "Catat pemakaian tiap bulan dan beli bahan sesuai catatan itu." },
+  { k: "mahir", t: "Tidak ada lagi yang mahir memakai mesinnya", a: "Latih pemegang jabatan, bukan satu orang, dan tempel petunjuk di dekat mesin." },
+  { k: "rusak", t: "Pekerjaan berhenti saat mesin rusak", a: "Pastikan garansi, teknisi, dan suku cadang ada di kota sendiri." },
+  { k: "data", t: "Isi dokumen bocor ke pihak lain", a: "Hapus memori mesin secara berkala, dan minta berita acara bila dokumen dibawa keluar." },
+  { k: "puncak", t: "Pekerjaan menumpuk di bulan puncak", a: "Pesan jasa luar atau tenaga tambahan sebelum bulan puncak tiba." }
+];
+var BATAS_PAKAI = 0.8;     // a machine should not run above 80% of its capacity in the peak month
+var TOLERANSI = 0.15;      // a choice that costs up to 15% more than the best one is still reasonable
+var BESAR = 6;             // capacity more than 6 times the peak is a machine that mostly stands idle
+
+/* Volume makers. R is a random function from the year's seed. */
+function bulat(n, ke) { return Math.round(n / ke) * ke; }
+function volRamai(R, dasar, ke) { var v = []; for (var i = 0; i < 12; i++) v.push(bulat(dasar * (0.85 + R() * 0.3), ke)); return v; }
+function volMusim(R, rendah, tinggi, puncak, ke) {
+  var v = []; for (var i = 0; i < 12; i++) v.push(bulat((puncak.indexOf(i) >= 0 ? tinggi : rendah) * (0.9 + R() * 0.2), ke)); return v;
+}
+function volProyek(R, per, bulan, ke) { var v = []; for (var i = 0; i < 12; i++) v.push(bulan.indexOf(i) >= 0 ? bulat(per * (0.85 + R() * 0.3), ke) : 0); return v; }
+function volTetap(n) { var v = []; for (var i = 0; i < 12; i++) v.push(n); return v; }
+
+/* The eight kinds of request. Each makes one case from a variant: its data and its options.
+   Row fields: k, rute, nm, kap (per month; null = no limit), harga, unit (per unit of work),
+   bln (per month), lama (months it is paid per month; default 12, or the months with work),
+   suku ("lokal" | "langka"), purna ("ada" | "tidak"), pakai ("mudah" | "latih" | "sulit"),
+   data (true: the documents sit in its memory or leave the office), cacat (a fault of its own, as text),
+   lebih (true: far more machine than the work needs). */
+var KASUS = {
+  fotokopi: {
+    judul: "Mesin fotokopi sendiri", kelompok: "ganda", orang: "ratna", satuan: "lembar", tahun: 3, varian: ["ramai", "jarang"],
+    kata: "Hampir tiap hari staf kami bolak-balik ke tempat fotokopi depan. Kita perlu mesin fotokopi sendiri, yang besar sekalian.",
+    vol: function (R, v) { return v === "ramai" ? volRamai(R, 6000, 100) : volRamai(R, 650, 50); },
+    baris: function () {
+      return [
+        { k: "a", rute: "beli", nm: "Fotokopi kecil", kap: 5000, harga: 9500000, unit: 110, bln: 100000, suku: "lokal", purna: "ada", pakai: "mudah", data: true },
+        { k: "b", rute: "beli", nm: "Fotokopi multifungsi menengah", kap: 20000, harga: 22000000, unit: 80, bln: 150000, suku: "lokal", purna: "ada", pakai: "mudah", data: true },
+        { k: "c", rute: "beli", nm: "Fotokopi kelas berat", kap: 80000, harga: 95000000, unit: 70, bln: 400000, suku: "lokal", purna: "ada", pakai: "sulit", data: true },
+        { k: "s", rute: "sewa", nm: "Sewa fotokopi menengah, kontrak tahunan", kap: 20000, harga: 0, unit: 110, bln: 750000, suku: "lokal", purna: "ada", pakai: "mudah", data: true },
+        { k: "j", rute: "jasa", nm: "Tunda usulan: tetap fotokopi di luar", kap: null, harga: 0, unit: 250, bln: 0, suku: "lokal", purna: "ada", pakai: "mudah" }
+      ];
+    }
+  },
+  penjilid: {
+    judul: "Mesin penjilid otomatis", kelompok: "arsip", orang: "hendra", satuan: "dokumen", tahun: 3, varian: ["musiman", "ramai"],
+    kata: "Kita sering sekali menjilid laporan. Ajukan mesin penjilid otomatis saja, biar rapi dan cepat.",
+    vol: function (R, v) { return v === "musiman" ? volMusim(R, 20, 125, [10, 11], 1) : volRamai(R, 400, 10); },
+    baris: function () {
+      return [
+        { k: "o", rute: "beli", nm: "Penjilid otomatis lem panas", kap: 1500, harga: 14000000, unit: 4000, bln: 150000, suku: "lokal", purna: "ada", pakai: "latih" },
+        { k: "i", rute: "beli", nm: "Penjilid otomatis impor, tanpa distributor", kap: 1500, harga: 6000000, unit: 4000, bln: 100000, suku: "langka", purna: "tidak", pakai: "latih" },
+        { k: "m", rute: "beli", nm: "Penjilid spiral manual", kap: 300, harga: 1800000, unit: 3500, bln: 0, suku: "lokal", purna: "ada", pakai: "mudah" },
+        { k: "j", rute: "jasa", nm: "Jilid di jasa luar", kap: null, harga: 0, unit: 15000, bln: 0, suku: "lokal", purna: "ada", pakai: "mudah" }
+      ];
+    }
+  },
+  rapat: {
+    judul: "Ruang rapat video", kelompok: "komunikasi", orang: "hendra", satuan: "rapat daring", tahun: 3, varian: ["jarang", "ramai"],
+    kata: "Pak Direktur ingin ruang rapat video seperti di kantor pusat. Yang paling lengkap, supaya tidak malu kalau rapat dengan mitra.",
+    vol: function (R, v) { return v === "jarang" ? volRamai(R, 4, 1) : volRamai(R, 26, 1); },
+    baris: function () {
+      return [
+        { k: "p", rute: "beli", nm: "Sistem ruang rapat lengkap", kap: 300, harga: 85000000, unit: 0, bln: 750000, suku: "lokal", purna: "ada", pakai: "sulit" },
+        { k: "m", rute: "beli", nm: "Kamera ruang rapat, speakerphone, dan layar", kap: 120, harga: 18000000, unit: 0, bln: 300000, suku: "lokal", purna: "ada", pakai: "latih" },
+        { k: "s", rute: "beli", nm: "Kamera web dan speakerphone untuk laptop", kap: 12, harga: 3500000, unit: 0, bln: 150000, suku: "lokal", purna: "ada", pakai: "mudah" },
+        { k: "j", rute: "jasa", nm: "Sewa ruang rapat hotel tiap kali rapat", kap: null, harga: 0, unit: 1200000, bln: 0, suku: "lokal", purna: "ada", pakai: "mudah" },
+        { k: "t", rute: "tunda", nm: "Tunda usulan: rapat lewat HP masing-masing", kap: 2, harga: 0, unit: 0, bln: 0, suku: "lokal", purna: "ada", pakai: "mudah", cacat: "Suara dan gambar dari HP sering putus, dan mitra melihat rapat yang tidak profesional." }
+      ];
+    }
+  },
+  absensi: {
+    judul: "Mesin absensi", kelompok: "arsip", orang: "lestari", satuan: "pegawai", tahun: 3, varian: ["ramai", "kecil"],
+    kata: "Rekap absen kertas makan waktu dua hari tiap bulan, dan sering salah. Kita perlu mesin absensi.",
+    vol: function (R, v) {
+      if (v === "kecil") return volTetap(6);
+      var n = 42 + Math.floor(R() * 4), out = [];
+      for (var i = 0; i < 12; i++) { if (i === 6 || i === 9) n += 1 + Math.floor(R() * 2); out.push(n); }
+      return out;
+    },
+    baris: function () {
+      return [
+        { k: "i", rute: "beli", nm: "Mesin sidik jari impor, tanpa distributor", kap: 100, harga: 1900000, unit: 0, bln: 50000, suku: "langka", purna: "tidak", pakai: "mudah" },
+        { k: "l", rute: "beli", nm: "Mesin sidik jari dan kartu, distributor di Palembang", kap: 300, harga: 4500000, unit: 0, bln: 100000, suku: "lokal", purna: "ada", pakai: "mudah" },
+        { k: "w", rute: "beli", nm: "Pengenal wajah dengan server sendiri", kap: 3000, harga: 38000000, unit: 0, bln: 400000, suku: "lokal", purna: "ada", pakai: "sulit" },
+        { k: "j", rute: "jasa", nm: "Aplikasi absensi berlangganan", kap: null, harga: 0, unit: 15000, bln: 0, suku: "lokal", purna: "ada", pakai: "mudah", data: true },
+        { k: "t", rute: "tunda", nm: "Tunda usulan: tetap absen kertas, direkap staf", kap: 60, harga: 0, unit: 25000, bln: 0, suku: "lokal", purna: "ada", pakai: "mudah" }
+      ];
+    }
+  },
+  penghancur: {
+    judul: "Mesin penghancur kertas", kelompok: "arsip", orang: "ratna", satuan: "lembar", tahun: 3, varian: ["ramai", "jarang"],
+    kata: "Dokumen rahasia kami cuma disobek lalu dibuang. Bahaya. Minta mesin penghancur yang paling besar.",
+    vol: function (R, v) { return v === "ramai" ? volRamai(R, 3000, 100) : volRamai(R, 150, 10); },
+    baris: function () {
+      return [
+        { k: "r", rute: "beli", nm: "Penghancur kecil rumahan, potongan memanjang", kap: 1500, harga: 900000, unit: 2, bln: 0, suku: "lokal", purna: "ada", pakai: "mudah", cacat: "Potongan memanjang masih bisa disusun ulang. Untuk dokumen rahasia tidak cukup aman." },
+        { k: "k", rute: "beli", nm: "Penghancur kantor, potongan silang", kap: 8000, harga: 4800000, unit: 3, bln: 30000, suku: "lokal", purna: "ada", pakai: "mudah" },
+        { k: "b", rute: "beli", nm: "Penghancur industri", kap: 60000, harga: 32000000, unit: 2, bln: 200000, suku: "lokal", purna: "ada", pakai: "sulit" },
+        { k: "j", rute: "jasa", nm: "Jasa pemusnahan dokumen bersertifikat", kap: null, harga: 0, unit: 400, bln: 0, suku: "lokal", purna: "ada", pakai: "mudah", data: true },
+        { k: "t", rute: "tunda", nm: "Tunda usulan: tetap disobek tangan", kap: null, harga: 0, unit: 0, bln: 0, suku: "lokal", purna: "ada", pakai: "mudah", cacat: "Sobekan tangan mudah disatukan lagi. Isi dokumen rahasia tetap bisa dibaca orang lain." }
+      ];
+    }
+  },
+  pemindai: {
+    judul: "Pemindai super cepat", kelompok: "ganda", orang: "rizal", satuan: "lembar", tahun: 3, varian: ["proyek", "ramai"],
+    kata: "Kita mau mendigitalkan arsip. Beli saja pemindai super cepat, biar kantor kita modern.",
+    tahunVarian: { proyek: 1 },
+    vol: function (R, v) { return v === "proyek" ? volProyek(R, 12000, [2, 3, 4], 100) : volRamai(R, 7000, 100); },
+    baris: function (v) {
+      return [
+        { k: "c", rute: "beli", nm: "Pemindai produksi super cepat", kap: 60000, harga: 45000000, unit: 15, bln: 250000, suku: "lokal", purna: "ada", pakai: "sulit", data: true },
+        { k: "a", rute: "beli", nm: "Pemindai kantor dengan pengumpan otomatis", kap: 12000, harga: 7500000, unit: 10, bln: 100000, suku: "lokal", purna: "ada", pakai: "mudah", data: true },
+        { k: "s", rute: "sewa", nm: v === "proyek" ? "Sewa pemindai cepat selama bulan proyek" : "Sewa pemindai cepat, kontrak tahunan", kap: 60000, harga: 0, unit: 10, bln: 2500000, suku: "lokal", purna: "ada", pakai: "latih", data: true },
+        { k: "j", rute: "jasa", nm: "Jasa digitalisasi arsip", kap: null, harga: 0, unit: 450, bln: 0, suku: "lokal", purna: "ada", pakai: "mudah", data: true }
+      ];
+    }
+  },
+  laptop: {
+    judul: "Laptop untuk staf baru", kelompok: "olah", orang: "sari", satuan: "staf pemakai", tahun: 3, varian: ["tetap"],
+    kata: "Tiga staf baru belum punya komputer. Belikan laptop desain yang paling kencang, biar kerjanya cepat.",
+    vol: function () { return volTetap(3); },
+    baris: function () {
+      return [
+        { k: "d", rute: "beli", nm: "4 laptop desain grafis kelas atas", kap: 4, harga: 96000000, unit: 20000, bln: 0, suku: "lokal", purna: "ada", pakai: "mudah", lebih: true },
+        { k: "k", rute: "beli", nm: "4 laptop kantor, servis resmi di Palembang", kap: 4, harga: 34000000, unit: 15000, bln: 0, suku: "lokal", purna: "ada", pakai: "mudah" },
+        { k: "i", rute: "beli", nm: "4 laptop impor murah, tanpa garansi resmi", kap: 4, harga: 19600000, unit: 15000, bln: 0, suku: "langka", purna: "tidak", pakai: "mudah" },
+        { k: "s", rute: "sewa", nm: "Sewa laptop kantor, bayar per staf per bulan", kap: null, harga: 0, unit: 450000, bln: 0, suku: "lokal", purna: "ada", pakai: "mudah" },
+        { k: "t", rute: "tunda", nm: "Tunda usulan: pakai satu komputer bergantian", kap: 1, harga: 0, unit: 0, bln: 0, suku: "lokal", purna: "ada", pakai: "mudah" }
+      ];
+    }
+  },
+  hitunguang: {
+    judul: "Mesin penghitung uang", kelompok: "olah", orang: "nur", satuan: "lembar uang", tahun: 3, varian: ["ramai", "jarang"],
+    kata: "Tiap sore saya menghitung uang setoran sampai lembur. Minta mesin penghitung uang yang paling canggih.",
+    vol: function (R, v) { return v === "ramai" ? volRamai(R, 30000, 500) : volRamai(R, 750, 50); },
+    baris: function () {
+      return [
+        { k: "d", rute: "beli", nm: "Mesin hitung dengan deteksi uang palsu", kap: 150000, harga: 4200000, unit: 0, bln: 50000, suku: "lokal", purna: "ada", pakai: "mudah" },
+        { k: "p", rute: "beli", nm: "Mesin pemilah pecahan kelas bank", kap: 600000, harga: 38000000, unit: 0, bln: 300000, suku: "lokal", purna: "ada", pakai: "sulit" },
+        { k: "m", rute: "beli", nm: "Mesin hitung murah, tanpa deteksi uang palsu", kap: 100000, harga: 1100000, unit: 0, bln: 30000, suku: "lokal", purna: "ada", pakai: "mudah", cacat: "Tanpa deteksi, uang palsu ikut terhitung dan baru ketahuan di bank." },
+        { k: "t", rute: "tunda", nm: "Tunda usulan: tetap dihitung tangan", kap: 12000, harga: 0, unit: 30, bln: 0, suku: "lokal", purna: "ada", pakai: "mudah" }
+      ];
+    }
+  }
+};
+
+/* Months a row is paid per month: a rented machine only in the months with work, when the work is a project. */
+function lamaBulan(row, kasus) {
+  if (row.lama) return row.lama;
+  if (row.rute === "sewa" && kasus.tahun === 1) return kasus.vol.filter(function (x) { return x > 0; }).length;
+  return 12;
+}
+function jumlah(a) { var t = 0; for (var i = 0; i < a.length; i++) t += a[i]; return t; }
+function puncak(a) { var m = 0; for (var i = 0; i < a.length; i++) if (a[i] > m) m = a[i]; return m; }
+/* Total cost over the planned years: price + years x (work x cost per unit + months x cost per month). */
+function biayaTotal(row, kasus) { return row.harga + kasus.tahun * (row.unit * jumlah(kasus.vol) + row.bln * lamaBulan(row, kasus)); }
+/* What this year costs the budget. */
+function biayaTahunIni(row, kasus) { return row.harga + row.unit * jumlah(kasus.vol) + row.bln * lamaBulan(row, kasus); }
+
+/* Judge every row of a case. Points: the best 8, reasonable 5, possible but poor 2, cannot do the work 0. */
+function nilaiBaris(kasus) {
+  var p = puncak(kasus.vol);
+  var out = kasus.baris.map(function (r) {
+    var x = { k: r.k, biaya: biayaTotal(r, kasus), tahunIni: biayaTahunIni(r, kasus), kurang: false, ketat: false, besar: false, mutu: [] };
+    if (r.kap != null) { if (p > r.kap) x.kurang = true; else if (p > r.kap * BATAS_PAKAI) x.ketat = true; }
+    if (r.kap != null && r.rute === "beli" && r.kap > p * BESAR && r.harga >= 10000000) x.besar = true;
+    if (r.lebih) x.besar = true;
+    if (r.suku === "langka") x.mutu.push("suku");
+    if (r.purna === "tidak") x.mutu.push("purna");
+    if (r.cacat) x.mutu.push("cacat");
+    x.layak = !x.kurang && !x.ketat;
+    x.bersih = x.layak && !x.besar && !x.mutu.length;
+    return x;
+  });
+  var terbaik = null;
+  out.forEach(function (x) { if (x.bersih && (!terbaik || x.biaya < terbaik.biaya)) terbaik = x; });
+  out.forEach(function (x) {
+    if (x.kurang) x.poin = 0;
+    else if (x === terbaik) x.poin = 8;
+    else if (x.bersih && x.biaya <= terbaik.biaya * (1 + TOLERANSI)) x.poin = 5;
+    else x.poin = 2;
+  });
+  return { baris: out, terbaik: terbaik ? terbaik.k : null, puncak: p, total: jumlah(kasus.vol) };
+}
+function cariBaris(kasus, k) { for (var i = 0; i < kasus.baris.length; i++) if (kasus.baris[i].k === k) return kasus.baris[i]; return null; }
+function cariNilai(n, k) { for (var i = 0; i < n.baris.length; i++) if (n.baris[i].k === k) return n.baris[i]; return null; }
+
+/* The main risk of a chosen row, in order of how much harm it does. */
+function risikoUtama(row) {
+  if (row.data) return "data";
+  if (row.pakai === "sulit" || row.pakai === "latih") return "mahir";
+  if (row.suku === "langka" || row.purna === "tidak") return "rusak";
+  if (row.rute === "jasa" || row.rute === "tunda") return "puncak";
+  return "biaya";
+}
+
+/* What happens in the months after a decision. Each event: teks, kel (change in Kelancaran), biaya, sp (a warning letter), anggur (an idle machine). */
+function akibat(kasus, k, risiko) {
+  var row = cariBaris(kasus, k), n = cariNilai(nilaiBaris(kasus), k), nm = row.nm, E = [];
+  var bulanPuncak = BULAN[kasus.vol.indexOf(puncak(kasus.vol))];
+  if (n.kurang) E.push({ teks: nm + " tidak sanggup melayani bulan puncak (" + bulanPuncak + "). Pekerjaan menumpuk dan sebagian terhenti.", kel: -20, biaya: row.rute === "beli" ? Math.round(row.harga * 0.1) : 0 });
+  else if (n.ketat) E.push({ teks: nm + " bekerja di batas kemampuannya pada bulan " + bulanPuncak + ". Mesin cepat aus dan harus diservis besar.", kel: -8, biaya: Math.round(Math.max(row.harga, 2000000) * 0.06) });
+  if (n.besar) E.push({ teks: nm + " jauh lebih besar dari pekerjaannya. Sebagian besar waktu mesin ini diam, padahal uangnya sudah keluar.", kel: 0, biaya: 0, anggur: 1 });
+  if (row.cacat) E.push({ teks: row.cacat, kel: -12, biaya: 0 });
+  var utama = risikoUtama(row);
+  if ((row.suku === "langka" || row.purna === "tidak")) E.push(risiko === "rusak"
+    ? { teks: nm + " rusak di bulan ke-5. Karena kamu sudah menyiapkan cadangan, pekerjaan hanya terganggu dua hari.", kel: -3, biaya: 600000 }
+    : { teks: nm + " rusak di bulan ke-5. Suku cadangnya harus dipesan dari luar kota dan tidak ada teknisi resmi: tiga minggu pekerjaan terhenti.", kel: -15, biaya: 1500000 });
+  if (row.pakai === "sulit" || row.pakai === "latih") E.push(risiko === "mahir"
+    ? { teks: "Satu staf yang dilatih memakai " + nm.toLowerCase() + " pindah bagian. Penggantinya langsung bisa, karena pelatihannya melekat pada jabatan dan petunjuknya ditempel di dekat mesin.", kel: 2, biaya: 0 }
+    : { teks: "Satu-satunya staf yang mahir memakai " + nm.toLowerCase() + " pindah bagian. Tidak ada yang tahu cara mengaturnya, dan mesin itu menganggur.", kel: -10, biaya: 0, anggur: row.rute === "beli" ? 1 : 0 });
+  if (row.data) E.push(risiko === "data"
+    ? { teks: "Memori " + nm.toLowerCase() + " dihapus berkala dan ada berita acara untuk dokumen yang keluar kantor. Tidak ada dokumen yang bocor.", kel: 2, biaya: 0 }
+    : { teks: "Salinan dokumen keuangan ditemukan di tangan orang luar. Dokumen itu tersimpan di " + (row.rute === "jasa" ? "pihak jasa luar, tanpa berita acara." : "memori mesin yang tidak pernah dihapus."), kel: -10, biaya: 0, sp: "Dokumen kantor bocor dari " + nm.toLowerCase() + ". Risiko kebocoran data tidak diantisipasi saat pengadaan." });
+  if ((row.rute === "jasa" || row.rute === "tunda") && !n.kurang && utama === "puncak" && kasus.vol.some(function (x) { return x > jumlah(kasus.vol) / 12 * 2; })) E.push(risiko === "puncak"
+    ? { teks: "Menjelang bulan " + bulanPuncak + ", kamu sudah memesan jasa luar lebih awal. Pekerjaan di bulan puncak selesai tepat waktu.", kel: 3, biaya: 0 }
+    : { teks: "Di bulan " + bulanPuncak + " pekerjaan menumpuk dan jasa luar penuh antrean. Laporan terlambat seminggu.", kel: -8, biaya: 0 });
+  if (row.rute === "beli" && !row.data && utama === "biaya" && risiko !== "biaya" && row.unit > 0) E.push({ teks: "Bahan habis pakai " + nm.toLowerCase() + " dibeli tanpa catatan pemakaian. Stok menumpuk di gudang.", kel: 0, biaya: Math.round(row.unit * jumlah(kasus.vol) * 0.15) });
+  if (!E.length || E.every(function (e) { return e.kel >= 0 && !e.sp && !e.anggur; })) E.push({ teks: nm + " berjalan sesuai rencana sepanjang triwulan.", kel: 5, biaya: 0 });
+  return E;
+}
+
+/* Upkeep: one decision in the report of quarters 1 to 3. */
+var RAWAT = {
+  servis: { judul: "Bunyi kasar di mesin fotokopi lama", teks: "Mesin fotokopi lama mulai berbunyi kasar dan kertas sesekali macet. Belum rusak.",
+    pilih: [{ k: "a", t: "Servis berkala sekarang, Rp350.000", ok: true }, { k: "b", t: "Biarkan dulu, servis kalau sudah benar-benar rusak" }, { k: "c", t: "Minta staf berhenti memakai mesin itu" }],
+    benar: "Servis berkala jauh lebih murah daripada perbaikan besar. Mesin yang dibiarkan sampai rusak juga menghentikan pekerjaan.",
+    salah: { teks: "Mesin fotokopi lama akhirnya rusak berat di tengah triwulan. Perbaikan besar Rp2.400.000 dan pekerjaan terhenti seminggu.", kel: -12, biaya: 2400000 }, biayaBenar: 350000 },
+  jawab: { judul: "Siapa yang memegang mesin?", teks: "Mesin-mesin baru dipakai banyak orang. Kerusakan kecil sering dibiarkan karena semua merasa itu urusan orang lain.",
+    pilih: [{ k: "a", t: "Semua staf bertanggung jawab bersama" }, { k: "b", t: "Tunjuk satu penanggung jawab untuk tiap mesin", ok: true }, { k: "c", t: "Serahkan semuanya ke teknisi dari vendor" }],
+    benar: "Satu penanggung jawab per mesin membuat kerusakan kecil cepat dilaporkan sebelum menjadi besar.",
+    salah: { teks: "Lampu peringatan toner di mesin fotokopi menyala dua minggu tanpa ada yang melapor. Hasil cetak rusak dan satu rim kertas terbuang.", kel: -8, biaya: 400000 } },
+  petunjuk: { judul: "Cara memakai mesin", teks: "Tiap staf memakai mesin dengan caranya sendiri. Ada yang memaksa kertas tebal masuk, ada yang mematikan mesin saat sedang bekerja.",
+    pilih: [{ k: "a", t: "Simpan buku manual tebal di lemari arsip" }, { k: "b", t: "Biarkan staf belajar dari kesalahan sendiri" }, { k: "c", t: "Tempel petunjuk singkat satu halaman di dekat tiap mesin", ok: true }],
+    benar: "Petunjuk singkat di dekat mesin membuat semua orang memperlakukan mesin dengan cara yang sama.",
+    salah: { teks: "Rol kertas mesin fotokopi patah karena kertas tebal dipaksa masuk. Biaya ganti Rp900.000.", kel: -6, biaya: 900000 } },
+  kartu: { judul: "Catatan kerusakan", teks: "Pak Hendra bertanya berapa kali mesin fotokopi lama rusak tahun ini. Tidak ada yang tahu pasti.",
+    pilih: [{ k: "a", t: "Mulai kartu riwayat untuk tiap mesin: tanggal beli, servis, suku cadang, kerusakan", ok: true }, { k: "b", t: "Cukup simpan nota servis di laci" }, { k: "c", t: "Tanya ke teknisi vendor kalau perlu" }],
+    benar: "Kartu riwayat menjadi dasar memutuskan sebuah mesin masih layak diperbaiki atau sudah harus diganti.",
+    salah: { teks: "Nota servis di laci tercecer. Saat harus memutuskan perbaikan, angkanya dikira-kira.", kel: -4, biaya: 0 } }
+};
+var URUT_RAWAT = ["servis", "jawab", "petunjuk", "kartu"];
+
+/* The old copier's history card, for the decision at the end of the year. */
+function buatRiwayat(R) {
+  var ganti = R() < 0.5, baru = 22000000, catatan, perkiraan, henti;
+  if (ganti) {
+    catatan = [["Feb", "Ganti rol kertas", 900000, 3], ["Mei", "Ganti drum", 2100000, 5], ["Agu", "Mesin mati, papan listrik", 3200000, 8], ["Nov", "Ganti rol dan sensor", 1400000, 4]];
+    perkiraan = 13500000;
+  } else {
+    catatan = [["Mar", "Servis berkala", 350000, 0], ["Jul", "Ganti rol kertas", 900000, 2], ["Okt", "Servis berkala", 350000, 0]];
+    perkiraan = 2800000;
+  }
+  henti = 0; catatan.forEach(function (c) { henti += c[3]; });
+  return { ganti: ganti, catatan: catatan, perkiraan: perkiraan, baru: baru, henti: henti, beli: 2019 };
+}
+/* The rule on the guide: replace when next year's repairs are more than half the price of a new machine,
+   or the machine stopped more than 15 working days this year. */
+function harusGanti(r) { return r.perkiraan > r.baru / 2 || r.henti > 15; }
+
+/* A year: six requests (one is always a communication machine), three upkeep decisions, the history card, the budget. */
+function acak(seed) {
+  var a = seed >>> 0;
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    var t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function buatKasus(id, R, v) {
+  var K = KASUS[id], tahun = (K.tahunVarian && K.tahunVarian[v]) || K.tahun;
+  return { id: id, varian: v, judul: K.judul, kelompok: K.kelompok, orang: K.orang, satuan: K.satuan, kata: K.kata, tahun: tahun, vol: K.vol(R, v), baris: K.baris(v) };
+}
+function buatTahun(seed) {
+  var R = acak(seed), ids = Object.keys(KASUS).filter(function (k) { return k !== "rapat"; });
+  for (var i = ids.length - 1; i > 0; i--) { var j = Math.floor(R() * (i + 1)), t = ids[i]; ids[i] = ids[j]; ids[j] = t; }
+  var pilih = ids.slice(0, 5);
+  // every group of machines appears at least once
+  ["olah", "ganda", "arsip"].forEach(function (g) {
+    if (!pilih.some(function (k) { return KASUS[k].kelompok === g; })) {
+      var ganti = ids.slice(5).filter(function (k) { return KASUS[k].kelompok === g; })[0];
+      var buang = pilih.filter(function (k) { return pilih.filter(function (m) { return KASUS[m].kelompok === KASUS[k].kelompok; }).length > 1; })[0];
+      pilih[pilih.indexOf(buang)] = ganti;
+    }
+  });
+  pilih.splice(1 + Math.floor(R() * 4), 0, "rapat");
+  var tw = [1, 1, 2, 2, 3, 4];
+  var kasus = pilih.map(function (id, n) {
+    var K = KASUS[id], v = K.varian[Math.floor(R() * K.varian.length)], c = buatKasus(id, R, v);
+    c.tw = tw[n];
+    return c;
+  });
+  var rawat = URUT_RAWAT.slice();
+  for (var x = rawat.length - 1; x > 0; x--) { var y = Math.floor(R() * (x + 1)), z = rawat[x]; rawat[x] = rawat[y]; rawat[y] = z; }
+  var dasar = 0;
+  kasus.forEach(function (c) { var n = nilaiBaris(c), b = cariNilai(n, n.terbaik); dasar += b.tahunIni; });
+  return { kasus: kasus, rawat: rawat.slice(0, 3), riwayat: buatRiwayat(R), anggaran: Math.ceil((dasar * 1.35 + 3000000) / 1000000) * 1000000 };
+}
+
+/* The written recommendation: what the reader looks for. Never the content itself. */
+function cekTulisan(teks, namaMesin) {
+  var t = String(teks || ""), kata = t.trim() ? t.trim().split(/\s+/).length : 0, kecil = t.toLowerCase();
+  return [
+    { k: "panjang", ok: kata >= 120, apa: "Cukup panjang (paling sedikit 120 kata; sekarang " + kata + ")" },
+    { k: "angka", ok: /rp\s?\d|\d[\d.]*\s*(lembar|dokumen|rapat|pegawai|bulan)/i.test(t), apa: "Memakai angka: volume pekerjaan atau rupiah" },
+    { k: "prioritas", ok: /prioritas|pertama|utama|kedua|ditunda|^\s*1[.)]/im.test(t), apa: "Menyebut urutan prioritas" },
+    { k: "mesin", ok: namaMesin.some(function (n) { return kecil.indexOf(n) >= 0; }), apa: "Menyebut mesin dari tahun ini" },
+    { k: "risiko", ok: /risiko|kerugian|rusak|bocor|perawatan|pelatihan|suku cadang|garansi/i.test(t), apa: "Membahas risiko atau kerugiannya" }
+  ];
+}
+/* ==END-MESIN-ENGINE== */
+
+/* =======================================================================
+   HALAMAN: keadaan, tampilan, dan alur setahun
+   ======================================================================= */
+var KEY = "ruangMesin.v1";
+var KEL_AWAL = 80;
+var GERAK = !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+var TW_NAMA = [null, "Triwulan I (Jan–Mar)", "Triwulan II (Apr–Jun)", "Triwulan III (Jul–Sep)", "Triwulan IV (Okt–Des)"];
+var BADGES = [
+  { id: "data", t: "Mata Data", d: "Volume puncak semua usulan dibaca dengan tepat" },
+  { id: "hemat", t: "Pas Kebutuhan", d: "Semua pilihan pengadaan bernilai penuh" },
+  { id: "rawat", t: "Mesin Terawat", d: "Semua keputusan perawatan dan kartu riwayat tepat" },
+  { id: "bersih", t: "Tanpa SP", d: "Selesai setahun tanpa satu pun surat peringatan" }
+];
+var ORANG = {
+  hendra:  { nm: "Pak Hendra",  peran: "Manajer umum — atasanmu", baju: "#23395B", rambut: "pendek", kacamata: 1, dasi: "#B23B3B", kulit: "#C08C60" },
+  ratna:   { nm: "Bu Ratna",    peran: "Bagian keuangan", baju: "#2F4F6F", jilbab: "#1F3550", kacamata: 1, kulit: "#D2A276" },
+  lestari: { nm: "Bu Lestari",  peran: "Bagian SDM", baju: "#7A3E6B", rambut: "panjang", kulit: "#D9AD86" },
+  rizal:   { nm: "Rizal",       peran: "Staf IT", baju: "#5B6472", rambut: "pendek", kacamata: 1, kulit: "#C99A6E" },
+  sari:    { nm: "Mbak Sari",   peran: "Staf pemasaran", baju: "#C2557A", jilbab: "#7A2E45", kulit: "#D4A37A" },
+  nur:     { nm: "Mbak Nur",    peran: "Kasir", baju: "#1F8A8A", jilbab: "#145C5C", kulit: "#DDB08A" },
+  udin:    { nm: "Pak Udin",    peran: "Office boy", baju: "#3E8E5A", rambut: "botak", kulit: "#B9845A" }
+};
+
+/* ---------------- keadaan ---------------- */
+var S = null, Y = null;   // S: progres yang disimpan. Y: tahun yang dibuat dari benih S.seed.
+function fresh() {
+  return { v: 1, nama: "", npm: "", seed: 0, tahap: "mulai", i: 0, langkah: "data", cur: {}, tw: 1, lapor: {},
+    pakai: 0, kel: KEL_AWAL, sp: 0, spAlasan: [], lewat: false, anggur: 0, events: [], log: [], rawat: [], riwayat: null,
+    tulis: { teks: "", cek: null }, audit: null, badges: [], tahun: 1 };
+}
+function load() {
+  try { var r = localStorage.getItem(KEY); S = r ? JSON.parse(r) : fresh(); } catch (e) { S = fresh(); }
+  if (!S || S.v !== 1) S = fresh();
+  Y = S.seed ? buatTahun(S.seed) : null;
+}
+var gagalSimpan = false;
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch (e) { if (!gagalSimpan) { gagalSimpan = true; toast("Browser menolak menyimpan. Tab ini mungkin mode Private — pakai Export sebelum menutup."); } }
+}
+
+/* ---------------- alat kecil ---------------- */
+function el(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
+var tt = null;
+function toast(m) { var t = el("toast"); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(function () { t.hidden = true; }, 3600); }
+function modal(h) { el("sheet").innerHTML = h; el("modal").hidden = false; }
+function closeModal() { el("modal").hidden = true; }
+function ribu(n) { var s = Math.round(Math.abs(n)).toString(), o = "", c = 0; for (var i = s.length - 1; i >= 0; i--) { o = s.charAt(i) + o; if (++c % 3 === 0 && i > 0) o = "." + o; } return (n < 0 ? "−" : "") + o; }
+function rp(n) { return n == null || isNaN(n) ? "—" : (n < 0 ? "−Rp" : "Rp") + ribu(Math.abs(n)); }
+function angka(v) { var t = String(v == null ? "" : v).replace(/[^0-9]/g, ""); return t ? parseInt(t, 10) : null; }
+function sisa() { return Y ? Y.anggaran - S.pakai : 0; }
+function kasusIni() { return Y.kasus[S.i]; }
+function kelompokNama(k) { for (var i = 0; i < KELOMPOK.length; i++) if (KELOMPOK[i].k === k) return KELOMPOK[i].t; return k; }
+function risikoNama(k) { for (var i = 0; i < RISIKO.length; i++) if (RISIKO[i].k === k) return RISIKO[i]; return null; }
+function kapTeks(r, satuan) { return r.kap == null ? "tidak terbatas" : ribu(r.kap) + " " + satuan + "/bulan"; }
+var PAKAI_TEKS = { mudah: "mudah, pelatihan singkat", latih: "perlu pelatihan satu hari", sulit: "perlu operator terlatih khusus" };
+
+/* ---------------- avatar: dari Laci Kas Kecil ---------------- */
+function avatar(o, raut) {
+  raut = raut || "senang";
+  var kulit = o.kulit || "#C99A6E", baju = o.baju || "#2F5FA8", rambut;
+  if (o.jilbab) rambut = '<path d="M27 44 Q27 14 50 14 Q73 14 73 44 L76 70 Q50 82 24 70 Z" fill="' + o.jilbab + '"/>';
+  else if (o.rambut === "pendek") rambut = '<path d="M30 36 Q30 16 50 16 Q70 16 70 36 Q68 26 50 25 Q32 26 30 36 Z" fill="#2B2018"/>';
+  else if (o.rambut === "botak") rambut = '<path d="M31 32 Q33 22 40 20" stroke="#2B2018" stroke-width="3" fill="none"/>';
+  else rambut = '<path d="M29 40 Q28 15 50 15 Q72 15 71 40 Q66 24 50 23 Q34 24 29 40 Z" fill="#2B2018"/>';
+  var kc = o.kacamata ? '<g fill="none" stroke="#1B1B1B" stroke-width="2"><circle cx="42" cy="40" r="6"/><circle cx="58" cy="40" r="6"/><path d="M48 40 L52 40"/></g>' : "";
+  var dasi = o.dasi ? '<path d="M50 78 L46 84 L50 104 L54 84 Z" fill="' + o.dasi + '"/>' : "";
+  var muka = o.jilbab ? '<ellipse cx="50" cy="42" rx="17" ry="19" fill="' + kulit + '"/>' : '<ellipse cx="50" cy="40" rx="20" ry="22" fill="' + kulit + '"/>';
+  var mulut = { senang: "M43 50 Q50 56 57 50", datar: "M43 51 L57 51", sedih: "M43 53 Q50 48 57 53", marah: "M42 54 Q50 47 58 54" }[raut];
+  var alis = raut === "marah" ? '<path d="M36 32 L46 35 M64 32 L54 35" stroke="#2B2018" stroke-width="2.5" stroke-linecap="round"/>' :
+    raut === "sedih" ? '<path d="M37 34 L46 32 M63 34 L54 32" stroke="#2B2018" stroke-width="2" stroke-linecap="round"/>' : "";
+  return '<svg width="100" height="126" viewBox="0 0 100 126" aria-hidden="true">' +
+    '<path d="M16 126 Q16 82 50 78 Q84 82 84 126 Z" fill="' + baju + '"/>' + dasi +
+    (o.jilbab ? rambut + muka : muka + rambut) + alis +
+    '<circle cx="42" cy="40" r="2.3" fill="#1B1B1B"/><circle cx="58" cy="40" r="2.3" fill="#1B1B1B"/>' +
+    '<path d="' + mulut + '" stroke="#5A2E1E" stroke-width="2.4" fill="none" stroke-linecap="round"/>' + kc + "</svg>";
+}
+/* A small drawing of the machine group, for the desk. */
+function gambarMesin(g) {
+  var isi = {
+    ganda: '<rect x="10" y="30" width="100" height="50" rx="4" fill="#E6E8E2" stroke="#17202B" stroke-width="3"/><rect x="18" y="18" width="84" height="14" rx="2" fill="#CDD1C2" stroke="#17202B" stroke-width="3"/><rect x="30" y="62" width="60" height="8" fill="#fff" stroke="#17202B" stroke-width="2"/><circle cx="96" cy="44" r="4" fill="#2E6B45"/>',
+    arsip: '<rect x="25" y="34" width="70" height="46" rx="4" fill="#4A5563" stroke="#17202B" stroke-width="3"/><rect x="32" y="22" width="56" height="14" fill="#CDD1C2" stroke="#17202B" stroke-width="3"/><path d="M40 22 L40 8 M50 22 L50 10 M60 22 L60 6 M70 22 L70 12" stroke="#fff" stroke-width="4"/>',
+    olah: '<rect x="20" y="14" width="80" height="50" rx="3" fill="#17202B"/><rect x="26" y="20" width="68" height="38" fill="#CFE3EE"/><path d="M8 64 L112 64 L104 78 L16 78 Z" fill="#CDD1C2" stroke="#17202B" stroke-width="3"/>',
+    komunikasi: '<rect x="20" y="40" width="80" height="40" rx="6" fill="#CDD1C2" stroke="#17202B" stroke-width="3"/><circle cx="60" cy="26" r="14" fill="#17202B"/><circle cx="60" cy="26" r="6" fill="#CFE3EE"/><circle cx="44" cy="60" r="5" fill="#17202B"/><circle cx="60" cy="60" r="5" fill="#17202B"/><circle cx="76" cy="60" r="5" fill="#17202B"/>'
+  }[g] || "";
+  return '<svg width="120" height="86" viewBox="0 0 120 86" aria-hidden="true">' + isi + "</svg>";
+}
+function scene(oKey, raut, g, kal) {
+  var o = ORANG[oKey];
+  return '<div class="office" id="office"><div class="win"></div>' +
+    '<div class="cal"><b>2027</b><span>' + esc(kal || "") + "</span></div>" +
+    '<div class="desk"></div>' + (g ? '<div class="mesin">' + gambarMesin(g) + "</div>" : "") +
+    '<div class="npc" id="npc">' + avatar(o, raut) + '<span class="nm">' + esc(o.nm) + "</span></div>" +
+    '<div class="bubble" id="bubble"><span class="peran">' + esc(o.peran) + '</span><span id="kata"></span></div></div>';
+}
+var tik = null;
+function ketik(teks) {
+  clearInterval(tik);
+  var t = el("kata"); if (!t) return;
+  if (!GERAK) { t.textContent = teks; return; }
+  var i = 0; t.textContent = "";
+  tik = setInterval(function () { i += 2; if (!el("kata")) { clearInterval(tik); return; } t.textContent = teks.slice(0, i); if (i >= teks.length) clearInterval(tik); }, 22);
+  el("bubble").onclick = function () { clearInterval(tik); t.textContent = teks; };
+}
+function stempel(cls, teks) { var o = el("office"); if (!o) return; var s = document.createElement("div"); s.className = "stamp " + cls; s.textContent = teks; o.appendChild(s); }
+function kilat() { if (!GERAK) return; var k = document.createElement("div"); k.className = "kilat merah"; document.body.appendChild(k); setTimeout(function () { if (k.parentNode) k.parentNode.removeChild(k); }, 650); }
+function konfeti() {
+  if (!GERAK) return;
+  var w = document.createElement("div"), warna = ["#C8323A", "#2F5FA8", "#3E8E5A", "#E0A94B", "#7C4B9E"]; w.className = "konfeti";
+  for (var i = 0; i < 40; i++) { var c = document.createElement("i"); c.style.left = Math.random() * 100 + "%"; c.style.background = warna[i % 5]; c.style.animationDelay = (Math.random() * .6) + "s"; w.appendChild(c); }
+  document.body.appendChild(w); setTimeout(function () { if (w.parentNode) w.parentNode.removeChild(w); }, 2800);
+}
+function award(id) {
+  if (S.badges.indexOf(id) >= 0) return;
+  S.badges.push(id);
+  for (var i = 0; i < BADGES.length; i++) if (BADGES[i].id === id) toast("Badge baru: " + BADGES[i].t);
+}
+
+/* ---------------- HUD ---------------- */
+function paintHud() {
+  var sp = ""; for (var i = 1; i <= 3; i++) sp += '<i class="' + (S.sp >= i ? "on" : "") + '">SP' + i + "</i>";
+  var w = S.kel >= 70 ? "#9ED37A" : S.kel >= 45 ? "#E0A94B" : "#F28B82";
+  var waktu = S.tahap === "mulai" ? "—" : S.tahap === "selesai" || S.tahap === "tulis" || S.tahap === "riwayat" ? "Desember" : "Triwulan " + ["", "I", "II", "III", "IV"][S.tw];
+  el("hud").innerHTML = "<div><small>Waktu</small><b>" + waktu + "</b></div>" +
+    "<div><small>Sisa anggaran</small><b class=\"" + (Y && sisa() < 0 ? "no" : "") + '">' + (Y ? rp(sisa()) : "—") + "</b></div>" +
+    "<div><small>Kelancaran " + S.kel + '</small><span class="bar"><i style="width:' + Math.max(0, S.kel) + "%;background:" + w + '"></i></span></div>' +
+    '<div><small>Surat peringatan</small><span class="sp">' + sp + "</span></div>" +
+    "<div><small>Usulan</small><b>" + Math.min(S.log.length, 6) + "/6</b></div>";
+}
+
+/* ---------------- surat peringatan ---------------- */
+function beriSP(alasan, lanjut) {
+  S.sp++; S.spAlasan.push(alasan); save(); paintHud(); kilat();
+  var akhir = S.sp >= 3, w = document.createElement("div"); w.className = "surat";
+  w.innerHTML = '<div class="kertas"><div class="kop">PT MAJU BERSAMA · Bagian Sumber Daya Manusia</div>' +
+    "<h2>" + (akhir ? "Surat Pemberhentian" : "Surat Peringatan " + S.sp) + '</h2><div class="cap2">' + (akhir ? "DIBERHENTIKAN" : "SP" + S.sp) + "</div>" +
+    "<p>Kepada staf pengurus mesin kantor, <b>" + esc(S.nama || "Saudara") + "</b>.</p><p>" + esc(alasan) + "</p>" +
+    "<p>" + (akhir ? "Ini peringatan ketiga. Tugas Saudara mengurus mesin kantor dihentikan." : S.sp === 2 ? "Satu peringatan lagi, tugas Saudara dihentikan." : "Perbaiki cara kerja Saudara. Peringatan berikutnya akan tercatat di berkas kepegawaian.") + "</p>" +
+    '<div class="row"><button class="btn ' + (akhir ? "no" : "amb") + '" id="spOk">' + (akhir ? "Terima surat" : "Saya mengerti") + "</button></div></div>";
+  document.body.appendChild(w);
+  el("spOk").focus();
+  el("spOk").onclick = function () { document.body.removeChild(w); if (akhir) gameOver(); else if (lanjut) lanjut(); };
+}
+/* Several letters in a row: each one, then lanjut. */
+function rangkaiSP(alasan, lanjut) {
+  if (!alasan.length) { lanjut(); return; }
+  beriSP(alasan[0], function () { rangkaiSP(alasan.slice(1), lanjut); });
+}
+
+/* ---------------- pedoman ---------------- */
+var PEDOMAN = [
+  { t: "Sebelum membeli, jawab tiga pertanyaan dengan angka: berapa volume pekerjaannya, apakah pekerjaan itu <b>tetap atau musiman</b>, dan berapa <b>biaya totalnya</b>." },
+  { t: "Kapasitas dihitung dari <b>volume puncak</b>, bukan rata-rata. Mesin tidak boleh bekerja di atas <b>80% kapasitasnya</b> pada bulan puncak." },
+  { t: "Mesin yang kapasitasnya jauh melebihi kebutuhan (lebih dari 6 kali volume puncak) adalah pemborosan: uangnya keluar, mesinnya diam." },
+  { t: "<b>Biaya total</b> = harga beli + jumlah tahun × (biaya per satuan × volume setahun + biaya per bulan × jumlah bulan). Hitung untuk masa pakai yang tertulis di usulan.", big: 1 },
+  { t: "Bandingkan semua pilihan: beli, sewa, jasa luar, dan menunda usulan. Pilih yang <b>sanggup melayani puncak</b> dengan biaya total paling rendah." },
+  { t: "Pekerjaan musiman atau proyek sekali jalan belum tentu perlu mesin sendiri. <b>Sewa</b> atau <b>jasa luar</b> sering lebih masuk akal." },
+  { t: "Kualitas: <b>suku cadang</b> mudah didapat di Palembang, ada <b>garansi dan teknisi</b>, dan mudah dipakai. Mesin murah dengan suku cadang langka justru mahal." },
+  { t: "Mesin fotokopi, pemindai, dan pencetak modern <b>menyimpan salinan dokumen</b> di memorinya. Dokumen yang dibawa ke jasa luar harus disertai <b>berita acara</b>.", big: 1 },
+  { t: "Perawatan: servis berkala, satu penanggung jawab per mesin, petunjuk singkat di dekat mesin, dan <b>kartu riwayat</b> untuk tiap mesin." },
+  { t: "Mesin lama <b>diganti</b> kalau perkiraan biaya perbaikan setahun ke depan lebih dari separuh harga mesin baru, atau mesin berhenti lebih dari 15 hari kerja dalam setahun." },
+  { t: "Melampaui anggaran, kebocoran data, atau kelancaran kerja di bawah 40 berujung <b>Surat Peringatan</b>. <b>SP3 berarti diberhentikan.</b>", big: 1 }
+];
+function bacaPedoman(lanjut) {
+  modal("<h2>Pedoman pengadaan mesin</h2><p>Bagian Umum PT Maju Bersama. Buka lagi kapan saja dari tombol <b>Pedoman</b>.</p>" +
+    '<ol class="pedoman">' + PEDOMAN.map(function (r) { return "<li" + (r.big ? ' class="big"' : "") + ">" + r.t + "</li>"; }).join("") + "</ol>" +
+    '<div class="row"><button class="btn amb" id="pdOk">' + (lanjut ? "Mengerti, mulai bekerja" : "Tutup") + "</button></div>");
+  el("pdOk").focus();
+  el("pdOk").onclick = function () { closeModal(); if (lanjut) lanjut(); };
+}
+
+/* ---------------- pembuka ---------------- */
+function pembuka() {
+  S.tahap = "mulai"; paintHud();
+  el("stage").innerHTML = scene("hendra", "senang", "ganda", "Jan") +
+    "<h1>Setahun mengurus mesin kantor</h1>" +
+    '<p style="font-size:1.05rem">Mulai Januari 2027 kamu yang mengurus mesin-mesin kantor PT Maju Bersama, Palembang. Selama setahun akan datang <b>enam usulan</b> pengadaan mesin. Semua yang mengusulkan merasa mesinnya sangat perlu. Tugasmu membuktikan dengan angka: perlu atau tidak, beli atau sewa, mesin yang mana.</p>' +
+    "<p>Setiap triwulan, keputusanmu berjalan: mesin yang kurang kapasitas macet, mesin yang terlalu besar menganggur, dokumen yang tidak dijaga bocor. <b>Tiga Surat Peringatan dan kamu diberhentikan.</b> Di akhir tahun kamu menulis rekomendasi untuk Pak Hendra.</p>" +
+    '<div class="card"><h3>Identitas</h3><label class="fl" for="pn">Nama</label><input type="text" class="nama" id="pn" value="' + esc(S.nama) + '">' +
+    '<label class="fl" for="pp">NPM</label><input type="text" class="nama" id="pp" value="' + esc(S.npm) + '"></div>' +
+    '<div class="row"><button class="btn amb" id="bMulai">Terima tugas</button></div>';
+  ketik("Selamat datang di Bagian Umum. Anggaran mesin tahun ini terbatas, dan semua orang merasa mesinnya paling penting. Jangan beli karena perasaan. Beli karena angka.");
+  el("bMulai").onclick = function () {
+    S.nama = el("pn").value.trim(); S.npm = el("pp").value.trim();
+    if (!S.seed) { S.seed = Math.floor(Math.random() * 2147483646) + 1; Y = buatTahun(S.seed); }
+    S.tahap = "usulan"; S.i = 0; S.langkah = "data"; S.cur = {}; S.tw = 1; save();
+    bacaPedoman(function () { toast("Anggaran mesin tahun ini " + rp(Y.anggaran) + "."); jalur(); });
+  };
+}
+
+/* ---------------- satu usulan: tiga layar ---------------- */
+function volHTML(c) {
+  var p = puncak(c.vol) || 1;
+  return '<div class="vol">' + c.vol.map(function (v, i) {
+    return "<div><small>" + BULAN[i] + "</small><b>" + ribu(v) + '</b><i style="width:' + Math.round(v / p * 100) + '%"></i></div>';
+  }).join("") + "</div>";
+}
+function kepalaUsulan(c) {
+  return '<div class="dayband"><h2>Usulan ' + (S.i + 1) + " dari 6: " + esc(c.judul) + '</h2><span class="q">' + esc(TW_NAMA[c.tw]) + "</span></div>";
+}
+function dataCard(c, terbuka) {
+  var isi = '<p class="hint">Volume ' + esc(c.satuan) + " per bulan, tahun 2026. Masa pakai yang direncanakan: <b>" + c.tahun + " tahun</b>" + (c.tahun === 1 ? " (pekerjaan sekali jalan)" : "") + ".</p>" + volHTML(c);
+  return terbuka ? '<div class="card"><h3>Catatan pekerjaan 12 bulan terakhir</h3>' + isi + "</div>"
+    : '<details class="card data"><summary>Catatan pekerjaan 12 bulan terakhir</summary>' + isi + "</details>";
+}
+function layarData() {
+  var c = kasusIni(), cur = S.cur;
+  el("stage").innerHTML = kepalaUsulan(c) + scene(c.orang, "senang", c.kelompok, BULAN[(c.tw - 1) * 3 + (S.i % 2)]) +
+    '<div class="card"><h3>Langkah 1. Petakan pekerjaannya</h3><p>Usulan dari <b>' + esc(ORANG[c.orang].nm) + "</b>: " + esc(c.judul.toLowerCase()) + ". Sebelum melihat katalog, kenali dulu mesinnya dan baca volume pekerjaannya.</p></div>" +
+    dataCard(c, true) +
+    '<div class="card"><h3>Mesin ini termasuk kelompok apa?</h3><div class="pilih" id="kel">' +
+    KELOMPOK.map(function (g) { return '<button data-k="' + g.k + '" aria-pressed="' + (cur.kel === g.k) + '"><b>' + esc(g.t) + "</b><small>" + esc(g.d) + "</small></button>"; }).join("") + "</div>" +
+    '<label class="fl" for="pk">Volume puncak per bulan (' + esc(c.satuan) + ')</label><input class="num" id="pk" inputmode="numeric" value="' + (cur.puncak != null ? ribu(cur.puncak) : "") + '">' +
+    '<div class="row"><button class="btn amb" id="bLangkah1">Periksa</button></div><div id="hasil1"></div></div>';
+  ketik(c.kata);
+  el("kel").onclick = function (x) {
+    var b = x.target.closest("button[data-k]"); if (!b || S.cur.kunci1) return;
+    S.cur.kel = b.getAttribute("data-k");
+    var bs = el("kel").querySelectorAll("button"); for (var i = 0; i < bs.length; i++) bs[i].setAttribute("aria-pressed", bs[i] === b ? "true" : "false");
+  };
+  el("pk").oninput = function () { var n = angka(this.value); if (n != null) this.value = ribu(n); };
+  el("bLangkah1").onclick = function () {
+    var pk = angka(el("pk").value);
+    if (!S.cur.kel) { toast("Pilih dulu kelompok mesinnya."); return; }
+    if (pk == null) { toast("Isi volume puncak per bulan."); return; }
+    S.cur.puncak = pk; S.cur.kunci1 = true; save(); hasilLangkah1();
+  };
+  if (cur.kunci1) hasilLangkah1();
+}
+function hasilLangkah1() {
+  var c = kasusIni(), okK = S.cur.kel === c.kelompok, p = puncak(c.vol), okP = S.cur.puncak === p;
+  var bs = el("kel").querySelectorAll("button"); for (var i = 0; i < bs.length; i++) bs[i].disabled = true;
+  el("pk").disabled = true; el("bLangkah1").hidden = true;
+  el("hasil1").innerHTML = '<div class="fb ' + (okK && okP ? "ok" : okK || okP ? "part" : "no") + '"><ul>' +
+    "<li>" + (okK ? "Kelompok tepat: " : "Kelompoknya keliru. Mesin ini termasuk ") + "<b>" + esc(kelompokNama(c.kelompok)) + "</b>.</li>" +
+    "<li>" + (okP ? "Volume puncak tepat: " : "Volume puncak bukan " + ribu(S.cur.puncak) + ". Yang benar ") + "<b>" + ribu(p) + " " + esc(c.satuan) + "</b>, di bulan " + BULAN[c.vol.indexOf(p)] + "." +
+    (okP ? "" : " Puncak adalah angka terbesar di catatan, bukan rata-ratanya.") + "</li></ul></div>" +
+    '<div class="row"><button class="btn amb" id="bKe2">Bandingkan pilihan</button></div>';
+  el("bKe2").onclick = function () { S.langkah = "pilih"; save(); jalur(); };
+}
+function opsiHTML(c, r, pilihan) {
+  var w = function (b) { return b ? ' class="w"' : ""; };
+  var lama = lamaBulan(r, c);
+  return '<div class="op' + (pilihan === r.k ? " on" : "") + '"><span class="tag ' + r.rute + '">' + esc(RUTE[r.rute]) + "</span><h4>" + esc(r.nm) + "</h4><dl>" +
+    "<dt>Kapasitas</dt><dd>" + esc(kapTeks(r, c.satuan)) + "</dd>" +
+    "<dt>Harga beli</dt><dd>" + (r.harga ? rp(r.harga) : "—") + "</dd>" +
+    "<dt>Per " + esc(c.satuan.split(" ")[0]) + "</dt><dd>" + (r.unit ? rp(r.unit) : "—") + "</dd>" +
+    "<dt>Per bulan</dt><dd>" + (r.bln ? rp(r.bln) + (lama !== 12 ? " × " + lama + " bulan" : "") : "—") + "</dd>" +
+    "<dt>Suku cadang</dt><dd" + w(r.suku === "langka") + ">" + (r.rute === "jasa" || r.rute === "tunda" ? "—" : r.suku === "langka" ? "pesan dari luar kota" : "ada di Palembang") + "</dd>" +
+    "<dt>Purnajual</dt><dd" + w(r.purna === "tidak") + ">" + (r.rute === "jasa" || r.rute === "tunda" ? "—" : r.purna === "tidak" ? "tanpa garansi resmi" : "garansi dan teknisi") + "</dd>" +
+    "<dt>Pemakaian</dt><dd>" + esc(r.rute === "jasa" ? "dikerjakan pihak luar" : r.rute === "tunda" ? "cara yang sekarang" : PAKAI_TEKS[r.pakai]) + "</dd>" +
+    (r.cacat ? '<dt>Catatan</dt><dd class="w" style="font-family:var(--serif)">' + esc(r.cacat) + "</dd>" : "") +
+    (r.data ? '<dt>Data</dt><dd class="w" style="font-family:var(--serif)">' + (r.rute === "jasa" ? "dokumen dibawa keluar kantor" : "menyimpan salinan dokumen di memori") + "</dd>" : "") +
+    "</dl>" + (pilihan == null ? '<button class="btn ghost" data-k="' + r.k + '">Pilih ini</button>' : "") + "</div>";
+}
+function layarPilih() {
+  var c = kasusIni();
+  el("stage").innerHTML = kepalaUsulan(c) +
+    '<div class="card"><h3>Langkah 2. Bandingkan pilihan</h3><p>Volume puncak <b>' + ribu(puncak(c.vol)) + " " + esc(c.satuan) + "</b> per bulan. Ada " + c.baris.length + " pilihan, termasuk menunda usulan. Pilih satu. Hitung biayanya di langkah berikut.</p></div>" +
+    dataCard(c, false) + '<div class="opsi" id="opsi">' + c.baris.map(function (r) { return opsiHTML(c, r, null); }).join("") + "</div>";
+  el("opsi").onclick = function (x) {
+    var b = x.target.closest("button[data-k]"); if (!b) return;
+    S.cur.pilih = b.getAttribute("data-k"); S.langkah = "hitung"; save(); jalur();
+  };
+}
+/* The four risks offered: the main one and three others, in an order fixed by the year's seed. */
+function risikoTawar(c, row) {
+  var utama = risikoUtama(row), lain = RISIKO.map(function (r) { return r.k; }).filter(function (k) { return k !== utama; });
+  var R = acak(S.seed + S.i * 131);
+  for (var i = lain.length - 1; i > 0; i--) { var j = Math.floor(R() * (i + 1)), t = lain[i]; lain[i] = lain[j]; lain[j] = t; }
+  var out = lain.slice(0, 3); out.splice(Math.floor(R() * 4), 0, utama);
+  return out;
+}
+function layarHitung() {
+  var c = kasusIni(), row = cariBaris(c, S.cur.pilih), cur = S.cur;
+  var tawar = risikoTawar(c, row);
+  el("stage").innerHTML = kepalaUsulan(c) +
+    '<div class="card"><h3>Langkah 3. Hitung dan antisipasi</h3><p>Pilihanmu ada di bawah. Hitung biaya totalnya selama <b>' + c.tahun + " tahun</b>, lalu tentukan risiko terbesar yang harus diantisipasi.</p>" +
+    '<p class="hint">Biaya total = harga beli + ' + c.tahun + " × (biaya per satuan × volume setahun + biaya per bulan × jumlah bulan)</p></div>" +
+    dataCard(c, true) + '<div class="opsi">' + opsiHTML(c, row, row.k) + "</div>" +
+    '<div class="card"><label class="fl" for="bt">Biaya total ' + c.tahun + " tahun (Rp)</label>" +
+    '<input class="num" id="bt" inputmode="numeric" value="' + (cur.biaya != null ? ribu(cur.biaya) : "") + '">' +
+    '<h3>Risiko terbesar pilihan ini, dan antisipasinya</h3><div class="pilih" id="rs">' +
+    tawar.map(function (k) { var r = risikoNama(k); return '<button data-k="' + k + '" aria-pressed="' + (cur.risiko === k) + '"><b>' + esc(r.t) + "</b><small>Antisipasi: " + esc(r.a) + "</small></button>"; }).join("") + "</div>" +
+    '<div class="row"><button class="btn amb" id="bAjukan">Ajukan ke Pak Hendra</button><button class="btn ghost" id="bGanti">Ganti pilihan</button></div></div>';
+  el("bt").oninput = function () { var n = angka(this.value); if (n != null) this.value = ribu(n); };
+  el("rs").onclick = function (x) {
+    var b = x.target.closest("button[data-k]"); if (!b) return;
+    S.cur.risiko = b.getAttribute("data-k");
+    var bs = el("rs").querySelectorAll("button"); for (var i = 0; i < bs.length; i++) bs[i].setAttribute("aria-pressed", bs[i] === b ? "true" : "false");
+  };
+  el("bGanti").onclick = function () { S.cur.biaya = angka(el("bt").value); S.langkah = "pilih"; save(); jalur(); };
+  el("bAjukan").onclick = function () {
+    var b = angka(el("bt").value);
+    if (b == null) { toast("Isi biaya total dulu."); return; }
+    if (!S.cur.risiko) { toast("Pilih risiko yang akan kamu antisipasi."); return; }
+    S.cur.biaya = b; putuskan();
+  };
+}
+
+/* ---------------- keputusan dan penilaiannya ---------------- */
+function putuskan() {
+  var c = kasusIni(), row = cariBaris(c, S.cur.pilih), n = nilaiBaris(c), x = cariNilai(n, row.k), cur = S.cur;
+  var benar = biayaTotal(row, c), okB = Math.abs(cur.biaya - benar) <= Math.max(1000, benar * 0.01);
+  var utama = risikoUtama(row);
+  var L = { i: S.i, id: c.id, judul: c.judul, pilih: row.k, nm: row.nm, rute: row.rute,
+    kel: cur.kel === c.kelompok, puncak: cur.puncak === n.puncak, poin: x.poin, biaya: okB, isiBiaya: cur.biaya, biayaBenar: benar,
+    risiko: cur.risiko === utama, risikoPilih: cur.risiko, risikoUtama: utama, bersih: x.bersih, terbaik: n.terbaik, tahunIni: x.tahunIni };
+  S.log.push(L);
+  var sp = [];
+  if (S.pakai + x.tahunIni > Y.anggaran && !S.lewat) { S.lewat = true; sp.push("Pengadaan " + row.nm.toLowerCase() + " membuat belanja mesin melampaui anggaran " + rp(Y.anggaran) + " tanpa persetujuan direksi."); }
+  S.pakai += x.tahunIni;
+  akibat(c, row.k, cur.risiko).forEach(function (e) { e.tw = c.tw; e.dari = c.judul; S.events.push(e); });
+  S.langkah = "hasil"; save(); paintHud();
+  layarHasil(function () { rangkaiSP(sp, function () {}); });
+}
+function alasanBaris(x) {
+  if (x.kurang) return "kapasitas tidak cukup untuk bulan puncak";
+  if (x.ketat) return "bekerja di atas 80% kapasitas pada bulan puncak";
+  var a = [];
+  if (x.besar) a.push("jauh lebih besar dari kebutuhan");
+  if (x.mutu.indexOf("suku") >= 0) a.push("suku cadang langka");
+  if (x.mutu.indexOf("purna") >= 0) a.push("tanpa garansi resmi");
+  if (x.mutu.indexOf("cacat") >= 0) a.push("tidak memenuhi syarat pekerjaannya");
+  if (a.length) return a.join(", ");
+  return x.poin === 8 ? "sanggup melayani puncak, biaya total terendah" : x.poin === 5 ? "masuk akal, biaya sedikit lebih tinggi" : "sanggup, tetapi biaya total jauh lebih tinggi";
+}
+function layarHasil(lalu) {
+  var c = kasusIni(), L = S.log[S.log.length - 1], n = nilaiBaris(c), row = cariBaris(c, L.pilih), rUtama = risikoNama(L.risikoUtama);
+  var cls = L.poin === 8 ? "ok" : L.poin === 5 ? "mid" : "no";
+  var cap = L.poin === 0 ? "TIDAK SANGGUP" : row.rute === "tunda" ? "DITUNDA" : row.rute === "jasa" ? "JASA LUAR" : row.rute === "sewa" ? "SEWA" : "DIBELI";
+  el("stage").innerHTML = kepalaUsulan(c) + scene("hendra", L.poin === 8 ? "senang" : L.poin === 5 ? "datar" : "sedih", c.kelompok, BULAN[(c.tw - 1) * 3 + 2]) +
+    '<div id="kartu-hasil"></div>' +
+    '<div class="fb ' + (L.poin === 8 ? "ok" : L.poin >= 5 ? "part" : "no") + '"><h3>' + esc(row.nm) + " — " + L.poin + " dari 8 poin pilihan</h3><ul>" +
+    "<li>" + esc(alasanBaris(cariNilai(n, row.k)).replace(/^./, function (h) { return h.toUpperCase(); })) + ".</li>" +
+    "<li>Biaya total " + c.tahun + " tahun: kamu menulis " + rp(L.isiBiaya) + (L.biaya ? " — tepat." : ". Yang benar " + rp(L.biayaBenar) + ".") + "</li>" +
+    "<li>Risiko terbesar pilihan ini: <b>" + esc(rUtama.t.toLowerCase()) + "</b>." + (L.risiko ? " Kamu sudah mengantisipasinya." : " Kamu mengantisipasi hal lain. Akibatnya terlihat di laporan triwulan.") + "</li>" +
+    "<li>Dibebankan ke anggaran tahun ini: " + rp(L.tahunIni) + ". Sisa anggaran " + rp(sisa()) + ".</li></ul></div>" +
+    '<div class="card"><h3>Semua pilihan, dihitung</h3><div class="scroll"><table class="t"><tr><th>Pilihan</th><th class="n">Biaya ' + c.tahun + " th</th><th>Catatan</th></tr>" +
+    n.baris.map(function (x) { var r = cariBaris(c, x.k); return '<tr class="' + (x.k === row.k ? "me" : "") + '"><td>' + esc(RUTE[r.rute]) + ": " + esc(r.nm) + '</td><td class="n">' + rp(x.biaya) + "</td><td>" + esc(alasanBaris(x)) + "</td></tr>"; }).join("") +
+    "</table></div><p class=\"hint\" style=\"margin:0\">Pilihan bernilai penuh: sanggup melayani bulan puncak, tanpa catatan mutu, dan biaya totalnya paling rendah.</p></div>" +
+    '<div class="row"><button class="btn amb" id="bLanjut">' + (S.i + 1 < 6 && Y.kasus[S.i + 1].tw === c.tw ? "Usulan berikutnya" : "Lihat laporan " + TW_NAMA[c.tw].split(" (")[0].toLowerCase()) + "</button></div>";
+  ketik(L.poin === 8 ? "Angkanya jelas. Saya setujui." : L.poin === 5 ? "Bisa jalan, tapi sebenarnya ada pilihan yang lebih hemat." : L.poin === 2 ? "Kamu yakin? Biayanya jauh di atas pilihan lain, atau mutunya meragukan." : "Mesin ini tidak akan sanggup di bulan puncak. Kita lihat saja nanti.");
+  if (GERAK) setTimeout(function () { stempel(cls, cap); }, 300); else stempel(cls, cap);
+  if (window.LabKit) LabKit.umpan({
+    misi: "usulan" + (S.i + 1), judul: c.judul, nilai: skorUsulan(L) + " dari 22", sekali: "usulan" + S.seed + "-" + S.i,
+    butir: [
+      { ok: L.kel, apa: "Kelompok mesin", bobot: 3, kenapa: L.kel ? "Mesin ini kamu kelompokkan dengan tepat." : "Mesin dikelompokkan menurut pekerjaannya: komunikasi, pengolah data, penggandaan, atau penunjang arsip.", saran: "Tanyakan dulu pekerjaan apa yang dikerjakan mesin itu, baru kelompoknya." },
+      { ok: L.puncak, apa: "Volume puncak", bobot: 3, kenapa: L.puncak ? "Angka terbesar di catatan sudah kamu temukan." : "Kapasitas mesin diukur dari bulan tersibuk, bukan dari rata-rata.", saran: "Cari angka terbesar di dua belas bulan catatan." },
+      { ok: L.poin >= 5, apa: "Pilihan pengadaan", bobot: 8, kenapa: alasanBaris(cariNilai(n, row.k)).replace(/^./, function (h) { return h.toUpperCase(); }) + ".", saran: "Coret dulu pilihan yang tidak sanggup melayani puncak, lalu bandingkan biaya total sisanya." },
+      { ok: L.biaya, apa: "Biaya total", bobot: 4, kenapa: L.biaya ? "Hitunganmu tepat." : "Hitungan biaya total meleset.", saran: "Jumlahkan dulu volume setahun, lalu masukkan ke rumus biaya total di Pedoman." },
+      { ok: L.risiko, apa: "Risiko dan antisipasi", bobot: 4, kenapa: L.risiko ? "Risiko terbesar pilihan ini sudah kamu antisipasi." : "Setiap cara pengadaan punya kerugian utamanya sendiri.", saran: "Lihat ciri pilihanmu: menyimpan dokumen, perlu pelatihan, suku cadang, atau bergantung pada pihak luar." }
+    ],
+    di: el("kartu-hasil")
+  });
+  el("bLanjut").onclick = lanjutUsulan;
+  if (lalu) lalu();
+}
+function skorUsulan(L) { return (L.kel ? 3 : 0) + (L.puncak ? 3 : 0) + L.poin + (L.biaya ? 4 : 0) + (L.risiko ? 4 : 0); }
+function lanjutUsulan() {
+  var c = kasusIni();
+  S.cur = {}; S.langkah = "data";
+  if (S.i + 1 < 6 && Y.kasus[S.i + 1].tw === c.tw) { S.i++; save(); jalur(); return; }
+  S.tahap = "laporan"; S.tw = c.tw; S.lapor = {}; save(); jalur();
+}
+
+/* ---------------- laporan triwulan ---------------- */
+function terapkanEvents(tw) {
+  if (S.lapor.terap) return S.lapor.sp || [];
+  var sp = [], biaya = 0;
+  S.events.forEach(function (e) {
+    if (e.tw !== tw || e.selesai) return;
+    e.selesai = true; S.kel = Math.max(0, Math.min(100, S.kel + (e.kel || 0))); biaya += e.biaya || 0;
+    if (e.anggur) S.anggur += e.anggur;
+    if (e.sp) sp.push(e.sp);
+  });
+  S.pakai += biaya;
+  if (S.pakai > Y.anggaran && !S.lewat) { S.lewat = true; sp.push("Biaya perbaikan dan bahan membuat belanja mesin melampaui anggaran " + rp(Y.anggaran) + "."); }
+  if (S.kel < 40) { sp.push("Pekerjaan kantor sering terhenti karena urusan mesin. Kelancaran kerja turun ke " + S.kel + "."); S.kel = 55; }
+  S.lapor.terap = true; S.lapor.sp = sp; S.lapor.biaya = biaya; save(); paintHud();
+  return sp;
+}
+function laporan() {
+  var tw = S.tw, sp = terapkanEvents(tw), ev = S.events.filter(function (e) { return e.tw === tw; });
+  var idRawat = tw <= 3 ? Y.rawat[tw - 1] : null, M = idRawat ? RAWAT[idRawat] : null, sudah = S.rawat.filter(function (r) { return r.tw === tw; })[0];
+  el("stage").innerHTML = '<div class="dayband"><h2>Laporan ' + esc(TW_NAMA[tw]) + '</h2><span class="q">kelancaran ' + S.kel + " · sisa anggaran " + rp(sisa()) + "</span></div>" +
+    '<div class="card"><h3>Yang terjadi</h3>' + (ev.length ? ev.map(function (e) {
+      var bad = (e.kel || 0) < 0 || e.sp || e.anggur;
+      return '<div class="ev ' + (bad ? "no" : "ok") + '"><b>' + esc(e.dari || "Perawatan") + "</b><br>" + esc(e.teks) +
+        ((e.kel || e.biaya) ? '<br><b>' + (e.kel ? "kelancaran " + (e.kel > 0 ? "+" : "") + e.kel : "") + (e.kel && e.biaya ? " · " : "") + (e.biaya ? "biaya " + rp(e.biaya) : "") + "</b>" : "") + "</div>";
+    }).join("") : "<p>Triwulan ini tenang.</p>") + "</div>" +
+    (M ? '<div class="card"><h3>Perawatan: ' + esc(M.judul) + "</h3><p>" + esc(M.teks) + '</p><div class="pilih" id="rw">' +
+      M.pilih.map(function (p) { return '<button data-k="' + p.k + '"' + (sudah ? " disabled" : "") + ' aria-pressed="' + (sudah && sudah.pilih === p.k) + '"><b>' + esc(p.t) + "</b></button>"; }).join("") +
+      '</div><div id="hasilRw"></div></div>' : "") +
+    '<div class="row" id="lanjutRow"' + (M && !sudah ? " hidden" : "") + '><button class="btn amb" id="bTw">' + (tw === 2 ? "Pemeriksaan tengah tahun" : tw === 4 ? "Kartu riwayat mesin lama" : "Lanjut ke " + TW_NAMA[tw + 1].split(" (")[0].toLowerCase()) + "</button></div>";
+  if (M && sudah) hasilRawat(M, sudah);
+  if (M && !sudah) el("rw").onclick = function (x) {
+    var b = x.target.closest("button[data-k]"); if (!b) return;
+    var p = M.pilih.filter(function (q) { return q.k === b.getAttribute("data-k"); })[0];
+    var r = { tw: tw, id: idRawat, pilih: p.k, ok: !!p.ok };
+    S.rawat.push(r);
+    if (r.ok) { if (M.biayaBenar) S.pakai += M.biayaBenar; }
+    else { var e = JSON.parse(JSON.stringify(M.salah)); e.tw = tw + 1; e.dari = "Perawatan"; S.events.push(e); }
+    save(); paintHud();
+    var bs = el("rw").querySelectorAll("button"); for (var i = 0; i < bs.length; i++) { bs[i].disabled = true; bs[i].setAttribute("aria-pressed", bs[i] === b ? "true" : "false"); }
+    hasilRawat(M, r); el("lanjutRow").hidden = false;
+  };
+  el("bTw").onclick = function () {
+    if (tw === 2) { S.tahap = "audit"; save(); jalur(); }
+    else if (tw === 4) { S.tahap = "riwayat"; save(); jalur(); }
+    else { S.tahap = "usulan"; S.tw = tw + 1; S.i++; S.lapor = {}; save(); jalur(); }
+  };
+  if (sp.length && !S.lapor.spDone) { S.lapor.spDone = true; save(); rangkaiSP(sp, function () {}); }
+}
+function hasilRawat(M, r) {
+  el("hasilRw").innerHTML = '<div class="fb ' + (r.ok ? "ok" : "no") + '" style="margin-top:10px"><p style="margin:0">' + esc(r.ok ? M.benar : "Keputusan ini akan terasa triwulan depan. " + M.benar) + "</p></div>";
+  if (window.LabKit) LabKit.umpan({ misi: "rawat-" + r.tw, judul: "Perawatan: " + M.judul, sekali: "rawat" + S.seed + "-" + r.tw,
+    butir: [{ ok: r.ok, apa: M.judul, bobot: 3, kenapa: M.benar, saran: "Pilih cara yang mencegah kerusakan, bukan yang menunggu kerusakan." }], di: el("hasilRw") });
+}
+
+/* ---------------- pemeriksaan tengah tahun ---------------- */
+function audit() {
+  if (!S.audit) {
+    var sp = [];
+    if (S.anggur >= 2) sp.push("Pemeriksaan internal menemukan " + S.anggur + " mesin yang menganggur: dibeli terlalu besar atau tidak ada yang bisa memakainya.");
+    S.audit = { anggur: S.anggur, pakai: S.pakai, sp: sp, spDone: false }; save();
+  }
+  var A = S.audit;
+  el("stage").innerHTML = scene("ratna", A.anggur >= 2 ? "marah" : A.anggur ? "datar" : "senang", null, "Jul") +
+    '<div class="dayband"><h2>Pemeriksaan tengah tahun</h2><span class="q">Bu Ratna, bagian keuangan</span></div>' +
+    '<div class="card"><table class="t"><tr><td>Anggaran setahun</td><td class="n">' + rp(Y.anggaran) + "</td></tr><tr><td>Sudah terpakai</td><td class=\"n\">" + rp(A.pakai) + "</td></tr>" +
+    "<tr><td>Mesin yang menganggur</td><td class=\"n\">" + A.anggur + "</td></tr><tr><td>Kelancaran kerja</td><td class=\"n\">" + S.kel + "</td></tr></table>" +
+    "<p>" + (A.anggur >= 2 ? "Dua mesin atau lebih menganggur. Uang perusahaan berubah menjadi barang yang diam di pojok ruangan." : A.anggur ? "Ada satu mesin yang menganggur. Ini teguran: jangan sampai bertambah." : "Tidak ada mesin yang menganggur. Pengadaan sesuai kebutuhan.") + "</p></div>" +
+    '<div class="row"><button class="btn amb" id="bAud">Lanjut ke triwulan III</button></div>';
+  ketik(A.anggur >= 2 ? "Saya menemukan mesin yang hampir tidak pernah dipakai. Ini harus dilaporkan." : A.anggur ? "Ada satu mesin yang diam saja. Hati-hati dengan usulan berikutnya." : "Belanja mesinmu rapi. Lanjutkan.");
+  el("bAud").onclick = function () { S.tahap = "usulan"; S.tw = 3; S.i++; S.lapor = {}; save(); jalur(); };
+  if (A.sp.length && !A.spDone) { A.spDone = true; save(); rangkaiSP(A.sp, function () {}); }
+}
+
+/* ---------------- kartu riwayat mesin lama ---------------- */
+function riwayat() {
+  var r = Y.riwayat, j = S.riwayat;
+  el("stage").innerHTML = scene("udin", "datar", "ganda", "Des") +
+    '<div class="dayband"><h2>Kartu riwayat: mesin fotokopi lama</h2><span class="q">dibeli ' + r.beli + "</span></div>" +
+    '<div class="card"><p>Pak Hendra bertanya: mesin fotokopi lama diperbaiki dan dipakai setahun lagi, atau diganti? Jawab dari kartu riwayatnya, bukan dari kesan.</p>' +
+    '<div class="scroll"><table class="t"><tr><th>Bulan 2027</th><th>Kejadian</th><th class="n">Biaya</th><th class="n">Hari berhenti</th></tr>' +
+    r.catatan.map(function (c) { return "<tr><td>" + c[0] + "</td><td>" + esc(c[1]) + '</td><td class="n">' + rp(c[2]) + '</td><td class="n">' + c[3] + "</td></tr>"; }).join("") + "</table></div>" +
+    '<table class="t"><tr><td>Perkiraan teknisi: biaya perbaikan setahun ke depan</td><td class="n">' + rp(r.perkiraan) + "</td></tr><tr><td>Harga mesin baru yang setara</td><td class=\"n\">" + rp(r.baru) + "</td></tr></table>" +
+    '<div class="pilih" id="rv"><button data-k="perbaiki"' + (j ? " disabled" : "") + ' aria-pressed="' + (j && j.pilih === "perbaiki") + '"><b>Perbaiki dan pakai setahun lagi</b></button>' +
+    '<button data-k="ganti"' + (j ? " disabled" : "") + ' aria-pressed="' + (j && j.pilih === "ganti") + '"><b>Ganti dengan mesin baru</b></button></div><div id="hasilRv"></div></div>' +
+    '<div class="row" id="rvRow"' + (j ? "" : " hidden") + '><button class="btn amb" id="bRv">Tulis rekomendasi</button></div>';
+  ketik("Mesin ini sudah delapan tahun. Ada yang bilang ganti, ada yang bilang masih bisa. Kartu riwayatnya sudah saya isi.");
+  function tampil(j) {
+    var g = harusGanti(r), sebab = "Perkiraan perbaikan " + rp(r.perkiraan) + " " + (r.perkiraan > r.baru / 2 ? "lebih" : "kurang") + " dari separuh harga mesin baru (" + rp(r.baru / 2) + "), dan mesin berhenti " +
+      (function () { var h = 0; r.catatan.forEach(function (c) { h += c[3]; }); return h; })() + " hari kerja tahun ini.";
+    el("hasilRv").innerHTML = '<div class="fb ' + (j.ok ? "ok" : "no") + '" style="margin-top:10px"><p style="margin:0">' + (j.ok ? "Tepat. " : "Kurang tepat: mesin ini seharusnya " + (g ? "diganti" : "diperbaiki") + ". ") + esc(sebab) + "</p></div>";
+    if (window.LabKit) LabKit.umpan({ misi: "riwayat", judul: "Kartu riwayat", sekali: "riwayat" + S.seed, butir: [{ ok: j.ok, apa: "Perbaiki atau ganti", bobot: 4, kenapa: sebab, saran: "Bandingkan perkiraan biaya perbaikan dengan separuh harga mesin baru, dan hitung hari mesin berhenti." }], di: el("hasilRv") });
+  }
+  if (j) tampil(j);
+  else el("rv").onclick = function (x) {
+    var b = x.target.closest("button[data-k]"); if (!b) return;
+    var k = b.getAttribute("data-k"); S.riwayat = { pilih: k, ok: (k === "ganti") === harusGanti(r) }; save();
+    var bs = el("rv").querySelectorAll("button"); for (var i = 0; i < bs.length; i++) { bs[i].disabled = true; bs[i].setAttribute("aria-pressed", bs[i] === b ? "true" : "false"); }
+    tampil(S.riwayat); el("rvRow").hidden = false;
+  };
+  el("bRv").onclick = function () { S.tahap = "tulis"; save(); jalur(); };
+}
+
+/* ---------------- rekomendasi tertulis ---------------- */
+var NAMA_MESIN = { fotokopi: ["fotokopi"], penjilid: ["penjilid", "jilid"], rapat: ["rapat video", "konferensi", "kamera"], absensi: ["absensi", "absen"],
+  penghancur: ["penghancur"], pemindai: ["pemindai", "scanner", "digitalisasi"], laptop: ["laptop", "komputer"], hitunguang: ["hitung uang", "penghitung"] };
+function namaMesinTahunIni() {
+  var n = ["fotokopi"];
+  Y.kasus.forEach(function (c) { n = n.concat(NAMA_MESIN[c.id]); });
+  return n;
+}
+function tulis() {
+  var t = S.tulis.teks || "";
+  el("stage").innerHTML = '<div class="dayband"><h2>Rekomendasi untuk Pak Hendra</h2><span class="q">Desember 2027</span></div>' +
+    '<div class="card"><p>Tulis rekomendasi satu halaman untuk tahun 2028, dengan kata-katamu sendiri. Mesin apa yang perlu diadakan, diganti, atau dirawat, dalam urutan prioritas, dengan alasan dan angka dari tahun ini. Ini juga bahan Tugas 5.</p>' +
+    '<details class="data"><summary>Catatan keputusanmu tahun ini</summary><div class="scroll"><table class="t"><tr><th>Usulan</th><th>Keputusan</th><th class="n">Biaya total</th></tr>' +
+    S.log.map(function (L) { return "<tr><td>" + esc(L.judul) + "</td><td>" + esc(RUTE[L.rute] + ": " + L.nm) + '</td><td class="n">' + rp(L.biayaBenar) + "</td></tr>"; }).join("") +
+    "</table></div><p>Mesin fotokopi lama: " + (S.riwayat ? (S.riwayat.pilih === "ganti" ? "diganti" : "diperbaiki") : "—") + ". Kelancaran kerja akhir tahun: " + S.kel + ".</p></details>" +
+    '<label class="fl" for="tx">Rekomendasi</label><textarea id="tx" rows="14" placeholder="Kepada Pak Hendra, ...">' + esc(t) + "</textarea>" +
+    '<p class="hint">Yang dibaca penilai:</p><ul class="how cek" id="cek"></ul>' +
+    '<div class="row"><button class="btn amb" id="bKirim">Serahkan rekomendasi</button></div></div>';
+  function cekNow() {
+    var c = cekTulisan(el("tx").value, namaMesinTahunIni());
+    el("cek").innerHTML = c.map(function (x) { return '<li class="' + (x.ok ? "on" : "") + '">' + esc(x.apa) + "</li>"; }).join("");
+    return c;
+  }
+  cekNow();
+  var simpanT = null;
+  el("tx").oninput = function () { cekNow(); clearTimeout(simpanT); simpanT = setTimeout(function () { S.tulis.teks = el("tx").value; save(); }, 600); };
+  el("bKirim").onclick = function () {
+    var c = cekNow(), ok = c.filter(function (x) { return x.ok; }).length;
+    var kirim = function () {
+      S.tulis.teks = el("tx").value; S.tulis.cek = c.map(function (x) { return x.ok; }); save(); closeModal();
+      if (window.LabKit) LabKit.umpan({ misi: "rekomendasi", judul: "Rekomendasi tertulis", nilai: ok + " dari 5",
+        butir: c.map(function (x) { return { ok: x.ok, apa: x.apa, bobot: 2, saran: "Pimpinan memutuskan dari angka dan urutan prioritas, bukan dari kesan." }; }) });
+      rapor();
+    };
+    if (ok < 5) {
+      modal("<h2>Serahkan sekarang?</h2><p>Baru " + ok + " dari 5 hal yang dicari penilai ada di tulisanmu. Setelah diserahkan, rekomendasi tidak bisa diubah.</p>" +
+        '<div class="row"><button class="btn amb" id="kYa">Serahkan</button><button class="btn ghost" id="kTidak">Perbaiki dulu</button></div>');
+      el("kYa").onclick = kirim; el("kTidak").onclick = closeModal;
+    } else kirim();
+  };
+}
+
+/* ---------------- nilai dan rapor ---------------- */
+function rasio(a, f) { if (!a.length) return 0; var n = 0; a.forEach(function (x) { n += f(x); }); return n / a.length; }
+function skor() {
+  var L = S.log, rw = S.rawat.map(function (r) { return r.ok ? 1 : 0; }).concat(S.riwayat ? [S.riwayat.ok ? 1 : 0] : []);
+  var tul = S.tulis.cek ? S.tulis.cek.filter(Boolean).length / 5 : 0;
+  var b = {
+    identifikasi: Math.round(20 * rasio(L, function (x) { return x.kel ? 1 : 0; })),
+    kebutuhan: Math.round(30 * (0.35 * rasio(L, function (x) { return x.puncak ? 1 : 0; }) + 0.65 * rasio(L, function (x) { return x.poin / 8; }))),
+    untungrugi: Math.round(20 * rasio(L, function (x) { return x.risiko ? 1 : 0; })),
+    kualitas: Math.round(20 * (0.5 * rasio(L, function (x) { return x.bersih ? 1 : 0; }) + 0.5 * (rw.length ? rw.reduce(function (a, c) { return a + c; }, 0) / 4 : 0))),
+    rekomendasi: Math.round(10 * (0.4 * rasio(L, function (x) { return x.biaya ? 1 : 0; }) + 0.6 * tul))
+  };
+  var jumlahB = b.identifikasi + b.kebutuhan + b.untungrugi + b.kualitas + b.rekomendasi;
+  var potSp = S.sp * 12, batas = S.sp >= 2 ? 74 : S.sp === 1 ? 89 : 100;
+  return { b: b, jumlah: jumlahB, potSp: potSp, batas: batas, total: Math.max(0, Math.min(batas, jumlahB - potSp)) };
+}
+var RUBRIK = [
+  { k: "identifikasi", t: "Identifikasi mesin", maks: 20, dari: "Kelompok mesin pada enam usulan." },
+  { k: "kebutuhan", t: "Analisis kebutuhan", maks: 30, dari: "Volume puncak (35%) dan pilihan pengadaan (65%)." },
+  { k: "untungrugi", t: "Untung rugi", maks: 20, dari: "Risiko terbesar tiap pilihan dan antisipasinya." },
+  { k: "kualitas", t: "Pertimbangan kualitas", maks: 20, dari: "Pilihan tanpa catatan mutu (50%), perawatan dan kartu riwayat (50%)." },
+  { k: "rekomendasi", t: "Rekomendasi", maks: 10, dari: "Hitungan biaya total (40%) dan rekomendasi tertulis (60%)." }
+];
+function tutupBadge() {
+  if (S.log.length === 6 && S.log.every(function (x) { return x.puncak; })) award("data");
+  if (S.log.length === 6 && S.log.every(function (x) { return x.poin === 8; })) award("hemat");
+  if (S.rawat.length === 3 && S.rawat.every(function (x) { return x.ok; }) && S.riwayat && S.riwayat.ok) award("rawat");
+  if (S.sp === 0) award("bersih");
+}
+function predikat(t, dipecat) {
+  return dipecat ? { h: "✕", nm: "Diberhentikan", c: "var(--bad)" } : t >= 90 ? { h: "A", nm: "Pengurus Mesin Teladan", c: "var(--good)" } :
+    t >= 75 ? { h: "B", nm: "Pengurus Mesin Andal", c: "var(--info)" } : t >= 60 ? { h: "C", nm: "Masih Perlu Menghitung", c: "var(--amber)" } : { h: "D", nm: "Ulangi Tahun Ini", c: "var(--bad)" };
+}
+function teksLaporan() {
+  var sk = skor(), dipecat = S.tahap === "dipecat", m = predikat(sk.total, dipecat);
+  var L = ["LAPORAN SIMULASI RUANG MESIN — PT MAJU BERSAMA", "Tahun ke-" + S.tahun + ", kode tahun " + S.seed, "",
+    "Nama : " + (S.nama || "-"), "NPM  : " + (S.npm || "-"), "", "Status : " + m.nm, "Nilai  : " + sk.total + "/100", ""];
+  RUBRIK.forEach(function (r) { L.push((r.t + "                         ").slice(0, 24) + ": " + sk.b[r.k] + "/" + r.maks); });
+  L.push("Surat peringatan        : " + S.sp + (sk.potSp ? " (−" + sk.potSp + ")" : ""));
+  S.spAlasan.forEach(function (a, i) { L.push("SP" + (i + 1) + ": " + a); });
+  L.push("", "KEPUTUSAN PENGADAAN");
+  S.log.forEach(function (x, i) {
+    L.push((i + 1) + ". " + x.judul + " — " + RUTE[x.rute] + ": " + x.nm, "   biaya total " + rp(x.biayaBenar) + " · pilihan " + x.poin + "/8 · risiko: " + (risikoNama(x.risikoPilih) || { t: "-" }).t.toLowerCase());
+  });
+  L.push("", "PERAWATAN");
+  S.rawat.forEach(function (r) { L.push("- " + RAWAT[r.id].judul + ": " + (r.ok ? "tepat" : "kurang tepat")); });
+  if (S.riwayat) L.push("- Mesin fotokopi lama: " + (S.riwayat.pilih === "ganti" ? "diganti" : "diperbaiki") + " (" + (S.riwayat.ok ? "tepat" : "kurang tepat") + ")");
+  L.push("", "REKOMENDASI UNTUK PIMPINAN", S.tulis.teks || "(belum ditulis)");
+  return L.join("\n");
+}
+function rapor() {
+  if (S.tahap !== "dipecat") { S.tahap = "selesai"; tutupBadge(); }
+  save(); paintHud(); closeModal();
+  var sk = skor(), dipecat = S.tahap === "dipecat", m = predikat(sk.total, dipecat);
+  el("stage").innerHTML = '<div class="dayband"><h2>Rapor pengurus mesin kantor</h2><span class="q">tahun ke-' + S.tahun + "</span></div>" +
+    '<div class="card" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><span class="medal" style="background:' + m.c + '">' + m.h + "</span>" +
+    '<div><h2 style="margin:0">' + sk.total + "/100 — " + esc(m.nm) + '</h2><p style="margin:4px 0 0">Surat peringatan: <b>' + S.sp + "</b> · kelancaran akhir: <b>" + S.kel + "</b> · anggaran terpakai: <b>" + rp(S.pakai) + "</b> dari " + rp(Y.anggaran) + "</p></div></div>" +
+    '<div class="card"><h3>Dari mana nilai ini</h3><div class="scroll"><table class="t"><tr><th>Aspek (rubrik Tugas 5)</th><th class="n">Nilai</th><th>Dari</th></tr>' +
+    RUBRIK.map(function (r) { return "<tr><td>" + esc(r.t) + '</td><td class="n">' + sk.b[r.k] + "/" + r.maks + "</td><td>" + esc(r.dari) + "</td></tr>"; }).join("") +
+    (sk.potSp ? '<tr><td>Surat peringatan</td><td class="n">−' + sk.potSp + "</td><td>12 poin per surat.</td></tr>" : "") +
+    (sk.jumlah - sk.potSp > sk.batas ? '<tr><td>Batas nilai</td><td class="n">' + sk.batas + "</td><td>Satu SP: paling tinggi 89. Dua SP: paling tinggi 74.</td></tr>" : "") +
+    "</table></div></div>" +
+    '<div class="card"><h3>Badge</h3><div class="badges">' + BADGES.map(function (b) { return '<span class="badge' + (S.badges.indexOf(b.id) >= 0 ? " on" : "") + '">' + esc(b.t) + "</span>"; }).join("") + "</div>" +
+    '<ul class="how">' + BADGES.map(function (b) { return "<li>" + esc(b.t) + ": " + (S.badges.indexOf(b.id) >= 0 ? "dapat." : "belum. Syaratnya: " + b.d.charAt(0).toLowerCase() + b.d.slice(1) + ".") + "</li>"; }).join("") + "</ul></div>" +
+    (S.spAlasan.length ? '<div class="card"><h3>Surat peringatan yang diterima</h3><ol>' + S.spAlasan.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("") + "</ol></div>" : "") +
+    '<div class="card"><h3>Laporan untuk dikumpulkan</h3><p class="hint">Berisi nilai, keputusan, dan rekomendasimu. Tempel ke LMS bersama berkas Tugas 5.</p><textarea class="rep" id="repT" rows="12"></textarea>' +
+    '<div class="row"><button class="btn amb" id="bCp">Copy laporan</button><button class="btn ghost" onclick="window.print()">Cetak / PDF</button><button class="btn ghost" id="bBaru2">Tahun baru (usulan diacak ulang)</button></div></div>';
+  el("repT").value = teksLaporan();
+  el("bCp").onclick = function () { salin("repT"); };
+  el("bBaru2").onclick = tahunBaru;
+  if (window.LabKit) LabKit.rapor({ di: el("stage") });
+  if (!dipecat && sk.total >= 90) konfeti();
+}
+function gameOver() {
+  S.tahap = "dipecat"; save(); paintHud();
+  el("stage").innerHTML = '<div class="gameover"><h1>Diberhentikan</h1><p style="margin:6px auto 18px;font-size:1.05rem">Tugasmu mengurus mesin kantor berakhir di ' + esc(TW_NAMA[S.tw].split(" (")[0].toLowerCase()) + ".</p></div>" +
+    '<div class="card"><h3>Tiga surat peringatan</h3><ol>' + S.spAlasan.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("") + "</ol></div>" +
+    '<div class="card"><h3>Yang bisa dipelajari</h3><p>Hampir tidak ada pengadaan yang gagal karena niat buruk. Mesin dibeli karena yang mengusulkan merasa sering memakainya, karena spesifikasinya terdengar hebat, atau karena harganya murah. Angka volume, biaya total, dan risikonya tidak pernah dihitung.</p></div>' +
+    '<div class="row" style="justify-content:center"><button class="btn amb" id="bBaru">Coba tahun baru</button><button class="btn ghost" id="bRap">Lihat rapor</button></div>';
+  el("bBaru").onclick = tahunBaru; el("bRap").onclick = rapor;
+}
+function tahunBaru() {
+  var simpan = { nama: S.nama, npm: S.npm, badges: S.badges, tahun: (S.tahun || 1) + 1 };
+  S = fresh(); for (var k in simpan) S[k] = simpan[k];
+  S.seed = Math.floor(Math.random() * 2147483646) + 1; Y = buatTahun(S.seed); S.tahap = "usulan"; save();
+  closeModal(); bacaPedoman(function () { toast("Anggaran mesin tahun ini " + rp(Y.anggaran) + "."); jalur(); });
+}
+
+/* ---------------- cara bermain, kamus, umpan balik: lab-kit ---------------- */
+function aturanMesin() {
+  return [
+    { judul: "Nilai akhir", teks: "Nilai paling tinggi 100, mengikuti rubrik Tugas 5.", isi: RUBRIK.map(function (r) { return r.t + " " + r.maks + ": " + r.dari; }) },
+    { judul: "Satu usulan", teks: "Tiap usulan bernilai sampai 22 poin: kelompok mesin 3, volume puncak 3, pilihan pengadaan 8, biaya total 4, risiko 4.",
+      isi: ["Pilihan pengadaan: 8 untuk pilihan yang sanggup melayani bulan puncak, tanpa catatan mutu, dan biaya totalnya paling rendah. 5 kalau biayanya paling banyak 15% di atas itu. 2 kalau sanggup tetapi mahal atau bermutu buruk. 0 kalau tidak sanggup.",
+            "Biaya total dianggap tepat kalau selisihnya paling banyak 1%."] },
+    { judul: "Surat peringatan", teks: "Melampaui anggaran, dokumen bocor, pemeriksaan menemukan dua mesin menganggur, atau kelancaran kerja di bawah 40.",
+      isi: ["Tiap surat memotong 12 poin.", "Satu surat: nilai paling tinggi 89. Dua surat: paling tinggi 74. Tiga surat: kamu diberhentikan."] },
+    { judul: "Predikat", isi: ["A, 90 ke atas: Pengurus Mesin Teladan", "B, 75 ke atas: Pengurus Mesin Andal", "C, 60 ke atas: Masih Perlu Menghitung", "D, di bawah 60: Ulangi Tahun Ini"] },
+    { judul: "Badge", isi: BADGES.map(function (b) { return b.t + ": " + b.d + "."; }) },
+    { judul: "Tersimpan di mana", teks: "Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export, lalu Import di perangkat baru." }
+  ];
+}
+var PANDUAN = {
+  id: "ruangmesin", nama: "Ruang Mesin", warna: "#9A5B13",
+  langkah: [
+    { judul: "Setahun, enam usulan", teks: "Kamu mengurus mesin kantor PT Maju Bersama selama 2027. Enam orang datang mengusulkan mesin." },
+    { judul: "Baca datanya", teks: "Kenali kelompok mesinnya, lalu cari volume puncak di catatan dua belas bulan." },
+    { judul: "Bandingkan dan hitung", teks: "Pilih di antara beli, sewa, jasa luar, atau menunda. Hitung biaya totalnya, lalu tentukan risikonya." },
+    { judul: "Laporan triwulan", teks: "Keputusanmu berjalan: mesin macet, menganggur, atau lancar. Tiap triwulan ada satu keputusan perawatan." },
+    { judul: "Akhir tahun", teks: "Putuskan nasib mesin fotokopi lama dari kartu riwayatnya, lalu tulis rekomendasi untuk Pak Hendra." }
+  ],
+  aturan: aturanMesin,
+  kamus: [
+    { istilah: "Mesin kantor", arti: "Alat bertenaga listrik atau tenaga lain untuk menghimpun, mencatat, mengolah, menggandakan, dan mengirim informasi." },
+    { istilah: "Volume puncak", arti: "Volume pekerjaan di bulan tersibuk. Dasar menentukan kapasitas mesin." },
+    { istilah: "Kapasitas", arti: "Pekerjaan paling banyak yang sanggup dikerjakan mesin dalam sebulan." },
+    { istilah: "Pekerjaan musiman", arti: "Pekerjaan yang menumpuk hanya di bulan tertentu, misalnya akhir tahun anggaran." },
+    { istilah: "Biaya total", arti: "Harga beli ditambah bahan habis pakai, listrik, dan perawatan selama masa pakai.", contoh: "Rp22.000.000 + 3 × (Rp80 × 72.000 lembar + Rp150.000 × 12)." },
+    { istilah: "Bahan habis pakai", arti: "Bahan yang terus dibeli selama mesin dipakai: toner, kertas, lem, spiral." },
+    { istilah: "Sewa", arti: "Memakai mesin milik pihak lain dengan bayaran per bulan. Cocok untuk kebutuhan sementara." },
+    { istilah: "Jasa luar", arti: "Pekerjaan diserahkan ke pihak di luar kantor dan dibayar per satuan." },
+    { istilah: "Suku cadang", arti: "Bagian mesin pengganti. Harus mudah didapat di kota sendiri." },
+    { istilah: "Layanan purnajual", arti: "Garansi, teknisi yang bisa dihubungi, dan waktu perbaikan yang jelas." },
+    { istilah: "Berita acara", arti: "Catatan resmi serah terima atau pemusnahan dokumen, ditandatangani kedua pihak." },
+    { istilah: "Kartu riwayat mesin", arti: "Catatan tanggal pengadaan, servis, suku cadang, dan kerusakan sebuah mesin." },
+    { istilah: "Penanggung jawab mesin", arti: "Satu orang yang ditunjuk untuk menjaga dan melaporkan keadaan satu mesin." },
+    { istilah: "Kelancaran kerja", arti: "Ukuran seberapa sering pekerjaan kantor terhenti karena urusan mesin, 0 sampai 100." },
+    { istilah: "Surat peringatan", arti: "Teguran tertulis dari bagian SDM. Tiga surat berarti diberhentikan." }
+  ],
+  refleksi: [
+    "Usulan mana yang paling sulit kamu tolak atau tunda, dan angka apa yang membuatmu yakin?",
+    "Kapan sewa atau jasa luar lebih masuk akal daripada membeli mesin sendiri?",
+    "Mesin apa di kampus atau tempat magangmu yang menurutmu dibeli tanpa menghitung volume pekerjaannya?"
+  ],
+  teksRapor: function () { return S && (S.tahap === "selesai" || S.tahap === "dipecat") ? teksLaporan() : ""; }
+};
+function caraBuka() { if (window.LabKit) LabKit.buka("cara"); }
+
+/* ---------------- salin, ekspor, impor ---------------- */
+function salin(id) {
+  var ta = el(id); ta.focus(); ta.select();
+  try { ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+  var ok = false; try { ok = document.execCommand("copy"); } catch (e2) {}
+  if (!ok && navigator.clipboard) { navigator.clipboard.writeText(ta.value); ok = true; }
+  toast(ok ? "Tersalin. Tempel ke WhatsApp, email, atau LMS." : "Tekan lama di kotak teks, lalu Select All → Copy.");
+}
+function exportDialog() {
+  var isi = JSON.parse(JSON.stringify(S));
+  if (window.LabKit) isi.labkit = LabKit.ekspor();
+  var json = JSON.stringify(isi);
+  modal("<h2>Export jawaban</h2><p>Di iPhone dan iPad tombol download biasanya tidak berfungsi — pakai Copy.</p>" +
+    '<div class="row"><button class="btn amb" id="eC">Copy semua teks</button><button class="btn ghost" id="eD">Download .json</button></div>' +
+    '<textarea class="rep" id="eT" rows="8">' + esc(json) + '</textarea><div class="row"><button class="btn ghost" id="eX">Tutup</button></div>');
+  el("eX").onclick = closeModal;
+  el("eC").onclick = function () { salin("eT"); };
+  el("eD").onclick = function () {
+    try {
+      var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+      a.download = "ruangmesin-" + (S.npm || "mahasiswa").replace(/[^a-zA-Z0-9]+/g, "") + ".json";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch (e) { toast("Peramban ini menolak unduh. Pakai Copy."); }
+  };
+}
+function importDialog() {
+  modal("<h2>Import jawaban</h2><p>Pilih berkas .json, atau tempel isinya.</p>" +
+    '<input type="file" id="iF" accept="application/json,text/plain,.json" style="margin-bottom:10px">' +
+    '<textarea class="rep" id="iT" rows="6"></textarea><div class="row"><button class="btn amb" id="iG">Muat</button><button class="btn ghost" id="iX">Batal</button></div>');
+  el("iX").onclick = closeModal;
+  function muat(t) {
+    try {
+      var o = JSON.parse(t); if (!o || o.v !== 1 || !o.log || !o.events) throw 0;
+      if (o.labkit && window.LabKit) LabKit.impor(o.labkit); delete o.labkit;
+      S = o; Y = S.seed ? buatTahun(S.seed) : null; save(); closeModal(); jalur(); toast("Jawaban dimuat.");
+    } catch (e) { toast("Teks tidak dikenali sebagai progres Ruang Mesin."); }
+  }
+  el("iF").onchange = function () { if (!this.files || !this.files[0]) return; var r = new FileReader(); r.onload = function () { muat(r.result); }; r.readAsText(this.files[0]); };
+  el("iG").onclick = function () { var v = el("iT").value.trim(); if (v) muat(v); };
+}
+
+/* ---------------- arah ---------------- */
+function jalur() {
+  closeModal(); paintHud();
+  if (S.tahap !== "mulai" && !Y) { S = fresh(); }
+  if (S.tahap === "usulan") ({ data: layarData, pilih: layarPilih, hitung: layarHitung, hasil: function () { layarHasil(); } })[S.langkah]();
+  else if (S.tahap === "laporan") laporan();
+  else if (S.tahap === "audit") audit();
+  else if (S.tahap === "riwayat") riwayat();
+  else if (S.tahap === "tulis") tulis();
+  else if (S.tahap === "selesai") rapor();
+  else if (S.tahap === "dipecat") gameOver();
+  else pembuka();
+  window.scrollTo(0, 0);
+}
+
+load();
+el("modal").addEventListener("click", function (e) { if (e.target === el("modal")) closeModal(); });
+document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
+if (window.LabKit) { LabKit.pasang(PANDUAN); el("btnHow").onclick = caraBuka; } else el("btnHow").hidden = true;
+el("btnPedoman").onclick = function () { bacaPedoman(false); };
+el("btnRapor").onclick = function () { if (S.tahap === "selesai" || S.tahap === "dipecat") rapor(); else toast("Rapor tersedia setelah rekomendasi diserahkan."); };
+el("btnExport").onclick = exportDialog;
+el("btnImport").onclick = importDialog;
+el("btnReset").onclick = function () {
+  modal("<h2>Mulai tahun baru?</h2><p>Anggaran, kelancaran, dan surat peringatan kembali dari awal, dan semua usulan diacak ulang. Badge tetap tersimpan.</p>" +
+    '<div class="row"><button class="btn" id="uYa">Ya, tahun baru</button><button class="btn ghost" id="uX">Batal</button></div>');
+  el("uYa").onclick = tahunBaru; el("uX").onclick = closeModal;
+};
+jalur();
+</script>
+</body>
+</html>
