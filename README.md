@@ -1,7 +1,6 @@
 # Lab Kelas
 
-Kumpulan lab dan simulasi kelas berbasis browser untuk mahasiswa
-Politeknik Negeri Sriwijaya. Tiap lab satu berkas HTML, ditambah satu berkas
+Kumpulan lab dan simulasi kelas berbasis browser untuk mahasiswa. Tiap lab satu berkas HTML, ditambah satu berkas
 bersama, `lab-kit/kit.js`. Semuanya berjalan tanpa internet setelah halaman
 terbuka, dan menyimpan kemajuan di perangkat mahasiswa masing-masing.
 
