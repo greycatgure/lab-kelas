@@ -172,6 +172,8 @@ table.t tr.me td{background:#FFF3DC}
 @keyframes jatuhK{to{transform:translateY(110vh) rotate(720deg)}}
 .gameover{text-align:center; padding:20px 10px}
 .gameover h1{color:var(--bad); font-size:2.6rem}
+table.t tr.saya td{background:#E3F0E6; font-weight:700}
+.papan-st{font-family:var(--sans); font-size:.92rem; margin:0 0 8px}
 details.data summary{cursor:pointer; font-family:var(--sans); font-size:.95rem; padding:4px 0}
 
 @media (max-width:860px){
@@ -202,6 +204,7 @@ details.data summary{cursor:pointer; font-family:var(--sans); font-size:.95rem; 
     <button id="btnHow">Cara bermain</button>
     <button id="btnPedoman">Pedoman</button>
     <button id="btnRapor">Rapor</button>
+    <button id="btnPapan">Papan skor</button>
     <button id="btnExport">Export</button>
     <button id="btnImport">Import</button>
     <button id="btnReset">Mulai ulang</button>
@@ -544,6 +547,9 @@ function cekTulisan(teks, namaMesin) {
    HALAMAN: keadaan, tampilan, dan alur setahun
    ======================================================================= */
 var KEY = "ruangMesin.v1";
+/* Papan Skor: the Apps Script address of the score board (papan-skor/README.md). Empty: no board. */
+var SKOR_URL = "https://script.google.com/macros/s/AKfycbwXUUWsa1p06fVWYUUX02pNJHTNXgXDKF4AkUPbdLUs0m32SXiLmcBs4Wf-ZZ3QBcm-_Q/exec";
+var LAB_ID = "ruangmesin";
 var KEL_AWAL = 80;
 var GERAK = !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 var TW_NAMA = [null, "Triwulan I (Jan–Mar)", "Triwulan II (Apr–Jun)", "Triwulan III (Jul–Sep)", "Triwulan IV (Okt–Des)"];
@@ -568,11 +574,12 @@ var S = null, Y = null;   // S: progres yang disimpan. Y: tahun yang dibuat dari
 function fresh() {
   return { v: 1, nama: "", npm: "", seed: 0, tahap: "mulai", i: 0, langkah: "data", cur: {}, tw: 1, lapor: {},
     pakai: 0, kel: KEL_AWAL, sp: 0, spAlasan: [], lewat: false, anggur: 0, events: [], log: [], rawat: [], riwayat: null,
-    tulis: { teks: "", cek: null }, audit: null, badges: [], tahun: 1 };
+    tulis: { teks: "", cek: null }, audit: null, badges: [], tahun: 1, kirim: {}, antre: [] };
 }
 function load() {
   try { var r = localStorage.getItem(KEY); S = r ? JSON.parse(r) : fresh(); } catch (e) { S = fresh(); }
   if (!S || S.v !== 1) S = fresh();
+  if (!S.kirim) S.kirim = {}; if (!S.antre) S.antre = [];
   Y = S.seed ? buatTahun(S.seed) : null;
 }
 var gagalSimpan = false;
@@ -720,7 +727,8 @@ function pembuka() {
     '<p style="font-size:1.05rem">Mulai Januari 2027 kamu yang mengurus mesin-mesin kantor PT Maju Bersama, Palembang. Selama setahun akan datang <b>enam usulan</b> pengadaan mesin. Semua yang mengusulkan merasa mesinnya sangat perlu. Tugasmu membuktikan dengan angka: perlu atau tidak, beli atau sewa, mesin yang mana.</p>' +
     "<p>Setiap triwulan, keputusanmu berjalan: mesin yang kurang kapasitas macet, mesin yang terlalu besar menganggur, dokumen yang tidak dijaga bocor. <b>Tiga Surat Peringatan dan kamu diberhentikan.</b> Di akhir tahun kamu menulis rekomendasi untuk Pak Hendra.</p>" +
     '<div class="card"><h3>Identitas</h3><label class="fl" for="pn">Nama</label><input type="text" class="nama" id="pn" value="' + esc(S.nama) + '">' +
-    '<label class="fl" for="pp">NPM</label><input type="text" class="nama" id="pp" value="' + esc(S.npm) + '"></div>' +
+    '<label class="fl" for="pp">NPM</label><input type="text" class="nama" id="pp" value="' + esc(S.npm) + '">' +
+    (SKOR_URL ? '<p class="hint" style="margin:0">Nama dan NPM dipakai untuk papan skor. Yang tampil di papan hanya namamu.</p>' : "") + "</div>" +
     '<div class="row"><button class="btn amb" id="bMulai">Terima tugas</button></div>';
   ketik("Selamat datang di Bagian Umum. Anggaran mesin tahun ini terbatas, dan semua orang merasa mesinnya paling penting. Jangan beli karena perasaan. Beli karena angka.");
   el("bMulai").onclick = function () {
@@ -1034,7 +1042,7 @@ function tulis() {
   }
   cekNow();
   var simpanT = null;
-  el("tx").oninput = function () { cekNow(); clearTimeout(simpanT); simpanT = setTimeout(function () { S.tulis.teks = el("tx").value; save(); }, 600); };
+  el("tx").oninput = function () { cekNow(); clearTimeout(simpanT); simpanT = setTimeout(function () { if (el("tx")) { S.tulis.teks = el("tx").value; save(); } }, 600); };
   el("bKirim").onclick = function () {
     var c = cekNow(), ok = c.filter(function (x) { return x.ok; }).length;
     var kirim = function () {
@@ -1116,6 +1124,7 @@ function rapor() {
     '<div class="card"><h3>Badge</h3><div class="badges">' + BADGES.map(function (b) { return '<span class="badge' + (S.badges.indexOf(b.id) >= 0 ? " on" : "") + '">' + esc(b.t) + "</span>"; }).join("") + "</div>" +
     '<ul class="how">' + BADGES.map(function (b) { return "<li>" + esc(b.t) + ": " + (S.badges.indexOf(b.id) >= 0 ? "dapat." : "belum. Syaratnya: " + b.d.charAt(0).toLowerCase() + b.d.slice(1) + ".") + "</li>"; }).join("") + "</ul></div>" +
     (S.spAlasan.length ? '<div class="card"><h3>Surat peringatan yang diterima</h3><ol>' + S.spAlasan.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("") + "</ol></div>" : "") +
+    (SKOR_URL ? '<div class="card"><h3>Papan skor</h3><p class="papan-st" id="papanSt">Mengirim skor\u2026</p><div id="papanIsi"></div><div class="row"><button class="btn ghost" id="bPapanLagi">Muat ulang papan</button></div></div>' : "") +
     '<div class="card"><h3>Laporan untuk dikumpulkan</h3><p class="hint">Berisi nilai, keputusan, dan rekomendasimu. Tempel ke LMS bersama berkas Tugas 5.</p><textarea class="rep" id="repT" rows="12"></textarea>' +
     '<div class="row"><button class="btn amb" id="bCp">Copy laporan</button><button class="btn ghost" onclick="window.print()">Cetak / PDF</button><button class="btn ghost" id="bBaru2">Tahun baru (usulan diacak ulang)</button></div></div>';
   el("repT").value = teksLaporan();
@@ -1123,17 +1132,82 @@ function rapor() {
   el("bBaru2").onclick = tahunBaru;
   if (window.LabKit) LabKit.rapor({ di: el("stage") });
   if (!dipecat && sk.total >= 90) konfeti();
+  if (SKOR_URL) { el("bPapanLagi").onclick = function () { muatPapan(el("papanIsi"), el("papanSt")); }; kirimSkor(sk, m); }
+}
+
+/* ---------------- papan skor ----------------
+   Each finished year is sent once (its seed is the key). Sending that fails
+   for lack of a connection waits in S.antre and is tried again when the page
+   opens. The board shows names only; the NPM stays in the lecturer's Sheet. */
+function aksi(action, params) {
+  if (!SKOR_URL) return Promise.reject(new Error("Papan skor belum aktif."));
+  return fetch(SKOR_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: action, params: params }) })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (!j.ok) { var e = new Error(j.error || "Server bermasalah."); e.refused = !!j.refused; throw e; } return j.data; });
+}
+function muatanSkor(sk, m) {
+  return { lab: LAB_ID, nama: S.nama, npm: S.npm, skor: sk.total, predikat: m.nm, sp: S.sp, tahun: S.tahun || 1, kode: String(S.seed), rincian: sk.b };
+}
+function kirimSkor(sk, m) {
+  var st = el("papanSt"), isi = el("papanIsi"), kode = String(S.seed);
+  if (S.kirim[kode] === "ok") { st.textContent = "Skor tahun ini sudah tercatat."; muatPapan(isi, st, true); return; }
+  if (!String(S.nama || "").trim() || !String(S.npm || "").trim()) { formIdentitas(sk, m); return; }
+  var muat = muatanSkor(sk, m);
+  aksi("kirim", muat).then(function (d) {
+    S.kirim[kode] = "ok"; S.antre = S.antre.filter(function (a) { return a.kode !== kode; }); save();
+    st.textContent = "Skor " + sk.total + " tercatat. Papan memakai skor terbaikmu.";
+    isi.innerHTML = papanHTML(d.papan);
+  }).catch(function (e) {
+    if (e.refused) { st.textContent = e.message; return; }
+    if (!S.antre.some(function (a) { return a.kode === kode; })) S.antre.push(muat);
+    save(); st.textContent = "Belum terkirim: tidak ada koneksi ke papan skor. Skor dikirim otomatis saat halaman ini dibuka lagi.";
+  });
+}
+function formIdentitas(sk, m) {
+  el("papanSt").textContent = "Isi nama dan NPM supaya skormu masuk papan skor.";
+  el("papanIsi").innerHTML = '<label class="fl" for="pn2">Nama</label><input type="text" class="nama" id="pn2" value="' + esc(S.nama) + '">' +
+    '<label class="fl" for="pp2">NPM</label><input type="text" class="nama" id="pp2" value="' + esc(S.npm) + '"><div class="row"><button class="btn amb" id="bKirimSkor">Kirim skor</button></div>';
+  el("bKirimSkor").onclick = function () {
+    S.nama = el("pn2").value.trim(); S.npm = el("pp2").value.trim(); save();
+    if (el("repT")) el("repT").value = teksLaporan(); kirimSkor(sk, m);
+  };
+}
+function kirimAntre() {
+  if (!SKOR_URL || !S.antre || !S.antre.length) return;
+  var a = S.antre[0];
+  aksi("kirim", a).then(function () { S.kirim[a.kode] = "ok"; S.antre.shift(); save(); kirimAntre(); })
+    .catch(function (e) { if (e.refused) { S.antre.shift(); save(); kirimAntre(); } });
+}
+function papanHTML(p) {
+  if (!p || !p.atas || !p.atas.length) return "<p>Belum ada skor di papan.</p>";
+  var baris = function (x) { return '<tr class="' + (x.saya ? "saya" : "") + '"><td class="n">' + x.no + "</td><td>" + esc(x.nama) + '</td><td class="n">' + x.skor + "</td><td>" + esc(x.predikat) + '</td><td class="n">' + x.kali + "\u00d7</td></tr>"; };
+  var tampil = p.atas.some(function (x) { return x.saya; });
+  return '<p class="hint">' + p.pemain + " pemain \u00b7 skor terbaik tiap mahasiswa</p>" +
+    '<div class="scroll"><table class="t"><tr><th class="n">#</th><th>Nama</th><th class="n">Skor</th><th>Predikat</th><th class="n">Main</th></tr>' +
+    p.atas.map(baris).join("") + (p.saya && !tampil ? '<tr><td colspan="5" style="text-align:center">\u2026</td></tr>' + baris(p.saya) : "") + "</table></div>";
+}
+function muatPapan(isi, st, diam) {
+  if (!diam) st.textContent = "Memuat papan\u2026";
+  aksi("papan", { lab: LAB_ID, npm: S.npm, n: 20 }).then(function (p) { if (!diam) st.textContent = ""; isi.innerHTML = papanHTML(p); })
+    .catch(function (e) { st.textContent = e.refused ? e.message : "Papan skor tidak bisa dimuat. Periksa koneksi, lalu coba lagi."; });
+}
+function bukaPapan() {
+  modal('<h2>Papan skor Ruang Mesin</h2><p class="papan-st" id="mSt">Memuat papan\u2026</p><div id="mIsi"></div><div class="row"><button class="btn ghost" id="mX">Tutup</button></div>');
+  el("mX").onclick = closeModal;
+  muatPapan(el("mIsi"), el("mSt"));
 }
 function gameOver() {
   S.tahap = "dipecat"; save(); paintHud();
   el("stage").innerHTML = '<div class="gameover"><h1>Diberhentikan</h1><p style="margin:6px auto 18px;font-size:1.05rem">Tugasmu mengurus mesin kantor berakhir di ' + esc(TW_NAMA[S.tw].split(" (")[0].toLowerCase()) + ".</p></div>" +
     '<div class="card"><h3>Tiga surat peringatan</h3><ol>' + S.spAlasan.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("") + "</ol></div>" +
     '<div class="card"><h3>Yang bisa dipelajari</h3><p>Hampir tidak ada pengadaan yang gagal karena niat buruk. Mesin dibeli karena yang mengusulkan merasa sering memakainya, karena spesifikasinya terdengar hebat, atau karena harganya murah. Angka volume, biaya total, dan risikonya tidak pernah dihitung.</p></div>' +
+    (SKOR_URL ? '<div class="card"><h3>Papan skor</h3><p class="papan-st" id="papanSt">Mengirim skor\u2026</p><div id="papanIsi"></div></div>' : "") +
     '<div class="row" style="justify-content:center"><button class="btn amb" id="bBaru">Coba tahun baru</button><button class="btn ghost" id="bRap">Lihat rapor</button></div>';
   el("bBaru").onclick = tahunBaru; el("bRap").onclick = rapor;
+  if (SKOR_URL) { var sk = skor(); kirimSkor(sk, predikat(sk.total, true)); }
 }
 function tahunBaru() {
-  var simpan = { nama: S.nama, npm: S.npm, badges: S.badges, tahun: (S.tahun || 1) + 1 };
+  var simpan = { nama: S.nama, npm: S.npm, badges: S.badges, tahun: (S.tahun || 1) + 1, kirim: S.kirim || {}, antre: S.antre || [] };
   S = fresh(); for (var k in simpan) S[k] = simpan[k];
   S.seed = Math.floor(Math.random() * 2147483646) + 1; Y = buatTahun(S.seed); S.tahap = "usulan"; save();
   closeModal(); bacaPedoman(function () { toast("Anggaran mesin tahun ini " + rp(Y.anggaran) + "."); jalur(); });
@@ -1223,7 +1297,7 @@ function importDialog() {
     try {
       var o = JSON.parse(t); if (!o || o.v !== 1 || !o.log || !o.events) throw 0;
       if (o.labkit && window.LabKit) LabKit.impor(o.labkit); delete o.labkit;
-      S = o; Y = S.seed ? buatTahun(S.seed) : null; save(); closeModal(); jalur(); toast("Jawaban dimuat.");
+      S = o; if (!S.kirim) S.kirim = {}; if (!S.antre) S.antre = []; Y = S.seed ? buatTahun(S.seed) : null; save(); closeModal(); jalur(); toast("Jawaban dimuat.");
     } catch (e) { toast("Teks tidak dikenali sebagai progres Ruang Mesin."); }
   }
   el("iF").onchange = function () { if (!this.files || !this.files[0]) return; var r = new FileReader(); r.onload = function () { muat(r.result); }; r.readAsText(this.files[0]); };
@@ -1252,6 +1326,7 @@ if (window.LabKit) { LabKit.pasang(PANDUAN); el("btnHow").onclick = caraBuka; } 
 el("btnPedoman").onclick = function () { bacaPedoman(false); };
 el("btnRapor").onclick = function () { if (S.tahap === "selesai" || S.tahap === "dipecat") rapor(); else toast("Rapor tersedia setelah rekomendasi diserahkan."); };
 el("btnExport").onclick = exportDialog;
+if (SKOR_URL) el("btnPapan").onclick = bukaPapan; else el("btnPapan").hidden = true;
 el("btnImport").onclick = importDialog;
 el("btnReset").onclick = function () {
   modal("<h2>Mulai tahun baru?</h2><p>Anggaran, kelancaran, dan surat peringatan kembali dari awal, dan semua usulan diacak ulang. Badge tetap tersimpan.</p>" +
@@ -1259,6 +1334,7 @@ el("btnReset").onclick = function () {
   el("uYa").onclick = tahunBaru; el("uX").onclick = closeModal;
 };
 jalur();
+kirimAntre();
 </script>
 </body>
 </html>
