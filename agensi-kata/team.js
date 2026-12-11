@@ -53,7 +53,8 @@
     if (T.busy) return;
     T.busy = true;
     call("state", auth({})).then(function (s) {
-      T.busy = false; T.offset = Date.parse(s.now) - Date.now();
+      T.busy = false;
+      if (!window.TEAM_ON) return;   // the student opened the menu while this request was on its way T.offset = Date.parse(s.now) - Date.now();
       var key = s.ronde + "|" + s.tahap + "|" + (s.isLead ? 1 : 0), changed = key !== T.key, prev = T.st;
       T.st = s; bar(s);
       if (force || changed) { T.key = key; T.draft = null; render(); window.scrollTo(0, 0); }
@@ -237,5 +238,13 @@
     document.getElementById("out").onclick = leave;
   }
 
-  window.TeamPlay = { open: open, hasServer: function () { return !!SERVER_URL; } };
+  // Menu button: stop asking the server but keep the session, so the student can come back.
+  function pause() { clearInterval(T.poll); T.st = null; T.key = ""; window.TEAM_ON = false; }
+
+  window.TeamPlay = { open: open, pause: pause, hasServer: function () { return !!SERVER_URL; } };
+
+  // After a refresh, go straight back to the class game if this device already joined one.
+  var saved = load();
+  if (saved && saved.token && SERVER_URL) open();
+  else if (window.TEAM_ON) { window.TEAM_ON = false; A.home(); }
 })();

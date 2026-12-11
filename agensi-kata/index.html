@@ -45,6 +45,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 .steps span{padding:3px 10px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--bg) 40%,transparent);opacity:.65}
 .steps span.on{background:var(--yel);color:var(--on);border-color:var(--yel);opacity:1}
 .steps span.done{opacity:.9}
+.mbtn{min-height:36px;padding:0 14px;border:2px solid var(--bg);border-radius:10px;background:transparent;color:var(--bg);font:inherit;font-weight:700;font-size:14px;cursor:pointer}
 .meta{margin-left:auto;display:flex;gap:14px;font-weight:700;font-size:15px;align-items:center}
 .timer.late{color:var(--red)}
 main{max-width:1040px;margin:0 auto;padding:22px max(4vw,16px) 60px}
@@ -53,7 +54,7 @@ main{max-width:1040px;margin:0 auto;padding:22px max(4vw,16px) 60px}
 <header class="bar"><div class="in">
  <div class="logo"><i></i>Agensi Kata</div>
  <div class="steps" id="steps"></div>
- <div class="meta"><span id="budget" class="num"></span><span id="timer" class="timer num"></span></div>
+ <div class="meta"><span id="budget" class="num"></span><span id="timer" class="timer num"></span><button type="button" class="mbtn" id="menu">Menu</button></div>
 </div></header>
 <main id="app"><p class="mut">Memuat permainan…</p></main>
 
@@ -172,6 +173,10 @@ function newGame(){
 function save(){ try { localStorage.setItem("agensi-kata", JSON.stringify(S)); } catch(e){} }
 function load(){ try { const s = JSON.parse(localStorage.getItem("agensi-kata")); if (s && s.phase) { S = s; rand = E.rng(S.seed + S.round * 97 + S.history.length); return true; } } catch(e){} return false; }
 const brief = id => D.briefs.find(b => b.id === id);
+/* Team session saved by team.js; when it exists the page returns to the class game after a refresh. */
+function teamSess(){ try { const t = JSON.parse(localStorage.getItem("agensi-kata-tim")); return t && t.token ? t : null; } catch(e){ return null; } }
+let MENU = false;
+function showMenu(){ MENU = true; window.TEAM_ON = false; document.getElementById("steps").innerHTML = ""; document.getElementById("budget").textContent = ""; document.getElementById("timer").textContent = ""; vStart(); window.scrollTo(0, 0); }
 function toast(m){ const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
 function go(phase){ S.phase = phase; S.phaseStart = Date.now(); save(); render(); window.scrollTo(0, 0); }
 
@@ -187,7 +192,7 @@ function bar(){
   document.getElementById("budget").textContent = S.phase === "start" ? "" : "Kas Rp" + fmt(S.money, 1) + " jt";
 }
 setInterval(() => {
-  const el = document.getElementById("timer"); if (!S || window.TEAM_ON) return;
+  const el = document.getElementById("timer"); if (!S || window.TEAM_ON || MENU) return;
   const m = S.round === 3 && S.phase === "write" ? 15 : S.round === 3 && S.phase === "shop" ? 3 : TIMES[S.phase];
   if (!m) { el.textContent = ""; return; }
   const left = m * 60 - Math.floor((Date.now() - S.phaseStart) / 1000);
@@ -197,12 +202,14 @@ setInterval(() => {
 
 /* ---------- start ---------- */
 function vStart(){
+  const busy = S.phase !== "start", ts = teamSess();
   app.innerHTML = `<div class="hero">
    <div><h1>Agensi Kata</h1><p style="font-size:18px">Simulasi agensi SEO &amp; copywriting. Lima agensi berebut tiga klien setiap ronde. Kamu meneliti, menulis sendiri, menilai tulisan agensi lain secara anonim, lalu membaca laporan seperti Google Search Console.</p>
    <div class="card" style="margin-top:16px;box-shadow:4px 4px 0 var(--ink)"><h3 style="font-size:20px">Latihan sendiri</h3><p style="margin:6px 0 0;font-size:15px">Main kapan saja tanpa menunggu kelas. Kamu menjadi penulis sekaligus account lead; rekan tim, empat agensi pesaing, dan juri anonim disimulasikan. Progres tersimpan di perangkat ini.</p>
+   ${busy ? `<p style="margin:12px 0 0;font-size:15px"><b>Latihanmu masih berjalan:</b> ${esc(S.team)}, ronde ${S.round}.</p><button class="btn" id="cont" style="margin-top:10px">Lanjutkan latihan</button>` : ""}
    <div class="field"><label for="tn">Nama agensimu</label><input id="tn" maxlength="30" placeholder="contoh: Huruf Kapital" value="${esc(S.team)}"></div>
-   <button class="btn" id="go">Mulai latihan</button></div>
-   <div class="card" style="margin-top:14px;box-shadow:4px 4px 0 var(--ink)"><h3 style="font-size:20px">Main tim di kelas</h3><p style="margin:6px 0 0;font-size:15px">Agensimu bersaing dengan agensi lain di kelas. Dosen membuka setiap tahap; kamu masuk dengan kode kelas dari dosen.</p><button class="btn ghost" id="team" style="margin-top:12px">Masuk dengan kode kelas</button></div></div>
+   <button class="btn${busy ? " ghost" : ""}" id="go">${busy ? "Mulai latihan baru" : "Mulai latihan"}</button>${busy ? `<p class="mut" style="margin:8px 0 0;font-size:14px">Latihan baru menghapus progres latihan yang sedang berjalan.</p>` : ""}</div>
+   <div class="card" style="margin-top:14px;box-shadow:4px 4px 0 var(--ink)"><h3 style="font-size:20px">Main tim di kelas</h3><p style="margin:6px 0 0;font-size:15px">Agensimu bersaing dengan agensi lain di kelas. Dosen membuka setiap tahap; kamu masuk dengan kode kelas dari dosen.</p><button class="btn${ts ? "" : " ghost"}" id="team" style="margin-top:12px">${ts ? "Kembali ke kelas " + esc(ts.kode) : "Masuk dengan kode kelas"}</button>${ts ? `<p class="mut" style="margin:8px 0 0;font-size:14px">Kamu masih tercatat sebagai ${esc(ts.nama)} di agensi ${esc(ts.agensi)}.</p>` : ""}</div></div>
    <ol class="flow">
     <li><b>1</b><span><strong>Pitch.</strong> Pilih klien, tawarkan harga, tulis satu kalimat pitch. Tiap klien hanya menerima 2 agensi.</span></li>
     <li><b>2</b><span><strong>Riset.</strong> Beli data kata kunci, snapshot Google, pertanyaan pencari, atau insight audiens dari kas tim.</span></li>
@@ -210,8 +217,10 @@ function vStart(){
     <li><b>4</b><span><strong>Juri.</strong> Baca dan nilai 3 artikel lengkap dari agensi lain tanpa tahu siapa penulisnya.</span></li>
     <li><b>5</b><span><strong>Laporan.</strong> Posisi, tayangan, klik, CTR, konversi, dan alasannya. Ronde 3: klien membalas email dan meminta perbaikan.</span></li>
    </ol></div>`;
-  document.getElementById("go").onclick = () => { S.team = document.getElementById("tn").value.trim() || "Agensi Kamu"; startRound(); };
-  document.getElementById("team").onclick = () => window.TeamPlay && window.TeamPlay.open();
+  const name = () => document.getElementById("tn").value.trim() || "Agensi Kamu";
+  document.getElementById("go").onclick = () => { MENU = false; if (busy) newGame(); S.team = name(); startRound(); };
+  if (busy) document.getElementById("cont").onclick = () => { MENU = false; render(); window.scrollTo(0, 0); };
+  document.getElementById("team").onclick = () => { MENU = false; window.TeamPlay && window.TeamPlay.open(); };
 }
 function startRound(){
   const ids = S.round === 1 ? S.order.slice(0, 2) : S.order.slice(2, 4);
@@ -501,11 +510,14 @@ function vFinal(){
 
 function render(){
   if (window.TEAM_ON) return;
+  if (MENU) { vStart(); return; }
   bar();
   ({start:vStart, bid:vBid, pj:vPj, shop:vShop, write:vWrite, review:vReview, result:vResult, email:vEmail, final:vFinal})[S.phase]();
 }
 if (!load()) newGame();
-window.AK = {esc, fmt, pct, toast, brief, researchPanels, example100, FIELDS, liveCheck, reasons, home: () => { window.TEAM_ON = false; render(); }};
+window.AK = {esc, fmt, pct, toast, brief, researchPanels, example100, FIELDS, liveCheck, reasons, home: showMenu};
+document.getElementById("menu").onclick = () => { if (window.TeamPlay) window.TeamPlay.pause(); showMenu(); };
+if (teamSess()) window.TEAM_ON = true;   // team.js resumes the class game
 render();
 }
 </script>
