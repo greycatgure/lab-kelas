@@ -162,6 +162,7 @@
     "@media (prefers-reduced-motion:no-preference){.lk-sheet{animation:lk-up .18s ease-out}}" +
     "@keyframes lk-up{from{transform:translateY(24px)}to{transform:none}}" +
     ".lk-head{display:flex;align-items:flex-end;gap:2px;padding:4px 4px 0 8px;border-bottom:1px solid #CDD1C2}" +
+    ".lk-tabs{display:flex;align-items:flex-end;gap:2px}" +
     ".lk-tab{min-height:44px;padding:0 12px;border:0;border-bottom:3px solid transparent;background:none;color:#4A5563;font:700 16px " + F + ";cursor:pointer}" +
     ".lk-tab[aria-selected=true]{color:#17202B;border-bottom-color:var(--lk-warna,#17202B)}" +
     ".lk-x{margin-left:auto;align-self:center;min-width:44px;min-height:44px;border:0;background:none;color:#17202B;font:26px/1 " + F + ";cursor:pointer}" +
@@ -268,14 +269,15 @@
   function draw() {
     sheet.innerHTML = "";
     sheet.setAttribute("aria-label", tab === "kamus" ? KATA.kamus : KATA.cara);
-    var head = el("div", "lk-head"), x;
-    head.setAttribute("role", "tablist");
+    var head = el("div", "lk-head"), tabs = el("div", "lk-tabs"), x;
+    tabs.setAttribute("role", "tablist");   // only the tabs; the close button sits outside the tab list
     [["cara", KATA.cara], ["kamus", KATA.kamus]].forEach(function (p) {
       var b = button("lk-tab", p[1], function () { if (tab !== p[0]) buka(p[0]); });
       b.setAttribute("role", "tab");
       b.setAttribute("aria-selected", String(tab === p[0]));
-      head.appendChild(b);
+      tabs.appendChild(b);
     });
+    head.appendChild(tabs);
     head.appendChild(x = button("lk-x", "\u00d7", tutup));
     x.setAttribute("aria-label", KATA.tutup);
     sheet.appendChild(head);

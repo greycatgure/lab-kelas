@@ -37,7 +37,7 @@ header.top{background:var(--ink); color:#E7EAE2; padding:12px 18px; display:flex
 .hud b{font-size:1.1rem; color:#fff}
 .hud b.no{color:#F28B82}
 .hud .sp{display:flex; gap:4px; align-items:center}
-.hud .sp i{display:inline-block; width:22px; height:26px; border-radius:2px; background:#2C3C4E; border:1px solid #3A4C60; font-style:normal; font-family:var(--mono); font-size:.62rem; color:#7E8A80; text-align:center; line-height:26px}
+.hud .sp i{display:inline-block; width:22px; height:26px; border-radius:2px; background:#2C3C4E; border:1px solid #3A4C60; font-style:normal; font-family:var(--mono); font-size:.62rem; color:#B4BEB6; text-align:center; line-height:26px}
 .hud .sp i.on{background:var(--bad); border-color:#F28B82; color:#fff}
 .bar{width:96px; height:8px; background:#0E151D; border-radius:99px; overflow:hidden; margin-top:3px}
 .bar i{display:block; height:100%; transition:width .5s, background .5s}
@@ -727,7 +727,7 @@ function pembuka() {
     "<h1>Setahun mengurus mesin kantor</h1>" +
     '<p style="font-size:1.05rem">Mulai Januari 2027 kamu yang mengurus mesin-mesin kantor PT Maju Bersama, Palembang. Selama setahun akan datang <b>enam usulan</b> pengadaan mesin. Semua yang mengusulkan merasa mesinnya sangat perlu. Tugasmu membuktikan dengan angka: perlu atau tidak, beli atau sewa, mesin yang mana.</p>' +
     "<p>Setiap triwulan, keputusanmu berjalan: mesin yang kurang kapasitas macet, mesin yang terlalu besar menganggur, dokumen yang tidak dijaga bocor. <b>Tiga Surat Peringatan dan kamu diberhentikan.</b> Di akhir tahun kamu menulis rekomendasi untuk Pak Hendra.</p>" +
-    '<div class="card"><h3>Identitas</h3><label class="fl" for="pn">Nama</label><input type="text" class="nama" id="pn" value="' + esc(S.nama) + '">' +
+    '<div class="card"><h2 style="font-size:1.1rem;margin:0 0 6px">Identitas</h2><label class="fl" for="pn">Nama</label><input type="text" class="nama" id="pn" value="' + esc(S.nama) + '">' +
     '<label class="fl" for="pp">NPM</label><input type="text" class="nama" id="pp" value="' + esc(S.npm) + '">' +
     (SKOR_URL ? '<p class="hint" style="margin:0">Nama dan NPM dipakai untuk papan skor. Yang tampil di papan hanya namamu.</p>' : "") + "</div>" +
     '<div class="row"><button class="btn amb" id="bMulai">Terima tugas</button></div>';
