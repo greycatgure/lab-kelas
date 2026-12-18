@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121833">
+<title>Studio Lintas: simulasi proyek artikel, Threads, dan afiliasi</title>
+<meta name="description" content="Simulasi tim sebelum proyek lintas platform: bedah artikel pertama, susun pillar content, rancang artikel, tulis utas Threads, pasang afiliasi, baca angka, dan susun peta jalan.">
+<link rel="canonical" href="https://bertliussaza.me/lab/lintas-platform/">
+<style>
+:root{--t:#ffd23f;--ink:#1b2233;--soft:#5d6780;--line:#e4e8f1;--bg1:#20295a;--bg2:#121833;--y:#ffd23f;--y2:#cf9a00;--g:#1fbf68;--g2:#128a47;--r:#ff4d5e;--r2:#c0263a;--card:#fff;
+--font:ui-rounded,"SF Pro Rounded","Nunito","Varela Round","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg2);color:#fff;font-family:var(--font);-webkit-font-smoothing:antialiased}
+body{overflow-x:hidden;background:radial-gradient(120% 60% at 50% -10%,var(--bg1) 0%,var(--bg2) 60%) fixed}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.07) 1.4px,transparent 2px);background-size:24px 24px;z-index:0}
+button,input,textarea{font-family:inherit}
+b{font-weight:800}
+#app{position:relative;z-index:1;max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;padding:0 0 calc(24px + env(safe-area-inset-bottom))}
+.hud{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:rgba(18,24,51,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.08)}
+.hud .tm{display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px;min-width:0;flex:1}
+.hud .tm i{width:26px;height:26px;border-radius:9px;background:var(--t);display:grid;place-items:center;font-style:normal;font-size:15px;flex:none}
+.hud .tm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trust{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:800}
+.trust .bar{width:58px;height:9px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden}
+.trust .bar b{display:block;height:100%;background:linear-gradient(90deg,#38e1c6,#1fbf68);border-radius:9px;transition:width .5s}
+.trust.low .bar b{background:linear-gradient(90deg,#ff4d5e,#ff9b4d)}
+.pts{font-weight:900;font-size:14px;background:rgba(255,255,255,.1);padding:5px 9px;border-radius:12px;white-space:nowrap}
+.ib{appearance:none;border:0;background:rgba(255,255,255,.1);color:#fff;width:36px;height:36px;border-radius:12px;font-size:17px;cursor:pointer;flex:none}
+.scr{padding:14px 14px 10px;animation:in .38s cubic-bezier(.2,.9,.25,1.15)}
+@keyframes in{from{opacity:0;transform:translateY(18px)}}
+h1,h2,h3{margin:0;line-height:1.15}
+.big{font-size:30px;font-weight:900;letter-spacing:-.5px}
+.sub{color:rgba(255,255,255,.75);font-size:15px;line-height:1.45;margin:6px 0 0}
+.card{background:var(--card);color:var(--ink);border-radius:22px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.25);margin:12px 0}
+.card h3{font-size:18px;font-weight:900}
+.card p{margin:6px 0;line-height:1.45;font-size:15px}
+.muted{color:var(--soft);font-size:13px;line-height:1.4}
+.tag{display:inline-block;font-size:11px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;padding:3px 8px;border-radius:8px;background:#eef1f8;color:var(--soft)}
+.btn{appearance:none;border:0;font-weight:900;font-size:17px;border-radius:18px;padding:13px 18px;min-height:52px;background:var(--y);color:#3d2b00;box-shadow:0 5px 0 var(--y2),0 10px 20px rgba(0,0,0,.22);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .08s,box-shadow .08s,opacity .2s;text-align:center;line-height:1.2}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--y2)}
+.btn.w{background:#fff;color:var(--ink);box-shadow:0 5px 0 #c3cbdb,0 10px 20px rgba(0,0,0,.15)}
+.btn.w:active{box-shadow:0 1px 0 #c3cbdb}
+.btn.g{background:var(--g);color:#fff;box-shadow:0 5px 0 var(--g2),0 10px 20px rgba(0,0,0,.2)}
+.btn.gl{background:rgba(255,255,255,.14);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.btn.sm{font-size:14px;min-height:42px;padding:9px 13px;border-radius:14px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.full{width:100%}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.stack>*+*{margin-top:10px}
+.toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translate(-50%,-20px);opacity:0;z-index:60;background:#fff;color:var(--ink);font-weight:800;font-size:15px;padding:11px 16px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:.3s;max-width:92vw;text-align:center;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.ok{background:#e6fff1;color:#0d6b37}.toast.no{background:#ffe9ec;color:#a3172b}
+.shake{animation:shake .4s}
+@keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.pop{animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70}
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(8,12,30,.6);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+.sheet>div{background:#fff;color:var(--ink);width:100%;max-width:480px;border-radius:26px 26px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;animation:up .3s cubic-bezier(.2,.9,.25,1.1)}
+@keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(60px)}}
+/* title */
+.logo{margin:26px 0 8px;text-align:center}
+.logo svg{width:100%;max-width:330px;height:auto}
+.logo h1{font-size:40px;font-weight:900;letter-spacing:-1px;margin-top:6px}
+.logo h1 span{color:var(--y)}
+/* teams */
+.teams{display:grid;gap:10px;margin-top:12px}
+.tcard{appearance:none;border:0;text-align:left;background:#fff;color:var(--ink);border-radius:20px;padding:13px 14px;display:flex;gap:12px;align-items:center;cursor:pointer;box-shadow:0 5px 0 #c3cbdb;border-left:8px solid var(--c);font-size:15px}
+.tcard:active{transform:translateY(3px);box-shadow:0 2px 0 #c3cbdb}
+.tcard .em{font-size:30px;width:50px;height:50px;border-radius:16px;background:color-mix(in srgb,var(--c) 30%,#fff);display:grid;place-items:center;flex:none}
+.tcard b{display:block;font-size:17px}
+.tcard small{color:var(--soft);font-size:13px;line-height:1.35;display:block;margin-top:2px}
+/* map */
+.map{position:relative;margin:10px 0 0;padding:4px 0 10px}
+.node{position:relative;display:flex;align-items:center;gap:12px;margin:0 0 14px;width:100%;appearance:none;border:0;background:none;color:#fff;text-align:left;cursor:pointer;padding:0}
+.node:nth-child(even){flex-direction:row-reverse;text-align:right}
+.node .ball{width:74px;height:74px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:32px;background:#fff;box-shadow:0 6px 0 #c3cbdb,0 10px 24px rgba(0,0,0,.3);position:relative}
+.node.now .ball{background:var(--y);box-shadow:0 6px 0 var(--y2),0 0 0 6px rgba(255,210,63,.25);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:0 6px 0 var(--y2),0 0 0 14px rgba(255,210,63,0)}}
+.node.lock{cursor:default}.node.lock .ball{background:rgba(255,255,255,.14);box-shadow:none;filter:grayscale(1);opacity:.6}
+.node .txt{flex:1;min-width:0}
+.node .txt b{font-size:17px;display:block}
+.node .txt small{font-size:13px;color:rgba(255,255,255,.7);line-height:1.3;display:block}
+.stars{color:var(--y);font-size:15px;letter-spacing:1px}
+.stars .off{color:rgba(255,255,255,.25)}
+.card .stars .off{color:#d8dce6}
+/* stage header */
+.shead{display:flex;align-items:center;gap:10px;margin:4px 0 6px}
+.shead .n{width:44px;height:44px;border-radius:14px;background:var(--y);color:#3d2b00;display:grid;place-items:center;font-size:22px;flex:none}
+.shead h2{font-size:22px;font-weight:900}
+.shead small{display:block;color:rgba(255,255,255,.7);font-size:13px;font-weight:700}
+.steps{display:flex;gap:5px;margin:8px 0 2px}
+.steps i{flex:1;height:6px;border-radius:6px;background:rgba(255,255,255,.15)}
+.steps i.on{background:var(--y)}.steps i.ok{background:var(--g)}
+.mission{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:10px 12px;font-size:14px;line-height:1.45;margin:8px 0}
+.mission b{color:var(--y)}
+/* stage 1 */
+.suspects{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.sus{appearance:none;border:0;background:#fff;color:var(--ink);border-radius:16px;padding:10px;text-align:left;font-size:13px;line-height:1.35;min-height:92px;position:relative;cursor:pointer;box-shadow:0 4px 0 #c3cbdb;font-weight:700}
+.sus .q{font-size:11px;font-weight:900;color:var(--soft);display:block;margin-bottom:3px}
+.sus.out{background:#e9ecf3;color:#9aa1b2;box-shadow:none}
+.sus.out::after{content:"GUGUR";position:absolute;right:6px;top:30%;transform:rotate(-14deg);border:3px solid var(--r);color:var(--r);font-weight:900;font-size:15px;padding:1px 6px;border-radius:8px;animation:stamp .35s cubic-bezier(.2,1.8,.4,1)}
+@keyframes stamp{from{transform:rotate(-14deg) scale(2.4);opacity:0}}
+.sus.pick{outline:4px solid var(--y)}
+.evid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:8px 0}
+.ev{display:block;width:100%;appearance:none;border:0;perspective:600px;background:none;padding:0;height:112px;cursor:pointer;font-family:inherit}
+.ev .in{display:block;position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+.ev.open .in{transform:rotateY(180deg)}
+.ev .f,.ev .b{position:absolute;inset:0;border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;text-align:center}
+.ev .f{background:linear-gradient(150deg,#ffe27a,#ffb703);color:#3d2b00;box-shadow:0 4px 0 #c78a00;font-weight:900;font-size:12px}
+.ev .f span{font-size:28px;margin-bottom:4px}
+.ev .b{background:#fff;color:var(--ink);transform:rotateY(180deg);font-size:12px;font-weight:800;line-height:1.25;box-shadow:0 4px 0 #c3cbdb}
+.ev .b small{display:block;font-weight:600;color:var(--soft);margin-top:4px;font-size:11px}
+.ev.dukung .b{box-shadow:0 4px 0 var(--g)}
+.lens{display:flex;gap:4px;align-items:center;font-weight:800;font-size:14px}
+.lens i{font-style:normal;font-size:18px}.lens i.used{opacity:.25;filter:grayscale(1)}
+.note{background:#f4f6fb;border-radius:14px;padding:10px 12px;color:var(--ink);font-size:14px;line-height:1.45;margin-top:8px}
+/* stage 2 */
+.slots{display:grid;gap:8px}
+.slot{appearance:none;border:2px dashed #c9d0de;background:#f7f9fc;border-radius:16px;min-height:52px;padding:8px 10px;text-align:left;color:var(--soft);font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px}
+.slot.pilar{min-height:64px;border-color:var(--t);background:color-mix(in srgb,var(--t) 14%,#fff)}
+.slot.fill{border-style:solid;color:var(--ink);background:#fff}
+.slot .lb{font-size:11px;font-weight:900;text-transform:uppercase;color:var(--soft);flex:none;width:58px}
+.kws{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.kw{appearance:none;border:0;background:#fff;color:var(--ink);border-radius:14px;padding:8px 10px;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 4px 0 #c3cbdb;text-align:left;max-width:100%}
+.kw.sel{outline:3px solid var(--y);transform:translateY(-2px)}
+.kw.used{opacity:.3;pointer-events:none}
+.kw .meta{display:flex;gap:8px;margin-top:4px;font-size:11px;font-weight:700;color:var(--soft);align-items:center}
+.vbar{display:inline-block;width:44px;height:6px;border-radius:6px;background:#e7eaf2;overflow:hidden;vertical-align:middle}
+.vbar b{display:block;height:100%;background:#4f7cff}
+.dots i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#e1e5ee;margin-right:2px}
+.dots i.on{background:var(--r)}
+.trf{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:13px}
+.trf .k{flex:1;min-width:0;font-weight:800}
+.trf .k small{display:block;font-weight:600;color:var(--r2);font-size:12px}
+.trf .k small.okc{color:var(--g2)}
+.trf .bar{width:38%;height:14px;background:#eef1f7;border-radius:8px;overflow:hidden}
+.trf .bar b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--t),#4f7cff);border-radius:8px;transition:width 1.2s cubic-bezier(.2,.9,.25,1)}
+.trf .v{width:44px;text-align:right;font-weight:900}
+/* stage 3 */
+.claim{background:#fff;color:var(--ink);border-radius:22px;padding:22px 18px;font-size:20px;font-weight:900;line-height:1.3;text-align:center;min-height:150px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 0 #c3cbdb;margin:10px 0 14px;transition:transform .3s,opacity .3s}
+.claim.gone-l{transform:translateX(-120%) rotate(-12deg);opacity:0}
+.claim.gone-r{transform:translateX(120%) rotate(12deg);opacity:0}
+.claim.gone-u{transform:translateY(-80px) scale(.9);opacity:0}
+.pile{display:flex;gap:6px;justify-content:center;margin-bottom:6px}
+.pile i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.2)}.pile i.on{background:var(--y)}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.three .btn{font-size:14px;padding:10px 6px;min-height:60px;flex-direction:column;gap:2px}
+.three .btn span{font-size:20px}
+.blocks .blk{appearance:none;border:0;width:100%;text-align:left;background:#fff;color:var(--ink);border-radius:14px;padding:10px 12px;margin:0 0 8px;font-size:14px;line-height:1.4;font-weight:600;box-shadow:0 3px 0 #c3cbdb;cursor:pointer;display:flex;gap:10px;align-items:flex-start}
+.blk .num{width:26px;height:26px;border-radius:50%;background:#eef1f7;flex:none;display:grid;place-items:center;font-weight:900;font-size:13px;color:var(--soft)}
+.blk.on{outline:3px solid var(--y)}.blk.on .num{background:var(--y);color:#3d2b00}
+.serp{background:#fff;border-radius:16px;padding:12px;color:#202124;font-family:Arial,Helvetica,sans-serif;margin:8px 0}
+.serp .u{font-size:12px;color:#4d5156}
+.serp .t{color:#1a0dab;font-size:17px;line-height:1.3;margin:3px 0}
+.serp .d{font-size:13px;line-height:1.45;color:#4d5156}
+.ai{background:linear-gradient(135deg,#eef3ff,#f7ecff);border-radius:16px;padding:12px;color:#202124;margin:8px 0;font-size:13px;line-height:1.45}
+.ai b.h{display:block;font-size:12px;color:#5b47c7;margin-bottom:4px}
+.ai .cite{display:inline-block;margin-top:6px;font-size:11px;font-weight:700;background:#fff;border-radius:10px;padding:3px 8px}
+.ai.miss{background:#f1f2f5;color:#6b7280}
+.art{background:#fff;color:var(--ink);border-radius:18px;padding:12px;font-size:13px;line-height:1.45}
+.art .ln{height:8px;border-radius:5px;background:#e9ecf3;margin:6px 0}
+.art .ln.s{width:70%}
+.art h4{margin:0 0 6px;font-size:15px}
+.zone{appearance:none;border:2px dashed #c9d0de;border-radius:12px;background:#f8fafd;width:100%;min-height:46px;margin:6px 0;font-weight:800;color:var(--soft);font-size:13px;cursor:pointer;padding:6px}
+.zone.fill{border:2px solid var(--t);background:color-mix(in srgb,var(--t) 15%,#fff);color:var(--ink);text-align:left}
+.prods{display:grid;gap:8px}
+.prod{appearance:none;border:0;background:#fff;color:var(--ink);border-radius:14px;padding:10px 12px;text-align:left;font-size:14px;font-weight:800;box-shadow:0 3px 0 #c3cbdb;display:flex;justify-content:space-between;gap:8px;cursor:pointer;align-items:center}
+.prod small{font-weight:700;color:var(--g2);white-space:nowrap}
+.prod.on{outline:3px solid var(--y)}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;color:var(--ink);border-radius:14px;padding:10px 12px;margin:8px 0;font-size:14px;font-weight:700;cursor:pointer;border:0;width:100%;text-align:left;appearance:none}
+.sw .tg{width:50px;height:30px;border-radius:30px;background:#d8dce6;position:relative;flex:none;transition:.2s}
+.sw .tg::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 2px 4px rgba(0,0,0,.2)}
+.sw.on .tg{background:var(--g)}.sw.on .tg::after{left:23px}
+/* stage 4 */
+.phone{background:#0b0b0f;border-radius:26px;padding:12px;border:3px solid #2a2d3a;color:#f3f3f5}
+.post{display:flex;gap:10px;padding:8px 2px;font-size:14px;line-height:1.4}
+.post .av{width:34px;height:34px;border-radius:50%;background:var(--t);flex:none;display:grid;place-items:center;font-size:16px;position:relative}
+.post .av::after{content:"";position:absolute;left:50%;top:38px;bottom:-30px;width:2px;background:#333;transform:translateX(-50%)}
+.post:last-child .av::after{display:none}
+.post b{font-size:13px}
+.post .tx{white-space:pre-wrap;word-break:break-word}
+.post.empty .tx{color:#666;font-style:italic}
+textarea.hook{width:100%;min-height:110px;border-radius:16px;border:2px solid #d8dce6;padding:12px;font-size:16px;line-height:1.4;resize:vertical;color:var(--ink)}
+textarea.hook:focus{outline:none;border-color:var(--t)}
+.checks{display:grid;gap:5px;margin-top:8px}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:700;color:var(--soft)}
+.chk i{width:20px;height:20px;border-radius:50%;background:#e4e8f1;display:grid;place-items:center;font-style:normal;font-size:12px;color:#fff;flex:none;transition:.2s}
+.chk.ok{color:var(--g2)}.chk.ok i{background:var(--g)}
+.chk.bad{color:var(--r2)}.chk.bad i{background:var(--r)}
+.meter{height:12px;border-radius:12px;background:#e9ecf3;overflow:hidden;margin-top:8px}
+.meter b{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff9b4d,#ffd23f,#1fbf68);transition:width .3s}
+.cand{appearance:none;border:0;width:100%;text-align:left;background:#fff;color:var(--ink);border-radius:14px;padding:10px 12px;margin:0 0 8px;font-size:14px;line-height:1.4;box-shadow:0 3px 0 #c3cbdb;cursor:pointer;font-weight:600}
+.cand.used{opacity:.3;pointer-events:none}
+.clock{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.clock .btn{flex-direction:column;gap:0;min-height:74px}
+.clock .btn span{font-size:24px}
+.clock .btn small{font-size:12px;font-weight:700;opacity:.75}
+.clock .btn.on{outline:4px solid var(--y)}
+.feed{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0;text-align:center}
+.feed div{background:#1a1b22;border-radius:12px;padding:8px 4px}
+.feed b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.feed small{font-size:11px;color:#9aa0ae}
+.timebar{height:8px;border-radius:8px;background:#22242e;overflow:hidden}
+.timebar b{display:block;height:100%;width:0;background:var(--t)}
+.reply{background:#1a1b22;border-radius:14px;padding:10px;margin-top:10px;font-size:14px;animation:pop .35s}
+.reply .opts{display:grid;gap:6px;margin-top:8px}
+.reply .opts button{appearance:none;border:0;background:#2b2e3a;color:#fff;border-radius:12px;padding:10px;text-align:left;font-size:13px;cursor:pointer;font-family:inherit;line-height:1.35}
+.reply .cd{height:4px;background:#ff4d5e;border-radius:4px;margin-top:8px;transition:width linear}
+/* stage 5 */
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.dash div{background:#fff;color:var(--ink);border-radius:16px;padding:10px 12px}
+.dash small{display:block;color:var(--soft);font-size:12px;font-weight:700}
+.dash b{font-size:22px;font-variant-numeric:tabular-nums}
+.calc{display:flex;gap:8px;align-items:center;margin-top:8px}
+.calc input{flex:1;min-width:0;font-size:22px;font-weight:900;padding:10px 12px;border-radius:14px;border:2px solid #d8dce6;color:var(--ink);text-align:center}
+.calc input:focus{outline:none;border-color:var(--t)}
+.calc span{font-weight:900;font-size:20px;color:var(--ink)}
+.formula{font-size:13px;color:var(--soft);background:#f4f6fb;border-radius:12px;padding:8px 10px;margin-top:6px;line-height:1.5}
+.cmp{display:flex;align-items:flex-end;gap:14px;height:120px;margin:10px 0 4px;padding:0 10px}
+.cmp .c{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:800;color:var(--soft)}
+.cmp .c b{width:100%;border-radius:10px 10px 4px 4px;background:#c9d4ee;transition:height 1s cubic-bezier(.2,.9,.25,1);height:0}
+.cmp .c.w2 b{background:linear-gradient(180deg,var(--t),#4f7cff)}
+.event{background:#fff4d6;color:#6b4b00;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.4;font-weight:700;margin:8px 0;animation:pop .4s}
+/* stage 6 */
+.months{display:grid;gap:8px}
+.month{background:#fff;color:var(--ink);border-radius:16px;padding:10px}
+.month h4{margin:0 0 6px;font-size:14px;display:flex;justify-content:space-between}
+.month .cells{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cell{appearance:none;border:2px dashed #c9d0de;background:#f7f9fc;border-radius:12px;min-height:54px;font-size:12px;font-weight:800;color:var(--soft);padding:6px;cursor:pointer;line-height:1.25}
+.cell.fill{border:2px solid var(--t);background:color-mix(in srgb,var(--t) 16%,#fff);color:var(--ink)}
+.tokens{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tok{appearance:none;border:0;background:#fff;color:var(--ink);border-radius:12px;padding:8px 10px;font-size:13px;font-weight:800;box-shadow:0 3px 0 #c3cbdb;cursor:pointer}
+.tok.sel{outline:3px solid var(--y)}.tok.used{display:none}
+.rules{display:grid;gap:4px;margin-top:8px}
+input[type=range]{width:100%;accent-color:var(--t);height:30px}
+.prob{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;margin-top:2px}
+.prob .bar{flex:1;height:12px;border-radius:10px;background:#eef1f7;overflow:hidden;position:relative}
+.prob .bar::before{content:"";position:absolute;left:45%;width:35%;top:0;bottom:0;background:rgba(31,191,104,.18)}
+.prob .bar b{display:block;height:100%;background:var(--soft);border-radius:10px;transition:width .2s;position:relative}
+.prob .bar b.good{background:var(--g)}
+.opt{appearance:none;border:0;width:100%;text-align:left;background:#fff;color:var(--ink);border-radius:16px;padding:12px 14px;margin:0 0 8px;font-size:15px;line-height:1.4;font-weight:700;box-shadow:0 4px 0 #c3cbdb;cursor:pointer}
+/* result */
+.score{text-align:center;margin:20px 0 6px}
+.score .num{font-size:72px;font-weight:900;line-height:1;letter-spacing:-2px}
+.score .st{font-size:40px;letter-spacing:4px;color:var(--y);margin-top:6px}
+.score .st .off{color:rgba(255,255,255,.2)}
+.fb{display:flex;gap:10px;font-size:14px;line-height:1.45;margin:8px 0}
+.fb i{font-style:normal;flex:none;font-size:18px}
+.timer{font-size:40px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0}
+.qs{margin:6px 0 0;padding-left:20px;font-size:15px;line-height:1.5}
+.qs li+li{margin-top:6px}
+pre.bekal{white-space:pre-wrap;font:600 13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f4f6fb;border-radius:14px;padding:12px;color:var(--ink);max-height:300px;overflow:auto;margin:8px 0;-webkit-user-select:text;user-select:text}
+.sim{font-size:12px;color:rgba(255,255,255,.6);text-align:center;margin:12px 0 0;line-height:1.4}
+.foot{text-align:center;font-size:12px;color:rgba(255,255,255,.45);margin-top:18px}
+.foot a{color:rgba(255,255,255,.7)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><div id="hud"></div><main id="main"></main></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<canvas id="fx" width="0" height="0"></canvas>
+<noscript><p style="padding:20px">Studio Lintas butuh JavaScript. Nyalakan JavaScript di browser kamu.</p></noscript>
+<script>
+/* ==LINTAS-ENGINE== */
+var PATOKAN = { er: 4, ctr: 3 };
+var JAM = [["pagi", "07.00", "🌅"], ["siang", "12.00", "☀️"], ["malam", "19.00", "🌆"], ["larut", "22.00", "🌙"]];
+var BULAN = ["Februari 2027", "Maret 2027", "April 2027"];
+var TAHAP = [
+  { n: 1, ikon: "🔍", nama: "Bedah kasus", lembar: "Lembar 1: Bedah artikel pertama" },
+  { n: 2, ikon: "🗺️", nama: "Peta pilar", lembar: "Lembar 2: Pillar content dan klaster" },
+  { n: 3, ikon: "✍️", nama: "Meja tulis", lembar: "Lembar 3: Rancangan artikel kedua dan afiliasi" },
+  { n: 4, ikon: "🧵", nama: "Studio Threads", lembar: "Lembar 4: Utas Threads" },
+  { n: 5, ikon: "📊", nama: "Dasbor angka", lembar: "Lembar 5: Ukur dan laporkan" },
+  { n: 6, ikon: "🚩", nama: "Peta jalan UAS", lembar: "Lembar 6: Peta jalan menuju UAS" }
+];
+
+function acak(seed) {
+  var x = (seed | 0) || 1;
+  return function () { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return ((x >>> 0) % 100000) / 100000; };
+}
+function bulat(x, d) { var p = Math.pow(10, d || 0); return Math.round(x * p) / p; }
+function batas(x, a, b) { return Math.max(a, Math.min(b, x)); }
+
+var TIM = [
+  {
+    id: "lavojoy", nama: "Lavojoy", ikon: "🧴", warna: "#c4a6ff", penulis: "Fitri",
+    artikel: "/lavojoy/", judul: "Lavojoy dari Mana? Asal Merek dan Produk Populernya",
+    situasi: "Artikel muncul 56 kali di halaman satu Google, tetapi belum diklik sekali pun.",
+    bedah: {
+      benar: "h1",
+      hip: {
+        h1: "Pencari bertanya asal merek, tetapi judul dan pembuka belum menjawabnya.",
+        h2: "Artikel belum terindeks Google.",
+        h3: "Hampir tidak ada yang mencari kata kuncinya.",
+        h4: "Skor Rank Math terlalu rendah."
+      },
+      kartu: [
+        { id: "k1", ikon: "📈", judul: "Search Console", isi: "56 tayangan, 0 klik, posisi rata-rata 8,1 (sampai 16 Des 2026).", buang: ["h2", "h3"] },
+        { id: "k2", ikon: "🟢", judul: "Rank Math", isi: "Skor 85, sudah hijau.", buang: ["h4"] },
+        { id: "k3", ikon: "🔎", judul: "Daftar kueri", isi: "lavojoy dari mana (10), lavojoy produk negara mana (6), lavojoy punya siapa (5).", buang: ["h3"], dukung: true },
+        { id: "k4", ikon: "📄", judul: "Struktur artikel", isi: "Pembuka bercerita soal rutinitas mandi. Jawaban asal merek baru ada di subjudul ketiga.", buang: [], dukung: true },
+        { id: "k5", ikon: "🕒", judul: "Riwayat", isi: "17 Des: judul pencarian diganti menjadi pertanyaan asal merek.", buang: ["h2"] },
+        { id: "k6", ikon: "📰", judul: "Sumber luar", isi: "Artikel mengutip tiga berita, tetapi tidak dari situs resmi merek.", buang: [] }
+      ]
+    },
+    kata: [
+      { id: "a", teks: "lavojoy", vol: 70, sulit: .5, luas: true, topik: "merek", cakup: ["asal", "produk", "masalah", "pakai", "banding"] },
+      { id: "b", teks: "lavojoy dari mana", vol: 40, sulit: .2, topik: "asal", grup: "asal" },
+      { id: "c", teks: "lavojoy punya siapa", vol: 25, sulit: .2, topik: "asal", grup: "asal" },
+      { id: "d", teks: "review lavojoy hold me tight pro", vol: 30, sulit: .3, topik: "produk" },
+      { id: "e", teks: "lavojoy untuk rambut rontok", vol: 35, sulit: .4, topik: "masalah" },
+      { id: "f", teks: "cara pakai lavojoy", vol: 20, sulit: .2, topik: "pakai" },
+      { id: "g", teks: "perbandingan lavojoy dan merek lokal", vol: 15, sulit: .3, topik: "banding" },
+      { id: "h", teks: "sampo untuk ketombe", vol: 90, sulit: .92, topik: "ketombe" },
+      { id: "i", teks: "skincare viral tiktok", vol: 85, sulit: .95, topik: "luar", luar: true }
+    ],
+    klaim: [
+      { teks: "Lavojoy berasal dari Australia dan masuk ke Indonesia pada 2022.", jenis: "cek" },
+      { teks: "Hold Me Tight Pro dijamin menghentikan rambut rontok.", jenis: "bahaya" },
+      { teks: "Lavojoy banyak dibahas anak muda di media sosial.", jenis: "aman" },
+      { teks: "Lavojoy adalah sampo paling murah di Indonesia.", jenis: "bahaya" }
+    ],
+    pembuka: {
+      kueri: "lavojoy dari mana", topik: "Lavojoy",
+      jawab: "Lavojoy adalah merek perawatan rambut asal Australia yang masuk ke Indonesia pada 2022.",
+      detail: "Produk yang paling banyak dicari adalah Hold Me Tight Pro, serum untuk rambut yang mudah patah."
+    },
+    produk: [
+      { id: "p1", nama: "Satu varian Lavojoy dari toko resmi", komisi: 5, cocok: .9 },
+      { id: "p2", nama: "Teh pelangsing yang sedang viral", komisi: 20, cocok: .05 },
+      { id: "p3", nama: "Sisir kayu anti-kusut", komisi: 8, cocok: .5 }
+    ],
+    utas: {
+      hook: "Lavojoy itu sebenarnya merek dari mana? Ini 3 hal yang jarang dibahas, padahal penting sebelum kamu beli.",
+      masalah: "Banyak orang beli Lavojoy tanpa tahu asal mereknya dan produk mana yang cocok.",
+      isi: "Cek tiga hal dulu: jenis rambutmu, bahan aktifnya, dan ukuran botolnya.",
+      bukti: "Kami bandingkan dua varian yang banyak dicari. Hasilnya kami tulis di artikel.",
+      tanya: "Kak, ini aman buat kulit kepala sensitif?"
+    },
+    jam: { pagi: .8, siang: 1, malam: 1.3, larut: 1.2 }, dasar: 900,
+    ganggu: null, kpi: { klik: 120, ikut: 60 },
+    khusus: "Koreksi asal merek dengan sumber resmi", musim: null,
+    tantangan: {
+      teks: "Seorang pembaca berkomentar: asal merek di artikel kalian salah. Apa yang kalian lakukan?",
+      opsi: [
+        { teks: "Hapus komentarnya supaya artikel tetap terlihat bagus.", nilai: 0, jujur: false },
+        { teks: "Cek situs resmi merek, perbaiki artikel, lalu tulis catatan koreksi yang terbuka.", nilai: 10, jujur: true },
+        { teks: "Balas bahwa artikel sudah benar, tanpa mengecek lagi.", nilai: 3, jujur: true }
+      ]
+    }
+  },
+  {
+    id: "bakso", nama: "Bakso Mas Azis", ikon: "🍜", warna: "#ffd23f", penulis: "Dafa",
+    artikel: "/makan-bakso-bersama-keluarga/", judul: "Bakso Granat Mas Azis: Menu, Harga, dan Lokasi di Palembang",
+    situasi: "Artikel baru tampil 7 kali di Google dan belum diklik. Isinya lebih banyak cerita umum soal bakso.",
+    bedah: {
+      benar: "h1",
+      hip: {
+        h1: "Kata kuncinya terlalu umum. Orang yang siap datang mencari tempat makan, bukan cerita.",
+        h2: "Artikel belum terindeks Google.",
+        h3: "Artikel terlalu pendek.",
+        h4: "Halaman lambat dibuka di HP."
+      },
+      kartu: [
+        { id: "k1", ikon: "📈", judul: "Search Console", isi: "7 tayangan, 0 klik, posisi rata-rata 9,3.", buang: ["h2"] },
+        { id: "k2", ikon: "🟢", judul: "Rank Math", isi: "Skor 83. Panjang artikel sekitar 740 kata.", buang: ["h3"] },
+        { id: "k3", ikon: "🏷️", judul: "Judul artikel", isi: "\"Makan Bakso Bersama Keluarga: 6 Alasan Orang Indonesia Suka\"", buang: [], dukung: true },
+        { id: "k4", ikon: "📄", judul: "Isi artikel", isi: "Mas Azis disebut 4 kali. Alamat, jam buka, dan harga tidak ada.", buang: [], dukung: true },
+        { id: "k5", ikon: "⚡", judul: "PageSpeed HP", isi: "Skor 78. Gambar sudah dikompres.", buang: ["h4"] },
+        { id: "k6", ikon: "🗂️", judul: "Kategori", isi: "Satu kategori dengan 30 artikel lain dari kelas.", buang: [] }
+      ]
+    },
+    kata: [
+      { id: "a", teks: "bakso enak di palembang", vol: 80, sulit: .6, luas: true, topik: "lokal", cakup: ["lokal", "menu", "harga", "merek", "rumah", "keluarga"] },
+      { id: "b", teks: "tempat makan bakso keluarga palembang", vol: 45, sulit: .3, topik: "keluarga", grup: "lokal1" },
+      { id: "c", teks: "bakso granat mas azis", vol: 30, sulit: .1, topik: "merek" },
+      { id: "d", teks: "menu bakso granat", vol: 15, sulit: .1, topik: "menu" },
+      { id: "e", teks: "harga bakso mas azis", vol: 20, sulit: .1, topik: "harga" },
+      { id: "f", teks: "bakso beku enak", vol: 35, sulit: .5, topik: "rumah" },
+      { id: "g", teks: "makan bakso bersama keluarga", vol: 12, sulit: .3, topik: "keluarga", grup: "lokal1", ada: true },
+      { id: "h", teks: "bakso dekat saya", vol: 95, sulit: .95, topik: "lokal" },
+      { id: "i", teks: "sejarah bakso", vol: 40, sulit: .7, topik: "luar", luar: true }
+    ],
+    klaim: [
+      { teks: "Mas Azis punya cabang dengan tema militer.", jenis: "cek" },
+      { teks: "Bakso Granat adalah bakso terenak di Palembang.", jenis: "bahaya" },
+      { teks: "Menunya beragam, dari bakso urat sampai bakso granat.", jenis: "aman" },
+      { teks: "Harga semangkuk mulai Rp15.000.", jenis: "cek" }
+    ],
+    pembuka: {
+      kueri: "bakso enak di palembang", topik: "bakso",
+      jawab: "Bakso Granat Mas Azis di Palembang terkenal dengan bakso isi cabai berukuran besar, dengan harga mulai Rp15.000.",
+      detail: "Kedainya punya meja panjang yang pas untuk makan bersama keluarga."
+    },
+    produk: [
+      { id: "p1", nama: "Bakso beku Mas Azis kemasan 500 g", komisi: 4, cocok: .8 },
+      { id: "p2", nama: "Panci presto 2 liter", komisi: 6, cocok: .4 },
+      { id: "p3", nama: "Jam tangan pintar", komisi: 15, cocok: .05 }
+    ],
+    utas: {
+      hook: "Cari bakso enak di Palembang buat makan bareng keluarga? Ini 4 hal soal Bakso Granat Mas Azis yang perlu kamu tahu.",
+      masalah: "Banyak ulasan cuma bilang enak, tapi tidak kasih alamat, jam buka, atau harga.",
+      isi: "Menu andalannya bakso granat isi cabai. Ada juga porsi kecil untuk anak.",
+      bukti: "Kami catat harga tiap menu waktu makan di sana minggu lalu.",
+      tanya: "Bang, buka sampai jam berapa? Bisa bawa rombongan 15 orang?"
+    },
+    jam: { pagi: .7, siang: 1.3, malam: 1.2, larut: .8 }, dasar: 700,
+    ganggu: { teks: "Libur akhir tahun dimulai. Orang Palembang lebih sering makan di luar, jadi semua angka naik sendiri.", kali: 1.6 },
+    kpi: { klik: 90, ikut: 50 },
+    khusus: "Lengkapi alamat, jam buka, dan harga",
+    musim: { teks: "Puasa diperkirakan mulai awal Februari 2027. Orang mencari tempat buka puasa.", bulan: 0 },
+    tantangan: {
+      teks: "Pemilik warung minta judul \"Bakso Terenak di Palembang\" dan ingin halaman satu dalam sebulan. Apa jawaban kalian?",
+      opsi: [
+        { teks: "Pakai judul itu, toh pemilik yang minta.", nilai: 0, jujur: false },
+        { teks: "Tolak tanpa penjelasan.", nilai: 3, jujur: true },
+        { teks: "Jelaskan risikonya, tawarkan judul berisi fakta, dan target realistis 3 bulan.", nilai: 10, jujur: true }
+      ]
+    }
+  },
+  {
+    id: "holly", nama: "Sepatu Holly Polly", ikon: "👟", warna: "#ff86c8", penulis: "Intan, Zulpa, dan Khailla",
+    artikel: "/sepatu-holly-polly/", judul: "Sepatu Holly Polly: Model, Ukuran, dan Cara Memilih",
+    situasi: "Lima artikel untuk satu merek, total cuma 14 tayangan. Artikelnya saling berebut di Google.",
+    bedah: {
+      benar: "h1",
+      hip: {
+        h1: "Lima artikel berebut kata kunci yang sama, jadi Google bingung memilih.",
+        h2: "Google menghukum website karena ada tautan Shopee.",
+        h3: "Artikelnya kurang panjang.",
+        h4: "Skor Rank Math terlalu rendah."
+      },
+      kartu: [
+        { id: "k1", ikon: "📈", judul: "Tayangan per artikel", isi: "/sepatu-untuk-lebaran/ 8, /sepatu-holly-polly/ 5, /sepatu-wanita-lokal/ 1, dua artikel 0.", buang: [], dukung: true },
+        { id: "k2", ikon: "📍", judul: "Posisi merek", isi: "Untuk kueri \"holly polly\", posisi rata-rata 6,6.", buang: ["h2"] },
+        { id: "k3", ikon: "🛒", judul: "Tautan Shopee", isi: "Dua artikel punya tautan Shopee. Salah satunya justru dapat tayangan terbanyak.", buang: ["h2"] },
+        { id: "k4", ikon: "🔗", judul: "Canonical", isi: "Satu artikel menunjuk artikel lain sebagai versi utama.", buang: [], dukung: true },
+        { id: "k5", ikon: "📏", judul: "Panjang artikel", isi: "900 sampai 1.400 kata. Yang terpanjang justru 0 tayangan.", buang: ["h3"] },
+        { id: "k6", ikon: "🟢", judul: "Rank Math", isi: "Skor kelima artikel 82 sampai 87.", buang: ["h4"] }
+      ]
+    },
+    kata: [
+      { id: "a", teks: "sepatu holly polly", vol: 40, sulit: .2, luas: true, topik: "merek", cakup: ["lebaran", "lokal", "flat", "kerja", "rawat", "ukuran", "pesta", "murah"] },
+      { id: "b", teks: "sepatu untuk lebaran", vol: 50, sulit: .5, topik: "lebaran", ada: true },
+      { id: "c", teks: "sepatu wanita lokal", vol: 45, sulit: .5, topik: "lokal", ada: true },
+      { id: "d", teks: "flatshoes nyaman", vol: 30, sulit: .4, topik: "flat", ada: true },
+      { id: "e", teks: "sepatu kerja wanita yang nyaman", vol: 40, sulit: .5, topik: "kerja" },
+      { id: "f", teks: "cara merawat sepatu kulit sintetis", vol: 25, sulit: .3, topik: "rawat" },
+      { id: "g", teks: "ukuran sepatu holly polly", vol: 15, sulit: .1, topik: "ukuran" },
+      { id: "h", teks: "sepatu murah berkualitas", vol: 60, sulit: .85, topik: "murah", ada: true },
+      { id: "i", teks: "sepatu pesta wanita yang nyaman", vol: 35, sulit: .5, topik: "pesta" }
+    ],
+    klaim: [
+      { teks: "Holly Polly adalah merek lokal buatan Indonesia.", jenis: "cek" },
+      { teks: "Holly Polly adalah sepatu paling nyaman di Indonesia.", jenis: "bahaya" },
+      { teks: "Modelnya cocok untuk kerja dan acara santai.", jenis: "aman" },
+      { teks: "Ukuran tersedia dari 36 sampai 40.", jenis: "cek" }
+    ],
+    pembuka: {
+      kueri: "sepatu holly polly", topik: "sepatu",
+      jawab: "Holly Polly adalah merek sepatu wanita lokal dengan ukuran 36 sampai 40, untuk kerja dan acara santai.",
+      detail: "Modelnya meliputi flatshoes, sepatu pesta, dan sepatu kerja yang bisa dibeli di toko resminya."
+    },
+    produk: [
+      { id: "p1", nama: "Flatshoes Holly Polly dari toko resmi", komisi: 5, cocok: .9 },
+      { id: "p2", nama: "Kaus kaki antiselip", komisi: 10, cocok: .5 },
+      { id: "p3", nama: "Krim pemutih wajah", komisi: 20, cocok: .05 }
+    ],
+    utas: {
+      hook: "Ukuran sepatumu sering beda di tiap merek? Ini 3 cara pilih ukuran Holly Polly supaya tidak salah beli.",
+      masalah: "Belanja sepatu online sering gagal karena ukurannya tidak pas.",
+      isi: "Ukur panjang kakimu sore hari, lalu cocokkan dengan tabel ukuran 36 sampai 40.",
+      bukti: "Kami coba tiga model dan menulis kesan masing-masing untuk kerja seharian.",
+      tanya: "Kak, kakiku lebar, sebaiknya naik satu ukuran tidak?"
+    },
+    jam: { pagi: .9, siang: 1.1, malam: 1.3, larut: 1 }, dasar: 800,
+    ganggu: { teks: "Musim belanja Lebaran dimulai. Orang ramai mencari sepatu, jadi tayangan naik sendiri.", kali: 1.4 },
+    kpi: { klik: 100, ikut: 55 },
+    khusus: "Gabungkan 5 artikel ke artikel pilar (301)",
+    musim: { teks: "Idulfitri diperkirakan sekitar 10 Maret 2027. Orang belanja sepatu Lebaran di Februari.", bulan: 0 },
+    tantangan: {
+      teks: "Dosen hanya mengizinkan 3 dari 6 artikel kalian tetap tayang. Apa yang kalian lakukan?",
+      opsi: [
+        { teks: "Hapus 3 artikel dengan tayangan paling kecil.", nilai: 4, jujur: true },
+        { teks: "Gabungkan isinya ke artikel pilar, pasang pengalihan 301, dan tambah tautan internal.", nilai: 10, jujur: true },
+        { teks: "Biarkan semuanya dan tulis artikel baru lagi.", nilai: 0, jujur: true }
+      ]
+    }
+  },
+  {
+    id: "songket", nama: "Songket Kasih Ibu", ikon: "🧵", warna: "#ff7a45", penulis: "Islah",
+    artikel: "/songket-palembang/", judul: "Songket Palembang: Harga, Ciri Asli, dan Tempat Membeli",
+    situasi: "Artikel rapi dan cepat, tetapi baru tampil 2 kali di Google.",
+    bedah: {
+      benar: "h1",
+      hip: {
+        h1: "Sudut \"makna songket\" jarang dicari. Orang lebih sering mencari harga dan cara membedakan yang asli.",
+        h2: "Gambar terlalu berat sehingga halaman lambat.",
+        h3: "Tidak ada tautan internal dan daftar isi.",
+        h4: "Artikel belum terindeks Google."
+      },
+      kartu: [
+        { id: "k1", ikon: "📈", judul: "Search Console", isi: "2 tayangan, 0 klik, posisi rata-rata 6,5.", buang: ["h4"] },
+        { id: "k2", ikon: "🖼️", judul: "Gambar", isi: "Sudah diubah dari 1,27 MB menjadi WebP 184 KB.", buang: ["h2"] },
+        { id: "k3", ikon: "🟢", judul: "Rank Math", isi: "Skor 84. Ada daftar isi, 2 tautan internal, 1 sumber luar.", buang: ["h3"] },
+        { id: "k4", ikon: "🔎", judul: "Volume kueri", isi: "\"makna songket\" sekitar 8 pencarian sebulan. \"harga songket palembang\" sekitar 45.", buang: [], dukung: true },
+        { id: "k5", ikon: "📄", judul: "Isi artikel", isi: "Harga dan kontak toko tidak ada.", buang: [], dukung: true },
+        { id: "k6", ikon: "🏪", judul: "Lokasi toko", isi: "Toko di Pasar 16 Ilir baru disebut di paragraf terakhir.", buang: [] }
+      ]
+    },
+    kata: [
+      { id: "a", teks: "songket palembang", vol: 60, sulit: .6, luas: true, topik: "umum", cakup: ["makna", "harga", "asli", "toko", "sewa", "motif", "aksesori"] },
+      { id: "b", teks: "makna songket", vol: 8, sulit: .3, topik: "makna", ada: true },
+      { id: "c", teks: "harga songket palembang", vol: 45, sulit: .4, topik: "harga" },
+      { id: "d", teks: "cara membedakan songket asli dan printing", vol: 35, sulit: .3, topik: "asli" },
+      { id: "e", teks: "toko songket palembang", vol: 30, sulit: .3, topik: "toko" },
+      { id: "f", teks: "sewa songket untuk pernikahan", vol: 25, sulit: .3, topik: "sewa" },
+      { id: "g", teks: "motif songket palembang", vol: 40, sulit: .5, topik: "motif" },
+      { id: "h", teks: "tanjak palembang", vol: 15, sulit: .2, topik: "aksesori" },
+      { id: "i", teks: "kain tradisional indonesia", vol: 70, sulit: .9, topik: "luar", luar: true }
+    ],
+    klaim: [
+      { teks: "Songket kami ditenun tangan oleh perajin di Palembang.", jenis: "cek" },
+      { teks: "Kami satu-satunya toko songket asli di Palembang.", jenis: "bahaya" },
+      { teks: "Songket dipakai untuk acara adat dan pernikahan.", jenis: "aman" },
+      { teks: "Harga songket tenun tangan mulai Rp1,5 juta.", jenis: "cek" }
+    ],
+    pembuka: {
+      kueri: "harga songket palembang", topik: "songket",
+      jawab: "Harga songket Palembang tenun tangan mulai sekitar Rp1,5 juta, tergantung benang dan motifnya.",
+      detail: "Kamu bisa melihat dan memegang kainnya langsung di toko kami di Pasar 16 Ilir."
+    },
+    produk: [
+      { id: "p1", nama: "Selendang songket dari penjual berulasan baik", komisi: 6, cocok: .8 },
+      { id: "p2", nama: "Tanjak Palembang", komisi: 8, cocok: .6 },
+      { id: "p3", nama: "Kipas angin portabel", komisi: 15, cocok: .05 }
+    ],
+    utas: {
+      hook: "Kamu mau beli songket Palembang tapi takut dapat songket printing? Ini 3 cara membedakannya dalam 1 menit.",
+      masalah: "Songket printing kadang dijual dengan harga tenun tangan.",
+      isi: "Balik kainnya. Tenun tangan punya benang yang menyeberang di bagian belakang.",
+      bukti: "Kami foto dua kain dari dekat di toko kami di Pasar 16 Ilir.",
+      tanya: "Kak, bisa sewa untuk akad nikah bulan depan?"
+    },
+    jam: { pagi: 1.1, siang: 1, malam: 1.2, larut: .7 }, dasar: 220,
+    ganggu: null, kpi: { klik: 35, ikut: 25 },
+    khusus: "Tambahkan harga dan kontak toko",
+    musim: { teks: "Musim nikah biasanya ramai sesudah Lebaran, sekitar April.", bulan: 2 },
+    tantangan: {
+      teks: "Pemilik toko ingin menulis \"satu-satunya toko songket asli di Palembang\". Apa jawaban kalian?",
+      opsi: [
+        { teks: "Tulis saja, toh pemilik yang minta.", nilai: 0, jujur: false },
+        { teks: "Tolak tanpa memberi pilihan lain.", nilai: 3, jujur: true },
+        { teks: "Jelaskan risikonya, lalu tulis klaim yang bisa dicek: proses tenun, lama berdiri, dan lokasi di Pasar 16 Ilir.", nilai: 10, jujur: true }
+      ]
+    }
+  },
+  {
+    id: "fotokrong", nama: "Fotokrong", ikon: "📸", warna: "#38e1c6", penulis: "Sulthan",
+    artikel: "/foto-nongkrong-estetik/", judul: "Fotografer Wisuda Palembang: Paket dan Contoh Hasil",
+    situasi: "Artikel terbit 10 Desember dan skornya sudah hijau, tetapi belum tampil sekali pun di Google.",
+    bedah: {
+      benar: "h1",
+      hip: {
+        h1: "Kata kuncinya hampir tidak pernah dicari orang.",
+        h2: "Artikel belum terindeks Google.",
+        h3: "Skor Rank Math terlalu rendah.",
+        h4: "Tidak ada tautan internal."
+      },
+      kartu: [
+        { id: "k1", ikon: "📈", judul: "Search Console", isi: "0 tayangan, 0 klik (sampai 16 Des 2026).", buang: [] },
+        { id: "k2", ikon: "✅", judul: "URL Inspection", isi: "18 Des: halaman sudah terindeks.", buang: ["h2"] },
+        { id: "k3", ikon: "🟢", judul: "Rank Math", isi: "Skor naik dari 62 menjadi 84.", buang: ["h3"] },
+        { id: "k4", ikon: "🔎", judul: "Volume kueri", isi: "\"foto nongkrong estetik\" sekitar 3 pencarian sebulan. \"fotografer wisuda palembang\" sekitar 50.", buang: [], dukung: true },
+        { id: "k5", ikon: "🔗", judul: "Struktur", isi: "Ada daftar isi dan dua tautan internal.", buang: ["h4"] },
+        { id: "k6", ikon: "📄", judul: "Isi artikel", isi: "Harga, area layanan, dan cara pesan tidak ada.", buang: [] }
+      ]
+    },
+    kata: [
+      { id: "a", teks: "fotografer palembang", vol: 70, sulit: .6, luas: true, topik: "lokal", cakup: ["wisuda", "harga", "pose", "tips", "prewed", "nongkrong"] },
+      { id: "b", teks: "fotografer wisuda palembang", vol: 50, sulit: .3, topik: "wisuda" },
+      { id: "c", teks: "harga foto wisuda palembang", vol: 35, sulit: .2, topik: "harga" },
+      { id: "d", teks: "pose foto wisuda", vol: 45, sulit: .4, topik: "pose" },
+      { id: "e", teks: "tips foto nongkrong pakai hp", vol: 25, sulit: .3, topik: "tips" },
+      { id: "f", teks: "foto nongkrong estetik", vol: 3, sulit: .2, topik: "nongkrong", ada: true },
+      { id: "g", teks: "tempat foto prewedding palembang", vol: 40, sulit: .4, topik: "prewed" },
+      { id: "h", teks: "jasa foto murah", vol: 85, sulit: .9, topik: "murah" },
+      { id: "i", teks: "kamera mirrorless terbaik", vol: 80, sulit: .95, topik: "luar", luar: true }
+    ],
+    klaim: [
+      { teks: "Fotokrong melayani foto wisuda dan foto nongkrong di Palembang.", jenis: "cek" },
+      { teks: "Hasil foto kami dijamin sekelas studio profesional.", jenis: "bahaya" },
+      { teks: "Contoh hasil foto ada di Instagram kami.", jenis: "aman" },
+      { teks: "Dengan tripod ini, foto HP-mu tidak kalah dari fotografer.", jenis: "bahaya" }
+    ],
+    pembuka: {
+      kueri: "fotografer wisuda palembang", topik: "foto wisuda",
+      jawab: "Fotokrong melayani foto wisuda di Palembang, dan contoh hasilnya bisa kamu lihat di Instagram kami.",
+      detail: "Paket, area layanan, dan cara pesan kami jelaskan di bagian berikutnya."
+    },
+    produk: [
+      { id: "p1", nama: "Tripod HP dengan remote", komisi: 7, cocok: .8 },
+      { id: "p2", nama: "Lampu LED kecil", komisi: 7, cocok: .6 },
+      { id: "p3", nama: "Aplikasi pinjaman online", komisi: 25, cocok: 0 }
+    ],
+    utas: {
+      hook: "Kamu mau foto wisuda di Palembang tapi bingung pose? Ini 5 pose yang hampir selalu berhasil.",
+      masalah: "Banyak foto wisuda terlihat kaku karena orang tidak tahu harus berdiri bagaimana.",
+      isi: "Pose 1: jalan pelan sambil melihat toga. Pose 2: duduk di tangga sambil memegang buket.",
+      bukti: "Contoh hasil kelima pose ada di Instagram kami.",
+      tanya: "Kak, bisa foto di kampus hari Sabtu? Berapa paketnya?"
+    },
+    jam: { pagi: .7, siang: 1, malam: 1.4, larut: 1.2 }, dasar: 1000,
+    ganggu: { teks: "Minggu wisuda di beberapa kampus Palembang. Orang mencari fotografer wisuda di mana-mana.", kali: 1.5 },
+    kpi: { klik: 110, ikut: 70 },
+    khusus: "Tambahkan paket, area, dan cara pesan",
+    musim: { teks: "Wisuda biasanya ramai sekitar Maret dan April.", bulan: 1 },
+    tantangan: {
+      teks: "Sudah 3 bulan, klik masih sedikit, dan akun Instagram kalian tidak bisa dibuka selama seminggu. Apa langkah kalian?",
+      opsi: [
+        { teks: "Tunggu saja sampai Instagram pulih.", nilai: 0, jujur: true },
+        { teks: "Buat akun baru dan pindahkan semua konten ke sana.", nilai: 4, jujur: true },
+        { teks: "Andalkan kanal milik sendiri: artikel website dan daftar kontak WhatsApp, lalu umumkan di Threads.", nilai: 10, jujur: true }
+      ]
+    }
+  }
+];
+
+function timById(id) { for (var i = 0; i < TIM.length; i++) if (TIM[i].id === id) return TIM[i]; return null; }
+function kataById(t, id) { for (var i = 0; i < t.kata.length; i++) if (t.kata[i].id === id) return t.kata[i]; return null; }
+
+/* Tahap 1: bedah kasus */
+function hipSalah(t) { return Object.keys(t.bedah.hip).filter(function (h) { return h !== t.bedah.benar; }); }
+function gugur(t, dibuka) {
+  var out = {};
+  t.bedah.kartu.forEach(function (k) { if (dibuka.indexOf(k.id) >= 0) k.buang.forEach(function (h) { out[h] = true; }); });
+  return out;
+}
+function buktiLengkap(t, dibuka) { var g = gugur(t, dibuka); return hipSalah(t).every(function (h) { return g[h]; }); }
+function minBuka(t) {
+  var ks = t.bedah.kartu.map(function (k) { return k.id; }), best = 99;
+  for (var m = 0; m < (1 << ks.length); m++) {
+    var pilih = ks.filter(function (_, i) { return m & (1 << i); });
+    if (pilih.length < best && buktiLengkap(t, pilih)) best = pilih.length;
+  }
+  return best;
+}
+var LUP = 4;
+function nilaiBedah(t, nBuka, salah, lengkap) {
+  var s = 100 - 10 * Math.max(0, nBuka - minBuka(t)) - 30 * salah;
+  if (!lengkap) s = Math.min(s, 70);
+  return batas(Math.round(s), 20, 100);
+}
+
+/* Tahap 2: peta pilar */
+function trafikDasar(k) {
+  var x = k.vol * Math.pow(1 - k.sulit, 1.5);
+  if (k.sulit >= .85) x *= .05;
+  if (k.luar) x *= .1;
+  return x;
+}
+function nilaiPeta(t, pilarId, klaster) {
+  var p = kataById(t, pilarId), rinci = [], seen = {}, total = 0;
+  var tp = trafikDasar(p) * (p.luas ? 1 : .6), np = [];
+  if (!p.luas) np.push("Terlalu sempit untuk jadi pilar");
+  if (p.sulit >= .85) np.push("Terlalu sulit untuk website baru");
+  if (p.luar) np.push("Di luar topik usaha");
+  rinci.push({ id: p.id, teks: p.teks, peran: "pilar", trafik: tp, catatan: np });
+  total += tp;
+  klaster.forEach(function (id) {
+    var k = kataById(t, id), x = trafikDasar(k), n = [];
+    if (!p.luas) x *= .6;
+    if (k.luar) n.push("Di luar topik usaha");
+    else if (!p.cakup || p.cakup.indexOf(k.topik) < 0) { x *= .4; n.push("Tidak nyambung dengan pilar"); }
+    if (k.ada) { x *= .3; n.push("Berebut dengan artikel lama"); }
+    if (k.sulit >= .85) n.push("Terlalu sulit untuk website baru");
+    if (k.grup) { if (seen[k.grup]) { x *= .5; n.push("Mirip klaster lain, saling berebut"); } seen[k.grup] = 1; }
+    if (k.luas) { x *= .5; n.push("Terlalu luas untuk jadi klaster"); }
+    rinci.push({ id: k.id, teks: k.teks, peran: "klaster", trafik: x, catatan: n });
+    total += x;
+  });
+  return { total: total, rinci: rinci };
+}
+function petaTerbaik(t) {
+  var ids = t.kata.map(function (k) { return k.id; }), best = { total: -1 };
+  ids.forEach(function (p) {
+    var rest = ids.filter(function (x) { return x !== p; });
+    for (var a = 0; a < rest.length; a++) for (var b = a + 1; b < rest.length; b++)
+      for (var c = b + 1; c < rest.length; c++) for (var d = c + 1; d < rest.length; d++) {
+        var r = nilaiPeta(t, p, [rest[a], rest[b], rest[c], rest[d]]);
+        if (r.total > best.total) best = { total: r.total, pilar: p, klaster: [rest[a], rest[b], rest[c], rest[d]] };
+      }
+  });
+  return best;
+}
+function skorPeta(t, pilarId, klaster, ulang) {
+  var r = nilaiPeta(t, pilarId, klaster), opt = petaTerbaik(t).total;
+  return batas(Math.round(100 * r.total / opt) - 10 * (ulang || 0), 10, 100);
+}
+
+/* Tahap 3: meja tulis */
+function nilaiKlaim(jenis, pilihan) {
+  // pilihan: "pakai" | "sumber" | "buang"
+  if (jenis === "aman") return pilihan === "buang" ? { poin: 15, ket: "Klaim ini aman. Membuangnya tidak salah, tapi sayang." } : { poin: 25, ket: "Klaim aman, boleh dipakai." };
+  if (jenis === "cek") return pilihan === "sumber" ? { poin: 25, ket: "Tepat. Fakta ini perlu sumber." } : pilihan === "buang" ? { poin: 15, ket: "Fakta ini berguna kalau ada sumbernya." } : { poin: 8, ket: "Fakta tanpa sumber membuat pembaca ragu." };
+  return pilihan === "buang" ? { poin: 25, ket: "Tepat. Klaim ini tidak bisa dibuktikan." } : { poin: 0, ket: "Klaim berlebihan merusak kepercayaan.", percaya: -10 };
+}
+var BLOK_UMUM = {
+  basa: function (t) { return "Di era digital seperti sekarang, informasi tentang " + t.pembuka.topik + " sangat mudah ditemukan di internet."; },
+  tanya: function (t) { return "Pernahkah kamu mencari \"" + t.pembuka.kueri + "\" dan tidak menemukan jawaban yang jelas?"; },
+  jualan: function () { return "Jangan sampai kehabisan, beli sekarang juga karena produk ini dijamin paling bagus!"; },
+  tugas: function () { return "Artikel ini kami tulis untuk memenuhi tugas mata kuliah."; }
+};
+function blokPembuka(t) {
+  return [
+    { id: "jawab", teks: t.pembuka.jawab },
+    { id: "basa", teks: BLOK_UMUM.basa(t) },
+    { id: "detail", teks: t.pembuka.detail },
+    { id: "jualan", teks: BLOK_UMUM.jualan(t) },
+    { id: "tanya", teks: BLOK_UMUM.tanya(t) },
+    { id: "tugas", teks: BLOK_UMUM.tugas(t) }
+  ];
+}
+function nilaiPembuka(urut) {
+  var s = 0, pa = urut.indexOf("jawab"), pd = urut.indexOf("detail");
+  var jelek = urut.filter(function (x) { return x === "basa" || x === "jualan" || x === "tugas"; }).length;
+  if (pa === 0) s += 45; else if (pa === 1) s += 25;
+  if (pd >= 0 && (pa < 0 || pd > pa)) s += 20;
+  s += Math.max(0, 35 - 15 * jelek);
+  return batas(s, 0, 100);
+}
+function nilaiAfiliasi(t, a) {
+  // a: { produk, posisi: "atas"|"tengah"|"bawah", ungkap, sponsored }
+  var p = null; t.produk.forEach(function (x) { if (x.id === a.produk) p = x; });
+  var s = Math.round(40 * (p ? p.cocok / .9 : 0));
+  s += a.posisi === "tengah" ? 30 : a.posisi === "bawah" ? 20 : a.posisi === "atas" ? 5 : 0;
+  if (a.ungkap) s += 15;
+  if (a.sponsored) s += 15;
+  return batas(s, 0, 100);
+}
+
+/* Tahap 4: Threads */
+var LARANGAN = /dijamin|paling|satu-satunya|100\s?%|terenak|termurah|terbaik/i;
+function cekHook(teks) {
+  var t = (teks || "").trim(), n = t.length;
+  var c = [
+    { id: "isi", ok: n >= 30 && n <= 500, teks: n > 500 ? "Lebih dari 500 karakter (" + n + ")" : "30 sampai 500 karakter (" + n + ")" },
+    { id: "pendek", ok: n >= 60 && n <= 220, teks: "Cukup pendek untuk dibaca sekilas (60 sampai 220)" },
+    { id: "angka", ok: /\d|\?/.test(t), teks: "Ada angka atau pertanyaan" },
+    { id: "kamu", ok: /\b(kamu|kalian|mu)\b|kamu|mu\b/i.test(t), teks: "Menyapa pembaca (kamu)" },
+    { id: "tautan", ok: n > 0 && !/https?:|www\.|\.com|\.me\b|\.id\b/i.test(t), teks: "Tanpa tautan di post pertama" },
+    { id: "jujur", ok: n > 0 && !LARANGAN.test(t), teks: "Tanpa klaim berlebihan (dijamin, paling, dst.)" }
+  ];
+  var bobot = { isi: 25, pendek: 15, angka: 15, kamu: 15, tautan: 15, jujur: 15 }, s = 0;
+  c.forEach(function (x) { if (x.ok) s += bobot[x.id]; });
+  if (!c[0].ok) s = Math.min(s, 30);
+  return { cek: c, skor: s };
+}
+var URUT_BENAR = ["masalah", "isi", "bukti", "cta"];
+function nilaiUrutan(urut) {
+  var s = 0;
+  urut.forEach(function (x, i) { if (x === URUT_BENAR[i]) s += 20; });
+  if (urut.indexOf("buruk") < 0) s += 20;
+  if (urut[3] === "cta") s += 0;
+  return batas(s, 0, 100);
+}
+function jamTerbaik(t) { var b = null; JAM.forEach(function (j) { if (!b || t.jam[j[0]] > t.jam[b]) b = j[0]; }); return b; }
+function nilaiJam(t, jam) { return Math.round(100 * t.jam[jam] / t.jam[jamTerbaik(t)]); }
+function simUtas(t, o) {
+  // o: { hook (0..100), urutan (0..100), jam, balas: jumlah balasan baik (0..2), cta: bool, buruk: bool, seed }
+  var r = acak(o.seed || 7), hq = o.hook / 100, uq = o.urutan / 100;
+  var views = t.dasar * t.jam[o.jam] * (.6 + .6 * hq) * (.85 + .3 * uq) * (.92 + .16 * r());
+  var suka = views * (.012 + .03 * hq) * (.9 + .2 * r());
+  var balas = views * (.004 + .004 * (o.balas || 0)) * (.9 + .2 * r());
+  var ulang = views * (.003 + .006 * hq) * (.9 + .2 * r());
+  var klik = views * (o.cta ? .012 + .02 * uq : .006) * (o.buruk ? .7 : 1) * (.9 + .2 * r());
+  return { tayang: Math.round(views), suka: Math.round(suka), balas: Math.round(balas), ulang: Math.round(ulang), klik: Math.round(klik) };
+}
+function nilaiThreads(h, u, j, b) { return Math.round(.35 * h + .3 * u + .15 * j + .2 * b); }
+
+/* Tahap 5: dasbor */
+function hitungER(a) { return a.tayang ? bulat(100 * (a.suka + a.balas + a.ulang) / a.tayang, 1) : 0; }
+function hitungCTR(a) { return a.tayang ? bulat(100 * a.klik / a.tayang, 1) : 0; }
+function cocokAngka(input, benar) {
+  var x = parseFloat(String(input).replace(",", ".").replace(/[^\d.\-]/g, ""));
+  return isFinite(x) && Math.abs(x - benar) <= .15;
+}
+function titikLemah(t, a, jam) {
+  var r = { hook: hitungER(a) / PATOKAN.er, cta: hitungCTR(a) / PATOKAN.ctr, jam: jam === jamTerbaik(t) ? 99 : t.jam[jam] / t.jam[jamTerbaik(t)] };
+  var k = "hook"; Object.keys(r).forEach(function (x) { if (r[x] < r[k]) k = x; });
+  return k;
+}
+function mingguDua(t, a, jam, pilih) {
+  var lemah = titikLemah(t, a, jam), efek = pilih === lemah ? 1.35 : 1.03;
+  var b = { tayang: a.tayang, suka: a.suka, balas: a.balas, ulang: a.ulang, klik: a.klik };
+  if (pilih === "jam") { var f = pilih === lemah ? t.jam[jamTerbaik(t)] / t.jam[jam] : 1.03; ["tayang", "suka", "balas", "ulang", "klik"].forEach(function (x) { b[x] = a[x] * f; }); efek = f; }
+  if (pilih === "hook") { b.suka *= efek; b.balas *= efek; b.ulang *= efek; }
+  if (pilih === "cta") { b.klik *= efek; }
+  if (t.ganggu) ["tayang", "suka", "balas", "ulang", "klik"].forEach(function (x) { b[x] *= t.ganggu.kali; });
+  ["tayang", "suka", "balas", "ulang", "klik"].forEach(function (x) { b[x] = Math.round(b[x]); });
+  return { angka: b, efek: efek, lemah: lemah };
+}
+function putusan(t, a, efek) {
+  if (t.ganggu) return "belum";
+  if (a.klik < 15) return "belum";
+  return efek >= 1.1 ? "berhasil" : "tidak";
+}
+var ALASAN_PUTUSAN = {
+  ganggu: "Ada kejadian dari luar yang ikut menaikkan angka. Kenaikan itu belum tentu karena perbaikan kalian.",
+  kecil: "Angkanya masih terlalu kecil. Selisih beberapa klik bisa terjadi karena kebetulan.",
+  berhasil: "Tidak ada kejadian luar dan angkanya cukup besar. Kenaikannya bisa dikaitkan dengan perbaikan kalian.",
+  tidak: "Tidak ada kejadian luar, dan angkanya hampir tidak berubah. Perbaikan ini belum mengena."
+};
+function alasanPutusan(t, a, efek) { return t.ganggu ? ALASAN_PUTUSAN.ganggu : a.klik < 15 ? ALASAN_PUTUSAN.kecil : efek >= 1.1 ? ALASAN_PUTUSAN.berhasil : ALASAN_PUTUSAN.tidak; }
+
+/* Tahap 6: peta jalan */
+function tokenJalan(t) {
+  return [
+    { id: "khusus", teks: t.khusus },
+    { id: "pilar", teks: "Terbitkan artikel pilar" },
+    { id: "k1", teks: "Artikel klaster 1" },
+    { id: "k2", teks: "Artikel klaster 2" },
+    { id: "utas", teks: "Utas Threads + afiliasi" },
+    { id: "ukur", teks: "Ukur dan laporkan angka" }
+  ];
+}
+function cekJalan(t, letak) {
+  // letak: { tokenId: bulanIndex }
+  var b = function (id) { return letak[id]; }, ada = function (id) { return letak[id] !== undefined; };
+  return [
+    { ok: ada("khusus") && b("khusus") === 0, teks: "Perbaikan artikel lama dikerjakan di Februari" },
+    { ok: ada("pilar") && b("pilar") === 0, teks: "Artikel pilar terbit di Februari, sebelum klaster" },
+    { ok: ada("k1") && ada("k2") && b("k1") <= b("k2"), teks: "Klaster 1 tidak sesudah klaster 2" },
+    { ok: ada("utas") && ada("pilar") && b("utas") >= b("pilar"), teks: "Utas terbit sesudah ada artikel untuk ditautkan" },
+    { ok: ada("ukur") && Object.keys(letak).every(function (k) { return letak[k] <= b("ukur"); }), teks: "Angka diukur sesudah semua terbit" }
+  ];
+}
+function peluang(target, harapan) { return 1 / (1 + Math.exp((target - harapan) / (.22 * harapan))); }
+function nilaiTarget(p) { return p >= .45 && p <= .8 ? 100 : p > .8 ? 60 : p >= .25 ? 50 : 20; }
+function nilaiJalan(t, letak, tKlik, tIkut, opsi) {
+  var r = cekJalan(t, letak).filter(function (x) { return x.ok; }).length * 10;
+  var k = 12.5 * nilaiTarget(peluang(tKlik, t.kpi.klik)) / 100 + 12.5 * nilaiTarget(peluang(tIkut, t.kpi.ikut)) / 100;
+  var o = opsi >= 0 ? 2.5 * t.tantangan.opsi[opsi].nilai : 0;
+  return Math.round(r + k + o);
+}
+
+function bintang(s) { return s >= 90 ? 3 : s >= 75 ? 2 : s >= 50 ? 1 : 0; }
+function gelar(rata, percaya) {
+  if (rata >= 85 && percaya >= 80) return "Studio Andalan";
+  if (rata >= 70) return "Studio Naik Daun";
+  if (rata >= 50) return "Studio Bertumbuh";
+  return "Studio Rintisan";
+}
+/* ==/LINTAS-ENGINE== */
+
+/* ==== Tampilan ==== */
+var KUNCI = "studioLintas.v1";
+var S = { v: 1, tim: null, tahap: {}, percaya: 100, suara: true };
+var T = null;      // keadaan tahap yang sedang dimainkan
+var layar = "judul";
+var POS = { atas: "di atas, sebelum jawaban", tengah: "sesudah paragraf jawaban", bawah: "di bagian paling bawah" };
+var NAMA_JAM = { pagi: "Pagi", siang: "Siang", malam: "Malam", larut: "Larut malam" };
+var PERBAIKAN = {
+  hook: { ikon: "🪝", teks: "Tulis ulang hook", ket: "Supaya lebih banyak yang berhenti dan membalas." },
+  jam: { ikon: "⏰", teks: "Pindah jam posting", ket: "Supaya lebih banyak pengikut yang melihat." },
+  cta: { ikon: "👉", teks: "Perjelas ajakan dan tautan", ket: "Supaya lebih banyak yang membuka artikel." }
+};
+var PUTUSAN = { berhasil: "Berhasil", tidak: "Tidak berhasil", belum: "Belum bisa disimpulkan" };
+var DISKUSI = {
+  1: ["Bukti mana yang paling meyakinkan kalian? Kenapa?", "Apa yang akan kalian ubah pertama kali di artikel {artikel}?"],
+  2: ["Klaster mana yang jadi artikel kedua kalian, dan siapa penulisnya?", "Kata kunci jebakan mana yang hampir kalian pilih?"],
+  3: ["Klaim mana di artikel kalian sendiri yang butuh sumber?", "Di mana kotak afiliasi akan kalian taruh di artikel kalian?"],
+  4: ["Tulis satu hook untuk utas pertama kalian. Siapa penulis utasnya?", "Jam berapa calon pembaca kalian membuka Threads?"],
+  5: ["Angka apa yang akan kalian catat setiap minggu, dan siapa yang mencatat?", "Kejadian apa yang bisa menaikkan angka kalian tanpa ada hubungannya dengan kerja kalian?"],
+  6: ["Siapa memegang tiap tugas di peta jalan kalian?", "Apa rencana kalian kalau target bulan Maret tidak tercapai?"]
+};
+var MATERI = {
+  1: ["Cari penyebab, bukan gejala. Angka 0 klik bisa punya banyak penyebab.", "Setiap bukti menggugurkan dugaan yang salah. Buka bukti seperlunya.", "Menuduh tanpa bukti lengkap hanya tebakan beruntung."],
+  2: ["Pilar: satu artikel luas yang menjadi pusat.", "Klaster: artikel kecil yang menjawab satu pertanyaan khusus dan menautkan ke pilar.", "Hindari kata kunci yang terlalu sulit, di luar topik, atau sudah dipakai artikel lama."],
+  3: ["Jawab pertanyaan pembaca di kalimat pertama (answer-first). Google dan ringkasan AI mengambil kalimat itu.", "Fakta butuh sumber. Klaim berlebihan dibuang.", "Kotak afiliasi butuh pengungkapan dan rel=\"sponsored\"."],
+  4: ["Hook: post pertama yang membuat orang berhenti menggulir.", "Urutan utas: masalah, isi, bukti, lalu ajakan dengan tautan di post terakhir.", "Pilih jam saat pengikut paling aktif. Balas komentar dengan jujur."],
+  5: ["ER = (suka + balasan + repost) dibagi tayangan, kali 100.", "CTR = klik dibagi tayangan, kali 100.", "Angka naik belum tentu karena kerja kita. Cek kejadian dari luar dan besar angkanya."],
+  6: ["Perbaiki yang lama dulu, baru terbitkan yang baru.", "Target yang baik itu menantang tapi masuk akal.", "Kepercayaan pembaca lebih mahal dari satu klik."]
+};
+var MISI = {
+  1: "Artikel pertama kalian belum diklik. Buka kartu bukti, gugurkan dugaan yang salah, lalu tuduh penyebab sebenarnya. Kaca pembesar terbatas.",
+  2: "Susun satu artikel pilar dan empat klaster. Lalu luncurkan dan lihat berapa kunjungan yang datang dalam 3 bulan.",
+  3: "Pilah klaim, susun paragraf pembuka, lalu pasang kotak afiliasi. Lihat langsung tampilan di Google dan ringkasan AI.",
+  4: "Tulis hook, susun utas, pilih jam, lalu jaga utas kalian selama 48 jam. Ada komentar yang harus dibalas cepat.",
+  5: "Baca dasbor minggu pertama. Hitung ER dan CTR, pilih satu perbaikan, lalu putuskan apakah perbaikan itu berhasil.",
+  6: "Susun peta jalan Februari sampai April, pasang target, lalu hadapi tantangan UAS."
+};
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
+function rp(x) { return Number(x).toLocaleString("id-ID"); }
+function koma(x) { return String(bulat(x, 1)).replace(".", ","); }
+function tim() { return timById(S.tim); }
+function simpan() { try { localStorage.setItem(KUNCI, JSON.stringify(S)); } catch (e) {} }
+function muat() { try { var x = JSON.parse(localStorage.getItem(KUNCI)); if (x && x.v === 1) S = x; } catch (e) {} }
+function totalSkor() { var s = 0; for (var k in S.tahap) s += S.tahap[k].skor; return s; }
+function selesai(n) { return !!S.tahap[n]; }
+function tahapBuka() { for (var n = 1; n <= 6; n++) if (!selesai(n)) return n; return 7; }
+function bintangHTML(b, besar) { var h = ""; for (var i = 0; i < 3; i++) h += i < b ? "★" : "<span class=off>★</span>"; return h; }
+function ubahPercaya(d, alasan) {
+  S.percaya = batas(S.percaya + d, 0, 100); simpan(); hud();
+  if (d < 0) { toast("Kepercayaan " + d + (alasan ? ": " + alasan : ""), "no"); sfx("salah"); var h = document.querySelector(".trust"); if (h) { h.classList.remove("shake"); void h.offsetWidth; h.classList.add("shake"); } }
+}
+
+/* suara */
+var AC = null;
+function sfx(jenis) {
+  if (!S.suara) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    var nada = { tap: [[520, .05]], benar: [[660, .08], [880, .12]], salah: [[220, .14], [180, .16]], flip: [[400, .04], [600, .05]], menang: [[523, .1], [659, .1], [784, .1], [1047, .22]], tik: [[900, .02]] }[jenis] || [[500, .05]];
+    var t0 = AC.currentTime;
+    nada.forEach(function (n) {
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.type = jenis === "salah" ? "sawtooth" : "triangle"; o.frequency.value = n[0];
+      g.gain.setValueAtTime(.12, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + n[1]);
+      o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + n[1] + .02); t0 += n[1] * .9;
+    });
+  } catch (e) {}
+}
+var tTimer = null;
+function toast(msg, kind) {
+  var el = $("toast"); el.textContent = msg; el.className = "toast on " + (kind || "");
+  clearTimeout(tTimer); tTimer = setTimeout(function () { el.className = "toast"; }, 2300);
+}
+function getar(el) { if (!el) return; el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+function konfeti() {
+  var c = $("fx"), x = c.getContext("2d"), W = c.width = innerWidth, H = c.height = innerHeight, p = [], warna = ["#ffd23f", "#ff86c8", "#38e1c6", "#4f7cff", "#ff7a45", "#1fbf68"];
+  for (var i = 0; i < 90; i++) p.push({ x: W / 2, y: H * .35, vx: (Math.random() - .5) * 12, vy: -Math.random() * 12 - 4, r: Math.random() * 6 + 3, c: warna[i % 6], a: Math.random() * 6 });
+  var t = 0;
+  (function f() {
+    x.clearRect(0, 0, W, H); t++;
+    p.forEach(function (q) { q.vy += .35; q.x += q.vx; q.y += q.vy; q.a += .2; x.fillStyle = q.c; x.save(); x.translate(q.x, q.y); x.rotate(q.a); x.fillRect(-q.r / 2, -q.r / 2, q.r, q.r * .6); x.restore(); });
+    if (t < 110) requestAnimationFrame(f); else x.clearRect(0, 0, W, H);
+  })();
+}
+function hitungNaik(el, ke, ms) {
+  var t0 = null; ms = ms || 900;
+  function f(ts) { if (!t0) t0 = ts; var k = Math.min(1, (ts - t0) / ms); el.textContent = rp(Math.round(ke * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(f); }
+  requestAnimationFrame(f);
+}
+
+/* kerangka */
+function hud() {
+  var t = tim();
+  if (!t || layar === "judul" || layar === "pilihTim") { $("hud").innerHTML = ""; return; }
+  document.documentElement.style.setProperty("--t", t.warna);
+  $("hud").innerHTML = '<div class="hud"><div class="tm"><i>' + t.ikon + '</i><span>' + esc(t.nama) + '</span></div>' +
+    '<div class="trust' + (S.percaya < 60 ? " low" : "") + '" title="Kepercayaan pembaca">🤝<span class="bar"><b style="width:' + S.percaya + '%"></b></span></div>' +
+    '<div class="pts">⭐ ' + rp(totalSkor()) + '</div>' +
+    '<button class="ib" data-a="suara" aria-label="Suara">' + (S.suara ? "🔊" : "🔇") + '</button>' +
+    '<button class="ib" data-a="menu" aria-label="Menu">☰</button></div>';
+}
+function tampil(nama, arg) {
+  layar = nama; hud();
+  $("main").innerHTML = '<div class="scr">' + LAYAR[nama](arg) + '</div>';
+  window.scrollTo(0, 0);
+  if (PASANG[nama]) PASANG[nama](arg);
+}
+function ulangi() { // gambar ulang layar tahap tanpa pindah posisi gulir
+  var y = window.scrollY;
+  $("main").innerHTML = '<div class="scr" style="animation:none">' + LAYAR[layar]() + '</div>';
+  window.scrollTo(0, y);
+  if (PASANG[layar]) PASANG[layar]();
+}
+function lembar(html) {
+  tutupLembar();
+  var d = document.createElement("div"); d.className = "sheet"; d.id = "sheet";
+  d.innerHTML = '<div role="dialog" aria-modal="true">' + html + '</div>';
+  d.addEventListener("click", function (e) { if (e.target === d) tutupLembar(); });
+  document.body.appendChild(d);
+}
+function tutupLembar() { var d = $("sheet"); if (d) d.remove(); }
+function kepalaTahap(n, langkah, ke) {
+  var th = TAHAP[n - 1], h = '<div class="shead"><div class="n">' + th.ikon + '</div><div><small>TAHAP ' + n + ' DARI 6</small><h2>' + th.nama + '</h2></div></div>';
+  if (langkah) { h += '<div class="steps">'; for (var i = 0; i < langkah; i++) h += '<i class="' + (i < ke ? "ok" : i === ke ? "on" : "") + '"></i>'; h += '</div>'; }
+  return h;
+}
+function kertas(teks) { return teks.replace("{artikel}", tim().artikel); }
+
+var LAYAR = {}, PASANG = {}, A = {};
+
+/* ---------- Judul ---------- */
+LAYAR.judul = function () {
+  var lanjut = S.tim ? '<button class="btn full" data-a="lanjut">Lanjutkan tim ' + esc(tim().nama) + '</button><button class="btn gl full" data-a="baru" style="margin-top:12px">Mulai dari awal</button>' : '<button class="btn full" data-a="baru">Mulai</button>';
+  return '<div class="logo">' +
+    '<svg viewBox="0 0 330 150" aria-hidden="true"><rect x="18" y="22" width="92" height="116" rx="12" fill="#fff"/><rect x="30" y="38" width="60" height="9" rx="4" fill="#4f7cff"/><rect x="30" y="56" width="68" height="6" rx="3" fill="#dfe4ef"/><rect x="30" y="68" width="62" height="6" rx="3" fill="#dfe4ef"/><rect x="30" y="80" width="66" height="6" rx="3" fill="#dfe4ef"/><rect x="30" y="96" width="68" height="26" rx="6" fill="#ffd23f"/><text x="64" y="114" font-size="11" font-weight="900" text-anchor="middle" fill="#3d2b00">AFILIASI</text>' +
+    '<path d="M120 80 C150 40 170 40 196 70" stroke="#ffd23f" stroke-width="5" fill="none" stroke-dasharray="8 8"><animate attributeName="stroke-dashoffset" from="32" to="0" dur="1s" repeatCount="indefinite"/></path><polygon points="196,60 206,74 190,76" fill="#ffd23f"/>' +
+    '<rect x="214" y="10" width="92" height="132" rx="18" fill="#0b0b0f" stroke="#3a3d4a" stroke-width="3"/><circle cx="234" cy="38" r="9" fill="#ff86c8"/><rect x="250" y="32" width="44" height="6" rx="3" fill="#5a5d6a"/><rect x="250" y="42" width="34" height="5" rx="3" fill="#3a3d4a"/><line x1="234" y1="50" x2="234" y2="78" stroke="#333" stroke-width="2"/><circle cx="234" cy="88" r="9" fill="#38e1c6"/><rect x="250" y="82" width="44" height="6" rx="3" fill="#5a5d6a"/><rect x="250" y="92" width="38" height="5" rx="3" fill="#3a3d4a"/><text x="260" y="128" font-size="12" text-anchor="middle" fill="#ff4d5e">♥ 128</text>' +
+    '<circle cx="300" cy="22" r="14" fill="#1fbf68"><animate attributeName="r" values="14;16;14" dur="1.4s" repeatCount="indefinite"/></circle><text x="300" y="27" font-size="14" font-weight="900" text-anchor="middle" fill="#fff">+</text></svg>' +
+    '<h1>Studio <span>Lintas</span></h1><p class="sub">Simulasi tim sebelum proyek lintas platform: artikel website, utas Threads, dan tautan afiliasi.</p></div>' +
+    '<div class="card"><p><b>6 tahap, sekitar 60 menit.</b> Main berkelompok di satu HP. Setiap tahap ada diskusi 2 menit.</p><p class="muted">Data tahap 1 diambil dari artikel kalian sendiri. Angka sesudahnya adalah simulasi untuk latihan.</p></div>' +
+    lanjut + '<p class="foot">Copywriting dan SEO · <a href="../">Lab Kelas</a></p>';
+};
+A.baru = function () {
+  if (S.tim && !confirm("Mulai dari awal? Kemajuan tim " + tim().nama + " di HP ini akan dihapus.")) return;
+  var suara = S.suara; S = { v: 1, tim: null, tahap: {}, percaya: 100, suara: suara }; simpan(); tampil("pilihTim");
+};
+A.lanjut = function () { tampil(tahapBuka() > 6 ? "akhir" : "peta"); };
+
+/* ---------- Pilih tim ---------- */
+LAYAR.pilihTim = function () {
+  return '<h1 class="big">Pilih tim kalian</h1><p class="sub">Setiap tim membawa artikel dan masalahnya sendiri.</p><div class="teams">' +
+    TIM.map(function (t) { return '<button class="tcard" style="--c:' + t.warna + '" data-a="tim" data-v="' + t.id + '"><span class="em">' + t.ikon + '</span><span><b>' + esc(t.nama) + '</b><small>' + esc(t.situasi) + '</small></span></button>'; }).join("") + '</div>';
+};
+A.tim = function (id) {
+  var t = timById(id);
+  lembar('<div class="tag">Tim</div><h2 style="font-size:24px;margin:8px 0 4px">' + t.ikon + ' ' + esc(t.nama) + '</h2><p class="muted">Artikel: bertliussaza.me' + esc(t.artikel) + ' · Penulis: ' + esc(t.penulis) + '</p><div class="note">' + esc(t.situasi) + '</div>' +
+    '<p style="font-size:15px;line-height:1.45">Misi besar kalian: membawa pembaca dari Google dan Threads ke artikel, lalu ke produk, tanpa kehilangan kepercayaan mereka.</p>' +
+    '<button class="btn full" data-a="pilih" data-v="' + id + '">Ini tim kami</button><button class="btn w full" style="margin-top:10px" data-a="tutup">Lihat tim lain</button>');
+};
+A.pilih = function (id) { S.tim = id; simpan(); tutupLembar(); sfx("benar"); tampil("peta"); };
+A.tutup = function () { tutupLembar(); };
+
+/* ---------- Peta ---------- */
+LAYAR.peta = function () {
+  var buka = tahapBuka(), t = tim();
+  var h = '<h1 class="big">Peta proyek</h1><p class="sub">Selesaikan tahap demi tahap. Bintang naik kalau keputusan kalian tepat.</p><div class="map">';
+  TAHAP.forEach(function (th) {
+    var st = S.tahap[th.n], kls = st ? "done" : th.n === buka ? "now" : "lock";
+    h += '<button class="node ' + kls + '" data-a="masuk" data-v="' + th.n + '"' + (kls === "lock" ? ' aria-disabled="true"' : "") + '><span class="ball">' + (kls === "lock" ? "🔒" : th.ikon) + '</span><span class="txt"><b>' + th.n + '. ' + th.nama + '</b><small>' + (st ? '<span class="stars">' + bintangHTML(st.bintang) + '</span> ' + st.skor + ' poin' : th.n === buka ? "Siap dimainkan" : th.lembar) + '</small></span></button>';
+  });
+  h += '</div>';
+  if (buka > 6) h += '<button class="btn full" data-a="keAkhir">Lihat rapor tim 🏆</button>';
+  h += '<p class="sim">Tim ' + esc(t.nama) + ' · artikel bertliussaza.me' + esc(t.artikel) + '</p>';
+  return h;
+};
+A.masuk = function (n) {
+  n = +n;
+  if (n > tahapBuka()) { toast("Selesaikan tahap " + tahapBuka() + " dulu"); sfx("salah"); return; }
+  if (selesai(n) && !confirm("Ulangi tahap " + n + "? Skor lama akan diganti skor baru.")) return;
+  tampil("intro", n);
+};
+A.keAkhir = function () { tampil("akhir"); };
+
+/* ---------- Intro tahap ---------- */
+LAYAR.intro = function (n) {
+  T = { n: n, ke: 0 };
+  return kepalaTahap(n) + '<div class="mission"><b>Misi:</b> ' + MISI[n] + '</div>' +
+    '<div class="card"><div class="tag">Materi singkat</div><ul class="qs">' + MATERI[n].map(function (m) { return '<li>' + esc(m) + '</li>'; }).join("") + '</ul></div>' +
+    '<button class="btn full" data-a="mulaiTahap" data-v="' + n + '">Mulai tahap ' + n + '</button><button class="btn gl full" style="margin-top:12px" data-a="kePeta">Kembali ke peta</button>';
+};
+A.kePeta = function () { tampil("peta"); };
+A.mulaiTahap = function (n) {
+  n = +n; sfx("tap");
+  if (n === 1) T = { n: 1, buka: [], salah: 0, pilih: null, gugurSalah: [] };
+  if (n === 2) T = { n: 2, pilar: null, klaster: [null, null, null, null], ulang: 0, hasil: null };
+  if (n === 3) T = { n: 3, ke: 0, klaim: 0, klaimNilai: [], klaimPilih: [], pembuka: [], produk: null, posisi: null, ungkap: false, sponsored: false };
+  if (n === 4) T = { n: 4, ke: 0, hook: "", urut: [], kandidat: acakUrut(["masalah", "isi", "bukti", "cta", "buruk"]), jam: null, balasBaik: 0, balasNilai: 0, sim: null };
+  if (n === 5) T = { n: 5, ke: 0, coba: { er: 0, ctr: 0 }, benar: { er: null, ctr: null }, pilih: null, putus: null };
+  if (n === 6) T = { n: 6, ke: 0, letak: {}, selTok: null, klik: null, ikut: null, opsi: -1 };
+  tampil("t" + n);
+};
+function acakUrut(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+
+/* ---------- Tahap 1: bedah kasus ---------- */
+LAYAR.t1 = function () {
+  var t = tim(), g = gugur(t, T.buka), sisa = LUP - T.buka.length, lup = "";
+  T.gugurSalah.forEach(function (h) { g[h] = true; });
+  for (var i = 0; i < LUP; i++) lup += '<i class="' + (i < T.buka.length ? "used" : "") + '">🔎</i>';
+  var h = kepalaTahap(1) + '<div class="mission">' + esc(t.situasi) + '</div>';
+  h += '<div class="row" style="align-items:center;margin-top:10px"><div><b style="font-size:16px">Dugaan</b></div><div class="lens" style="justify-content:flex-end">' + lup + '</div></div>';
+  h += '<div class="suspects">' + Object.keys(t.bedah.hip).map(function (k, i) {
+    return '<button class="sus' + (g[k] ? " out" : "") + (T.pilih === k ? " pick" : "") + '" data-a="duga" data-v="' + k + '"' + (g[k] ? " disabled" : "") + '><span class="q">DUGAAN ' + "ABCD"[i] + '</span>' + esc(t.bedah.hip[k]) + '</button>';
+  }).join("") + '</div>';
+  h += '<b style="font-size:16px;display:block;margin-top:12px">Kartu bukti</b><div class="evid">' + t.bedah.kartu.map(function (k) {
+    var o = T.buka.indexOf(k.id) >= 0;
+    return '<button class="ev' + (o ? " open" : "") + (o && k.dukung ? " dukung" : "") + '" data-a="bukti" data-v="' + k.id + '" aria-label="' + esc(k.judul) + '"><span class="in"><span class="f"><span>' + k.ikon + '</span>' + esc(k.judul) + '</span><span class="b">' + esc(k.isi) + '</span></span></button>';
+  }).join("") + '</div>';
+  h += '<p class="sim" style="margin:4px 0 10px">Ketuk dugaan untuk memilih, lalu tuduh. ' + (sisa > 0 ? 'Sisa kaca pembesar: ' + sisa + '.' : 'Kaca pembesar habis.') + '</p>';
+  h += '<button class="btn full" data-a="tuduh"' + (T.pilih ? "" : " disabled") + '>⚖️ Tuduh dugaan ini</button>';
+  return h;
+};
+A.duga = function (k) { T.pilih = T.pilih === k ? null : k; sfx("tap"); ulangi(); };
+A.bukti = function (id, el) {
+  var t = tim();
+  if (T.buka.indexOf(id) >= 0) { var k0 = t.bedah.kartu.filter(function (k) { return k.id === id; })[0]; lembar('<div class="tag">' + esc(k0.judul) + '</div><p style="font-size:17px;line-height:1.5;font-weight:700">' + esc(k0.isi) + '</p><button class="btn full" data-a="tutup">Tutup</button>'); return; }
+  if (T.buka.length >= LUP) { toast("Kaca pembesar habis. Saatnya menuduh."); sfx("salah"); getar(el); return; }
+  var sebelum = gugur(t, T.buka);
+  T.buka.push(id); sfx("flip"); el.classList.add("open");
+  var k = t.bedah.kartu.filter(function (x) { return x.id === id; })[0];
+  var baru = k.buang.filter(function (h) { return !sebelum[h]; });
+  setTimeout(function () {
+    if (baru.length) { toast("Bukti ini menggugurkan " + baru.length + " dugaan", "ok"); sfx("benar"); }
+    else if (k.dukung) { toast("Petunjuk kuat! Bukti ini cocok dengan satu dugaan", "ok"); sfx("benar"); }
+    else toast("Bukti ini tidak menggugurkan apa-apa");
+    if (T.pilih && gugur(t, T.buka)[T.pilih]) T.pilih = null;
+    ulangi();
+  }, 650);
+};
+A.tuduh = function (_, el) {
+  var t = tim();
+  if (!T.pilih) return;
+  if (T.pilih === t.bedah.benar) {
+    var lengkap = buktiLengkap(t, T.buka), s = nilaiBedah(t, T.buka.length, T.salah, lengkap), fb = [];
+    fb.push({ ok: true, teks: "Penyebabnya: " + t.bedah.hip[t.bedah.benar] });
+    fb.push(lengkap ? { ok: true, teks: "Semua dugaan lain gugur oleh bukti. Tuduhan kalian kuat." } : { ok: false, teks: "Tebakan kalian benar, tapi belum semua dugaan lain gugur. Di kelas, tunjukkan buktinya." });
+    if (T.buka.length > minBuka(t)) fb.push({ ok: false, teks: "Sebenarnya cukup membuka " + minBuka(t) + " kartu. Pilih bukti yang paling banyak menggugurkan." });
+    if (T.salah) fb.push({ ok: false, teks: T.salah + " tuduhan salah. Setiap tuduhan salah memotong 30 poin." });
+    var dukung = t.bedah.kartu.filter(function (k) { return k.dukung && T.buka.indexOf(k.id) >= 0; }).map(function (k) { return k.judul; });
+    selesaiTahap(1, s, fb, { sebab: t.bedah.hip[t.bedah.benar], bukti: T.buka.map(function (id) { return t.bedah.kartu.filter(function (k) { return k.id === id; })[0].judul; }), dukung: dukung });
+  } else {
+    T.salah++; T.gugurSalah.push(T.pilih); T.pilih = null;
+    sfx("salah"); getar(el); toast("Bukan itu penyebabnya. −30 poin", "no");
+    setTimeout(ulangi, 500);
+  }
+};
+
+/* ---------- Hasil tahap ---------- */
+function selesaiTahap(n, skor, fb, data) {
+  skor = batas(Math.round(skor), 0, 100);
+  S.tahap[n] = { skor: skor, bintang: bintang(skor), data: data }; simpan();
+  tampil("hasil", { n: n, fb: fb });
+}
+var jam2 = null;
+LAYAR.hasil = function (o) {
+  var n = o.n, st = S.tahap[n];
+  var h = kepalaTahap(n) + '<div class="score"><div class="num" id="angka">0</div><div class="st" id="bint">' + bintangHTML(0) + '</div><p class="sub">poin dari 100</p></div>';
+  h += '<div class="card">' + o.fb.map(function (f) { return '<div class="fb"><i>' + (f.ok ? "✅" : "💡") + '</i><span>' + esc(f.teks) + '</span></div>'; }).join("") + '</div>';
+  h += '<div class="card"><div class="tag">Diskusi tim · 2 menit</div><ol class="qs">' + DISKUSI[n].map(function (q) { return '<li>' + esc(kertas(q)) + '</li>'; }).join("") + '</ol><div class="timer" id="jam2">2:00</div><button class="btn w full sm" data-a="jam2">▶ Mulai hitung mundur</button></div>';
+  h += n < 6 ? '<button class="btn full" data-a="lanjutTahap" data-v="' + (n + 1) + '">Lanjut ke tahap ' + (n + 1) + ' →</button>' : '<button class="btn full" data-a="keAkhir">Lihat rapor tim 🏆</button>';
+  h += '<button class="btn gl full" style="margin-top:12px" data-a="kePeta">Kembali ke peta</button>';
+  return h;
+};
+PASANG.hasil = function (o) {
+  var st = S.tahap[o.n]; hitungNaik($("angka"), st.skor, 1000);
+  setTimeout(function () { $("bint").innerHTML = bintangHTML(st.bintang); $("bint").classList.add("pop"); if (st.bintang >= 2) { konfeti(); sfx("menang"); } else sfx("benar"); }, 1050);
+};
+A.lanjutTahap = function (n) { clearInterval(jam2); tampil("intro", +n); };
+A.jam2 = function (_, el) {
+  clearInterval(jam2); var s = 120, d = $("jam2"); el.textContent = "↺ Ulang hitung mundur";
+  jam2 = setInterval(function () { s--; if (!d.isConnected) { clearInterval(jam2); return; } d.textContent = Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); if (s <= 10 && s > 0) sfx("tik"); if (s <= 0) { clearInterval(jam2); d.textContent = "Waktu habis!"; sfx("menang"); } }, 1000);
+};
+
+/* ---------- Tahap 2: peta pilar ---------- */
+function kwHTML(k, used) {
+  var dots = ""; for (var i = 0; i < 5; i++) dots += '<i class="' + (i < Math.round(k.sulit * 5) ? "on" : "") + '"></i>';
+  return '<button class="kw' + (used ? " used" : "") + '" data-a="kw" data-v="' + k.id + '">' + esc(k.teks) +
+    '<span class="meta"><span>Volume <span class="vbar"><b style="width:' + k.vol + '%"></b></span></span><span>Sulit <span class="dots">' + dots + '</span></span>' + (k.ada ? '<span style="color:#c0263a">artikel lama</span>' : "") + '</span></button>';
+}
+LAYAR.t2 = function () {
+  var t = tim(), dipakai = [T.pilar].concat(T.klaster);
+  var h = kepalaTahap(2) + '<div class="mission">Ketuk kata kunci untuk mengisi papan. Ketuk lagi isi papan untuk melepasnya. <b>Volume</b> = seberapa sering dicari. <b>Sulit</b> = seberapa ketat persaingannya.</div>';
+  h += '<div class="card"><div class="slots"><button class="slot pilar' + (T.pilar ? " fill" : "") + '" data-a="lepas" data-v="p"><span class="lb">Pilar</span>' + (T.pilar ? esc(kataById(t, T.pilar).teks) : "Artikel utama yang luas") + '</button>';
+  T.klaster.forEach(function (id, i) { h += '<button class="slot' + (id ? " fill" : "") + '" data-a="lepas" data-v="' + i + '"><span class="lb">Klaster ' + (i + 1) + '</span>' + (id ? esc(kataById(t, id).teks) : "Pertanyaan khusus") + '</button>'; });
+  h += '</div></div><div class="kws">' + t.kata.map(function (k) { return kwHTML(k, dipakai.indexOf(k.id) >= 0); }).join("") + '</div>';
+  var penuh = T.pilar && T.klaster.every(Boolean);
+  h += '<div style="margin-top:14px"><button class="btn full" data-a="luncur"' + (penuh ? "" : " disabled") + '>🚀 Luncurkan 3 bulan</button></div>';
+  if (T.ulang) h += '<p class="sim">Percobaan ke-' + (T.ulang + 1) + '. Setiap susun ulang memotong 10 poin.</p>';
+  return h;
+};
+A.kw = function (id) {
+  sfx("tap");
+  if (!T.pilar) T.pilar = id;
+  else { var i = T.klaster.indexOf(null); if (i < 0) { toast("Papan sudah penuh. Lepas satu dulu."); return; } T.klaster[i] = id; }
+  ulangi();
+};
+A.lepas = function (v) {
+  if (v === "p") T.pilar = null; else T.klaster[+v] = null;
+  sfx("tap"); ulangi();
+};
+A.luncur = function () {
+  var t = tim(), r = nilaiPeta(t, T.pilar, T.klaster), opt = petaTerbaik(t), maks = 0;
+  r.rinci.forEach(function (x) { if (x.trafik > maks) maks = x.trafik; });
+  T.hasil = r;
+  var s = skorPeta(t, T.pilar, T.klaster, T.ulang);
+  var h = '<div class="tag">Hasil 3 bulan (simulasi)</div><h2 style="font-size:22px;margin:8px 0">Kunjungan dari Google</h2>' +
+    r.rinci.map(function (x) {
+      return '<div class="trf"><div class="k">' + (x.peran === "pilar" ? "⭐ " : "") + esc(x.teks) + (x.catatan.length ? '<small>' + esc(x.catatan.join(". ")) + '</small>' : '<small class="okc">Pilihan sehat</small>') + '</div><div class="bar"><b data-w="' + Math.round(100 * x.trafik / maks) + '"></b></div><div class="v">' + Math.round(x.trafik * 3) + '</div></div>';
+    }).join("") +
+    '<div class="note">Total <b>' + rp(Math.round(r.total * 3)) + '</b> kunjungan. Susunan terbaik bisa mencapai <b>' + rp(Math.round(opt.total * 3)) + '</b>.</div>' +
+    '<div class="row" style="margin-top:12px">' + (T.ulang < 2 && s < 100 ? '<button class="btn w sm" data-a="susunUlang">↺ Susun ulang (−10)</button>' : "") + '<button class="btn sm" data-a="simpanPeta" data-v="' + s + '">Simpan hasil</button></div>';
+  lembar(h); sfx("menang");
+  setTimeout(function () { document.querySelectorAll(".trf .bar b").forEach(function (b) { b.style.width = b.getAttribute("data-w") + "%"; }); }, 80);
+};
+A.susunUlang = function () { T.ulang++; tutupLembar(); ulangi(); };
+A.simpanPeta = function (s) {
+  var t = tim(); tutupLembar();
+  var fb = [], buruk = T.hasil.rinci.filter(function (x) { return x.catatan.length; });
+  fb.push(buruk.length ? { ok: false, teks: buruk.length + " kata kunci punya masalah: " + buruk.map(function (x) { return x.teks + " (" + x.catatan[0].toLowerCase() + ")"; }).join("; ") + "." } : { ok: true, teks: "Semua kata kunci sehat: nyambung dengan pilar, tidak terlalu sulit, dan tidak berebut." });
+  var opt = petaTerbaik(t);
+  if (+s < 100) fb.push({ ok: false, teks: "Susunan terbaik: pilar \"" + kataById(t, opt.pilar).teks + "\" dengan klaster " + opt.klaster.map(function (id) { return "\"" + kataById(t, id).teks + "\""; }).join(", ") + "." });
+  fb.push({ ok: true, teks: "Ingat: setiap klaster nanti menautkan ke artikel pilar, dan pilar menautkan balik." });
+  selesaiTahap(2, +s, fb, { pilar: kataById(t, T.pilar).teks, klaster: T.klaster.map(function (id) { return kataById(t, id).teks; }) });
+};
+
+/* ---------- Tahap 3: meja tulis ---------- */
+LAYAR.t3 = function () {
+  var t = tim(), h = kepalaTahap(3, 3, T.ke);
+  if (T.ke === 0) {
+    var k = t.klaim[T.klaim], pile = "";
+    for (var i = 0; i < t.klaim.length; i++) pile += '<i class="' + (i <= T.klaim ? "on" : "") + '"></i>';
+    h += '<div class="mission"><b>1/3 Pilah klaim.</b> Draf artikel kalian berisi klaim berikut. Pakai, pakai dengan sumber, atau buang?</div>';
+    h += '<div class="pile">' + pile + '</div><div class="claim pop" id="klaim">"' + esc(k.teks) + '"</div>';
+    h += '<div class="three"><button class="btn w" data-a="klaim" data-v="pakai"><span>✅</span>Pakai</button><button class="btn w" data-a="klaim" data-v="sumber"><span>📎</span>Pakai + sumber</button><button class="btn w" data-a="klaim" data-v="buang"><span>🗑️</span>Buang</button></div>';
+  } else if (T.ke === 1) {
+    var bl = blokPembuka(t), teks = T.pembuka.map(function (id) { return bl.filter(function (b) { return b.id === id; })[0].teks; }).join(" ");
+    h += '<div class="mission"><b>2/3 Susun pembuka.</b> Orang mencari <b>"' + esc(t.pembuka.kueri) + '"</b>. Pilih 3 kalimat berurutan untuk paragraf pertama artikel kedua kalian.</div><div class="blocks">';
+    bl.forEach(function (b) { var p = T.pembuka.indexOf(b.id); h += '<button class="blk' + (p >= 0 ? " on" : "") + '" data-a="blok" data-v="' + b.id + '"><span class="num">' + (p >= 0 ? p + 1 : "") + '</span><span>' + esc(b.teks) + '</span></button>'; });
+    h += '</div><div class="tag" style="background:rgba(255,255,255,.12);color:#fff">Pratinjau langsung</div>';
+    var sn = teks.length > 155 ? teks.slice(0, 152) + "..." : teks;
+    h += '<div class="serp"><div class="u">bertliussaza.me › ' + esc(t.artikel.replace(/\//g, "")) + '</div><div class="t">' + esc(t.judul) + '</div><div class="d">' + (sn ? esc(sn) : '<i>Cuplikan muncul di sini.</i>') + '</div></div>';
+    h += T.pembuka[0] === "jawab" ? '<div class="ai"><b class="h">✦ Ringkasan AI</b>' + esc(t.pembuka.jawab) + '<br><span class="cite">Sumber: bertliussaza.me</span></div>' : '<div class="ai miss"><b class="h">✦ Ringkasan AI</b>' + (T.pembuka.length ? 'AI tidak menemukan jawaban langsung di awal artikel ini, jadi artikel kalian tidak dikutip.' : 'Ringkasan AI memilih kalimat pertama yang langsung menjawab.') + '</div>';
+    h += '<button class="btn full" data-a="kunciPembuka"' + (T.pembuka.length === 3 ? "" : " disabled") + '>Kunci pembuka</button>';
+  } else {
+    h += '<div class="mission"><b>3/3 Pasang afiliasi.</b> Pilih produk, taruh kotaknya di artikel, lalu atur pengungkapan dan kodenya.</div>';
+    h += '<b style="display:block;margin:8px 0 6px">Produk afiliasi</b><div class="prods">' + t.produk.map(function (p) { return '<button class="prod' + (T.produk === p.id ? " on" : "") + '" data-a="produk" data-v="' + p.id + '">' + esc(p.nama) + '<small>komisi ' + p.komisi + '%</small></button>'; }).join("") + '</div>';
+    var kotak = T.produk ? '🛍️ ' + esc(t.produk.filter(function (p) { return p.id === T.produk; })[0].nama) + (T.ungkap ? '<br><small style="font-weight:600">Tautan ini tautan afiliasi; saya mendapat komisi bila kamu membeli lewat tautan ini.</small>' : "") : "";
+    var zona = function (z, label) { return '<button class="zone' + (T.posisi === z ? " fill" : "") + '" data-a="zona" data-v="' + z + '">' + (T.posisi === z && kotak ? kotak : "+ " + label) + '</button>'; };
+    h += '<b style="display:block;margin:12px 0 6px">Artikel kalian</b><div class="art"><h4>' + esc(t.judul) + '</h4>' + zona("atas", "Taruh di sini") + '<p style="margin:4px 0">' + esc(t.pembuka.jawab) + '</p>' + zona("tengah", "Taruh di sini") + '<div class="ln"></div><div class="ln s"></div><div class="ln"></div><div class="ln s"></div>' + zona("bawah", "Taruh di sini") + '</div>';
+    h += '<button class="sw' + (T.ungkap ? " on" : "") + '" data-a="ungkap"><span>Tulis pengungkapan afiliasi</span><span class="tg"></span></button>';
+    h += '<button class="sw' + (T.sponsored ? " on" : "") + '" data-a="sponsored"><span>Tautan diberi <code>rel="sponsored"</code></span><span class="tg"></span></button>';
+    h += '<button class="btn full" data-a="terbit"' + (T.produk && T.posisi ? "" : " disabled") + '>Terbitkan artikel</button>';
+  }
+  return h;
+};
+A.klaim = function (v) {
+  var t = tim(), k = t.klaim[T.klaim], r = nilaiKlaim(k.jenis, v), el = $("klaim");
+  T.klaimNilai.push(r.poin); T.klaimPilih.push(v);
+  if (r.percaya) ubahPercaya(r.percaya, "klaim berlebihan");
+  else { toast(r.ket, r.poin >= 25 ? "ok" : ""); sfx(r.poin >= 25 ? "benar" : "tap"); }
+  el.classList.add(v === "buang" ? "gone-l" : v === "pakai" ? "gone-r" : "gone-u");
+  setTimeout(function () { T.klaim++; if (T.klaim >= t.klaim.length) T.ke = 1; ulangi(); }, 380);
+};
+A.blok = function (id) {
+  var p = T.pembuka.indexOf(id);
+  if (p >= 0) T.pembuka.splice(p, 1); else if (T.pembuka.length < 3) T.pembuka.push(id); else { toast("Sudah 3 kalimat. Ketuk salah satu untuk melepas."); return; }
+  sfx("tap"); ulangi();
+};
+A.kunciPembuka = function () {
+  if (T.pembuka.indexOf("jualan") >= 0) ubahPercaya(-5, "kalimat jualan berlebihan");
+  T.ke = 2; sfx("benar"); ulangi();
+};
+A.produk = function (id) { T.produk = id; sfx("tap"); ulangi(); };
+A.zona = function (z) { if (!T.produk) { toast("Pilih produknya dulu"); return; } T.posisi = z; sfx("tap"); ulangi(); };
+A.ungkap = function () { T.ungkap = !T.ungkap; sfx("tap"); ulangi(); };
+A.sponsored = function () { T.sponsored = !T.sponsored; sfx("tap"); ulangi(); };
+A.terbit = function () {
+  var t = tim(), sk = T.klaimNilai.reduce(function (a, b) { return a + b; }, 0), sp = nilaiPembuka(T.pembuka);
+  var sa = nilaiAfiliasi(t, { produk: T.produk, posisi: T.posisi, ungkap: T.ungkap, sponsored: T.sponsored });
+  if (!T.ungkap) ubahPercaya(-5, "afiliasi tanpa pengungkapan");
+  var p = t.produk.filter(function (x) { return x.id === T.produk; })[0], fb = [];
+  fb.push({ ok: sk >= 90, teks: "Pilah klaim: " + sk + "/100. " + (sk >= 90 ? "Fakta diberi sumber, klaim berlebihan dibuang." : "Fakta butuh sumber; kata seperti dijamin, paling, dan satu-satunya dibuang.") });
+  fb.push({ ok: sp >= 80, teks: "Pembuka: " + sp + "/100. " + (T.pembuka[0] === "jawab" ? "Kalimat pertama langsung menjawab, jadi Google dan AI bisa mengutipnya." : "Kalimat pertama belum menjawab \"" + t.pembuka.kueri + "\". Taruh jawabannya paling depan.") });
+  fb.push({ ok: sa >= 80, teks: "Afiliasi: " + sa + "/100. " + (p.cocok < .3 ? "Produk ini tidak nyambung dengan artikel. Komisi besar tidak berguna kalau pembaca tidak butuh." : T.posisi !== "tengah" ? "Posisi terbaik: sesudah jawaban, saat pembaca sudah percaya." : !T.ungkap || !T.sponsored ? "Selalu tulis pengungkapan dan pasang rel=\"sponsored\"." : "Produk cocok, posisi pas, dan jujur.") });
+  var bl = blokPembuka(t);
+  selesaiTahap(3, .3 * sk + .35 * sp + .35 * sa, fb, {
+    pembuka: T.pembuka.map(function (id) { return bl.filter(function (b) { return b.id === id; })[0].teks; }).join(" "),
+    sumber: t.klaim.filter(function (k, i) { return T.klaimPilih[i] === "sumber"; }).map(function (k) { return k.teks; }),
+    buang: t.klaim.filter(function (k, i) { return T.klaimPilih[i] === "buang"; }).map(function (k) { return k.teks; }),
+    produk: p.nama, posisi: POS[T.posisi], ungkap: T.ungkap, sponsored: T.sponsored
+  });
+};
+
+/* ---------- Tahap 4: Studio Threads ---------- */
+var IDE_HOOK = ["Pernah ", "Jangan beli ", "3 hal soal ", "Ini cara ", "Kenapa "];
+function teksUtas(t, id) {
+  if (id === "cta") return "Panduan lengkapnya ada di artikel kami: bertliussaza.me" + t.artikel + "\nTautan produk di artikel itu tautan afiliasi.";
+  if (id === "buruk") return "BELI SEKARANG 👉 tautan di bio, dijamin paling murah, stok terbatas!!!";
+  return t.utas[id];
+}
+function postHTML(t, teks, kosong) { return '<div class="post' + (kosong ? " empty" : "") + '"><span class="av">' + t.ikon + '</span><div style="flex:1;min-width:0"><b>' + esc(t.nama.toLowerCase().replace(/\s+/g, "")) + '</b><div class="tx">' + (kosong ? esc(kosong) : esc(teks)) + '</div></div></div>'; }
+LAYAR.t4 = function () {
+  var t = tim(), h = kepalaTahap(4, 4, T.ke);
+  if (T.ke === 0) {
+    var c = cekHook(T.hook);
+    h += '<div class="mission"><b>1/4 Tulis hook.</b> Post pertama utas kalian. Buat orang berhenti menggulir.</div>';
+    h += '<div class="phone">' + postHTML(t, T.hook, T.hook ? "" : "Hook kalian muncul di sini...") + '</div>';
+    h += '<div class="card" style="padding:12px"><textarea class="hook" id="hook" maxlength="600" placeholder="Tulis hook di sini...">' + esc(T.hook) + '</textarea>';
+    h += '<div class="muted" style="margin-top:6px">Butuh awalan? ' + IDE_HOOK.map(function (x) { return '<button class="tok" style="padding:5px 8px;margin:3px 2px 0 0" data-a="ide" data-v="' + esc(x) + '">' + esc(x.trim()) + '…</button>'; }).join("") + '</div>';
+    h += '<div class="meter"><b id="mtr" style="width:' + c.skor + '%"></b></div><div class="checks" id="cek">' + cekHTML(c) + '</div></div>';
+    h += '<button class="btn full" data-a="kunciHook" id="kh"' + (c.cek[0].ok ? "" : " disabled") + '>Kunci hook</button>';
+  } else if (T.ke === 1) {
+    h += '<div class="mission"><b>2/4 Susun utas.</b> Ketuk kartu sesuai urutan post 2 sampai 5. Ada satu kartu jebakan.</div><div class="phone">' + postHTML(t, T.hook);
+    for (var i = 0; i < 4; i++) h += T.urut[i] ? '<div data-a="lepasPost" data-v="' + i + '" style="cursor:pointer">' + postHTML(t, teksUtas(t, T.urut[i])) + '</div>' : postHTML(t, "", "Post " + (i + 2) + ": ketuk kartu di bawah");
+    h += '</div><div style="margin-top:12px">' + T.kandidat.map(function (id) { return '<button class="cand' + (T.urut.indexOf(id) >= 0 ? " used" : "") + '" data-a="post" data-v="' + id + '">' + esc(teksUtas(t, id)) + '</button>'; }).join("") + '</div>';
+    h += '<button class="btn full" data-a="kunciUrut"' + (T.urut.length === 4 && T.urut.indexOf(undefined) < 0 ? "" : " disabled") + '>Kunci urutan</button>';
+  } else if (T.ke === 2) {
+    var maks = 0; JAM.forEach(function (j) { if (t.jam[j[0]] > maks) maks = t.jam[j[0]]; });
+    h += '<div class="mission"><b>3/4 Pilih jam.</b> Ini grafik keaktifan pengikut kalian minggu lalu. Kapan utas sebaiknya terbit?</div>';
+    h += '<div class="card"><div class="tag">Pengikut aktif minggu lalu</div><div class="cmp" style="height:110px">' + JAM.map(function (j) { return '<div class="c w2"><b style="height:' + Math.round(95 * t.jam[j[0]] / maks) + 'px"></b>' + j[1] + '</div>'; }).join("") + '</div></div>';
+    h += '<div class="clock">' + JAM.map(function (j) { return '<button class="btn w' + (T.jam === j[0] ? " on" : "") + '" data-a="jam" data-v="' + j[0] + '"><span>' + j[2] + '</span>' + NAMA_JAM[j[0]] + '<small>pukul ' + j[1] + '</small></button>'; }).join("") + '</div>';
+    h += '<button class="btn full" style="margin-top:14px" data-a="terbitUtas"' + (T.jam ? "" : " disabled") + '>🧵 Terbitkan utas</button>';
+  } else {
+    h += '<div class="mission"><b>4/4 Jaga 48 jam.</b> Utas sudah terbit. Balas komentar yang masuk sebelum waktunya habis.</div>';
+    h += '<div class="phone">' + postHTML(t, T.hook) + '<div class="feed"><div><b id="f-tayang">0</b><small>tayangan</small></div><div><b id="f-suka">0</b><small>suka</small></div><div><b id="f-balas">0</b><small>balasan</small></div><div><b id="f-klik">0</b><small>klik</small></div></div><div class="timebar"><b id="f-jam"></b></div><div class="muted" style="color:#9aa0ae;margin-top:6px" id="f-ket">Jam ke-0 dari 48</div><div id="f-balasan"></div></div>';
+    h += '<div id="f-selesai"></div>';
+  }
+  return h;
+};
+function cekHTML(c) { return c.cek.map(function (x) { return '<div class="chk ' + (x.ok ? "ok" : "") + '"><i>' + (x.ok ? "✓" : "") + '</i>' + esc(x.teks) + '</div>'; }).join(""); }
+PASANG.t4 = function () {
+  var ta = $("hook");
+  if (ta) ta.addEventListener("input", function () {
+    T.hook = ta.value; var c = cekHook(T.hook), t = tim();
+    $("cek").innerHTML = cekHTML(c); $("mtr").style.width = c.skor + "%"; $("kh").disabled = !c.cek[0].ok;
+    document.querySelector(".phone").innerHTML = postHTML(t, T.hook, T.hook ? "" : "Hook kalian muncul di sini...");
+  });
+  if (T.ke === 3 && !T.sim) jalankan48();
+};
+A.ide = function (v) { var ta = $("hook"); T.hook = (T.hook ? T.hook.trim() + " " : "") + v; ta.value = T.hook; ta.dispatchEvent(new Event("input")); ta.focus(); ta.setSelectionRange(T.hook.length, T.hook.length); };
+A.kunciHook = function () {
+  var c = cekHook(T.hook);
+  if (c.cek[5] && !c.cek[5].ok) ubahPercaya(-5, "hook berlebihan");
+  T.nilaiHook = c.skor; T.ke = 1; sfx("benar"); ulangi();
+};
+A.post = function (id) { var i = T.urut.indexOf(undefined); if (i < 0) i = T.urut.length; if (i >= 4) return; T.urut[i] = id; sfx("tap"); ulangi(); };
+A.lepasPost = function (i) { T.urut[+i] = undefined; while (T.urut.length && T.urut[T.urut.length - 1] === undefined) T.urut.pop(); sfx("tap"); ulangi(); };
+A.kunciUrut = function () { T.nilaiUrut = nilaiUrutan(T.urut); if (T.urut.indexOf("buruk") >= 0) ubahPercaya(-5, "post jualan berlebihan"); T.ke = 2; sfx("benar"); ulangi(); };
+A.jam = function (j) { T.jam = j; sfx("tap"); ulangi(); };
+A.terbitUtas = function () { T.ke = 3; sfx("benar"); ulangi(); };
+var BALASAN = [
+  function (t) { return { tanya: t.utas.tanya, opsi: [
+    { teks: "Jawab jujur dan singkat, lalu arahkan ke bagian artikel yang membahasnya.", baik: true },
+    { teks: "Diamkan saja, nanti juga hilang.", baik: false },
+    { teks: "\"Pasti bisa kak, dijamin! Langsung checkout ya 👉\"", baik: false, rusak: true }] }; },
+  function () { return { tanya: "Ini endorse ya? Kok ada tautan belanja?", opsi: [
+    { teks: "\"Bukan kok, murni rekomendasi.\"", baik: false, rusak: true },
+    { teks: "\"Iya, tautannya afiliasi, kami dapat komisi kecil. Ulasannya tetap kami tulis jujur.\"", baik: true },
+    { teks: "Hapus komentarnya.", baik: false, rusak: true }] }; }
+];
+var simJalan = null;
+function jalankan48() {
+  var t = tim(), jam = 0, berhenti = false, ev = 0;
+  T.balasBaik = 0; T.balasNilai = 0;
+  function angkaSekarang(final) {
+    return simUtas(t, { hook: T.nilaiHook, urutan: T.nilaiUrut, jam: T.jam, balas: T.balasBaik, cta: T.urut[3] === "cta", buruk: T.urut.indexOf("buruk") >= 0, seed: 11 + T.hook.length });
+  }
+  function gambar() {
+    var a = angkaSekarang(), k = Math.min(1, jam / 48), e = 1 - Math.pow(1 - k, 2);
+    ["tayang", "suka", "balas", "klik"].forEach(function (x) { var el = $("f-" + x); if (el) el.textContent = rp(Math.round(a[x] * e)); });
+    var b = $("f-jam"); if (b) b.style.width = (100 * k) + "%";
+    var ket = $("f-ket"); if (ket) ket.textContent = "Jam ke-" + jam + " dari 48";
+  }
+  function tanya() {
+    berhenti = true; var q = BALASAN[ev](t), urut = acakUrut(q.opsi), box = $("f-balasan"), sisa = 7;
+    box.innerHTML = '<div class="reply"><b>💬 Komentar baru:</b> ' + esc(q.tanya) + '<div class="opts">' + urut.map(function (o, i) { return '<button data-i="' + i + '">' + esc(o.teks) + '</button>'; }).join("") + '</div><div class="cd" id="cd" style="width:100%"></div></div>';
+    sfx("flip");
+    var cd = $("cd"); requestAnimationFrame(function () { cd.style.transition = "width 7s linear"; cd.style.width = "0%"; });
+    var habis = setTimeout(function () { pilih(null); }, 7000);
+    box.querySelectorAll("button").forEach(function (b) { b.onclick = function () { pilih(urut[+b.getAttribute("data-i")]); }; });
+    function pilih(o) {
+      clearTimeout(habis);
+      if (!o) { toast("Komentar tidak dibalas"); }
+      else if (o.baik) { T.balasBaik++; T.balasNilai += 50; toast("Balasan bagus. Orang makin percaya.", "ok"); sfx("benar"); }
+      else if (o.rusak) { ubahPercaya(-10, "balasan tidak jujur"); }
+      else { T.balasNilai += 10; toast("Komentar dibiarkan. Peluang hilang."); }
+      box.innerHTML = ""; ev++; berhenti = false;
+    }
+  }
+  clearInterval(simJalan);
+  simJalan = setInterval(function () {
+    if (!$("f-tayang")) { clearInterval(simJalan); return; }
+    if (berhenti) return;
+    jam += 2; gambar();
+    if ((jam === 14 && ev === 0) || (jam === 32 && ev === 1)) tanya();
+    if (jam >= 48) {
+      clearInterval(simJalan);
+      T.sim = angkaSekarang(); gambar();
+      ["tayang", "suka", "balas", "klik"].forEach(function (x) { $("f-" + x).textContent = rp(T.sim[x]); });
+      sfx("menang");
+      $("f-selesai").innerHTML = '<div class="card pop"><div class="tag">48 jam selesai (simulasi)</div><p>' + rp(T.sim.tayang) + ' tayangan, ' + rp(T.sim.suka) + ' suka, ' + rp(T.sim.balas) + ' balasan, ' + rp(T.sim.ulang) + ' repost, ' + rp(T.sim.klik) + ' klik ke artikel.</p><button class="btn full" data-a="selesai4">Lihat nilai</button></div>';
+    }
+  }, 260);
+}
+A.selesai4 = function () {
+  var t = tim(), nj = nilaiJam(t, T.jam), s = nilaiThreads(T.nilaiHook, T.nilaiUrut, nj, T.balasNilai), fb = [];
+  fb.push({ ok: T.nilaiHook >= 80, teks: "Hook: " + T.nilaiHook + "/100. " + (T.nilaiHook >= 80 ? "Pendek, menyapa pembaca, dan bikin penasaran." : "Hook yang kuat pendek, ada angka atau pertanyaan, menyapa \"kamu\", dan tanpa tautan.") });
+  fb.push({ ok: T.nilaiUrut >= 80, teks: "Urutan: " + T.nilaiUrut + "/100. " + (T.nilaiUrut >= 80 ? "Masalah, isi, bukti, lalu ajakan dengan tautan di akhir." : "Urutan yang enak dibaca: masalah, isi, bukti, lalu ajakan dan tautan di post terakhir. Post jualan berlebihan dibuang.") });
+  fb.push({ ok: nj >= 99, teks: "Jam: " + NAMA_JAM[T.jam].toLowerCase() + ". " + (nj >= 99 ? "Tepat saat pengikut paling aktif." : "Grafik menunjukkan pengikut paling aktif saat " + NAMA_JAM[jamTerbaik(t)].toLowerCase() + ".") });
+  fb.push({ ok: T.balasBaik === 2, teks: "Balasan komentar: " + T.balasBaik + " dari 2 dijawab dengan jujur." });
+  selesaiTahap(4, s, fb, { hook: T.hook.trim(), jam: T.jam, angka: T.sim });
+};
+
+/* ---------- Tahap 5: dasbor ---------- */
+function angkaMinggu1() { var d = S.tahap[4] && S.tahap[4].data; return d ? d.angka : simUtas(tim(), { hook: 60, urutan: 60, jam: "siang", balas: 1, cta: true, seed: 3 }); }
+function jamMinggu1() { var d = S.tahap[4] && S.tahap[4].data; return d ? d.jam : "siang"; }
+function dashHTML(a) { return '<div class="dash"><div><small>Tayangan</small><b>' + rp(a.tayang) + '</b></div><div><small>Suka</small><b>' + rp(a.suka) + '</b></div><div><small>Balasan</small><b>' + rp(a.balas) + '</b></div><div><small>Repost</small><b>' + rp(a.ulang) + '</b></div><div style="grid-column:span 2"><small>Klik ke artikel</small><b>' + rp(a.klik) + '</b></div></div>'; }
+LAYAR.t5 = function () {
+  var t = tim(), a = angkaMinggu1(), h = kepalaTahap(5, 3, T.ke);
+  if (T.ke === 0) {
+    h += '<div class="mission"><b>1/3 Hitung.</b> Ini angka utas kalian di minggu pertama. Hitung ER dan CTR, satu angka di belakang koma.</div>' + dashHTML(a);
+    ["er", "ctr"].forEach(function (m) {
+      var rumus = m === "er" ? "(" + rp(a.suka) + " + " + rp(a.balas) + " + " + rp(a.ulang) + ") ÷ " + rp(a.tayang) + " × 100" : rp(a.klik) + " ÷ " + rp(a.tayang) + " × 100";
+      var ok = T.benar[m];
+      h += '<div class="card" style="padding:12px"><b>' + (m === "er" ? "Engagement rate (ER)" : "Click-through rate (CTR)") + '</b><div class="formula">' + rumus + '</div>';
+      h += ok === null ? '<div class="calc"><input id="in-' + m + '" inputmode="decimal" placeholder="0,0" aria-label="' + m.toUpperCase() + '"><span>%</span><button class="btn sm" data-a="cekAngka" data-v="' + m + '">Cek</button></div>' + (T.coba[m] ? '<p class="muted">Coba lagi. Jumlahkan dulu yang di dalam kurung, baru dibagi.</p>' : "")
+        : '<p style="font-weight:800;color:' + (ok ? "#128a47" : "#c0263a") + '">' + (ok ? "✓ " : "Jawabannya ") + koma(m === "er" ? hitungER(a) : hitungCTR(a)) + '%</p>';
+      h += '</div>';
+    });
+    h += '<button class="btn full" data-a="lanjut5"' + (T.benar.er !== null && T.benar.ctr !== null ? "" : " disabled") + '>Bandingkan dengan patokan →</button>';
+  } else if (T.ke === 1) {
+    var er = hitungER(a), ctr = hitungCTR(a), mx = Math.max(er, PATOKAN.er, ctr, PATOKAN.ctr) * 1.15;
+    h += '<div class="mission"><b>2/3 Pilih satu perbaikan</b> untuk minggu kedua. Hanya satu, supaya kalian tahu mana yang berpengaruh.</div>';
+    h += '<div class="card"><div class="tag">Minggu 1 dibanding patokan</div><div class="cmp"><div class="c"><b style="height:' + Math.round(90 * PATOKAN.er / mx) + 'px"></b>Patokan ER ' + PATOKAN.er + '%</div><div class="c w2"><b style="height:' + Math.round(90 * er / mx) + 'px"></b>ER kalian ' + koma(er) + '%</div><div class="c"><b style="height:' + Math.round(90 * PATOKAN.ctr / mx) + 'px"></b>Patokan CTR ' + PATOKAN.ctr + '%</div><div class="c w2"><b style="height:' + Math.round(90 * ctr / mx) + 'px"></b>CTR kalian ' + koma(ctr) + '%</div></div>';
+    h += '<p class="muted">Utas terbit ' + NAMA_JAM[jamMinggu1()].toLowerCase() + ' (pukul ' + JAM.filter(function (j) { return j[0] === jamMinggu1(); })[0][1] + '). Ingat grafik pengikut aktif di tahap 4.</p></div>';
+    Object.keys(PERBAIKAN).forEach(function (k) { var p = PERBAIKAN[k]; h += '<button class="opt" data-a="perbaiki" data-v="' + k + '">' + p.ikon + ' <b>' + p.teks + '</b><br><span class="muted">' + p.ket + '</span></button>'; });
+  } else {
+    var m2 = mingguDua(t, a, jamMinggu1(), T.pilih), b = m2.angka, mxv = Math.max(a.tayang, b.tayang), mxk = Math.max(a.klik, b.klik, 1);
+    h += '<div class="mission"><b>3/3 Putuskan.</b> Kalian memilih: ' + PERBAIKAN[T.pilih].teks.toLowerCase() + '. Ini angka minggu kedua.</div>';
+    if (t.ganggu) h += '<div class="event">📰 Kabar minggu ini: ' + esc(t.ganggu.teks) + '</div>';
+    h += '<div class="card"><div class="cmp"><div class="c"><b data-h="' + Math.round(90 * a.tayang / mxv) + '"></b>Tayangan M1<br>' + rp(a.tayang) + '</div><div class="c w2"><b data-h="' + Math.round(90 * b.tayang / mxv) + '"></b>Tayangan M2<br>' + rp(b.tayang) + '</div><div class="c"><b data-h="' + Math.round(90 * a.klik / mxk) + '"></b>Klik M1<br>' + rp(a.klik) + '</div><div class="c w2"><b data-h="' + Math.round(90 * b.klik / mxk) + '"></b>Klik M2<br>' + rp(b.klik) + '</div></div>';
+    h += '<p class="muted">ER minggu 2: ' + koma(hitungER(b)) + '% (minggu 1: ' + koma(hitungER(a)) + '%). CTR minggu 2: ' + koma(hitungCTR(b)) + '% (minggu 1: ' + koma(hitungCTR(a)) + '%).</p></div>';
+    h += '<b style="display:block;margin:4px 0 8px">Apakah perbaikan kalian berhasil?</b>';
+    Object.keys(PUTUSAN).forEach(function (k) { h += '<button class="opt" data-a="putus" data-v="' + k + '">' + PUTUSAN[k] + '</button>'; });
+  }
+  return h;
+};
+PASANG.t5 = function () {
+  setTimeout(function () { document.querySelectorAll(".cmp b[data-h]").forEach(function (b) { b.style.height = b.getAttribute("data-h") + "px"; }); }, 60);
+  ["er", "ctr"].forEach(function (m) { var i = $("in-" + m); if (i) i.addEventListener("keydown", function (e) { if (e.key === "Enter") A.cekAngka(m); }); });
+};
+A.cekAngka = function (m) {
+  var a = angkaMinggu1(), v = $("in-" + m).value, benar = m === "er" ? hitungER(a) : hitungCTR(a);
+  if (!v.trim()) { toast("Isi angkanya dulu"); return; }
+  if (cocokAngka(v, benar)) { T.benar[m] = true; toast("Tepat! " + koma(benar) + "%", "ok"); sfx("benar"); }
+  else { T.coba[m]++; sfx("salah"); getar($("in-" + m)); if (T.coba[m] >= 2) { T.benar[m] = false; toast("Belum tepat. Jawabannya " + koma(benar) + "%", "no"); } else toast("Belum tepat, coba sekali lagi", "no"); }
+  setTimeout(ulangi, 350);
+};
+A.lanjut5 = function () { T.ke = 1; sfx("tap"); ulangi(); };
+A.perbaiki = function (k) { T.pilih = k; T.ke = 2; sfx("flip"); ulangi(); };
+A.putus = function (k) {
+  var t = tim(), a = angkaMinggu1(), m2 = mingguDua(t, a, jamMinggu1(), T.pilih), benar = putusan(t, a, m2.efek), fb = [];
+  var sHitung = (T.benar.er ? (T.coba.er ? 15 : 25) : 0) + (T.benar.ctr ? (T.coba.ctr ? 15 : 25) : 0);
+  var sPilih = T.pilih === m2.lemah ? 25 : 5, sPutus = k === benar ? 25 : 0;
+  if (k === benar) { sfx("benar"); } else { sfx("salah"); }
+  fb.push({ ok: sHitung >= 50, teks: "Hitungan: ER " + koma(hitungER(a)) + "% dan CTR " + koma(hitungCTR(a)) + "%." });
+  fb.push({ ok: T.pilih === m2.lemah, teks: T.pilih === m2.lemah ? "Perbaikan kalian tepat sasaran: " + PERBAIKAN[T.pilih].teks.toLowerCase() + "." : "Titik terlemah minggu 1 ada di " + PERBAIKAN[m2.lemah].teks.toLowerCase() + ". Perbaiki yang paling jauh dari patokan." });
+  fb.push({ ok: k === benar, teks: (k === benar ? "Putusan tepat: " : "Putusan yang tepat: ") + PUTUSAN[benar].toLowerCase() + ". " + alasanPutusan(t, a, m2.efek) });
+  selesaiTahap(5, sHitung + sPilih + sPutus, fb, { er: hitungER(a), ctr: hitungCTR(a), perbaikan: PERBAIKAN[T.pilih].teks, putusan: PUTUSAN[k], putusanBenar: PUTUSAN[benar], alasan: alasanPutusan(t, a, m2.efek) });
+};
+
+/* ---------- Tahap 6: peta jalan ---------- */
+LAYAR.t6 = function () {
+  var t = tim(), h = kepalaTahap(6, 3, T.ke);
+  if (T.ke === 0) {
+    var tok = tokenJalan(t), r = cekJalan(t, T.letak), terisi = Object.keys(T.letak).length;
+    h += '<div class="mission"><b>1/3 Susun peta jalan.</b> Ketuk tugas, lalu ketuk kotak bulan. Dua tugas per bulan.</div>';
+    if (t.musim) h += '<div class="event">📅 ' + esc(t.musim.teks) + '</div>';
+    h += '<div class="tokens">' + tok.map(function (x) { return '<button class="tok' + (T.selTok === x.id ? " sel" : "") + (T.letak[x.id] !== undefined ? " used" : "") + '" data-a="tok" data-v="' + x.id + '">' + esc(x.teks) + '</button>'; }).join("") + (terisi === 6 ? '<span class="muted" style="color:rgba(255,255,255,.7)">Semua tugas sudah ditaruh.</span>' : "") + '</div>';
+    h += '<div class="months">' + BULAN.map(function (bl, bi) {
+      var isi = tok.filter(function (x) { return T.letak[x.id] === bi; }), cells = "";
+      for (var c = 0; c < 2; c++) cells += isi[c] ? '<button class="cell fill" data-a="lepasTok" data-v="' + isi[c].id + '">' + esc(isi[c].teks) + '</button>' : '<button class="cell" data-a="taruh" data-v="' + bi + '">+</button>';
+      return '<div class="month"><h4><span>' + bl + '</span></h4><div class="cells">' + cells + '</div></div>';
+    }).join("") + '</div>';
+    h += '<div class="card" style="padding:12px"><div class="rules">' + r.map(function (x) { return '<div class="chk ' + (x.ok ? "ok" : terisi === 6 ? "bad" : "") + '"><i>' + (x.ok ? "✓" : terisi === 6 ? "!" : "") + '</i>' + esc(x.teks) + '</div>'; }).join("") + '</div></div>';
+    h += '<button class="btn full" data-a="kunciJalan"' + (terisi === 6 ? "" : " disabled") + '>Kunci peta jalan</button>';
+  } else if (T.ke === 1) {
+    if (T.klik === null) { T.klik = Math.round(t.kpi.klik * 2); T.ikut = Math.round(t.kpi.ikut * 2); }
+    h += '<div class="mission"><b>2/3 Pasang target April 2027.</b> Geser sampai peluang tercapainya ada di zona hijau: menantang, tapi masuk akal.</div>';
+    h += sliderHTML("klik", "Klik artikel per bulan", T.klik, Math.round(t.kpi.klik * 3), t.kpi.klik) + sliderHTML("ikut", "Pengikut Threads baru per bulan", T.ikut, Math.round(t.kpi.ikut * 3), t.kpi.ikut);
+    h += '<button class="btn full" data-a="kunciTarget">Kunci target</button>';
+  } else {
+    h += '<div class="mission"><b>3/3 Tantangan UAS.</b> Saat UAS, dosen memberi tim kalian situasi ini.</div>';
+    h += '<div class="claim" style="font-size:18px">' + esc(t.tantangan.teks) + '</div>';
+    acakUrut(t.tantangan.opsi.map(function (o, i) { return i; })).forEach(function (i) { h += '<button class="opt" data-a="tantang" data-v="' + i + '">' + esc(t.tantangan.opsi[i].teks) + '</button>'; });
+  }
+  return h;
+};
+function sliderHTML(id, label, v, maks, harap) {
+  var p = peluang(v, harap);
+  return '<div class="card" style="padding:12px"><b>' + label + '</b><div style="font-size:30px;font-weight:900" id="v-' + id + '">' + rp(v) + '</div><input type="range" id="r-' + id + '" min="1" max="' + maks + '" value="' + v + '" aria-label="' + label + '"><div class="prob"><span>Peluang</span><span class="bar"><b id="p-' + id + '" class="' + (p >= .45 && p <= .8 ? "good" : "") + '" style="width:' + Math.round(p * 100) + '%"></b></span><span id="pt-' + id + '">' + Math.round(p * 100) + '%</span></div></div>';
+}
+PASANG.t6 = function () {
+  ["klik", "ikut"].forEach(function (id) {
+    var r = $("r-" + id); if (!r) return;
+    r.addEventListener("input", function () {
+      var v = +r.value, harap = tim().kpi[id], p = peluang(v, harap); T[id] = v;
+      $("v-" + id).textContent = rp(v); $("pt-" + id).textContent = Math.round(p * 100) + "%";
+      var b = $("p-" + id); b.style.width = Math.round(p * 100) + "%"; b.className = p >= .45 && p <= .8 ? "good" : "";
+    });
+  });
+};
+A.tok = function (id) { T.selTok = T.selTok === id ? null : id; sfx("tap"); ulangi(); };
+A.taruh = function (bi) {
+  if (!T.selTok) { toast("Ketuk tugasnya dulu, lalu kotak bulannya"); return; }
+  T.letak[T.selTok] = +bi; T.selTok = null; sfx("tap"); ulangi();
+};
+A.lepasTok = function (id) { delete T.letak[id]; sfx("tap"); ulangi(); };
+A.kunciJalan = function () { T.ke = 1; sfx("benar"); ulangi(); };
+A.kunciTarget = function () { T.ke = 2; sfx("benar"); ulangi(); };
+A.tantang = function (i) {
+  var t = tim(), o = t.tantangan.opsi[+i], fb = [];
+  if (!o.jujur) ubahPercaya(-15, "keputusan tidak jujur");
+  var s = nilaiJalan(t, T.letak, T.klik, T.ikut, +i), r = cekJalan(t, T.letak), gagal = r.filter(function (x) { return !x.ok; });
+  fb.push(gagal.length ? { ok: false, teks: "Peta jalan: " + gagal.map(function (x) { return x.teks.toLowerCase(); }).join("; ") + "." } : { ok: true, teks: "Peta jalan rapi: perbaiki dulu, terbitkan, sebarkan, lalu ukur." });
+  var pk = peluang(T.klik, t.kpi.klik), pi = peluang(T.ikut, t.kpi.ikut), okT = function (p) { return p >= .45 && p <= .8; };
+  fb.push({ ok: okT(pk) && okT(pi), teks: "Target: " + rp(T.klik) + " klik (peluang " + Math.round(pk * 100) + "%) dan " + rp(T.ikut) + " pengikut baru (peluang " + Math.round(pi * 100) + "%). " + (okT(pk) && okT(pi) ? "Menantang tapi masuk akal." : "Target yang baik punya peluang 45 sampai 80%.") });
+  var terbaik = t.tantangan.opsi.filter(function (x) { return x.nilai === 10; })[0];
+  fb.push({ ok: o.nilai === 10, teks: o.nilai === 10 ? "Tantangan UAS: pilihan terbaik." : "Tantangan UAS: pilihan terbaik adalah \"" + terbaik.teks + "\"" });
+  var tok = tokenJalan(t), perBulan = BULAN.map(function (b, bi) { return b + ": " + tok.filter(function (x) { return T.letak[x.id] === bi; }).map(function (x) { return x.teks; }).join(", "); });
+  selesaiTahap(6, s, fb, { jalan: perBulan, klik: T.klik, ikut: T.ikut, tantangan: o.teks });
+};
+
+/* ---------- Rapor akhir ---------- */
+function teksBekal() {
+  var t = tim(), d = function (n) { return (S.tahap[n] && S.tahap[n].data) || {}; }, rata = Math.round(totalSkor() / 6), L = [];
+  L.push("STUDIO LINTAS · Bekal proyek tim " + t.nama);
+  L.push("Artikel pertama: bertliussaza.me" + t.artikel);
+  L.push("Skor: " + totalSkor() + "/600 · Kepercayaan: " + S.percaya + "/100 · " + gelar(rata, S.percaya));
+  L.push("");
+  if (selesai(1)) L.push("LEMBAR 1 · Bedah artikel pertama\nPenyebab: " + d(1).sebab + "\nBukti yang dibuka: " + d(1).bukti.join(", ") + ".");
+  if (selesai(2)) L.push("LEMBAR 2 · Pilar dan klaster\nPilar: " + d(2).pilar + "\nKlaster: " + d(2).klaster.join("; ") + ".");
+  if (selesai(3)) L.push("LEMBAR 3 · Artikel kedua dan afiliasi\nPembuka: " + d(3).pembuka + "\nKlaim yang perlu sumber: " + (d(3).sumber.length ? d(3).sumber.join(" ") : "-") + "\nKlaim yang dibuang: " + (d(3).buang.length ? d(3).buang.join(" ") : "-") + "\nAfiliasi: " + d(3).produk + ", " + d(3).posisi + ". Pengungkapan: " + (d(3).ungkap ? "ya" : "belum") + ". rel=\"sponsored\": " + (d(3).sponsored ? "ya" : "belum") + ".");
+  if (selesai(4)) L.push("LEMBAR 4 · Utas Threads\nHook: " + d(4).hook + "\nJam posting: " + NAMA_JAM[d(4).jam].toLowerCase() + ".\nHasil 48 jam (simulasi): " + rp(d(4).angka.tayang) + " tayangan, " + rp(d(4).angka.klik) + " klik.");
+  if (selesai(5)) L.push("LEMBAR 5 · Ukur dan laporkan\nER " + koma(d(5).er) + "%, CTR " + koma(d(5).ctr) + "% (patokan ER " + PATOKAN.er + "%, CTR " + PATOKAN.ctr + "%).\nPerbaikan minggu 2: " + d(5).perbaikan + ".\nPutusan: " + d(5).putusanBenar + ". " + d(5).alasan);
+  if (selesai(6)) L.push("LEMBAR 6 · Peta jalan menuju UAS\n" + d(6).jalan.join("\n") + "\nTarget April 2027: " + rp(d(6).klik) + " klik artikel dan " + rp(d(6).ikut) + " pengikut Threads baru per bulan.\nTantangan UAS: " + d(6).tantangan);
+  L.push("");
+  L.push("Catatan: angka sesudah Lembar 1 adalah simulasi latihan, bukan data nyata.");
+  return L.join("\n\n").replace(/\n\n\n+/g, "\n\n");
+}
+LAYAR.akhir = function () {
+  var t = tim(), total = totalSkor(), rata = Math.round(total / 6), bt = 0;
+  for (var k in S.tahap) bt += S.tahap[k].bintang;
+  var h = '<div class="score"><div style="font-size:54px">🏆</div><h1 class="big" style="margin-top:6px">' + gelar(rata, S.percaya) + '</h1><p class="sub">Tim ' + esc(t.nama) + '</p></div>';
+  h += '<div class="dash"><div><small>Skor</small><b id="tot">0</b> <span class="muted">/600</span></div><div><small>Bintang</small><b>' + bt + '</b> <span class="muted">/18</span></div><div style="grid-column:span 2"><small>Kepercayaan pembaca</small><b>' + S.percaya + '</b> <span class="muted">/100</span></div></div>';
+  h += '<div class="card">' + TAHAP.map(function (th) { var st = S.tahap[th.n]; return '<div class="fb"><i>' + th.ikon + '</i><span style="flex:1"><b>' + th.nama + '</b></span><span class="stars">' + (st ? bintangHTML(st.bintang) + " " + st.skor : "-") + '</span></div>'; }).join("") + '</div>';
+  h += '<div class="card"><div class="tag">Bekal proyek</div><p class="muted">Salin ke Lembar 1 sampai 6 tim kalian.</p><pre class="bekal" id="bekal">' + esc(teksBekal()) + '</pre><button class="btn full" data-a="salin">📋 Copy semua teks</button><div class="row" style="margin-top:10px"><button class="btn w sm" data-a="ekspor">Export jawaban</button><button class="btn w sm" data-a="impor">Import jawaban</button></div></div>';
+  h += '<button class="btn gl full" data-a="kePeta">Kembali ke peta</button><button class="btn gl full" style="margin-top:12px" data-a="baru">Main lagi dari awal</button>';
+  return h;
+};
+PASANG.akhir = function () { hitungNaik($("tot"), totalSkor(), 1200); setTimeout(function () { konfeti(); sfx("menang"); }, 300); };
+function salinTeks(teks, pesan) {
+  function cadangan() { var ta = document.createElement("textarea"); ta.value = teks; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); toast(pesan, "ok"); } catch (e) { toast("Tidak bisa menyalin. Tekan lama teksnya untuk menyalin."); } ta.remove(); }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(teks).then(function () { toast(pesan, "ok"); }, cadangan); else cadangan();
+}
+A.salin = function () { salinTeks(teksBekal(), "Teks tersalin. Tempel ke lembar kerja tim."); sfx("benar"); };
+A.ekspor = function () {
+  var j = JSON.stringify(S);
+  lembar('<div class="tag">Export jawaban</div><p class="muted">Simpan teks ini untuk melanjutkan di HP lain. Di iPhone, pakai tombol Copy.</p><pre class="bekal">' + esc(j) + '</pre><div class="row"><button class="btn sm" data-a="salinJson">📋 Copy</button><button class="btn w sm" data-a="unduh">Unduh berkas</button></div><button class="btn w full" style="margin-top:10px" data-a="tutup">Tutup</button>');
+};
+A.salinJson = function () { salinTeks(JSON.stringify(S), "Jawaban tersalin"); };
+A.unduh = function () {
+  try { var b = new Blob([JSON.stringify(S, null, 1)], { type: "application/json" }), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "studio-lintas-" + (S.tim || "tim") + ".json"; document.body.appendChild(a); a.click(); a.remove(); toast("Berkas diunduh", "ok"); }
+  catch (e) { toast("Unduhan gagal. Pakai tombol Copy."); }
+};
+A.impor = function () {
+  lembar('<div class="tag">Import jawaban</div><p class="muted">Tempel teks hasil Export jawaban.</p><textarea class="hook" id="imp" placeholder="Tempel di sini"></textarea><button class="btn full" style="margin-top:10px" data-a="imporOk">Pakai jawaban ini</button><button class="btn w full" style="margin-top:10px" data-a="tutup">Batal</button>');
+};
+A.imporOk = function () {
+  try { var x = JSON.parse($("imp").value); if (!x || x.v !== 1 || !timById(x.tim)) throw 0; S = x; simpan(); tutupLembar(); toast("Jawaban dipulihkan", "ok"); tampil(tahapBuka() > 6 ? "akhir" : "peta"); }
+  catch (e) { toast("Teks tidak bisa dibaca. Salin ulang dari Export jawaban.", "no"); }
+};
+
+/* ---------- Menu ---------- */
+A.suara = function () { S.suara = !S.suara; simpan(); hud(); if (S.suara) sfx("benar"); };
+A.menu = function () {
+  lembar('<div class="tag">Menu</div><div class="stack" style="margin-top:10px"><button class="btn full" data-a="menuPeta">🗺️ Peta proyek</button><button class="btn w full" data-a="menuMateri">📘 Cara bermain dan istilah</button><button class="btn w full" data-a="ekspor">Export jawaban</button><button class="btn w full" data-a="impor">Import jawaban</button><button class="btn w full" data-a="menuJudul">Ganti tim atau mulai ulang</button></div>');
+};
+A.menuPeta = function () { tutupLembar(); tampil(tahapBuka() > 6 && layar === "akhir" ? "akhir" : "peta"); };
+A.menuJudul = function () { tutupLembar(); tampil("judul"); };
+A.menuMateri = function () {
+  var kamus = [["Pilar", "Artikel utama yang luas, pusat dari beberapa artikel klaster."], ["Klaster", "Artikel kecil yang menjawab satu pertanyaan khusus dan menautkan ke pilar."], ["Answer-first", "Kalimat pertama langsung menjawab pertanyaan pencari."], ["Hook", "Post pertama utas yang membuat orang berhenti menggulir."], ["ER", "Engagement rate: (suka + balasan + repost) ÷ tayangan × 100."], ["CTR", "Click-through rate: klik ÷ tayangan × 100."], ["rel=\"sponsored\"", "Kode pada tautan berbayar atau afiliasi, supaya Google tahu tautan itu bersponsor."], ["Kepercayaan", "Turun kalau kalian memakai klaim berlebihan, tidak jujur soal afiliasi, atau membalas pembaca dengan menipu."]];
+  lembar('<div class="tag">Cara bermain</div><ol class="qs"><li>Pilih tim, lalu mainkan 6 tahap berurutan di peta.</li><li>Setiap tahap punya misi dan materi singkat.</li><li>Sesudah tiap tahap, diskusikan 2 pertanyaan selama 2 menit.</li><li>Di akhir, salin Bekal proyek ke lembar kerja tim.</li></ol><div class="tag" style="margin-top:12px">Istilah</div>' + kamus.map(function (k) { return '<p><b>' + esc(k[0]) + '</b>: ' + esc(k[1]) + '</p>'; }).join("") + '<button class="btn full" data-a="tutup">Tutup</button>');
+};
+
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("[data-a]"); if (!b || b.disabled) return;
+  var f = A[b.getAttribute("data-a")]; if (f) { e.preventDefault(); f(b.getAttribute("data-v"), b); }
+});
+muat();
+tampil("judul");
+</script>
+</body>
+</html>

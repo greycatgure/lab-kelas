@@ -45,6 +45,8 @@ jobs:
         run: node kantor/tests.js
       - name: Lab Kit tests
         run: node lab-kit/tests.js
+      - name: Studio Lintas tests
+        run: node lintas-platform/tests.js
 
   deploy:
     name: Upload by FTPS
