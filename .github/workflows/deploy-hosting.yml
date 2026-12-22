@@ -49,6 +49,8 @@ jobs:
         run: node lintas-platform/tests.js
       - name: Misi Terindeks tests
         run: node misi-terindeks/tests.js
+      - name: Detektif Deploy tests
+        run: node detektif-deploy/tests.js
 
   deploy:
     name: Upload by FTPS

@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detektif Deploy: kenapa situsku belum berubah?</title>
+<meta name="description" content="Game studi kasus: file sudah di-push, tapi situs belum berubah. Lacak jalur file dari laptop sampai HP pembeli, temukan masalahnya, dan perbaiki sebelum kelas mulai.">
+<link rel="canonical" href="https://bertliussaza.me/lab/detektif-deploy/">
+<style>
+:root{--ink:#121212;--ink2:#3d3a36;--mut:#6b665e;--paper:#f3f1ea;--rule:#e3dfd4;--lime:#b9f45c;--yellow:#ffd23f;--blue:#7aa2ff;--red:#ff6b6b;--good:#1f7a45;--bad:#b4232c;--warn:#8a5a00;--sh:0 2px 0 rgba(18,18,18,.9);
+--font:"Inter","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;--display:"Archivo Black","Arial Black","Segoe UI Black",system-ui,sans-serif;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--font)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0}
+p{margin:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.top{position:sticky;top:0;z-index:10;background:var(--ink);color:#fff}
+.top .in{max-width:760px;margin:0 auto;padding:8px 16px;display:flex;align-items:center;gap:10px}
+.logo{font-family:var(--display);font-size:16px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .menu{background:transparent;border:2px solid #fff;color:#fff;border-radius:10px;min-height:36px;padding:0 12px;font-weight:700}
+main{max-width:760px;margin:0 auto;padding:16px 16px 110px}
+.k{font-weight:800;font-size:13px;color:var(--mut);letter-spacing:.04em;text-transform:uppercase}
+h2{font-size:clamp(24px,5vw,34px);margin:4px 0 8px}
+.lead{font-size:17px;color:var(--ink2)}
+.card{background:#fff;border:2px solid var(--ink);border-radius:16px;box-shadow:var(--sh);padding:14px;margin-top:12px}
+.btn{border:2px solid var(--ink);background:var(--ink);color:#fff;border-radius:12px;min-height:48px;padding:0 16px;font-weight:800;box-shadow:var(--sh)}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.btn.alt{background:#fff;color:var(--ink)}.btn.lime{background:var(--lime);color:var(--ink)}.btn.yel{background:var(--yellow);color:var(--ink)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.small{font-size:14px}.tiny{font-size:12px}.mut{color:var(--mut)}
+.ok{color:var(--good);font-weight:700}.no{color:var(--bad);font-weight:700}
+/* daftar kasus */
+.kasus{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border:2px solid var(--ink);border-radius:14px;padding:12px;margin-top:10px;box-shadow:var(--sh)}
+.kasus .n{width:44px;height:44px;border-radius:12px;background:var(--yellow);border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:20px}
+.kasus b{display:block}
+.bintang{font-size:18px;letter-spacing:2px;white-space:nowrap}
+/* status */
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.stat div{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:8px 10px}
+.stat span{display:block;font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase}
+.stat b{font-family:var(--display);font-size:20px}
+.stat .lewat b{color:var(--bad)}
+.dots i{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);margin-right:3px;background:var(--lime)}
+.dots i.habis{background:#ddd}
+.blok{background:var(--red)!important}
+/* jalur */
+.jalur{margin-top:6px}
+.node{background:#fff;border:2px solid var(--ink);border-radius:14px;overflow:hidden}
+.node>button{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:10px 12px;min-height:56px}
+.node .ik{font-size:26px;text-align:center}
+.node .nm b{display:block;line-height:1.2}
+.chip{font-size:12px;font-weight:800;border:2px solid var(--ink);border-radius:999px;padding:2px 8px;white-space:nowrap;background:#eee}
+.chip.ok{background:#dff7d0;color:var(--ink)}.chip.no{background:#ffd9d9;color:var(--ink)}
+.node .isi{border-top:2px dashed var(--rule);padding:10px 12px;font-size:14px}
+.node.masalah{box-shadow:0 0 0 3px var(--red)}
+.panah{text-align:center;font-size:18px;line-height:1;color:var(--mut);margin:2px 0}
+pre.log{white-space:pre-wrap;word-break:break-word;background:#16181d;color:#e9f0e6;border-radius:10px;padding:10px;font:12.5px/1.5 var(--mono);margin:6px 0 0}
+pre.log .e{color:#ff8a8a}pre.log .g{color:#9be27a}
+/* tindakan */
+.aksi{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;width:100%;text-align:left;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:10px 12px;margin-top:8px;min-height:52px;box-shadow:var(--sh)}
+.aksi:active{transform:translateY(2px);box-shadow:none}
+.aksi .m{font-weight:800;font-size:13px;background:var(--yellow);border:2px solid var(--ink);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.aksi.sudah{background:#f6f4ee}
+/* catatan */
+.catat{margin-top:12px;background:#fff;border:2px solid var(--ink);border-radius:14px;padding:10px 12px}
+.catat li{font-size:14px;margin:4px 0}
+.catat ol{margin:6px 0 0;padding-left:20px}
+.catat .baik{color:var(--good)}.catat .buruk{color:var(--bad)}
+/* bawah */
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--ink);z-index:9}
+.bar .in{max-width:760px;margin:0 auto;padding:8px 16px calc(8px + env(safe-area-inset-bottom));display:flex;gap:10px}
+.bar .btn{flex:1}
+/* browser tiruan */
+.hp{border:3px solid var(--ink);border-radius:18px;overflow:hidden;background:#fff;margin-top:10px}
+.hp .url{background:#eceae3;padding:8px 10px;font:13px var(--mono);border-bottom:2px solid var(--ink);word-break:break-all}
+.hp .pg{padding:16px;min-height:110px}
+.hp .pg.err{background:#fff2f2}
+.modal{position:fixed;inset:0;background:rgba(18,18,18,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center;padding:10px}
+.sheet{background:#fff;border:3px solid var(--ink);border-radius:20px;max-width:640px;width:100%;max-height:90vh;overflow:auto;padding:18px}
+.sheet h3{font-size:22px}
+.why{background:#fff8dc;border:2px dashed var(--ink);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:15px}
+.why.net{background:#e3f6ff}
+.why b.t{display:block;margin-bottom:2px}
+.besar{font-family:var(--display);font-size:52px;line-height:1}
+.rinci{font-size:14px;margin-top:8px}
+.rinci div{display:flex;justify-content:space-between;border-bottom:1px solid var(--rule);padding:3px 0}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;z-index:60;font-weight:700;max-width:92vw;text-align:center}
+.goyang{animation:goyang .35s}
+@keyframes goyang{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+</style>
+</head>
+<body>
+<div class="top"><div class="in"><span class="logo" id="logo">Detektif Deploy</span><button class="menu" id="mnu" type="button">Menu</button></div></div>
+<main id="app"></main>
+<div class="bar" id="bar"></div>
+<div id="layer"></div>
+
+<script>
+/* ==DEPLOY-ENGINE== */
+/* Aturan permainan. Dipisah supaya bisa diuji di Node (tests.js). */
+var MENIT_PERIKSA = 2, MENIT_PERIKSA_LAGI = 1, MENIT_CEK = 1;
+var DENDA_LAPOR_SALAH = 25, BONUS_CEK = 10, DENDA_PER_MENIT_LEWAT = 2;
+
+function lama(teks) { return { judul: "Versi lama", isi: teks, err: false }; }
+function baru(teks) { return { judul: "Versi baru", isi: teks, err: false }; }
+function rusak(teks) { return { judul: "Error", isi: teks, err: true }; }
+
+var KASUS = [
+  {
+    id: "push", judul: "Sudah di-push, kok belum berubah?", target: 20,
+    cerita: "Dosen kalian memperbaiki game Misi Terindeks di laptop, lalu push ke GitHub. Biasanya robot GitHub langsung mengirim file ke hosting. Satu jam kemudian, situs masih menampilkan versi lama. Kelas mulai sebentar lagi.",
+    alamat: "bertliussaza.me/lab/misi-terindeks/",
+    awal: function () { return { hostingBaru: false, cadangan: false, kosong: false, sabar: 2, blokirSampai: -1 }; },
+    simpul: [
+      { id: "laptop", ikon: "💻", nama: "Laptop", sub: "tempat file diedit", periksa: function (s) { return { masalah: false, teks: "Semua perubahan sudah di-commit dan di-push. Tidak ada file yang tertinggal.", log: "$ git status\nOn branch main\nYour branch is up to date with 'origin/main'.\nnothing to commit, working tree clean" }; } },
+      { id: "github", ikon: "🐙", nama: "GitHub", sub: "gudang kode", periksa: function (s) { return { masalah: false, teks: "Commit terbaru sudah masuk. File di GitHub sudah versi baru.", log: "main  ·  Misi Terindeks v5  ·  1 jam lalu" }; } },
+      { id: "robot", ikon: "🤖", nama: "Robot kirim (GitHub Actions)", sub: "mengirim file ke hosting lewat FTP", periksa: function (s, m) { return { masalah: true, teks: "Tes lulus semua. Yang gagal adalah langkah unggah ke hosting. Robot mencoba mengirim seluruh folder, 9,4 MB, dan sambungan terputus di tengah jalan.", log: "✓ Tes Misi Terindeks: 13 dari 13 lulus\n  Upload the site (FTPS)\n  Uploading: 9.39 MB\n!Error: Timeout (data socket)" + (s.blokirSampai > m ? "\n!Server sent FIN packet unexpectedly" : "") }; } },
+      { id: "hosting", ikon: "🗄️", nama: "Hosting (cPanel)", sub: "tempat situs disimpan", periksa: function (s) {
+        if (s.kosong) return { masalah: true, teks: "Folder lab kosong. Semua game hilang dari situs.", log: "$ ls ~/public_html/lab\n(kosong)" };
+        return s.hostingBaru ? { masalah: false, teks: "index.html sudah versi baru." + (s.cadangan ? " Versi lama tersimpan sebagai cadangan." : ""), log: "$ ls -l misi-terindeks\nindex.html  68 KB  hari ini" + (s.cadangan ? "\nindex.html.v4-backup  40 KB" : "") }
+          : { masalah: true, teks: "index.html di hosting masih versi lama, tanggal kemarin. File baru belum pernah sampai.", log: "$ ls -l misi-terindeks\nindex.html  40 KB  kemarin" }; } },
+      { id: "cache", ikon: "⚡", nama: "Cache server", sub: "salinan halaman supaya cepat", periksa: function () { return { masalah: false, teks: "Halaman game tidak disimpan di cache. Bagian ini tidak ikut bermasalah.", log: "x-litespeed-cache: miss" }; } }
+    ],
+    aksi: [
+      { id: "push", label: "Push ulang dari laptop", menit: 3, ftp: true, jalan: function (s, m) { return gagalFTP(s, m, "Robot jalan lagi dan mencoba mengirim 9,4 MB lagi."); } },
+      { id: "rerun", label: "Jalankan ulang robot (Re-run)", menit: 5, ftp: true, jalan: function (s, m) { return gagalFTP(s, m, "Robot mengulang unggahan dari awal."); } },
+      { id: "timpa", label: "Timpa index.html lewat cPanel, tanpa cadangan", menit: 4, jalan: function (s) {
+        if (s.kosong) return { efek: "buruk", denda: 5, teks: "Satu file kembali, tapi game lain masih hilang. Situs masih rusak." };
+        s.hostingBaru = true; return { efek: "baik", ubah: true, denda: 5, teks: "Berhasil, file baru sudah di hosting. Tapi kalau file baru ternyata rusak, tidak ada versi lama untuk dikembalikan." }; } },
+      { id: "cadangan", label: "Simpan cadangan, lalu unduh file baru lewat Terminal cPanel", menit: 5, jalan: function (s) {
+        if (s.kosong) return { efek: "buruk", denda: 5, teks: "Satu file kembali, tapi game lain masih hilang. Situs masih rusak." };
+        s.hostingBaru = true; s.cadangan = true; return { efek: "baik", ubah: true, teks: "Versi lama disimpan sebagai index.html.v4-backup, lalu versi baru diunduh langsung dari GitHub. Satu file saja, selesai dalam hitungan detik." }; } },
+      { id: "hapus", label: "Hapus semua file lab di hosting, lalu biarkan robot mengunggah ulang", menit: 8, jalan: function (s) {
+        s.kosong = true; s.hostingBaru = false; return { efek: "buruk", ubah: true, denda: 30, teks: "Semua file terhapus. Robot mencoba mengunggah 9,4 MB dan terputus lagi. Sekarang semua game di situs hilang." }; } },
+      { id: "pulih", label: "Pulihkan folder lab dari backup harian hosting", menit: 10, syarat: function (s) { return s.kosong; }, jalan: function (s) {
+        s.kosong = false; return { efek: "baik", ubah: true, teks: "Folder lab kembali seperti kemarin. Situs hidup lagi, tapi masih versi lama." }; } },
+      { id: "support", label: "Tanya support hosting", menit: 10, jalan: function () { return { efek: "netral", teks: "Support menjawab: server kami memutus unggahan yang berjalan terlalu lama. Kirim file yang berubah saja, atau naikkan batas waktu tunggu di robot." }; } }
+    ],
+    beres: function (s) { return s.hostingBaru && !s.kosong; },
+    tampil: function (s) { return s.kosong ? rusak("404 Not Found") : s.hostingBaru ? baru("Misi Terindeks: Lima bagian, A sampai E. Bagian E: Wawasan GitHub, Cloudflare, Supabase.") : lama("Misi Terindeks: Empat bagian, A sampai D. Belum ada bagian Wawasan."); },
+    pelajaran: "Push ke GitHub berhasil. Yang gagal adalah langkah sesudahnya: robot mengirim file dari GitHub ke hosting lewat FTP. Setelah beberapa kali terputus, robot lupa file mana yang sudah terkirim, jadi ia mencoba mengirim semuanya (9,4 MB), dan server hosting memutusnya lagi. Mengulang terus hanya membuat server makin curiga. Jalan cepatnya: kirim satu file yang berubah lewat cPanel, dan simpan cadangan dulu.",
+    netlify: "Di Netlify, langkah robot ini ada di tab Deploys. Kalau situs belum berubah, buka tab itu dulu: deploy terakhir berhasil atau gagal? Pesan error-nya ada di sana.",
+    diskusi: ["Kenapa push ulang berkali-kali tidak membantu, malah membuat keadaan lebih buruk?", "Apa gunanya menyimpan cadangan sebelum menimpa file, padahal file baru sudah dites?"]
+  },
+  {
+    id: "raw", judul: "Sudah ditimpa, kok masih versi lama?", target: 10,
+    cerita: "Ada salah ketik: halaman menulis \u201cEmpat bagian\u201d padahal isinya lima. Dosen kalian memperbaikinya, push, lalu langsung menjalankan perintah unduh di Terminal cPanel. Perintah berjalan tanpa error. Halaman tetap menulis \u201cEmpat bagian\u201d.",
+    alamat: "bertliussaza.me/lab/misi-terindeks/",
+    awal: function () { return { isiBaru: false, cacheSampai: 4 }; },
+    simpul: [
+      { id: "github", ikon: "🐙", nama: "GitHub", sub: "gudang kode", periksa: function () { return { masalah: false, teks: "Commit perbaikan sudah ada. File di GitHub sudah menulis \u201cLima bagian\u201d.", log: "main  ·  Misi Terindeks: lima bagian  ·  1 menit lalu" }; } },
+      { id: "raw", ikon: "🔗", nama: "Tautan unduhan GitHub", sub: "raw.githubusercontent.com", periksa: function (s, m) {
+        return m < s.cacheSampai ? { masalah: true, teks: "Tautan unduhan ini menyimpan salinan file selama sekitar 5 menit. Salinan yang sedang dibagikan masih versi sebelum perbaikan.", log: "GET /main/misi-terindeks/index.html\ncache-control: max-age=300\n!x-cache: HIT  (umur salinan: " + (m + 1) + " menit)" }
+          : { masalah: false, teks: "Salinan di tautan unduhan sudah diperbarui. Sekarang yang dibagikan versi baru.", log: "GET /main/misi-terindeks/index.html\nx-cache: MISS  (salinan baru)" }; } },
+      { id: "hosting", ikon: "🗄️", nama: "Hosting (cPanel)", sub: "tempat situs disimpan", periksa: function (s) {
+        return s.isiBaru ? { masalah: false, teks: "File di hosting sudah menulis \u201cLima bagian\u201d.", log: "$ grep -o \"Lima bagian\" index.html\nLima bagian" }
+          : { masalah: true, teks: "File di hosting baru saja diganti, tanggalnya hari ini. Tapi isinya masih menulis \u201cEmpat bagian\u201d.", log: "$ grep -o \"Lima bagian\" index.html\n!(tidak ada hasil)" }; } },
+      { id: "cache", ikon: "⚡", nama: "Cache server", sub: "salinan halaman supaya cepat", periksa: function () { return { masalah: false, teks: "Halaman game tidak disimpan di cache. Bagian ini tidak bermasalah.", log: "x-litespeed-cache: miss" }; } }
+    ],
+    aksi: [
+      { id: "ulang", label: "Jalankan perintah unduh yang sama lagi", menit: 2, jalan: function (s, m) {
+        if (m >= s.cacheSampai) { s.isiBaru = true; return { efek: "baik", ubah: true, teks: "Kali ini yang terunduh versi baru. Salinan lama di tautan GitHub sudah kedaluwarsa." }; }
+        return { efek: "netral", ubah: true, teks: "Perintah berjalan tanpa error, tapi yang terunduh masih versi lama." }; } },
+      { id: "tunggu", label: "Tunggu 5 menit, lalu jalankan perintah lagi", menit: 5, jalan: function (s) { s.isiBaru = true; s.cacheSampai = -1; return { efek: "baik", ubah: true, teks: "Setelah menunggu, salinan lama kedaluwarsa dan yang terunduh versi baru." }; } },
+      { id: "commit", label: "Unduh pakai kode commit, bukan kata main", menit: 2, jalan: function (s) { s.isiBaru = true; return { efek: "baik", ubah: true, teks: "Alamat berisi kode commit selalu menunjuk satu versi yang pasti, jadi tidak ada salinan lama. Versi baru langsung terunduh." }; } },
+      { id: "purge", label: "Bersihkan cache situs (Purge All)", menit: 2, jalan: function () { return { efek: "netral", denda: 3, teks: "Cache situs dibersihkan, tapi file di hosting memang masih versi lama. Tidak ada yang berubah." }; } },
+      { id: "pushlagi", label: "Ubah satu huruf, lalu push lagi", menit: 3, jalan: function (s, m) { s.cacheSampai = m + 3 + 5; return { efek: "buruk", denda: 5, teks: "Push berhasil, tapi tautan unduhan mulai menyimpan salinan baru lagi selama 5 menit. Kalian malah mengulang waktu tunggu." }; } }
+    ],
+    beres: function (s) { return s.isiBaru; },
+    tampil: function (s) { return s.isiBaru ? baru("Misi Terindeks · Lima bagian") : lama("Misi Terindeks · Empat bagian"); },
+    pelajaran: "Perintah yang berjalan tanpa error belum tentu mengambil file yang benar. Banyak layanan menyimpan salinan file sebentar supaya cepat. Tautan unduhan GitHub menyimpannya sekitar 5 menit. Kalau mengunduh dalam rentang itu, yang didapat versi lama. Solusinya: tunggu sebentar, atau minta versi yang pasti lewat kode commit. Lalu periksa isinya, jangan hanya tanggal filenya.",
+    netlify: "Di Netlify juga ada cache. Kalau baru deploy dan situs terlihat lama, cek dulu tab Deploys: apakah deploy terakhir berstatus Published? Kalau sudah, buka di jendela penyamaran.",
+    diskusi: ["Perintahnya tidak error dan tanggal file sudah hari ini. Kenapa itu belum cukup sebagai bukti?", "Kapan lebih baik menunggu, dan kapan lebih baik memakai cara lain?"]
+  },
+  {
+    id: "cache", judul: "Sudah diubah, HP saya tetap lama", target: 10,
+    cerita: "Halaman Permainan di situs WordPress dosen sudah diubah, dan perubahannya terlihat di panel admin. Tapi waktu dibuka di HP, tulisannya masih yang lama. Beberapa mahasiswa juga melaporkan hal yang sama.",
+    alamat: "bertliussaza.me/permainan/",
+    awal: function () { return { cacheServer: true, cacheHP: true }; },
+    simpul: [
+      { id: "wp", ikon: "📝", nama: "WordPress (panel admin)", sub: "tempat halaman diedit", periksa: function () { return { masalah: false, teks: "Halaman tersimpan dengan isi baru. Kartu Misi Terindeks sudah di urutan pertama.", log: "Status: Diterbitkan · diperbarui 10 menit lalu" }; } },
+      { id: "server", ikon: "⚡", nama: "Cache server (LiteSpeed)", sub: "salinan halaman supaya cepat", periksa: function (s) {
+        return s.cacheServer ? { masalah: true, teks: "Server membagikan salinan halaman yang dibuat 3 jam lalu. Semua pengunjung menerima versi lama itu.", log: "!x-litespeed-cache: hit\nage: 10800" } : { masalah: false, teks: "Salinan lama sudah dibuang. Halaman dibuat ulang dari versi baru.", log: "x-litespeed-cache: miss" }; } },
+      { id: "hp", ikon: "📱", nama: "Browser di HP kamu", sub: "juga menyimpan salinan", periksa: function (s) {
+        return s.cacheHP ? { masalah: true, teks: "Browser HP kamu menyimpan halaman ini sejak tadi pagi. Ini hanya terjadi di HP kamu sendiri.", log: "!Dimuat dari cache browser (tadi pagi)" } : { masalah: false, teks: "Browser HP sudah memuat ulang halaman.", log: "Dimuat dari jaringan" }; } }
+    ],
+    aksi: [
+      { id: "purge", label: "Bersihkan semua cache server (Purge All)", menit: 2, jalan: function (s) { s.cacheServer = false; return { efek: "baik", ubah: true, teks: "Cache server dibersihkan. Pengunjung berikutnya menerima halaman versi baru." }; } },
+      { id: "simpan", label: "Simpan ulang halaman di WordPress", menit: 3, jalan: function () { return { efek: "netral", denda: 3, teks: "Halaman tersimpan lagi, tapi isinya memang sudah benar dari tadi. Masalahnya bukan di WordPress." }; } },
+      { id: "reload", label: "Muat ulang paksa di HP", menit: 1, jalan: function (s) { s.cacheHP = false; return { efek: "netral", ubah: true, teks: "Browser HP kamu mengambil ulang halaman dari server." }; } },
+      { id: "tulis", label: "Hapus halaman, lalu tulis ulang dari nol", menit: 8, jalan: function () { return { efek: "buruk", denda: 15, teks: "Satu jam kerja hilang, dan halaman baru tetap disajikan dari cache lama. Tidak ada yang berubah." }; } }
+    ],
+    beres: function (s) { return !s.cacheServer; },
+    tampil: function (s, mode) { var lamaa = s.cacheServer || (mode === "hp" && s.cacheHP); return lamaa ? lama("Permainan · Kartu pertama: Studio Lintas") : baru("Permainan · Kartu pertama: Misi Terindeks"); },
+    duaCek: true,
+    pelajaran: "Cache itu salinan halaman. Ada dua: di server (dibagikan ke semua pengunjung) dan di browser HP kamu (hanya untukmu). Kalau halaman sudah benar di panel admin tapi tampil lama, bersihkan cache server. Lalu cek di jendela penyamaran, karena HP kamu sendiri bisa masih menyimpan versi lama.",
+    netlify: "Netlify membersihkan cache-nya sendiri setiap deploy. Jadi kalau situs Netlify kalian terlihat lama, biasanya penyebabnya browser HP kalian. Buka di jendela penyamaran untuk memastikan.",
+    diskusi: ["Kenapa HP dosen dan HP mahasiswa bisa melihat versi yang berbeda?", "Kenapa jendela penyamaran lebih bisa dipercaya untuk mengecek situs?"]
+  },
+  {
+    id: "robots", judul: "Update harga, robots.txt hilang", target: 12,
+    cerita: "Tim Kedai Senja mengganti harga di index.html, lalu menyeret file itu saja ke Netlify sebagai versi baru. Besoknya Search Console memberi tanda merah: sitemap tidak bisa dibaca.",
+    alamat: "kedai-senja.netlify.app",
+    awal: function () { return { lengkap: false, gsc: false }; },
+    simpul: [
+      { id: "laptop", ikon: "💻", nama: "Folder di laptop", sub: "file situs", periksa: function () { return { masalah: false, teks: "Folder berisi tiga file: index.html, robots.txt, sitemap.xml. Semua masih ada.", log: "folder-situs/\n  index.html\n  robots.txt\n  sitemap.xml" }; } },
+      { id: "netlify", ikon: "🟩", nama: "Netlify", sub: "hosting situs", periksa: function (s) {
+        return s.lengkap ? { masalah: false, teks: "Versi terbaru berisi tiga file.", log: "Published · 3 new files uploaded" } : { masalah: true, teks: "Versi terbaru hanya berisi satu file. Versi baru di Netlify menggantikan seluruh isi lama, jadi robots.txt dan sitemap.xml hilang.", log: "Published · 1 new file uploaded\n!robots.txt: tidak ada\n!sitemap.xml: tidak ada" }; } },
+      { id: "situs", ikon: "🌐", nama: "Alamat robots.txt", sub: "yang dibaca Google", periksa: function (s) {
+        return s.lengkap ? { masalah: false, teks: "/robots.txt dan /sitemap.xml tampil.", log: "GET /robots.txt  200\nGET /sitemap.xml  200" } : { masalah: true, teks: "/robots.txt dan /sitemap.xml menampilkan Page not found.", log: "!GET /robots.txt  404\n!GET /sitemap.xml  404" }; } },
+      { id: "gsc", ikon: "📊", nama: "Search Console", sub: "laporan dari Google", periksa: function (s) {
+        return s.gsc ? { masalah: false, teks: "Sitemap: Berhasil.", log: "sitemap.xml · Berhasil · 1 halaman" } : { masalah: true, teks: "Sitemap: Tidak dapat diambil.", log: "!sitemap.xml · Tidak dapat diambil" }; } }
+    ],
+    aksi: [
+      { id: "satu", label: "Seret index.html saja sekali lagi", menit: 2, jalan: function () { return { efek: "buruk", denda: 5, teks: "Versi baru lagi, isinya tetap satu file. Tidak ada yang berubah." }; } },
+      { id: "tiga", label: "Seret ketiga file ke kotak Drop files to deploy", menit: 3, jalan: function (s) { s.lengkap = true; return { efek: "baik", ubah: true, teks: "Versi baru berisi tiga file. robots.txt dan sitemap.xml kembali." }; } },
+      { id: "agent", label: "Taruh file di kotak \u201cMake a new agent run\u201d", menit: 3, jalan: function () { return { efek: "buruk", denda: 10, teks: "File masuk ke chat AI agent dan kredit Netlify terpakai. Situs tidak berubah." }; } },
+      { id: "tanam", label: "Tulis isi robots.txt di dalam index.html", menit: 4, jalan: function () { return { efek: "buruk", denda: 10, teks: "Google hanya membaca robots.txt dari alamat /robots.txt. Teks di dalam halaman tidak dianggap." }; } },
+      { id: "kirim", label: "Kirim ulang sitemap di Search Console", menit: 2, jalan: function (s) {
+        if (!s.lengkap) return { efek: "buruk", denda: 3, teks: "Gagal lagi: Google tidak menemukan file sitemap.xml." };
+        s.gsc = true; return { efek: "baik", ubah: true, teks: "Google membaca sitemap. Status: Berhasil." }; } }
+    ],
+    beres: function (s) { return s.lengkap && s.gsc; },
+    tampil: function (s) { return s.lengkap ? baru("kedai-senja.netlify.app/robots.txt\nUser-agent: *\nAllow: /") : rusak("kedai-senja.netlify.app/robots.txt\nPage not found"); },
+    pelajaran: "Di Netlify, setiap versi baru menggantikan seluruh isi situs. File yang tidak ikut diunggah akan hilang. Jadi simpan semua file situs dalam satu folder dan selalu unggah foldernya, bukan satu file. Setelah file kembali, minta Google membaca ulang lewat Search Console.",
+    netlify: "Biasakan memeriksa tiga alamat setelah setiap unggahan: alamat utama, /robots.txt, dan /sitemap.xml.",
+    diskusi: ["Kenapa mengirim ulang sitemap sebelum file kembali tidak berguna?", "Bagaimana cara tim kalian memastikan tidak ada file yang tertinggal saat update?"]
+  },
+  {
+    id: "nama", judul: "Situs baru, malah Page not found", target: 8,
+    cerita: "Tim Songket Kasih Ibu mengunduh website buatan AI. Nama filenya website_2.html. Mereka menyeretnya ke Netlify. Saat alamat situs dibuka, yang muncul hanya Page not found.",
+    alamat: "songket-kasih-ibu.netlify.app",
+    awal: function () { return { index: false }; },
+    simpul: [
+      { id: "file", ikon: "📄", nama: "File HTML", sub: "hasil unduhan", periksa: function () { return { masalah: false, teks: "Isi HTML lengkap: judul, foto produk, dan tombol WhatsApp. Kodenya tidak rusak.", log: "website_2.html  52 KB" }; } },
+      { id: "netlify", ikon: "🟩", nama: "Netlify", sub: "hosting situs", periksa: function (s) {
+        return s.index ? { masalah: false, teks: "Versi terbaru berisi index.html.", log: "Published · index.html" } : { masalah: true, teks: "Versi terbaru berisi satu file bernama website_2.html. Di alamat utama, Netlify mencari file bernama index.html.", log: "Published · website_2.html\n!GET /  →  404 Page not found" }; } }
+    ],
+    aksi: [
+      { id: "ganti", label: "Ganti nama jadi index.html, lalu unggah ulang", menit: 3, jalan: function (s) { s.index = true; return { efek: "baik", ubah: true, teks: "Netlify menemukan index.html. Alamat utama menampilkan situs." }; } },
+      { id: "panjang", label: "Bagikan alamat .../website_2.html saja", menit: 3, jalan: function () { return { efek: "buruk", denda: 10, teks: "Halaman tampil di alamat panjang itu, tapi alamat utama tetap Page not found. Pembeli dan Google membuka alamat utama." }; } },
+      { id: "domain", label: "Beli domain sendiri", menit: 5, jalan: function () { return { efek: "buruk", denda: 15, teks: "Uang keluar, masalah tetap sama. Domain baru juga mencari index.html." }; } },
+      { id: "ai", label: "Minta AI membuat ulang website", menit: 4, jalan: function () { return { efek: "buruk", denda: 5, teks: "Website baru jadi, dan filenya bernama website_3.html." }; } }
+    ],
+    beres: function (s) { return s.index; },
+    tampil: function (s) { return s.index ? baru("Songket Kasih Ibu · Tenun Palembang") : rusak("Page not found\nLooks like you followed a broken link."); },
+    pelajaran: "Alamat utama situs selalu membuka file bernama index.html. Nama lain, seperti hasil unduhan website_2.html, tidak dikenali. Masalah sederhana seperti ini sering terlihat besar, sehingga orang mencoba solusi mahal yang tidak perlu.",
+    netlify: "Sebelum mengunggah, cek nama file utama. Satu folder, satu index.html.",
+    diskusi: ["Kenapa membeli domain tidak menyelesaikan masalah ini?", "Pernahkah kalian mencoba solusi besar untuk masalah yang ternyata sederhana?"]
+  }
+];
+
+function gagalFTP(s, m, awalan) {
+  if (s.blokirSampai > m) return { efek: "buruk", denda: 5, teks: "Server hosting menolak sambungan dari robot. Kalian terlalu sering mencoba. Tunggu dulu, atau pakai cara lain." };
+  s.sabar--;
+  if (s.sabar <= 0) { s.blokirSampai = m + 15; return { efek: "buruk", denda: 10, teks: awalan + " Kali ini server memutus sambungan: Server sent FIN packet unexpectedly. Server mulai menolak robot selama 15 menit." }; }
+  return { efek: "buruk", denda: 5, teks: awalan + " Uploading 9,39 MB, lalu terputus lagi: Timeout (data socket)." };
+}
+
+function mulaiKasus(i) { return { k: i, menit: 0, s: KASUS[i].awal(), log: [], bukti: {}, denda: 0, ubah: false, dicek: false, salah: 0, selesai: false, nilai: null }; }
+function catat(st, efek, teks) { st.log.unshift({ m: st.menit, efek: efek, teks: teks }); }
+function periksa(st, id) {
+  var K = KASUS[st.k], n = K.simpul.filter(function (x) { return x.id === id; })[0];
+  if (!n || st.selesai) return null;
+  st.menit += st.bukti[id] ? MENIT_PERIKSA_LAGI : MENIT_PERIKSA;
+  var r = n.periksa(st.s, st.menit); st.bukti[id] = r;
+  catat(st, r.masalah ? "buruk" : "netral", "Periksa " + n.nama + ": " + (r.masalah ? "ada masalah." : "normal."));
+  return r;
+}
+function bisaAksi(st, a) { return !a.syarat || a.syarat(st.s); }
+function aksi(st, id) {
+  var K = KASUS[st.k], a = K.aksi.filter(function (x) { return x.id === id; })[0];
+  if (!a || st.selesai || !bisaAksi(st, a)) return null;
+  var r = a.jalan(st.s, st.menit); st.menit += a.menit;
+  st.denda += r.denda || 0;
+  if (r.ubah) { st.ubah = true; st.dicek = false; }
+  catat(st, r.efek, a.label + ". " + r.teks);
+  return r;
+}
+/* mode: "penyamaran" (jujur) atau "hp" (bisa tertipu cache HP). */
+function cekSitus(st, mode) {
+  var K = KASUS[st.k]; st.menit += MENIT_CEK;
+  var t = K.tampil(st.s, mode || "penyamaran");
+  if (mode !== "hp") st.dicek = true;
+  catat(st, "netral", "Cek situs" + (mode === "hp" ? " di HP sendiri" : "") + ": " + t.judul.toLowerCase() + ".");
+  return t;
+}
+function hitungNilai(st) {
+  var K = KASUS[st.k], lewat = Math.max(0, st.menit - K.target);
+  var r = { dasar: 100, denda: st.denda, telat: lewat * DENDA_PER_MENIT_LEWAT, bonus: st.dicek ? BONUS_CEK : 0 };
+  r.total = Math.max(0, r.dasar - r.denda - r.telat + r.bonus);
+  return r;
+}
+function lapor(st) {
+  if (st.selesai) return { benar: true, nilai: st.nilai };
+  if (!KASUS[st.k].beres(st.s)) { st.salah++; st.denda += DENDA_LAPOR_SALAH; catat(st, "buruk", "Lapor beres, padahal pengunjung masih melihat masalahnya."); return { benar: false }; }
+  st.selesai = true; st.nilai = hitungNilai(st); catat(st, "baik", "Kasus selesai."); return { benar: true, nilai: st.nilai };
+}
+function bintang(n) { return n >= 100 ? 3 : n >= 70 ? 2 : n > 0 ? 1 : 0; }
+/* ==END-DEPLOY-ENGINE== */
+</script>
+
+<script>
+(function () {
+"use strict";
+var KUNCI = "detektif-deploy-v1";
+var app = document.getElementById("app"), bar = document.getElementById("bar"), layer = document.getElementById("layer");
+var G; /* { hasil: {indeks: {total, bintang}}, main: state kasus atau null, buka: id simpul yang terbuka } */
+function awal() { return { hasil: {}, main: null }; }
+function simpan() { try { localStorage.setItem(KUNCI, JSON.stringify({ hasil: G.hasil, main: G.main })); } catch (e) {} }
+function muat() { try { return JSON.parse(localStorage.getItem(KUNCI)); } catch (e) { return null; } }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function $(id) { return document.getElementById(id); }
+function toast(t) { [].forEach.call(document.querySelectorAll(".toast"), function (x) { x.remove(); }); var d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2600); }
+function salin(t) { try { if (navigator.clipboard) { navigator.clipboard.writeText(t).then(function () { toast("Teks disalin."); }, function () { cadangan(t); }); return; } } catch (e) {} cadangan(t); }
+function cadangan(t) { var ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); toast("Teks disalin."); } catch (e) { toast("Tidak bisa menyalin otomatis."); } ta.remove(); }
+function bintangTeks(n) { return "★★★".slice(0, n) + "☆☆☆".slice(0, 3 - n); }
+function logHTML(t) { return esc(t).split("\n").map(function (l) { return l.charAt(0) === "!" ? '<span class="e">' + l.slice(1) + "</span>" : l.indexOf("✓") === 0 ? '<span class="g">' + l + "</span>" : l; }).join("\n"); }
+var buka = null;
+
+/* Layar depan */
+function depan() {
+  G.main = null; simpan(); buka = null;
+  $("logo").textContent = "Detektif Deploy";
+  var total = 0, h = '<div class="k">Studi kasus dari situs lab ini, Desember 2026</div><h2>Kenapa situsku belum berubah?</h2><p class="lead">File sudah diperbaiki dan dikirim, tapi pengunjung masih melihat versi lama. Lacak jalur file dari laptop sampai HP pembeli, temukan di mana macetnya, lalu perbaiki secepat mungkin.</p>';
+  h += '<div class="card small"><b>Cara main</b><br>Setiap kasus punya batas waktu. <b>Periksa</b> bagian jalur file untuk mencari bukti (2 menit). Pilih <b>tindakan</b>: ada yang memperbaiki, ada yang tidak berguna, ada yang memperparah. <b>Cek situs</b> seperti pengunjung, lalu tekan <b>Lapor beres</b>. Bilang beres padahal belum? Nilai dipotong 25.</div>';
+  KASUS.forEach(function (K, i) {
+    var r = G.hasil[i]; if (r) total += r.total;
+    h += '<button class="kasus" type="button" data-k="' + i + '"><span class="n">' + (i + 1) + '</span><span><b>' + esc(K.judul) + '</b><span class="small mut">' + (i < 3 ? "Kisah nyata situs ini" : "Kasus situs Netlify") + " · target " + K.target + " menit</span></span>" + '<span class="bintang">' + (r ? bintangTeks(r.bintang) : "☆☆☆") + "</span></button>";
+  });
+  var semua = Object.keys(G.hasil).length === KASUS.length;
+  h += '<div class="btns">' + (semua ? '<button class="btn lime" id="rapor" type="button">Lihat rapor</button>' : "") + "</div>";
+  if (total) h += '<p class="small mut" style="margin-top:10px">Total nilai: <b>' + total + "</b> dari " + KASUS.length * 110 + "</p>";
+  app.innerHTML = h; bar.innerHTML = "";
+  [].forEach.call(document.querySelectorAll("[data-k]"), function (b) { b.onclick = function () { G.main = mulaiKasus(+b.getAttribute("data-k")); simpan(); layarKasus(); }; });
+  if ($("rapor")) $("rapor").onclick = rapor;
+  window.scrollTo(0, 0);
+}
+
+/* Layar kasus */
+function layarKasus() {
+  var st = G.main, K = KASUS[st.k];
+  $("logo").textContent = "Kasus " + (st.k + 1) + " dari " + KASUS.length;
+  var lewat = st.menit > K.target;
+  var h = '<div class="k">Kasus ' + (st.k + 1) + '</div><h2>' + esc(K.judul) + '</h2><p class="lead">' + esc(K.cerita) + "</p>";
+  h += '<div class="stat"><div class="' + (lewat ? "lewat" : "") + '"><span>Waktu</span><b>' + st.menit + "</b>/" + K.target + ' mnt</div><div><span>Potongan</span><b>' + st.denda + "</b></div>";
+  if (st.s.sabar != null) { var blok = st.s.blokirSampai > st.menit; h += '<div><span>Sabar server</span><span class="dots">' + [0, 1].map(function (i) { return '<i class="' + (blok ? "blok" : i < st.s.sabar ? "" : "habis") + '"></i>'; }).join("") + "</span></div>"; }
+  else h += '<div><span>Bukti</span><b>' + Object.keys(st.bukti).filter(function (k) { return st.bukti[k].masalah; }).length + "</b></div>";
+  h += "</div>";
+  h += '<h3 style="margin-top:18px;font-size:20px">Jalur file</h3><p class="small mut">Ketuk untuk memeriksa. Panah menunjukkan arah file berjalan.</p><div class="jalur">';
+  K.simpul.forEach(function (n, i) {
+    var b = st.bukti[n.id], chip = b ? (b.masalah ? '<span class="chip no">⚠ masalah</span>' : '<span class="chip ok">✓ normal</span>') : '<span class="chip">? belum</span>';
+    if (i) h += '<div class="panah">▼</div>';
+    h += '<div class="node' + (b && b.masalah ? " masalah" : "") + '"><button type="button" data-n="' + n.id + '"><span class="ik">' + n.ikon + '</span><span class="nm"><b>' + esc(n.nama) + '</b><span class="tiny mut">' + esc(n.sub) + "</span></span>" + chip + "</button>";
+    if (buka === n.id) {
+      h += '<div class="isi">' + (b ? "<p>" + esc(b.teks) + '</p><pre class="log">' + logHTML(b.log) + "</pre>" : '<p class="mut">Belum diperiksa.</p>') + '<div class="btns" style="margin-top:8px"><button class="btn alt" type="button" data-p="' + n.id + '">' + (b ? "Periksa lagi · " + MENIT_PERIKSA_LAGI : "Periksa · " + MENIT_PERIKSA) + " menit</button></div></div>";
+    }
+    h += "</div>";
+  });
+  h += '</div><h3 style="margin-top:18px;font-size:20px">Tindakan</h3><p class="small mut">Pilih dengan hati-hati. Waktu terus berjalan.</p>';
+  K.aksi.forEach(function (a) { if (!bisaAksi(st, a)) return; h += '<button class="aksi" type="button" data-a="' + a.id + '"><span>' + esc(a.label) + '</span><span class="m">' + a.menit + " mnt</span></button>"; });
+  if (st.log.length) h += '<div class="catat"><b>Catatan</b><ol reversed>' + st.log.slice(0, 8).map(function (l) { return '<li class="' + l.efek + '"><span class="mut">[' + l.m + "]</span> " + esc(l.teks) + "</li>"; }).join("") + "</ol></div>";
+  app.innerHTML = h;
+  bar.innerHTML = '<div class="in"><button class="btn alt" id="cek" type="button">Cek situs · 1 mnt</button><button class="btn lime" id="lapor" type="button">Lapor beres</button></div>';
+  [].forEach.call(document.querySelectorAll("[data-n]"), function (b) { b.onclick = function () { var id = b.getAttribute("data-n"); buka = buka === id ? null : id; layarKasus(); }; });
+  [].forEach.call(document.querySelectorAll("[data-p]"), function (b) { b.onclick = function () { periksa(st, b.getAttribute("data-p")); simpan(); layarKasus(); }; });
+  [].forEach.call(document.querySelectorAll("[data-a]"), function (b) { b.onclick = function () { var r = aksi(st, b.getAttribute("data-a")); simpan(); layarKasus(); if (r) hasilAksi(r); }; });
+  $("cek").onclick = function () { if (K.duaCek) pilihCek(); else tampilCek("penyamaran"); };
+  $("lapor").onclick = function () {
+    var r = lapor(st); simpan();
+    if (!r.benar) { layarKasus(); app.classList.remove("goyang"); void app.offsetWidth; app.classList.add("goyang"); lembar('<h3>Belum beres</h3><p style="margin-top:8px">Pengunjung masih melihat masalahnya. Nilai dipotong ' + DENDA_LAPOR_SALAH + '.</p><p class="small mut" style="margin-top:6px">Sebelum lapor, cek situs dulu seperti pengunjung.</p><div class="btns"><button class="btn" type="button" data-tutup>Kembali menyelidiki</button></div>'); return; }
+    selesaiKasus();
+  };
+}
+function hasilAksi(r) {
+  var warna = r.efek === "baik" ? "#eaffd6" : r.efek === "buruk" ? "#ffe3e3" : "#fff8dc", judul = r.efek === "baik" ? "Ada kemajuan" : r.efek === "buruk" ? "Aduh" : "Hmm";
+  lembar('<div style="background:' + warna + ';border:2px solid var(--ink);border-radius:14px;padding:14px"><h3>' + judul + '</h3><p style="margin-top:6px">' + esc(r.teks) + "</p>" + (r.denda ? '<p class="small no" style="margin-top:6px">Potongan ' + r.denda + "</p>" : "") + '</div><div class="btns"><button class="btn" type="button" data-tutup>Lanjut</button></div>');
+}
+function pilihCek() {
+  lembar('<h3>Cek di mana?</h3><p class="small" style="margin-top:6px">Satu menit untuk setiap cek.</p><div class="btns"><button class="btn alt" type="button" id="ck1">Di browser HP sendiri</button><button class="btn" type="button" id="ck2">Di jendela penyamaran</button></div>');
+  $("ck1").onclick = function () { tampilCek("hp"); }; $("ck2").onclick = function () { tampilCek("penyamaran"); };
+}
+function tampilCek(mode) {
+  var st = G.main, K = KASUS[st.k], t = cekSitus(st, mode); simpan(); layarKasus();
+  lembar("<h3>" + (mode === "hp" ? "Di HP kamu" : "Seperti pengunjung lain") + '</h3><div class="hp"><div class="url">🔒 ' + esc(K.alamat) + '</div><div class="pg' + (t.err ? " err" : "") + '"><div class="k" style="color:' + (t.err ? "var(--bad)" : t.judul === "Versi baru" ? "var(--good)" : "var(--warn)") + '">' + esc(t.judul) + '</div><p style="white-space:pre-line;margin-top:6px;font-weight:700">' + esc(t.isi) + "</p></div></div>" + (mode === "hp" ? '<p class="tiny mut" style="margin-top:8px">HP sendiri bisa menyimpan salinan lama. Cek ini tidak dihitung sebagai bukti.</p>' : "") + '<div class="btns"><button class="btn" type="button" data-tutup>Tutup</button></div>');
+}
+function selesaiKasus() {
+  var st = G.main, K = KASUS[st.k], n = st.nilai, b = bintang(n.total);
+  var lama = G.hasil[st.k];
+  if (!lama || n.total > lama.total) G.hasil[st.k] = { total: n.total, bintang: b, menit: st.menit, salah: st.salah };
+  simpan();
+  var akhir = st.k === KASUS.length - 1;
+  lembar('<div class="k">Kasus ' + (st.k + 1) + ' selesai</div><div class="besar" style="margin-top:6px">' + n.total + '</div><div class="bintang" style="font-size:28px">' + bintangTeks(b) + '</div><div class="rinci"><div><span>Nilai awal</span><b>100</b></div><div><span>Potongan tindakan</span><b>-' + n.denda + "</b></div><div><span>Lewat target (" + st.menit + " dari " + K.target + ' menit)</span><b>-' + n.telat + '</b></div><div><span>Dicek seperti pengunjung</span><b>+' + n.bonus + "</b></div></div>" +
+    '<div class="why"><b class="t">Apa yang terjadi</b>' + esc(K.pelajaran) + '</div><div class="why net"><b class="t">Di Netlify kalian</b>' + esc(K.netlify) + '</div><div class="why" style="background:#fff"><b class="t">Bahan diskusi</b><ol style="margin:4px 0 0;padding-left:20px">' + K.diskusi.map(function (d) { return "<li>" + esc(d) + "</li>"; }).join("") + "</ol></div>" +
+    '<div class="btns"><button class="btn alt" type="button" id="ul">Main ulang</button><button class="btn lime" type="button" id="lj">' + (akhir ? "Lihat rapor" : "Kasus berikutnya") + "</button></div>", true);
+  $("ul").onclick = function () { tutup(); G.main = mulaiKasus(st.k); buka = null; simpan(); layarKasus(); };
+  $("lj").onclick = function () { tutup(); if (akhir) rapor(); else { G.main = mulaiKasus(st.k + 1); buka = null; simpan(); layarKasus(); } };
+}
+function rapor() {
+  G.main = null; simpan(); $("logo").textContent = "Rapor";
+  var total = 0, baris = KASUS.map(function (K, i) { var r = G.hasil[i]; total += r ? r.total : 0; return { K: K, r: r }; });
+  var h = '<div class="k">Rapor Detektif Deploy</div><h2>' + total + " dari " + KASUS.length * 110 + "</h2>";
+  h += '<div class="card">' + baris.map(function (x, i) { return '<div style="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--rule);padding:6px 0"><span>' + (i + 1) + ". " + esc(x.K.judul) + '</span><b style="white-space:nowrap">' + (x.r ? x.r.total + " " + bintangTeks(x.r.bintang) : "-") + "</b></div>"; }).join("") + "</div>";
+  h += '<div class="why"><b class="t">Lima kebiasaan yang dibawa pulang</b><ol style="margin:4px 0 0;padding-left:20px"><li>Kalau situs belum berubah, lacak jalurnya bagian demi bagian. Jangan menebak.</li><li>Mengulang hal yang gagal jarang menolong. Baca pesan error-nya.</li><li>Simpan cadangan sebelum menimpa atau menghapus.</li><li>Tanpa error belum tentu benar. Periksa isinya.</li><li>Cek di jendela penyamaran sebelum bilang beres.</li></ol></div>';
+  h += '<div class="btns"><button class="btn" type="button" id="sl">Salin laporan</button><button class="btn alt" type="button" id="dp">Kembali ke daftar kasus</button></div>';
+  app.innerHTML = h; bar.innerHTML = "";
+  $("dp").onclick = depan;
+  $("sl").onclick = function () { salin("Rapor Detektif Deploy\nTotal: " + total + "/" + KASUS.length * 110 + "\n" + baris.map(function (x, i) { return (i + 1) + ". " + x.K.judul + ": " + (x.r ? x.r.total + " (" + x.r.menit + " menit, lapor salah " + x.r.salah + "x)" : "belum"); }).join("\n")); };
+  window.scrollTo(0, 0);
+}
+function lembar(isi, terkunci) {
+  layer.innerHTML = '<div class="modal" id="mdl"><div class="sheet">' + isi + "</div></div>";
+  if (!terkunci) $("mdl").onclick = function (e) { if (e.target.id === "mdl") tutup(); };
+  [].forEach.call(layer.querySelectorAll("[data-tutup]"), function (b) { b.onclick = tutup; });
+}
+function tutup() { layer.innerHTML = ""; }
+
+$("mnu").onclick = function () {
+  lembar('<h3>Menu</h3><div class="btns"><button class="btn alt" id="m1" type="button">Daftar kasus</button><button class="btn alt" id="m4" type="button">Export jawaban</button><button class="btn alt" id="m5" type="button">Import jawaban</button><button class="btn alt" id="m6" type="button">Mulai dari awal</button><button class="btn" id="m3" type="button">Tutup</button></div>');
+  $("m1").onclick = function () { tutup(); depan(); };
+  $("m3").onclick = tutup;
+  $("m4").onclick = function () { salin(JSON.stringify({ hasil: G.hasil, main: G.main })); };
+  $("m6").onclick = function () { tutup(); G = awal(); try { localStorage.removeItem(KUNCI); } catch (e) {} depan(); };
+  $("m5").onclick = function () {
+    lembar('<h3>Import jawaban</h3><textarea id="imt" style="width:100%;min-height:110px;border:2px solid var(--ink);border-radius:12px;padding:10px;font:13px var(--mono)" placeholder="Tempel teks hasil Export jawaban"></textarea><div class="btns"><button class="btn" id="imy" type="button">Pakai</button><button class="btn alt" type="button" data-tutup>Batal</button></div>');
+    $("imy").onclick = function () { var x = null; try { x = JSON.parse($("imt").value); } catch (e) {} if (!x || typeof x.hasil !== "object") { toast("Teksnya tidak bisa dibaca."); return; } G = { hasil: x.hasil, main: x.main || null }; tutup(); simpan(); if (G.main) layarKasus(); else depan(); };
+  };
+};
+
+G = awal(); var m = muat(); if (m && m.hasil) { G.hasil = m.hasil; G.main = m.main && KASUS[m.main.k] ? m.main : null; }
+if (G.main) layarKasus(); else depan();
+})();
+</script>
+</body>
+</html>
