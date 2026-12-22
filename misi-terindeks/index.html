@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Misi Terindeks: robots.txt, sitemap, Search Console, dan SEO</title>
+<meta name="claude:search" content="Permainan kelas berbahasa Indonesia tentang membuat website Netlify ditemukan Google dan asisten AI. Pemain menyusun robots.txt, membangun sitemap.xml, memverifikasi Google Search Console, memperbaiki laporan pengindeksan, lalu merapikan SEO halaman dan bersaing di hasil pencarian. Tampilan kartu tebal berwarna cerah dengan robot perayap yang bergerak.">
+<link rel="canonical" href="https://bertliussaza.me/lab/misi-terindeks/">
+<meta name="description" content="Permainan simulasi: buat website Netlify ditemukan Google dan AI. Susun robots.txt, sitemap.xml, verifikasi Search Console, perbaiki laporan pengindeksan, dan rapikan SEO halaman.">
+<style>
+:root{--ink:#121212;--ink2:#3d3a36;--mut:#6b665e;--paper:#f6f4ee;--card:#fff;--rule:#e3dfd4;
+--lime:#b9f45c;--pink:#ff86c8;--yellow:#ffd23f;--blue:#7aa2ff;--orange:#ff7a45;--purple:#c4a6ff;
+--good:#1f7a45;--bad:#b4232c;--r:18px;--sh:0 2px 0 rgba(18,18,18,.9);
+--font:"Inter","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;--display:"Archivo Black","Arial Black","Segoe UI Black",system-ui,sans-serif;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--font);-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);line-height:1.1;margin:0;letter-spacing:-.01em}
+p{margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+.bar{position:sticky;top:0;z-index:20;background:var(--ink);color:#fff}
+.bar .wrap{display:flex;align-items:center;gap:10px;min-height:56px;flex-wrap:wrap;padding-top:6px;padding-bottom:6px}
+.logo{font-family:var(--display);font-size:17px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.logo i{display:inline-block;width:22px;height:22px;border-radius:50%;background:var(--lime);box-shadow:inset -5px -5px 0 rgba(0,0,0,.18)}
+.steps{display:flex;gap:4px;margin-left:auto}
+.steps b{width:28px;height:8px;border-radius:9px;background:#3a3a3a}
+.steps b.on{background:var(--lime)}.steps b.now{background:var(--yellow)}
+.pts{font-weight:800;font-size:14px;white-space:nowrap}
+.bar .menu{background:transparent;border:2px solid #fff;color:#fff;border-radius:10px;min-height:36px;padding:0 12px;font-weight:700}
+@media (max-width:520px){.steps b{width:16px}.logo{font-size:15px}}
+main{padding:20px 0 80px}
+.head{display:flex;gap:14px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+.head .k{font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.head h2{font-size:clamp(26px,4vw,40px)}
+.head p{color:var(--ink2);max-width:64ch;margin-top:6px}
+.card{background:var(--card);border:2px solid var(--ink);border-radius:var(--r);box-shadow:var(--sh);padding:16px}
+.grid{display:grid;gap:16px}.g2{grid-template-columns:1.1fr 1fr}
+@media (max-width:900px){.g2{grid-template-columns:1fr}}
+.btn{border:2px solid var(--ink);background:var(--ink);color:#fff;border-radius:14px;min-height:48px;padding:0 18px;font-weight:800;box-shadow:var(--sh)}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.btn.alt{background:#fff;color:var(--ink)}.btn.lime{background:var(--lime);color:var(--ink)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+.btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.lesson{border:2px dashed var(--ink);background:transparent;border-radius:12px;min-height:44px;padding:0 14px;font-weight:700}
+.mut{color:var(--mut)}.small{font-size:14px}.tiny{font-size:12px}
+.ok{color:var(--good);font-weight:700}.no{color:var(--bad);font-weight:700}
+.note{background:#fff8dc;border:2px solid var(--ink);border-radius:14px;padding:12px 14px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;z-index:60;font-weight:700;max-width:92vw}
+code,.code{font-family:var(--mono);font-size:13px}
+/* start */
+.hero{padding:26px 0 8px}
+.hero h1{font-size:clamp(34px,6vw,60px)}
+.hero h1 span{background:var(--lime);padding:0 8px;border-radius:10px}
+.hero p{font-size:18px;max-width:62ch;margin-top:12px;color:var(--ink2)}
+.robots{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.bot{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--ink);border-radius:999px;padding:4px 10px 4px 4px;background:#fff;font-weight:800;font-size:13px}
+.bot i{width:22px;height:22px;border-radius:50%;border:2px solid var(--ink);display:inline-block}
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:16px}
+.lv{border:2px solid var(--ink);border-radius:var(--r);background:#fff;padding:14px;box-shadow:var(--sh)}
+.lv b{font-family:var(--display);font-size:18px;display:block}
+/* robots editor */
+.editor{background:#16181d;color:#e9f0e6;border-radius:14px;border:2px solid var(--ink);padding:8px;font:13px/1.5 var(--mono);min-height:220px}
+.ln{display:grid;grid-template-columns:22px 1fr auto;gap:6px;align-items:center;border-radius:8px;padding:2px 4px}
+.ln:hover{background:#23262d}
+.ln .n{color:#6b7280;text-align:right;font-size:11px}
+.ln .t{white-space:pre-wrap;word-break:break-all}
+.ln .t .ua{color:#ffd23f}.ln .t .al{color:#b9f45c}.ln .t .di{color:#ff86c8}.ln .t .sm{color:#7aa2ff}
+.ln .x{display:flex;gap:2px}
+.ln .x button{background:#2b2f37;border:0;color:#fff;border-radius:7px;min-width:32px;min-height:32px;font-size:13px}
+.ln.empty{min-height:16px}
+.palette{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.palette button{border:2px solid var(--ink);border-radius:10px;background:#fff;font:700 12px/1.2 var(--mono);padding:8px 9px;min-height:40px;box-shadow:var(--sh)}
+.palette .h{width:100%;font-weight:800;font-size:12px;color:var(--mut);margin-top:6px}
+.wishes{display:flex;flex-direction:column;gap:8px}
+.wish{border:2px solid var(--ink);border-radius:12px;padding:9px 11px;background:#fff;font-size:14px;display:flex;gap:8px}
+.wish.ok2{background:#eaffd6}.wish.no2{background:#ffe3e3}
+.matrix{overflow-x:auto;border:2px solid var(--ink);border-radius:14px;background:#fff}
+.matrix table{border-collapse:collapse;width:100%;font-size:12px}
+.matrix th,.matrix td{border-bottom:1px solid var(--rule);padding:5px 6px;text-align:center;white-space:nowrap}
+.matrix th:first-child,.matrix td:first-child{text-align:left;position:sticky;left:0;background:#fff;font-weight:800}
+.cell{display:inline-block;width:26px;height:22px;border-radius:6px;line-height:22px;font-weight:800;opacity:0;transform:scale(.5);transition:all .2s}
+.cell.on{opacity:1;transform:none}
+.cell.y{background:#dff6c8}.cell.n{background:#ffd9d9}.cell.wrong{outline:3px solid var(--bad)}
+/* crawl map */
+.mapbox{position:relative;border:2px solid var(--ink);border-radius:var(--r);background:radial-gradient(circle,#e9e6dc 1px,transparent 1.2px) 0 0/18px 18px,#fff;min-height:420px;overflow:hidden}
+.mapbox svg{position:absolute;inset:0;width:100%;height:100%}
+.node{position:absolute;transform:translate(-50%,-50%);border:2px solid var(--ink);border-radius:12px;background:#fff;padding:5px 8px;font:700 11px/1.2 var(--mono);text-align:center;max-width:31%;transition:background .3s}
+.node.found{background:#fff5c2}.node.crawled{background:var(--lime)}.node.junk{background:#ffd9d9}.node.orphan{border-style:dashed}
+.crawler{position:absolute;width:30px;height:30px;transform:translate(-50%,-50%);transition:left .45s ease,top .45s ease;z-index:3;pointer-events:none}
+.toggle{display:flex;align-items:center;gap:10px;border:2px solid var(--ink);border-radius:12px;padding:8px 10px;background:#fff;font-size:14px}
+.toggle input{width:22px;height:22px;accent-color:var(--ink)}
+.toggle code{font-weight:700}
+.tag{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;border:1.5px solid var(--ink);background:#fff}
+.daylog{white-space:pre-wrap;font:12px/1.5 var(--mono);background:#fbfaf6;border:2px solid var(--ink);border-radius:12px;padding:8px 10px;max-height:180px;overflow:auto}
+/* GSC */
+.gsc{border:2px solid var(--ink);border-radius:var(--r);background:#fff;overflow:hidden}
+.gsc .top{background:#fff;border-bottom:1px solid var(--rule);padding:10px 14px;display:flex;align-items:center;gap:10px;font-weight:700}
+.gsc .top i{width:20px;height:20px;border-radius:5px;background:conic-gradient(#4285f4 0 25%,#34a853 0 50%,#fbbc05 0 75%,#ea4335 0)}
+.gsc .body{padding:14px}
+.choice{display:flex;flex-direction:column;gap:8px}
+.choice button{border:2px solid var(--ink);border-radius:12px;background:#fff;padding:10px 12px;text-align:left;font-size:14px;min-height:48px}
+.choice button.on{background:var(--yellow)}
+.choice button.bad{background:#ffe3e3}.choice button.good{background:#eaffd6}
+.issue{border:2px solid var(--ink);border-radius:14px;background:#fff;padding:12px;display:flex;flex-direction:column;gap:8px}
+.issue .st{font-size:13px;font-weight:800;border-radius:8px;padding:4px 8px;background:#f1f3f4;display:inline-block}
+.issue .fx{display:flex;flex-wrap:wrap;gap:6px}
+.issue .fx button{border:2px solid var(--ink);border-radius:10px;background:#fff;padding:6px 9px;font-size:13px;min-height:40px}
+.issue .fx button.on{background:var(--ink);color:#fff}
+.issue.done-ok{background:#eaffd6}.issue.done-no{background:#ffe3e3}
+.req{border:2px solid var(--ink);border-radius:10px;background:#dbe7ff;padding:6px 10px;font-size:13px;font-weight:800;min-height:40px}
+.req.on{background:var(--blue)}
+/* SEO */
+.field{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.field>label{font-weight:800}
+textarea,input[type=text]{width:100%;border:2px solid var(--ink);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;background:#fff}
+textarea{min-height:84px;resize:vertical}
+.checks{display:flex;flex-direction:column;gap:2px;font-size:13px;margin-top:4px}
+.serp{border:1.5px solid var(--rule);border-radius:12px;padding:12px;background:#fff;font-family:Arial,sans-serif}
+.serp .u{font-size:12px;color:#202124}.serp .h{color:#1a0dab;font-size:18px;margin:2px 0}.serp .d{font-size:13px;color:#4d5156}
+.aibox{border:2px solid var(--ink);border-radius:12px;padding:12px;background:linear-gradient(135deg,#efe7ff,#e3f3ff);margin-top:10px;font-size:14px}
+.race{display:flex;flex-direction:column;gap:12px}
+.q{border:2px solid var(--ink);border-radius:14px;background:#fff;padding:10px 12px}
+.q .rk{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.q .r{display:grid;grid-template-columns:34px 1fr;gap:6px;font-size:13px;align-items:center;border-radius:8px;padding:3px 6px;transition:all .4s}
+.q .r.me{background:var(--lime);font-weight:800}
+.q .r b{font-family:var(--mono)}
+.result{border:3px solid var(--ink);border-radius:var(--r);background:#fff;box-shadow:0 4px 0 var(--ink);padding:18px;margin-top:18px;animation:pop .35s ease}
+@keyframes pop{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.result .big{font-family:var(--display);font-size:42px}
+.result ul{margin:8px 0 0;padding-left:20px}
+.disc{background:var(--lime);border:2px solid var(--ink);border-radius:14px;padding:14px;margin-top:14px}
+.disc h4{margin:0 0 6px}
+.timer{font-family:var(--mono);font-weight:800;font-size:18px}
+.modal{position:fixed;inset:0;background:rgba(18,18,18,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.sheet{background:#fff;border:3px solid var(--ink);border-radius:22px;max-width:720px;width:100%;max-height:88vh;overflow:auto;padding:20px;animation:pop .3s}
+.sheet h3{font-size:22px;margin-bottom:10px}
+.sheet ul,.sheet ol{padding-left:20px}.sheet li{margin:6px 0}
+pre.kit{white-space:pre-wrap;background:#fbfaf6;border:2px solid var(--ink);border-radius:14px;padding:12px;font:12.5px/1.55 var(--mono);max-height:440px;overflow:auto;word-break:break-word}
+.bars{display:flex;flex-direction:column;gap:8px}
+.bars .row{display:grid;grid-template-columns:150px 1fr 56px;gap:10px;align-items:center;font-weight:700;font-size:14px}
+.bars .m{height:14px;border:2px solid var(--ink);border-radius:9px;overflow:hidden;background:#fff}
+.bars .m i{display:block;height:100%;background:var(--lime)}
+@media (max-width:520px){.bars .row{grid-template-columns:110px 1fr 48px}}
+</style>
+</head>
+<body>
+<div class="bar"><div class="wrap" id="bar"><div class="logo"><i></i>Misi Terindeks</div></div></div>
+<main><div class="wrap" id="app"><p style="padding:30px 0">Memuat permainan…</p></div></main>
+<div id="layer"></div>
+
+<script>
+/* ==TERINDEKS-ENGINE== */
+/* Aturan permainan, tanpa halaman, supaya bisa diuji di Node (tests.js). */
+var SITUS = "https://rotiberkahbunda.netlify.app";
+
+/* Halaman situs latihan. tipe: ok = halaman publik yang harus terindeks,
+   pribadi = jangan dirayapi, noindex/404/alih = bukan untuk sitemap. */
+var HAL = [
+  { p: "/", nama: "Beranda", tipe: "ok", x: 50, y: 14, link: ["/menu.html", "/tentang.html", "/kontak.html", "/index.html"] },
+  { p: "/menu.html", nama: "Menu & Harga", tipe: "ok", x: 22, y: 38, link: ["/", "/roti-sobek.html", "/roti-pisang-coklat.html", "/promo-lebaran-2025.html"] },
+  { p: "/roti-sobek.html", nama: "Roti Sobek", tipe: "ok", x: 13, y: 60, link: ["/menu.html"] },
+  { p: "/roti-pisang-coklat.html", nama: "Roti Pisang Coklat", tipe: "ok", x: 33, y: 74, link: ["/menu.html"] },
+  { p: "/tentang.html", nama: "Tentang", tipe: "ok", x: 56, y: 40, link: ["/"] },
+  { p: "/kontak.html", nama: "Kontak", tipe: "ok", x: 82, y: 38, link: ["/"] },
+  { p: "/pesan-snack-box.html", nama: "Pesan Snack Box", tipe: "ok", x: 84, y: 64, link: ["/kontak.html"] },
+  { p: "/index.html", nama: "index.html (ganda)", tipe: "alih", x: 74, y: 14, link: [] },
+  { p: "/promo-lebaran-2025.html", nama: "Promo 2025 (dihapus)", tipe: "404", x: 14, y: 91, link: [] },
+  { p: "/test.html", nama: "test.html", tipe: "noindex", x: 52, y: 91, link: [] },
+  { p: "/draf/menu-baru.html", nama: "draf/menu-baru", tipe: "pribadi", x: 80, y: 88, link: [] }
+];
+function hal(p) { return HAL.filter(function (h) { return h.p === p; })[0]; }
+var PENTING = HAL.filter(function (h) { return h.tipe === "ok"; }).map(function (h) { return h.p; });
+
+/* ---- robots.txt ---- */
+var BOT = [
+  { id: "Googlebot", jenis: "cari", ket: "Google Search dan AI Overviews" },
+  { id: "OAI-SearchBot", jenis: "cari", ket: "pencarian ChatGPT" },
+  { id: "Claude-SearchBot", jenis: "cari", ket: "pencarian Claude" },
+  { id: "PerplexityBot", jenis: "cari", ket: "jawaban Perplexity" },
+  { id: "GPTBot", jenis: "latih", ket: "melatih model OpenAI" },
+  { id: "ClaudeBot", jenis: "latih", ket: "melatih model Anthropic" },
+  { id: "Google-Extended", jenis: "latih", ket: "melatih Gemini, tidak memengaruhi Google Search" }
+];
+var CEK_URL = ["/", "/menu.html", "/roti-sobek.html", "/pesan-snack-box.html", "/draf/menu-baru.html", "/tugas/tugas-1.html"];
+var ROBOTS_AWAL = "User-agent: *\nDisallow: /\n\nUser-agent: Googlebot\nDisallow: /menu";
+
+function parseRobots(teks) {
+  var grup = [], cur = null, adaAturan = false, peta = [];
+  String(teks || "").split(/\r?\n/).forEach(function (baris) {
+    var l = baris.replace(/#.*/, "").trim(); if (!l) return;
+    var m = l.match(/^([A-Za-z-]+)\s*:\s*(.*)$/); if (!m) return;
+    var k = m[1].toLowerCase(), v = m[2].trim();
+    if (k === "user-agent") { if (!cur || adaAturan) { cur = { agen: [], aturan: [] }; grup.push(cur); adaAturan = false; } cur.agen.push(v.toLowerCase()); }
+    else if (k === "allow" || k === "disallow") { if (!cur) return; adaAturan = true; cur.aturan.push({ izin: k === "allow", path: v }); }
+    else if (k === "sitemap") peta.push(v);
+  });
+  return { grup: grup, sitemap: peta };
+}
+function cocokPath(pola, path) {
+  if (pola === "") return -1;
+  var akhir = /\$$/.test(pola), p = akhir ? pola.slice(0, -1) : pola;
+  var re = "^" + p.replace(/[.+?^{}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + (akhir ? "$" : "");
+  return new RegExp(re).test(path) ? pola.length : -1;
+}
+function boleh(r, bot, path) {
+  var b = bot.toLowerCase(), cocok = r.grup.filter(function (g) { return g.agen.indexOf(b) >= 0; });
+  if (!cocok.length) cocok = r.grup.filter(function (g) { return g.agen.indexOf("*") >= 0; });
+  var terbaik = -1, izin = true;
+  cocok.forEach(function (g) { g.aturan.forEach(function (a) {
+    var n = cocokPath(a.path, path);
+    if (n > terbaik || (n === terbaik && n >= 0 && a.izin)) { terbaik = n; izin = a.izin; }
+  }); });
+  return terbaik < 0 ? true : izin;
+}
+/* Keinginan Bunda untuk robots.txt */
+function cekKeinginan(teks) {
+  var r = parseRobots(teks), publik = ["/", "/menu.html", "/roti-sobek.html", "/pesan-snack-box.html"], priv = ["/draf/menu-baru.html", "/tugas/tugas-1.html"];
+  var w1 = BOT.filter(function (b) { return b.jenis === "cari"; }).every(function (b) { return publik.every(function (p) { return boleh(r, b.id, p); }); });
+  var w2 = BOT.every(function (b) { return priv.every(function (p) { return !boleh(r, b.id, p); }); });
+  var w3 = BOT.filter(function (b) { return b.jenis === "latih"; }).every(function (b) { return publik.concat(priv).every(function (p) { return !boleh(r, b.id, p); }); });
+  var w4 = r.sitemap.some(function (s) { return s === SITUS + "/sitemap.xml"; });
+  return { cari: w1, pribadi: w2, latih: w3, peta: w4, jumlah: [w1, w2, w3, w4].filter(Boolean).length };
+}
+function matriks(teks) {
+  var r = parseRobots(teks);
+  return BOT.map(function (b) { return CEK_URL.map(function (p) { return boleh(r, b.id, p); }); });
+}
+function harap(bi, pi) { var b = BOT[bi], p = CEK_URL[pi], priv = p.indexOf("/draf/") === 0 || p.indexOf("/tugas/") === 0; return b.jenis === "latih" ? false : !priv; }
+function nilaiRobots(teks, percobaan) {
+  var k = cekKeinginan(teks), baris = String(teks).split("\n").filter(function (l) { return l.trim(); }).length;
+  var poin = k.jumlah * 5 + (k.jumlah === 4 ? Math.max(0, 5 - Math.max(0, percobaan - 1) * 2) : 0);
+  if (k.jumlah === 4 && baris > 14) poin -= 1;
+  return { poin: Math.max(0, Math.min(25, poin)), k: k, baris: baris };
+}
+
+/* ---- sitemap dan perayapan ---- */
+var PERBAIKAN_TAUTAN = [
+  { id: "t1", teks: "Tambahkan tautan dari Beranda ke Pesan Snack Box", dari: "/", ke: "/pesan-snack-box.html", tambah: true, baik: true },
+  { id: "t2", teks: "Hapus tautan rusak di Menu ke promo-lebaran-2025.html", dari: "/menu.html", ke: "/promo-lebaran-2025.html", tambah: false, baik: true },
+  { id: "t3", teks: "Ganti tautan Beranda ke /index.html menjadi ke /", dari: "/", ke: "/index.html", tambah: false, baik: true }
+];
+function tautan(fix) {
+  var t = {};
+  HAL.forEach(function (h) { t[h.p] = h.link.slice(); });
+  (fix || []).forEach(function (id) {
+    var f = PERBAIKAN_TAUTAN.filter(function (x) { return x.id === id; })[0]; if (!f) return;
+    if (f.tambah) { if (t[f.dari].indexOf(f.ke) < 0) t[f.dari].push(f.ke); }
+    else t[f.dari] = t[f.dari].filter(function (k) { return k !== f.ke; });
+  });
+  return t;
+}
+/* Robot Google datang setiap hari dan membaca paling banyak `jatah` alamat. */
+function rayap(peta, fix, hari, jatah, izinkan) {
+  izinkan = izinkan || function () { return true; };
+  var t = tautan(fix), antre = [], dikenal = {}, dibaca = {}, log = [], sampah = 0, selesai = null;
+  function kenal(p, dari) { if (dikenal[p]) return; dikenal[p] = dari; antre.push(p); }
+  kenal("/", "awal");
+  (peta || []).forEach(function (p) { kenal(p, "sitemap"); });
+  for (var d = 1; d <= hari; d++) {
+    var hariIni = [];
+    for (var n = 0; n < jatah && antre.length; n++) {
+      var p = antre.shift(), h = hal(p);
+      if (!izinkan(p)) { hariIni.push({ p: p, hasil: "diblokir" }); sampah++; continue; }
+      dibaca[p] = true;
+      var hasil = !h ? "404" : h.tipe === "ok" ? "ok" : h.tipe;
+      if (hasil !== "ok") sampah++;
+      if (h && hasil !== "404") (t[p] || []).forEach(function (k) { kenal(k, p); });
+      if (h && h.tipe === "alih") kenal("/", p);
+      hariIni.push({ p: p, hasil: hasil });
+    }
+    log.push(hariIni);
+    if (selesai === null && PENTING.every(function (p) { return dibaca[p]; })) selesai = d;
+  }
+  return { log: log, dibaca: dibaca, dikenal: dikenal, sampah: sampah, selesai: selesai, terbaca: PENTING.filter(function (p) { return dibaca[p]; }).length };
+}
+function nilaiPeta(peta, fix, izin) {
+  var benar = PENTING.filter(function (p) { return peta.indexOf(p) >= 0; }).length;
+  var salah = peta.filter(function (p) { return PENTING.indexOf(p) < 0; }).length;
+  var f = (fix || []).filter(function (id) { return PERBAIKAN_TAUTAN.some(function (x) { return x.id === id && x.baik; }); }).length;
+  var sim = rayap(peta, fix, 5, 3, izin);
+  var poin = Math.round(benar / PENTING.length * 10) - salah * 2 + f * 2 + (sim.selesai ? Math.max(0, 6 - sim.selesai) * 3 : 0) - Math.min(4, Math.max(0, sim.sampah - 1));
+  return { poin: Math.max(0, Math.min(25, poin)), benar: benar, salah: salah, fix: f, sim: sim };
+}
+function sitemapXML(base, paths, tanggal) {
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    paths.map(function (p) { return "  <url>\n    <loc>" + base + p + "</loc>\n    <lastmod>" + tanggal + "</lastmod>\n  </url>"; }).join("\n") + "\n</urlset>";
+}
+
+/* ---- Search Console ---- */
+var GSC = {
+  properti: [
+    { id: "domain", teks: "Domain: rotiberkahbunda.netlify.app", benar: false, alasan: "Properti Domain perlu menambah catatan DNS. Alamat netlify.app milik Netlify, jadi kalian tidak bisa mengubah DNS-nya." },
+    { id: "http", teks: "Awalan URL: http://rotiberkahbunda.netlify.app", benar: false, alasan: "Netlify memakai https. Awalan URL harus persis sama dengan alamat situs, termasuk https." },
+    { id: "https", teks: "Awalan URL: https://rotiberkahbunda.netlify.app/", benar: true, alasan: "Tepat. Awalan URL dengan https, persis seperti alamat situs." },
+    { id: "www", teks: "Awalan URL: https://www.rotiberkahbunda.netlify.app/", benar: false, alasan: "Tidak ada www di alamat netlify.app." }
+  ],
+  cara: [
+    { id: "file", teks: "File HTML: unggah google1a2b3c.html ke folder utama situs, lalu deploy ulang", benar: true, alasan: "Bisa. File itu harus ada di folder yang di-deploy ke Netlify, di samping index.html." },
+    { id: "meta", teks: "Tag HTML: tempel <meta name=\"google-site-verification\"> di <head> index.html", benar: true, alasan: "Bisa. Tag harus di dalam <head> halaman beranda, lalu situs di-deploy ulang." },
+    { id: "dns", teks: "Penyedia nama domain (DNS)", benar: false, alasan: "Tidak bisa: kalian tidak memegang DNS netlify.app." },
+    { id: "ga", teks: "Google Analytics", benar: false, alasan: "Hanya bisa kalau situs sudah memasang Google Analytics dengan akun yang sama. Situs ini belum." }
+  ],
+  peta: [
+    { id: "a", teks: "sitemap.xml", benar: true, alasan: "Tepat. Search Console sudah tahu alamat situsnya, jadi cukup tulis nama file." },
+    { id: "b", teks: "sitemap.html", benar: false, alasan: "Peta situs untuk Google ditulis dalam XML, bukan halaman HTML." },
+    { id: "c", teks: "robots.txt", benar: false, alasan: "robots.txt bukan peta situs. Isinya hanya menunjuk ke alamat sitemap." }
+  ],
+  masalah: [
+    { p: "/test.html", status: "Dikecualikan oleh tag 'noindex'", benar: "biarkan", ket: "Halaman uji memang tidak perlu muncul di Google. Status ini benar." },
+    { p: "/promo-lebaran-2025.html", status: "Tidak ditemukan (404)", benar: "biarkan", ket: "Halaman ini sudah dihapus dengan sengaja. 404 wajar, asal tidak ada tautan yang masih menuju ke sana." },
+    { p: "/index.html", status: "Halaman dengan pengalihan", benar: "biarkan", ket: "Netlify mengalihkan /index.html ke /. Halaman tujuannya yang diindeks. Pastikan saja tidak ada di sitemap." },
+    { p: "/tentang.html", status: "Dikecualikan oleh tag 'noindex'", benar: "noindex", ket: "Ini salah: tag <meta name=\"robots\" content=\"noindex\"> ikut tersalin dari template. Hapus tag itu, deploy ulang, lalu minta pengindeksan." },
+    { p: "/pesan-snack-box.html", status: "Ditemukan - saat ini tidak diindeks", benar: "tautan", ket: "Google tahu halamannya dari sitemap tetapi belum menganggapnya penting. Beri tautan dari halaman lain, lalu minta pengindeksan." },
+    { p: "/roti-pisang-coklat.html", status: "Di-crawl - saat ini tidak diindeks", benar: "isi", ket: "Isinya hanya dua kalimat dan fotonya sama dengan roti sobek. Tambahkan deskripsi, harga, dan foto sendiri." }
+  ],
+  aksi: [
+    { id: "biarkan", teks: "Biarkan, sudah benar" },
+    { id: "noindex", teks: "Hapus tag noindex" },
+    { id: "tautan", teks: "Tambah tautan internal" },
+    { id: "isi", teks: "Perkaya isi halaman" },
+    { id: "robots", teks: "Ubah robots.txt" }
+  ],
+  minta: 2
+};
+function nilaiGSC(s) {
+  var p = 0;
+  if (s.properti === "https") p += 3;
+  if (s.cara === "file" || s.cara === "meta") p += 3;
+  if (s.peta === "a") p += 3;
+  var tepat = GSC.masalah.filter(function (m) { return s.aksi[m.p] === m.benar; }).length;
+  p += tepat * 2;
+  var target = ["/tentang.html", "/pesan-snack-box.html"], m2 = (s.minta || []);
+  p += m2.filter(function (x) { return target.indexOf(x) >= 0; }).length * 2;
+  if (m2.some(function (x) { return ["/test.html", "/promo-lebaran-2025.html", "/index.html"].indexOf(x) >= 0; })) p -= 2;
+  p -= Math.min(4, s.salahLangkah || 0);
+  return { poin: Math.max(0, Math.min(25, p)), tepat: tepat };
+}
+
+/* ---- SEO halaman dan AI ---- */
+var LARANGAN = ["terenak", "terbaik", "paling", "dijamin", "nomor 1", "100%"];
+function cekJudul(t) {
+  t = (t || "").trim(); var low = t.toLowerCase();
+  return { kata: low.indexOf("roti sobek") >= 0, kota: low.indexOf("palembang") >= 0, merek: low.indexOf("berkah bunda") >= 0, panjang: t.length >= 25 && t.length <= 60, jujur: !LARANGAN.some(function (w) { return low.indexOf(w) >= 0; }), n: t.length };
+}
+function cekPembuka(t) {
+  t = (t || "").trim(); var low = t.toLowerCase(), kata = t ? t.split(/\s+/).length : 0;
+  return { kata: low.indexOf("roti sobek") >= 0, angka: /rp ?\d|\d+\.\d{3}|\d+ ?ribu/i.test(t), tempat: low.indexOf("palembang") >= 0, pesan: /whatsapp|wa |pesan|order/i.test(t), panjang: kata >= 20 && kata <= 70, jujur: !LARANGAN.some(function (w) { return low.indexOf(w) >= 0; }), n: kata };
+}
+function cekAlt(t) { t = (t || "").trim().toLowerCase(); return t.length >= 10 && t.indexOf("roti") >= 0 && !/^(gambar|foto|image|img)\b/.test(t) && !/\.(jpg|png|webp)/.test(t); }
+var SKEMA = ["nama", "alamat", "jam", "telepon", "harga"];
+function nilaiSEO(s) {
+  var j = cekJudul(s.judul), b = cekPembuka(s.pembuka), alt = cekAlt(s.alt);
+  var jl = ["kata", "kota", "merek", "panjang", "jujur"].filter(function (k) { return j[k]; }).length;
+  var bl = ["kata", "angka", "tempat", "pesan", "panjang", "jujur"].filter(function (k) { return b[k]; }).length;
+  var sk = SKEMA.filter(function (k) { return s.skema && s.skema[k]; }).length;
+  var h1 = (s.h1 || "").toLowerCase().indexOf("roti sobek") >= 0;
+  return { j: j, b: b, alt: alt, jl: jl, bl: bl, sk: sk, h1: h1, mutu: jl + bl + (alt ? 2 : 0) + sk + (h1 ? 2 : 0) }; // maks 5+6+2+5+2 = 20
+}
+/* Peringkat bulan depan. rantai: hasil tahap sebelumnya. */
+function peringkat(seo, rantai) {
+  var g = rantai.googleBolehMenu && rantai.menuTerbaca, ai = rantai.aiBoleh;
+  var jujur = seo.j.jujur && seo.b.jujur;
+  var merek = !g ? null : (seo.j.merek ? 1 : 2);
+  var produk = !g ? null : Math.max(1, Math.round(14 - seo.mutu * 0.6 - (rantai.pesanTerindeks ? 1 : 0) + (jujur ? 0 : 3)));
+  var umum = !g ? null : 40 + Math.max(0, 20 - seo.mutu);
+  var dikutip = !!(ai && g && seo.bl >= 5 && seo.sk >= 3);
+  return { merek: merek, produk: produk, umum: umum, ai: dikutip };
+}
+function poinSEO(seo, pr) {
+  var p = Math.round(seo.mutu / 20 * 15);
+  if (pr.merek === 1) p += 3; if (pr.produk && pr.produk <= 10) p += 3; if (pr.produk && pr.produk <= 3) p += 1; if (pr.ai) p += 3;
+  return Math.max(0, Math.min(25, p));
+}
+function nilaiAkhir(poin) {
+  var t = ["robots", "peta", "gsc", "seo"].reduce(function (a, k) { return a + (poin[k] || 0); }, 0);
+  return { total: t, huruf: t >= 85 ? "A" : t >= 75 ? "B" : t >= 60 ? "C" : "D" };
+}
+/* Bekal untuk situs tim sendiri */
+function bersihURL(u) {
+  u = String(u || "").trim().replace(/\s+/g, ""); if (!u) return "";
+  if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+  return u.replace(/^http:\/\//i, "https://").replace(/\/+$/, "");
+}
+function robotsUntuk(url, latih) {
+  var t = "User-agent: *\nAllow: /\n";
+  if (latih) t += "\nUser-agent: GPTBot\nUser-agent: ClaudeBot\nUser-agent: Google-Extended\nDisallow: /\n";
+  return t + "\nSitemap: " + url + "/sitemap.xml\n";
+}
+/* ==END-TERINDEKS-ENGINE== */
+</script>
+
+<script>
+(function () {
+"use strict";
+var KUNCI = "misi-terindeks-v1";
+var app = document.getElementById("app"), bar = document.getElementById("bar"), layer = document.getElementById("layer");
+var S = null;
+
+function baru(nama) {
+  return {
+    nama: nama || "", tahap: 0, poin: {}, hasil: {},
+    robots: { teks: ROBOTS_AWAL, coba: 0, kunci: false },
+    peta: { pilih: [], fix: [], kunci: false },
+    gsc: { langkah: 1, properti: null, cara: null, peta: null, aksi: {}, minta: [], salahLangkah: 0, kunci: false },
+    seo: { judul: "Roti Sobek | Home", h1: "Selamat Datang", pembuka: "Di era digital saat ini, roti menjadi makanan favorit semua orang. Kami menjual roti yang paling enak.", alt: "IMG_2034.jpg", skema: {}, kunci: false },
+    bekal: { url: "", usaha: "", kata: "", latih: true }
+  };
+}
+function simpan() { try { localStorage.setItem(KUNCI, JSON.stringify(S)); } catch (e) {} }
+function muat() { try { var x = JSON.parse(localStorage.getItem(KUNCI)); return x && typeof x.tahap === "number" ? x : null; } catch (e) { return null; } }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function $(id) { return document.getElementById(id); }
+function toast(t) { var d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2600); }
+function total() { return nilaiAkhir(S.poin).total; }
+var BOTWARNA = { "Googlebot": "#7aa2ff", "OAI-SearchBot": "#b9f45c", "Claude-SearchBot": "#ff7a45", "PerplexityBot": "#c4a6ff", "GPTBot": "#9aa0a6", "ClaudeBot": "#c9a27a", "Google-Extended": "#ffd23f" };
+
+function gambarBar() {
+  var h = '<div class="logo"><i></i>Misi Terindeks</div>';
+  if (S && S.tahap > 0) {
+    h += '<div class="steps" aria-label="Tahap ' + Math.min(S.tahap, 4) + ' dari 4">';
+    for (var i = 1; i <= 4; i++) h += "<b class='" + (i < S.tahap ? "on" : i === S.tahap ? "now" : "") + "'></b>";
+    h += '</div><span class="pts">' + total() + ' poin</span><button class="menu" id="mnu" type="button">Menu</button>';
+  }
+  bar.innerHTML = h;
+  if ($("mnu")) $("mnu").onclick = menu;
+}
+function modal(html) { layer.innerHTML = '<div class="modal" id="mdl"><div class="sheet" role="dialog" aria-modal="true">' + html + "</div></div>"; $("mdl").onclick = function (e) { if (e.target.id === "mdl") tutup(); }; }
+function tutup() { layer.innerHTML = ""; }
+function menu() {
+  modal('<h3>Menu</h3><div class="btns"><button class="btn alt" id="mh">Cara bermain</button><button class="btn alt" id="me">Export jawaban</button><button class="btn alt" id="mi">Import jawaban</button><button class="btn alt" id="mb">Mulai baru</button><button class="btn" id="mc">Tutup</button></div>');
+  $("mh").onclick = function () { tutup(); cara(); };
+  $("me").onclick = function () { tutup(); ekspor(); };
+  $("mi").onclick = function () { tutup(); impor(); };
+  $("mb").onclick = function () { tutup(); S = null; try { localStorage.removeItem(KUNCI); } catch (e) {} mulai(); };
+  $("mc").onclick = tutup;
+}
+function salin(teks, ta) {
+  var ok = function () { toast("Teks disalin."); };
+  var cad = function () { if (ta) { ta.focus(); ta.select(); try { document.execCommand("copy"); ok(); return; } catch (e) {} } toast("Tekan lama teksnya untuk menyalin."); };
+  try { if (navigator.clipboard) navigator.clipboard.writeText(teks).then(ok, cad); else cad(); } catch (e) { cad(); }
+}
+function ekspor() {
+  var t = JSON.stringify(S);
+  modal('<h3>Export jawaban</h3><p class="small">Salin teks ini. Untuk melanjutkan di HP lain, buka Menu, pilih Import jawaban, lalu tempel.</p><textarea id="ekt" readonly style="min-height:130px;font:12px/1.4 var(--mono)">' + esc(t) + '</textarea><div class="btns" style="margin-top:10px"><button class="btn" id="eks">Copy semua teks</button><button class="btn alt" id="ekx">Tutup</button></div>');
+  $("eks").onclick = function () { salin(t, $("ekt")); }; $("ekx").onclick = tutup;
+}
+function impor() {
+  modal('<h3>Import jawaban</h3><p class="small">Tempel teks hasil Export jawaban.</p><textarea id="imt" style="min-height:130px;font:12px/1.4 var(--mono)"></textarea><div class="btns" style="margin-top:10px"><button class="btn" id="imy">Pakai jawaban ini</button><button class="btn alt" id="imx">Batal</button></div>');
+  $("imy").onclick = function () { var x = null; try { x = JSON.parse($("imt").value); } catch (e) {} if (!x || typeof x.tahap !== "number") { toast("Teksnya tidak bisa dibaca. Salin ulang dari Export jawaban."); return; } S = x; simpan(); tutup(); gambar(); };
+  $("imx").onclick = tutup;
+}
+function cara() {
+  modal('<h3>Cara bermain</h3><p>Bunda punya toko roti, <b>Roti Berkah Bunda</b>, dan baru saja menerbitkan websitenya di Netlify: <code>rotiberkahbunda.netlify.app</code>. Sudah seminggu, tetapi Google belum menemukannya. Kalian tim web yang membantu.</p>' +
+    '<ol><li><b>Pintu robot.</b> Susun robots.txt. Robot pencari dan robot AI mengetuk pintu, kalian lihat siapa yang boleh masuk.</li>' +
+    '<li><b>Peta situs.</b> Pilih alamat untuk sitemap.xml dan rapikan tautan. Robot Google merayap lima hari.</li>' +
+    '<li><b>Search Console.</b> Verifikasi situs, kirim sitemap, lalu perbaiki laporan pengindeksan.</li>' +
+    '<li><b>SEO dan AI.</b> Rapikan judul, H1, pembuka, alt gambar, dan data terstruktur. Lalu lihat peringkat sebulan kemudian.</li></ol>' +
+    '<p>Hasil setiap tahap terbawa ke tahap berikutnya. Kalau robot AI terblokir di tahap 1, jawaban AI di tahap 4 tidak akan mengutip situs kalian. Di akhir, kalian mendapat file robots.txt, sitemap.xml, dan kode &lt;head&gt; untuk situs Netlify tim sendiri.</p>' +
+    '<p class="small mut">Angka peringkat adalah simulasi untuk latihan.</p><div class="btns" style="margin-top:12px"><button class="btn" id="cx">Mengerti</button></div>');
+  $("cx").onclick = tutup;
+}
+var PELAJARAN = {
+  1: ["robots.txt adalah file teks di folder utama situs (di samping index.html). Robot membacanya sebelum membaca halaman lain.", "Setiap robot hanya mengikuti kelompok User-agent yang paling cocok dengan namanya. Kalau ada kelompok Googlebot, Googlebot mengabaikan kelompok *.", "Dalam satu kelompok, aturan dengan jalur terpanjang yang menang. Kalau sama panjang, Allow yang menang.", "robots.txt mengatur siapa boleh membaca, bukan rahasia. Halaman yang benar-benar pribadi jangan ditaruh di situs publik.", "Robot AI ada dua jenis: robot pencari (OAI-SearchBot, Claude-SearchBot, PerplexityBot) yang membuat situs bisa dikutip, dan robot pelatihan (GPTBot, ClaudeBot, Google-Extended). Memblokir robot pelatihan tidak membuat situs hilang dari Google Search."],
+  2: ["sitemap.xml adalah daftar alamat yang ingin kalian indeks. Di Netlify, file ini kalian tulis sendiri dan taruh di folder utama.", "Isi sitemap hanya halaman yang menjawab 200, tidak noindex, dan bukan pengalihan.", "Halaman yatim (tidak ditautkan dari mana pun) sulit ditemukan. Sitemap membantu, tetapi tautan internal tetap penting.", "Robot punya jatah baca per hari. Alamat rusak di sitemap membuang jatah itu."],
+  3: ["Untuk alamat netlify.app pakai properti Awalan URL dengan https. Properti Domain butuh DNS yang tidak kalian pegang.", "Verifikasi bisa dengan file HTML di folder utama atau tag meta di <head> beranda. Setelah menambah file atau tag, deploy ulang situs.", "Tidak semua status di laporan pengindeksan itu salah. noindex di halaman uji, 404 di halaman yang memang dihapus, dan pengalihan itu wajar.", "Minta pengindeksan hanya untuk halaman penting yang baru saja diperbaiki. Jatahnya terbatas."],
+  4: ["Judul (<title>) memuat kata kunci dan nama usaha, 25 sampai 60 karakter, tanpa klaim berlebihan.", "Paragraf pertama menjawab langsung: apa, di mana, berapa, cara memesan. Kalimat inilah yang biasanya dikutip AI.", "Alt gambar menjelaskan isi foto, bukan nama file.", "Data terstruktur (JSON-LD) LocalBusiness atau Bakery memberi tahu mesin nama, alamat, jam buka, telepon, dan kisaran harga.", "Kata kunci umum seperti \u201croti enak\u201d dikuasai situs besar. Situs baru menang di kata kunci merek dan produk plus kota."]
+};
+var DISKUSI = {
+  1: ["Kenapa Googlebot tadi bisa mengabaikan aturan di kelompok *?", "Bot AI mana yang perlu dibuka kalau usaha kalian ingin dikutip ChatGPT atau Claude?"],
+  2: ["Halaman mana di situs tim kalian yang belum ditautkan dari mana pun?", "Alamat apa saja yang tidak boleh masuk sitemap tim kalian?"],
+  3: ["Cara verifikasi mana yang paling mudah di folder Netlify kalian?", "Kenapa tidak semua status di laporan perlu diperbaiki?"],
+  4: ["Tulis ulang judul halaman utama situs tim kalian bersama-sama.", "Kata kunci mana yang realistis dimenangkan situs tim kalian dalam sebulan?"]
+};
+var JUDUL = { 1: "Pintu robot", 2: "Peta situs", 3: "Search Console", 4: "SEO dan AI" };
+function kepala(no, sub) { return '<div class="head"><div><div class="k">Tahap ' + no + ' dari 4</div><h2>' + JUDUL[no] + '</h2><p>' + sub + '</p></div><button class="lesson" id="les" type="button">Pelajaran singkat</button></div>'; }
+function pasangPelajaran(no) { $("les").onclick = function () { modal("<h3>Pelajaran: " + JUDUL[no] + "</h3><ul>" + PELAJARAN[no].map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + '</ul><div class="btns"><button class="btn" id="lx">Tutup</button></div>'); $("lx").onclick = tutup; }; }
+function kotakHasil(no, poin, baris, lanjut) {
+  var h = '<div class="result" id="hasil"><div class="small mut" style="font-weight:800">Hasil tahap ' + no + '</div><div class="big">' + poin + ' / 25</div><ul>' + baris.map(function (b) { return "<li>" + b + "</li>"; }).join("") + '</ul>';
+  h += '<div class="disc"><h4>Diskusi tim, 2 menit</h4><ol style="margin:0;padding-left:20px">' + DISKUSI[no].map(function (d) { return "<li>" + esc(d) + "</li>"; }).join("") + '</ol><div class="btns" style="margin-top:10px"><button class="btn alt" id="tm" type="button">Mulai timer 2:00</button><span class="timer" id="tmv"></span></div></div>';
+  return h + '<div class="btns" style="margin-top:14px"><button class="btn lime" id="lj" type="button">' + (lanjut || "Lanjut ke tahap berikutnya") + '</button></div></div>';
+}
+var jamIt = null;
+function pasangHasil(fn) {
+  $("tm").onclick = function () { var s = 120; clearInterval(jamIt); $("tmv").textContent = "2:00"; jamIt = setInterval(function () { s--; $("tmv").textContent = Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); if (s <= 0) { clearInterval(jamIt); $("tmv").textContent = "Waktu habis"; } }, 1000); };
+  $("lj").onclick = function () { clearInterval(jamIt); fn(); };
+  var h = $("hasil"); if (h && h.scrollIntoView) h.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function maju() { S.tahap++; simpan(); gambar(); window.scrollTo(0, 0); }
+
+/* ---------- mulai ---------- */
+function mulai() {
+  gambarBar();
+  var lama = muat();
+  var h = '<div class="hero"><h1>Misi <span>Terindeks</span></h1><p>Website Roti Berkah Bunda sudah terbit di Netlify, tetapi belum muncul di Google, apalagi di jawaban AI. Bantu Bunda dalam empat tahap: robots.txt, sitemap.xml, Google Search Console, dan SEO halaman.</p></div>';
+  h += '<div class="robots">' + BOT.map(function (b) { return '<span class="bot"><i style="background:' + BOTWARNA[b.id] + '"></i>' + b.id + "</span>"; }).join("") + "</div>";
+  if (lama && lama.tahap > 0) h += '<div class="note">Ada permainan tersimpan' + (lama.nama ? " untuk tim <b>" + esc(lama.nama) + "</b>" : "") + ' di tahap ' + Math.min(lama.tahap, 4) + '. <button class="btn alt" id="lanj" style="margin-left:6px">Lanjutkan</button></div>';
+  h += '<div class="card" style="margin-top:14px;max-width:560px"><label for="nm" style="font-weight:800">Nama tim</label><input type="text" id="nm" placeholder="Contoh: Tim Roti" maxlength="40" style="margin-top:6px"><div class="btns" style="margin-top:12px"><button class="btn lime" id="go" type="button">Mulai misi</button><button class="btn alt" id="cb" type="button">Cara bermain</button></div></div>';
+  h += '<div class="levels">' + [1, 2, 3, 4].map(function (n) { return '<div class="lv"><span class="tiny mut">Tahap ' + n + '</span><b>' + JUDUL[n] + '</b><span class="small">' + ["", "Susun robots.txt dan lihat robot mana yang masuk.", "Bangun sitemap.xml dan lihat robot merayap lima hari.", "Verifikasi, kirim sitemap, dan baca laporan pengindeksan.", "Rapikan halaman, lalu bersaing di Google dan jawaban AI."][n] + "</span></div>"; }).join("") + "</div>";
+  app.innerHTML = h;
+  if ($("lanj")) $("lanj").onclick = function () { S = lama; gambar(); };
+  $("cb").onclick = cara;
+  $("go").onclick = function () { S = baru($("nm").value.trim()); S.tahap = 1; simpan(); gambar(); cara(); };
+}
+function gambar() { gambarBar(); [mulai, tahap1, tahap2, tahap3, tahap4, rapor][Math.min(S.tahap, 5)](); }
+
+/* ---------- tahap 1: robots.txt ---------- */
+var PALET = [
+  ["Kelompok", ["User-agent: *", "User-agent: Googlebot", "User-agent: OAI-SearchBot", "User-agent: Claude-SearchBot", "User-agent: PerplexityBot", "User-agent: GPTBot", "User-agent: ClaudeBot", "User-agent: Google-Extended"]],
+  ["Aturan", ["Allow: /", "Disallow: /", "Disallow: /draf/", "Disallow: /tugas/", "Disallow: /menu", "Disallow:"]],
+  ["Lainnya", ["Sitemap: " + SITUS + "/sitemap.xml", "Sitemap: " + SITUS + "/sitemap.html", "(baris kosong)"]]
+];
+function warnai(l) {
+  var e = esc(l);
+  if (/^user-agent/i.test(l)) return '<span class="ua">' + e + "</span>";
+  if (/^allow/i.test(l)) return '<span class="al">' + e + "</span>";
+  if (/^disallow/i.test(l)) return '<span class="di">' + e + "</span>";
+  if (/^sitemap/i.test(l)) return '<span class="sm">' + e + "</span>";
+  return e;
+}
+function tahap1() {
+  var st = S.robots, baris = st.teks ? st.teks.split("\n") : [], k = cekKeinginan(st.teks);
+  var h = kepala(1, "Keponakan Bunda menulis robots.txt ini. Akibatnya, tidak ada yang bisa membaca situsnya. Susun ulang sesuai keinginan Bunda, lalu tekan <b>Ketuk pintu</b>.");
+  h += '<div class="grid g2"><div><div class="tiny mut" style="margin-bottom:4px">' + SITUS + '/robots.txt</div><div class="editor" id="ed">';
+  baris.forEach(function (l, i) {
+    h += '<div class="ln' + (l.trim() ? "" : " empty") + '"><span class="n">' + (i + 1) + '</span><span class="t">' + warnai(l) + '</span>' + (st.kunci ? "<span></span>" : '<span class="x"><button type="button" data-up="' + i + '" aria-label="Naikkan baris ' + (i + 1) + '">↑</button><button type="button" data-del="' + i + '" aria-label="Hapus baris ' + (i + 1) + '">✕</button></span>') + "</div>";
+  });
+  if (!baris.length) h += '<div class="tiny" style="color:#9aa0a6;padding:6px">File kosong. Ketuk baris di bawah untuk menambah.</div>';
+  h += "</div>";
+  if (!st.kunci) {
+    h += '<div class="palette">' + PALET.map(function (g) { return '<span class="h">' + g[0] + "</span>" + g[1].map(function (t) { return '<button type="button" data-add="' + esc(t) + '">' + esc(t.replace(SITUS, "…")) + "</button>"; }).join(""); }).join("") + "</div>";
+    h += '<div class="btns" style="margin-top:12px"><button class="btn" id="ketuk" type="button">Ketuk pintu</button><button class="btn alt" id="awal" type="button">Kembalikan ke awal</button><span class="tiny mut">Percobaan: ' + st.coba + "</span></div>";
+  }
+  h += '</div><div><div class="card"><h3 style="font-size:18px;margin-bottom:8px">Keinginan Bunda</h3><div class="wishes">';
+  var W = [["cari", "Google dan robot pencari AI (OAI-SearchBot, Claude-SearchBot, PerplexityBot) boleh membaca semua halaman publik."], ["pribadi", "Tidak ada robot yang membaca folder /draf/ dan /tugas/."], ["latih", "Bunda tidak mau foto dan resepnya dipakai melatih AI: GPTBot, ClaudeBot, dan Google-Extended tidak boleh membaca apa pun."], ["peta", "Ada baris Sitemap yang menunjuk ke sitemap.xml."]];
+  W.forEach(function (w) { var sudah = st.coba > 0; h += '<div class="wish' + (sudah ? (k[w[0]] ? " ok2" : " no2") : "") + '"><span>' + (sudah ? (k[w[0]] ? "✓" : "✗") : "•") + "</span><span>" + w[1] + "</span></div>"; });
+  h += '</div></div><div style="margin-top:12px"><div class="small" style="font-weight:800;margin-bottom:6px">Siapa yang masuk?</div><div class="matrix" id="mx">' + tabelMatriks(st.coba > 0) + "</div><p class=\"tiny mut\" style=\"margin-top:6px\">✓ boleh membaca, ✗ diblokir. Kotak bergaris merah: tidak sesuai keinginan Bunda.</p></div></div></div>";
+  if (st.kunci) h += hasil1();
+  app.innerHTML = h; pasangPelajaran(1);
+  if (st.kunci) { pasangHasil(maju); return; }
+  [].forEach.call(document.querySelectorAll("[data-add]"), function (b) { b.onclick = function () { var t = b.getAttribute("data-add"), isi = t === "(baris kosong)" ? "" : t; st.teks = st.teks ? st.teks + "\n" + isi : isi; simpan(); tahap1(); var ed = $("ed"); ed.scrollTop = ed.scrollHeight; }; });
+  [].forEach.call(document.querySelectorAll("[data-del]"), function (b) { b.onclick = function () { var a = st.teks.split("\n"); a.splice(+b.getAttribute("data-del"), 1); st.teks = a.join("\n"); simpan(); tahap1(); }; });
+  [].forEach.call(document.querySelectorAll("[data-up]"), function (b) { b.onclick = function () { var i = +b.getAttribute("data-up"); if (!i) return; var a = st.teks.split("\n"), x = a[i]; a[i] = a[i - 1]; a[i - 1] = x; st.teks = a.join("\n"); simpan(); tahap1(); }; });
+  $("awal").onclick = function () { st.teks = ROBOTS_AWAL; simpan(); tahap1(); };
+  $("ketuk").onclick = function () {
+    st.coba++; simpan(); tahap1();
+    var cells = document.querySelectorAll(".cell"), i = 0;
+    (function nyala() { if (i >= cells.length) { selesai1(); return; } cells[i].classList.add("on"); i++; setTimeout(nyala, 35); })();
+  };
+}
+function tabelMatriks(tampil) {
+  var m = matriks(S.robots.teks);
+  return "<table><thead><tr><th>Robot</th>" + CEK_URL.map(function (p) { return "<th>" + esc(p.replace(".html", "")) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+    BOT.map(function (b, bi) { return '<tr><td><span class="bot" style="padding:2px 8px 2px 2px;font-size:11px"><i style="background:' + BOTWARNA[b.id] + ';width:16px;height:16px"></i>' + b.id + "</span></td>" + m[bi].map(function (v, pi) { var w = v !== harap(bi, pi); return '<td><span class="cell ' + (v ? "y" : "n") + (w ? " wrong" : "") + (tampil ? " on" : "") + '">' + (v ? "✓" : "✗") + "</span></td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>";
+}
+function selesai1() {
+  var st = S.robots, k = cekKeinginan(st.teks);
+  if (k.jumlah === 4) { st.kunci = true; var r = nilaiRobots(st.teks, st.coba); S.poin.robots = r.poin; S.hasil.robots = r; simpan(); gambarBar(); tahap1(); }
+  else toast(k.jumlah + " dari 4 keinginan Bunda terpenuhi. Lihat kotak bergaris merah.");
+  if (k.jumlah < 4 && st.coba >= 6) { var lewat = document.createElement("button"); lewat.className = "btn alt"; lewat.textContent = "Lewati dengan nilai sekarang"; lewat.style.marginTop = "10px"; lewat.onclick = function () { st.kunci = true; var r = nilaiRobots(st.teks, st.coba); S.poin.robots = r.poin; S.hasil.robots = r; simpan(); gambarBar(); tahap1(); }; $("ed").parentNode.appendChild(lewat); }
+}
+function hasil1() {
+  var r = S.hasil.robots, b = [];
+  b.push(r.k.jumlah + " dari 4 keinginan Bunda terpenuhi dalam " + S.robots.coba + " percobaan.");
+  if (!r.k.cari) b.push('<span class="no">Robot pencari tertutup.</span> Situs tidak bisa muncul di Google atau dikutip AI.');
+  if (r.k.latih) b.push("Robot pelatihan diblokir. Google Search tetap jalan, karena Google-Extended terpisah dari Googlebot.");
+  b.push("Ingat dari file awal: Googlebot hanya mengikuti kelompok yang memuat namanya. Kelompok * tidak berlaku untuknya kalau ada kelompok Googlebot.");
+  b.push("Di Netlify: simpan file ini sebagai <code>robots.txt</code> di folder yang sama dengan index.html, lalu deploy ulang.");
+  return kotakHasil(1, r.poin, b);
+}
+
+/* ---------- tahap 2: sitemap dan perayapan ---------- */
+function tahap2() {
+  var st = S.peta, r = parseRobots(S.robots.teks), izin = function (p) { return boleh(r, "Googlebot", p); };
+  var h = kepala(2, "Centang alamat yang masuk sitemap.xml, lalu perbaiki tautan. Robot Google datang setiap hari dan hanya membaca 3 alamat per hari. Tekan <b>Jalankan 5 hari</b>.");
+  h += '<div class="grid g2"><div class="mapbox" id="map"><svg viewBox="0 0 100 100" preserveAspectRatio="none" id="lines"></svg>';
+  HAL.forEach(function (x) { h += '<div class="node' + (x.p === "/pesan-snack-box.html" && st.fix.indexOf("t1") < 0 ? " orphan" : "") + '" id="nd' + HAL.indexOf(x) + '" style="left:' + x.x + "%;top:" + x.y + '%">' + esc(x.nama) + "</div>"; });
+  h += '<svg class="crawler" id="crw" viewBox="0 0 30 30" style="left:50%;top:14%;display:none"><circle cx="15" cy="15" r="13" fill="#7aa2ff" stroke="#121212" stroke-width="2"/><circle cx="11" cy="13" r="2.5" fill="#121212"/><circle cx="19" cy="13" r="2.5" fill="#121212"/><path d="M10 20 q5 4 10 0" stroke="#121212" stroke-width="2" fill="none"/></svg></div>';
+  h += '<div><div class="card"><h3 style="font-size:18px">sitemap.xml</h3><div class="grid" style="gap:6px;margin-top:8px">';
+  HAL.forEach(function (x) {
+    var lbl = { ok: "", alih: '<span class="tag">pengalihan</span>', "404": '<span class="tag">404</span>', noindex: '<span class="tag">noindex</span>', pribadi: '<span class="tag">draf</span>' }[x.tipe];
+    h += '<label class="toggle"><input type="checkbox" data-p="' + x.p + '"' + (st.pilih.indexOf(x.p) >= 0 ? " checked" : "") + (st.kunci ? " disabled" : "") + '><code>' + esc(x.p) + "</code> " + lbl + "</label>";
+  });
+  h += '</div><h3 style="font-size:18px;margin-top:14px">Perbaikan tautan</h3><div class="grid" style="gap:6px;margin-top:8px">';
+  PERBAIKAN_TAUTAN.forEach(function (f) { h += '<label class="toggle"><input type="checkbox" data-f="' + f.id + '"' + (st.fix.indexOf(f.id) >= 0 ? " checked" : "") + (st.kunci ? " disabled" : "") + "><span>" + esc(f.teks) + "</span></label>"; });
+  h += '</div><div class="btns" style="margin-top:12px"><button class="btn" id="jalan" type="button"' + (st.kunci ? " disabled" : "") + '>Jalankan 5 hari</button></div><div class="daylog" id="dl" style="margin-top:10px">Robot belum datang.</div></div></div></div>';
+  if (st.kunci) h += hasil2();
+  app.innerHTML = h; pasangPelajaran(2); garis();
+  if (st.kunci) { warnaiPeta(S.hasil.peta.sim); tulisLog(S.hasil.peta.sim.log); pasangHasil(maju); return; }
+  [].forEach.call(document.querySelectorAll("[data-p]"), function (c) { c.onchange = function () { var p = c.getAttribute("data-p"); st.pilih = st.pilih.filter(function (x) { return x !== p; }); if (c.checked) st.pilih.push(p); simpan(); }; });
+  [].forEach.call(document.querySelectorAll("[data-f]"), function (c) { c.onchange = function () { var f = c.getAttribute("data-f"); st.fix = st.fix.filter(function (x) { return x !== f; }); if (c.checked) st.fix.push(f); simpan(); garis(); var o = $("nd" + HAL.indexOf(hal("/pesan-snack-box.html"))); o.classList.toggle("orphan", st.fix.indexOf("t1") < 0); }; });
+  $("jalan").onclick = function () {
+    $("jalan").disabled = true;
+    var urut = HAL.map(function (x) { return x.p; }).filter(function (p) { return st.pilih.indexOf(p) >= 0; });
+    var sim = rayap(urut, st.fix, 5, 3, izin), langkah = [], crw = $("crw");
+    sim.log.forEach(function (hr, d) { hr.forEach(function (v) { langkah.push({ d: d + 1, v: v }); }); });
+    crw.style.display = "block"; var i = 0;
+    $("dl").textContent = "";
+    (function jalan() {
+      if (i >= langkah.length) {
+        st.kunci = true; st.pilih = urut; var n = nilaiPeta(urut, st.fix, izin); S.poin.peta = n.poin; S.hasil.peta = n; simpan(); gambarBar(); tahap2(); return;
+      }
+      var x = langkah[i], node = hal(x.v.p);
+      if (node) { crw.style.left = node.x + "%"; crw.style.top = node.y + "%"; var el = $("nd" + HAL.indexOf(node)); el.classList.add(x.v.hasil === "ok" ? "crawled" : "junk"); }
+      $("dl").textContent += "Hari " + x.d + ": " + x.v.p + " → " + labelHasil(x.v.hasil) + "\n"; $("dl").scrollTop = 9999;
+      i++; setTimeout(jalan, 520);
+    })();
+  };
+}
+function labelHasil(h) { return { ok: "terbaca", "404": "404, tidak ada", alih: "dialihkan ke /", noindex: "noindex", pribadi: "draf (seharusnya tidak di sitemap)", diblokir: "diblokir robots.txt" }[h] || h; }
+function garis() {
+  var t = tautan(S.peta.fix), s = "";
+  HAL.forEach(function (a) { (t[a.p] || []).forEach(function (k) { var b = hal(k); if (b) s += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="#121212" stroke-width=".4" vector-effect="non-scaling-stroke" stroke-dasharray="' + (b.tipe === "ok" ? "0" : "3 2") + '"/>'; }); });
+  $("lines").innerHTML = s;
+}
+function warnaiPeta(sim) { sim.log.forEach(function (hr) { hr.forEach(function (v) { var n = hal(v.p); if (n) $("nd" + HAL.indexOf(n)).classList.add(v.hasil === "ok" ? "crawled" : "junk"); }); }); }
+function tulisLog(log) { $("dl").textContent = log.map(function (hr, d) { return hr.map(function (v) { return "Hari " + (d + 1) + ": " + v.p + " → " + labelHasil(v.hasil); }).join("\n"); }).join("\n"); }
+function hasil2() {
+  var n = S.hasil.peta, b = [];
+  b.push(n.sim.terbaca + " dari " + PENTING.length + " halaman penting terbaca dalam 5 hari" + (n.sim.selesai ? ", lengkap di hari ke-" + n.sim.selesai : "") + ".");
+  b.push("Sitemap memuat " + n.benar + " dari " + PENTING.length + " halaman penting" + (n.salah ? ' dan <span class="no">' + n.salah + " alamat yang tidak seharusnya ada</span>" : "") + ".");
+  if (n.sim.sampah) b.push(n.sim.sampah + " kunjungan robot terbuang untuk alamat rusak, pengalihan, atau noindex.");
+  if (!n.sim.dibaca["/pesan-snack-box.html"]) b.push('<span class="no">Pesan Snack Box tidak pernah ditemukan.</span> Halaman yatim butuh sitemap atau tautan.');
+  b.push("Di Netlify: buat <code>sitemap.xml</code> di folder utama. Bekal di akhir permainan membuatkan isinya untuk situs tim kalian.");
+  return kotakHasil(2, S.poin.peta, b);
+}
+
+/* ---------- tahap 3: Search Console ---------- */
+function tahap3() {
+  var st = S.gsc;
+  var h = kepala(3, "Bunda sudah login ke Google Search Console. Tambahkan properti, verifikasi, kirim sitemap, lalu baca laporan pengindeksan seminggu kemudian.");
+  h += '<div class="gsc"><div class="top"><i></i>Google Search Console <span class="tiny mut" style="margin-left:auto">simulasi</span></div><div class="body">';
+  function pilihan(daftar, kunci, aktif) {
+    return '<div class="choice">' + daftar.map(function (o) { var cls = st[kunci] === o.id ? (o.benar ? " good" : " bad") : ""; return '<button type="button" data-k="' + kunci + '" data-v="' + o.id + '" class="' + cls + '"' + (aktif ? "" : " disabled") + ">" + esc(o.teks) + (st[kunci] === o.id ? '<span class="tiny" style="display:block;margin-top:4px">' + esc(o.alasan) + "</span>" : "") + "</button>"; }).join("") + "</div>";
+  }
+  h += '<h3 style="font-size:18px">1. Tambah properti</h3>' + pilihan(GSC.properti, "properti", st.langkah === 1);
+  if (st.langkah >= 2) h += '<h3 style="font-size:18px;margin-top:16px">2. Verifikasi kepemilikan</h3>' + pilihan(GSC.cara, "cara", st.langkah === 2);
+  if (st.langkah >= 3) h += '<h3 style="font-size:18px;margin-top:16px">3. Sitemap: masukkan URL sitemap</h3><p class="small mut">' + SITUS + "/ …</p>" + pilihan(GSC.peta, "peta", st.langkah === 3);
+  if (st.langkah >= 4) {
+    h += '<h3 style="font-size:18px;margin-top:16px">4. Pengindeksan halaman, seminggu kemudian</h3><p class="small">Pilih tindakan untuk setiap baris. Lalu pakai <b>' + GSC.minta + ' jatah Minta pengindeksan</b> untuk halaman yang paling perlu.</p><div class="grid" style="gap:10px;margin-top:8px">';
+    GSC.masalah.forEach(function (m) {
+      var a = st.aksi[m.p], cls = st.kunci ? (a === m.benar ? " done-ok" : " done-no") : "";
+      h += '<div class="issue' + cls + '"><div><code>' + esc(m.p) + '</code></div><span class="st">' + esc(m.status) + '</span><div class="fx">' + GSC.aksi.map(function (x) { return '<button type="button" data-p="' + m.p + '" data-a="' + x.id + '" class="' + (a === x.id ? "on" : "") + '"' + (st.kunci ? " disabled" : "") + ">" + esc(x.teks) + "</button>"; }).join("") + '</div><div><button type="button" class="req' + (st.minta.indexOf(m.p) >= 0 ? " on" : "") + '" data-m="' + m.p + '"' + (st.kunci ? " disabled" : "") + ">" + (st.minta.indexOf(m.p) >= 0 ? "✓ Pengindeksan diminta" : "Minta pengindeksan") + "</button></div>" + (st.kunci ? '<span class="tiny">' + esc(m.ket) + "</span>" : "") + "</div>";
+    });
+    h += '</div><div class="btns" style="margin-top:12px"><button class="btn" id="kunci3" type="button"' + (st.kunci || Object.keys(st.aksi).length < GSC.masalah.length ? " disabled" : "") + ">Selesai, kirim perbaikan</button><span class=\"tiny mut\">Jatah tersisa: " + (GSC.minta - st.minta.length) + "</span></div>";
+  }
+  h += "</div></div>";
+  if (st.kunci) h += hasil3();
+  app.innerHTML = h; pasangPelajaran(3);
+  if (st.kunci) { pasangHasil(maju); return; }
+  var urutan = { properti: 1, cara: 2, peta: 3 }, daftar = { properti: GSC.properti, cara: GSC.cara, peta: GSC.peta };
+  [].forEach.call(document.querySelectorAll("[data-k]"), function (b) {
+    b.onclick = function () {
+      var k = b.getAttribute("data-k"), v = b.getAttribute("data-v"), o = daftar[k].filter(function (x) { return x.id === v; })[0];
+      st[k] = v;
+      if (o.benar) { st.langkah = urutan[k] + 1; } else st.salahLangkah++;
+      simpan(); tahap3();
+    };
+  });
+  [].forEach.call(document.querySelectorAll("[data-a]"), function (b) { b.onclick = function () { st.aksi[b.getAttribute("data-p")] = b.getAttribute("data-a"); simpan(); tahap3(); }; });
+  [].forEach.call(document.querySelectorAll("[data-m]"), function (b) {
+    b.onclick = function () { var p = b.getAttribute("data-m"); if (st.minta.indexOf(p) >= 0) st.minta = st.minta.filter(function (x) { return x !== p; }); else if (st.minta.length < GSC.minta) st.minta.push(p); else { toast("Jatah Minta pengindeksan habis."); return; } simpan(); tahap3(); };
+  });
+  if ($("kunci3")) $("kunci3").onclick = function () { st.kunci = true; var n = nilaiGSC(st); S.poin.gsc = n.poin; S.hasil.gsc = n; simpan(); gambarBar(); tahap3(); };
+}
+function hasil3() {
+  var n = S.hasil.gsc, st = S.gsc, b = [];
+  b.push("Langkah keliru saat menambah properti, verifikasi, atau sitemap: " + st.salahLangkah + ".");
+  b.push(n.tepat + " dari " + GSC.masalah.length + " baris laporan diberi tindakan yang tepat. Penjelasan ada di bawah tiap baris.");
+  var guna = st.minta.filter(function (p) { return p === "/tentang.html" || p === "/pesan-snack-box.html"; }).length;
+  b.push("Jatah Minta pengindeksan yang tepat sasaran: " + guna + " dari " + GSC.minta + ". Yang paling perlu adalah halaman yang baru diperbaiki: Tentang dan Pesan Snack Box.");
+  b.push("Di Netlify: file verifikasi (googleXXXX.html) atau tag meta harus ikut ter-deploy. Kalau situs di-deploy ulang tanpa file itu, verifikasi bisa hilang.");
+  return kotakHasil(3, S.poin.gsc, b);
+}
+
+/* ---------- tahap 4: SEO dan AI ---------- */
+function rantai() {
+  var r = parseRobots(S.robots.teks), sim = S.hasil.peta ? S.hasil.peta.sim : { dibaca: {} };
+  return {
+    googleBolehMenu: boleh(r, "Googlebot", "/roti-sobek.html"),
+    menuTerbaca: !!sim.dibaca["/roti-sobek.html"],
+    aiBoleh: ["OAI-SearchBot", "Claude-SearchBot", "PerplexityBot"].some(function (b) { return boleh(r, b, "/roti-sobek.html"); }),
+    pesanTerindeks: S.gsc.aksi["/pesan-snack-box.html"] === "tautan"
+  };
+}
+function tahap4() {
+  var st = S.seo;
+  var h = kepala(4, "Halaman <code>/roti-sobek.html</code> masih memakai isi template. Rapikan isinya untuk kata kunci <b>roti sobek Palembang</b>. Pratinjau Google dan jawaban AI berubah saat kalian mengetik.");
+  h += '<div class="grid g2"><div class="card">';
+  h += '<div class="field"><label for="f1">&lt;title&gt; (judul di Google)</label><input type="text" id="f1" value="' + esc(st.judul) + '"' + (st.kunci ? " disabled" : "") + '><div class="checks" id="c1"></div></div>';
+  h += '<div class="field"><label for="f2">&lt;h1&gt; (judul di halaman)</label><input type="text" id="f2" value="' + esc(st.h1) + '"' + (st.kunci ? " disabled" : "") + '><div class="checks" id="c2"></div></div>';
+  h += '<div class="field"><label for="f3">Paragraf pertama</label><textarea id="f3"' + (st.kunci ? " disabled" : "") + ">" + esc(st.pembuka) + '</textarea><div class="checks" id="c3"></div><span class="tiny mut">Fakta yang boleh dipakai: roti sobek isi coklat dan keju Rp25.000 per loyang, toko di Jl. Kancil Putih, Palembang, buka 07.00 sampai 20.00, pesan lewat WhatsApp 0812-0000-0000.</span></div>';
+  h += '<div class="field"><label for="f4">alt foto utama</label><input type="text" id="f4" value="' + esc(st.alt) + '"' + (st.kunci ? " disabled" : "") + '><div class="checks" id="c4"></div></div>';
+  h += '<div class="field"><label>Data terstruktur (JSON-LD Bakery)</label><div class="grid" style="gap:6px">' + [["nama", "name: Roti Berkah Bunda"], ["alamat", "address: Jl. Kancil Putih, Palembang"], ["jam", "openingHours: Mo-Su 07:00-20:00"], ["telepon", "telephone: 0812-0000-0000"], ["harga", "priceRange: Rp10.000-Rp60.000"]].map(function (x) { return '<label class="toggle"><input type="checkbox" data-s="' + x[0] + '"' + (st.skema[x[0]] ? " checked" : "") + (st.kunci ? " disabled" : "") + '><code>' + esc(x[1]) + "</code></label>"; }).join("") + "</div></div>";
+  h += '<div class="btns" style="margin-top:14px"><button class="btn" id="kunci4" type="button"' + (st.kunci ? " disabled" : "") + ">Deploy, lalu tunggu sebulan</button></div></div>";
+  h += '<div><div class="card" style="position:sticky;top:70px"><div class="tiny mut" style="font-weight:800;margin-bottom:6px">Pratinjau Google</div><div class="serp"><div class="u">rotiberkahbunda.netlify.app › roti-sobek</div><div class="h" id="pv1"></div><div class="d" id="pv2"></div></div><div id="pvai"></div><div id="race" style="margin-top:12px"></div></div></div></div>';
+  if (st.kunci) h += hasil4();
+  app.innerHTML = h; pasangPelajaran(4); segar4();
+  if (st.kunci) { lomba(false); pasangHasil(function () { S.tahap = 5; simpan(); gambar(); window.scrollTo(0, 0); }); return; }
+  [["f1", "judul"], ["f2", "h1"], ["f3", "pembuka"], ["f4", "alt"]].forEach(function (x) { $(x[0]).oninput = function () { st[x[1]] = $(x[0]).value; simpan(); segar4(); }; });
+  [].forEach.call(document.querySelectorAll("[data-s]"), function (c) { c.onchange = function () { st.skema[c.getAttribute("data-s")] = c.checked; simpan(); segar4(); }; });
+  $("kunci4").onclick = function () { st.kunci = true; var seo = nilaiSEO(st), pr = peringkat(seo, rantai()); S.poin.seo = poinSEO(seo, pr); S.hasil.seo = { seo: seo, pr: pr, rantai: rantai() }; simpan(); gambarBar(); tahap4(); lomba(true); };
+}
+function cek(daftar, v) { return daftar.map(function (x) { return '<span class="' + (v[x[0]] ? "ok" : "no") + '">' + (v[x[0]] ? "✓ " : "✗ ") + esc(x[1]) + "</span>"; }).join(""); }
+function segar4() {
+  var st = S.seo, s = nilaiSEO(st);
+  $("c1").innerHTML = cek([["kata", "Memuat \u201croti sobek\u201d"], ["kota", "Memuat \u201cPalembang\u201d"], ["merek", "Memuat \u201cBerkah Bunda\u201d"], ["panjang", "25 sampai 60 karakter (sekarang " + s.j.n + ")"], ["jujur", "Tanpa klaim berlebihan"]], s.j);
+  $("c2").innerHTML = cek([["h1", "Memuat \u201croti sobek\u201d"]], { h1: s.h1 });
+  $("c3").innerHTML = cek([["kata", "Memuat \u201croti sobek\u201d"], ["angka", "Ada harga"], ["tempat", "Ada tempat (Palembang)"], ["pesan", "Ada cara memesan"], ["panjang", "20 sampai 70 kata (sekarang " + s.b.n + ")"], ["jujur", "Tanpa klaim berlebihan"]], s.b);
+  $("c4").innerHTML = cek([["alt", "Menjelaskan isi foto, bukan nama file"]], { alt: s.alt });
+  $("pv1").textContent = (st.judul || "(tanpa judul)").slice(0, 62) + ((st.judul || "").length > 62 ? "…" : "");
+  $("pv2").textContent = (st.pembuka || "").slice(0, 155) + ((st.pembuka || "").length > 155 ? "…" : "");
+  var r = rantai(), siap = s.bl >= 5 && s.sk >= 3;
+  $("pvai").innerHTML = '<div class="aibox"><b>Asisten AI:</b> \u201cDi mana beli roti sobek di Palembang yang bisa dipesan?\u201d<br>' + (!r.aiBoleh ? '<span class="no">Robot pencari AI diblokir di robots.txt kalian. Situs ini tidak bisa dikutip.</span>' : siap ? esc((st.pembuka || "").slice(0, 200)) + '<div class="tiny" style="margin-top:6px">Sumber: rotiberkahbunda.netlify.app</div>' : '<span class="mut">Belum dikutip. AI memilih halaman yang langsung menjawab dengan harga, tempat, dan cara memesan, dan punya data terstruktur yang lengkap.</span>') + "</div>";
+}
+function lomba(animasi) {
+  var pr = S.hasil.seo.pr, el = $("race");
+  var Q = [["roti berkah bunda", pr.merek, ["Instagram @rotiberkahbunda", "Google Maps: Roti Berkah Bunda", "Ulasan di blog kuliner"]], ["roti sobek palembang", pr.produk, ["Toko Roti Sinar Pagi", "Marketplace: roti sobek", "Resep roti sobek (blog resep)"]], ["roti enak", pr.umum, ["Portal berita: 15 roti enak", "Marketplace", "Situs jaringan toko roti nasional"]]];
+  el.innerHTML = '<div class="tiny mut" style="font-weight:800;margin-bottom:6px">Sebulan kemudian</div><div class="race">' + Q.map(function (q, i) {
+    var rk = q[1];
+    return '<div class="q"><b>\u201c' + q[0] + '\u201d</b><div class="rk">' + (rk === null ? '<div class="r"><b>–</b><span class="no">Tidak muncul: halaman tidak bisa dibaca atau belum ditemukan Googlebot.</span></div>' :
+      (rk <= 3 ? q[2].slice(0, 3).map(function (n, k) { return k + 1 === rk ? '<div class="r me" data-i="' + i + '"><b>#' + rk + "</b><span>Roti Berkah Bunda</span></div>" : '<div class="r"><b>#' + (k + 1) + "</b><span>" + n + "</span></div>"; }).join("") + (rk > 3 ? "" : "") :
+        q[2].map(function (n, k) { return '<div class="r"><b>#' + (k + 1) + "</b><span>" + n + "</span></div>"; }).join("") + '<div class="r me"><b>#' + rk + "</b><span>Roti Berkah Bunda</span></div>")) + "</div></div>";
+  }).join("") + '<div class="q"><b>Jawaban AI</b><div class="small" style="margin-top:4px">' + (pr.ai ? '<span class="ok">Dikutip sebagai sumber.</span>' : '<span class="no">Belum dikutip.</span>') + "</div></div></div>";
+  if (animasi) [].forEach.call(el.querySelectorAll(".r.me"), function (r) { r.style.transform = "translateY(40px)"; r.style.opacity = "0"; setTimeout(function () { r.style.transform = ""; r.style.opacity = "1"; }, 400); });
+}
+function hasil4() {
+  var x = S.hasil.seo, s = x.seo, pr = x.pr, r = x.rantai, b = [];
+  b.push("Mutu halaman " + s.mutu + " dari 20: judul " + s.jl + "/5, pembuka " + s.bl + "/6, data terstruktur " + s.sk + "/5" + (s.alt ? ", alt sudah benar" : ", alt belum benar") + ".");
+  if (pr.merek === null) b.push('<span class="no">Halaman tidak muncul sama sekali.</span> ' + (!r.googleBolehMenu ? "Googlebot diblokir robots.txt di tahap 1." : "Googlebot belum membaca halaman ini di tahap 2."));
+  else {
+    b.push("Kata kunci merek: peringkat #" + pr.merek + ". Kata kunci produk plus kota: #" + pr.produk + ". \u201croti enak\u201d: #" + pr.umum + ", dan itu wajar untuk situs baru.");
+  }
+  b.push(pr.ai ? '<span class="ok">Dikutip jawaban AI.</span> Robot pencari AI boleh masuk, paragraf pertama langsung menjawab, dan data terstruktur lengkap.' : "Belum dikutip AI. Syaratnya: robot pencari AI boleh masuk (tahap 1), paragraf pertama lulus minimal 5 cek, dan minimal 3 data terstruktur.");
+  return kotakHasil(4, S.poin.seo, b, "Lihat rapor dan bekal");
+}
+
+/* ---------- rapor dan bekal ---------- */
+function rapor() {
+  var n = nilaiAkhir(S.poin), bk = S.bekal;
+  var h = '<div class="head"><div><div class="k">Selesai</div><h2>Rapor' + (S.nama ? " " + esc(S.nama) : "") + '</h2><p>Sekarang pakai untuk situs Netlify tim sendiri.</p></div></div>';
+  h += '<div class="grid g2"><div class="card"><div class="big" style="font-family:var(--display);font-size:46px">' + n.total + ' <span style="font-size:22px">(' + n.huruf + ')</span></div><div class="bars" style="margin-top:12px">' +
+    [["robots", "Pintu robot"], ["peta", "Peta situs"], ["gsc", "Search Console"], ["seo", "SEO dan AI"]].map(function (k) { var v = S.poin[k[0]] || 0; return '<div class="row"><span>' + k[1] + '</span><div class="m"><i style="width:' + v * 4 + '%"></i></div><span>' + v + "/25</span></div>"; }).join("") + "</div>";
+  h += '<h3 style="font-size:20px;margin-top:18px">Data situs tim kalian</h3>';
+  h += '<div class="field"><label for="bu">Alamat Netlify</label><input type="text" id="bu" placeholder="namatim.netlify.app" value="' + esc(bk.url) + '"></div>';
+  h += '<div class="field"><label for="bn">Nama usaha</label><input type="text" id="bn" placeholder="Contoh: Roti Berkah Bunda" value="' + esc(bk.usaha) + '"></div>';
+  h += '<div class="field"><label for="bk">Kata kunci utama (produk + kota)</label><input type="text" id="bk" placeholder="Contoh: roti sobek palembang" value="' + esc(bk.kata) + '"></div>';
+  h += '<div class="field"><label for="bh">Halaman situs, satu per baris</label><textarea id="bh" placeholder="/\n/menu.html\n/kontak.html">' + esc(bk.hal || "/\n/menu.html\n/tentang.html\n/kontak.html") + '</textarea></div>';
+  h += '<label class="toggle" style="margin-top:10px"><input type="checkbox" id="bl"' + (bk.latih ? " checked" : "") + "> Blokir robot pelatihan AI (GPTBot, ClaudeBot, Google-Extended)</label></div>";
+  h += '<div class="card"><h3 style="font-size:20px">Bekal untuk situs kalian</h3><p class="small mut">Salin tiap bagian ke folder Netlify tim kalian, lalu deploy ulang.</p><pre class="kit" id="kit"></pre><div class="btns" style="margin-top:10px"><button class="btn" id="cp" type="button">Copy semua teks</button><button class="btn alt" id="ul" type="button">Main lagi</button></div></div></div>';
+  app.innerHTML = h;
+  function segar() {
+    bk.url = $("bu").value; bk.usaha = $("bn").value; bk.kata = $("bk").value; bk.hal = $("bh").value; bk.latih = $("bl").checked; simpan();
+    $("kit").textContent = teksBekal();
+  }
+  ["bu", "bn", "bk", "bh"].forEach(function (id) { $(id).oninput = segar; }); $("bl").onchange = segar; segar();
+  $("cp").onclick = function () { salin(teksBekal(), null); };
+  $("ul").onclick = function () { S = null; try { localStorage.removeItem(KUNCI); } catch (e) {} mulai(); };
+}
+function teksBekal() {
+  var bk = S.bekal, url = bersihURL(bk.url) || "https://namatim.netlify.app", usaha = (bk.usaha || "Nama Usaha").trim(), kata = (bk.kata || "produk kota").trim();
+  var paths = String(bk.hal || "/").split(/\n/).map(function (x) { x = x.trim(); if (!x) return ""; if (x[0] !== "/") x = "/" + x; return x; }).filter(Boolean);
+  var d = new Date(), tgl = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+  var g = [];
+  g.push("BEKAL MISI TERINDEKS" + (S.nama ? ": " + S.nama.toUpperCase() : "") + " (nilai " + nilaiAkhir(S.poin).total + ")");
+  g.push("");
+  g.push("1. FILE robots.txt (taruh di samping index.html)");
+  g.push(robotsUntuk(url, bk.latih));
+  g.push("2. FILE sitemap.xml (taruh di samping index.html). Hanya halaman yang ingin muncul di Google.");
+  g.push(sitemapXML(url, paths, tgl));
+  g.push("");
+  g.push("3. KODE DI <head> index.html (ganti teks dalam tanda kurung siku)");
+  g.push("<title>" + cap(kata) + " | " + usaha + "</title>");
+  g.push('<link rel="canonical" href="' + url + '/">');
+  g.push('<meta name="google-site-verification" content="[kode dari Search Console]">');
+  g.push('<script type="application/ld+json">');
+  g.push(JSON.stringify({ "@context": "https://schema.org", "@type": "LocalBusiness", name: usaha, url: url + "/", address: "[alamat lengkap]", telephone: "[nomor WhatsApp]", openingHours: "[contoh: Mo-Su 07:00-20:00]", priceRange: "[contoh: Rp10.000-Rp60.000]" }, null, 2));
+  g.push("<\/script>");
+  g.push("Pastikan TIDAK ada <meta name=\"robots\" content=\"noindex\"> di halaman yang ingin muncul.");
+  g.push("");
+  g.push("4. DI ISI HALAMAN");
+  g.push("- Satu <h1> yang memuat \u201c" + kata + "\u201d.");
+  g.push("- Paragraf pertama menjawab: apa, di mana, berapa, cara memesan.");
+  g.push("- Setiap <img> punya alt yang menjelaskan isi foto.");
+  g.push("- Setiap halaman ditautkan dari halaman lain (tidak ada halaman yatim).");
+  g.push("");
+  g.push("5. NETLIFY");
+  g.push("- Login dulu, jangan deploy tanpa akun: situs Netlify Drop tanpa akun dihapus jika tidak diklaim.");
+  g.push("- Setelah menambah file, deploy ulang, lalu buka " + url + "/robots.txt dan " + url + "/sitemap.xml untuk memastikan.");
+  g.push("");
+  g.push("6. GOOGLE SEARCH CONSOLE");
+  g.push("- Tambah properti > Awalan URL > " + url + "/");
+  g.push("- Verifikasi dengan file HTML (taruh di samping index.html) atau tag meta di atas. Deploy ulang, lalu tekan Verifikasi.");
+  g.push("- Sitemap > tulis: sitemap.xml > Kirim.");
+  g.push("- Pemeriksaan URL > masukkan alamat beranda > Minta pengindeksan.");
+  g.push("");
+  g.push("7. CATAT PERINGKAT (jendela penyamaran)");
+  g.push("Cek: site:" + url.replace(/^https:\/\//, ""));
+  g.push("Kata kunci: \u201c" + usaha + "\u201d dan \u201c" + kata + "\u201d");
+  g.push("Hari 1: ____   Hari 7: ____   Hari 14: ____");
+  return g.join("\n");
+}
+function cap(s) { return s.replace(/(^|\s)\S/g, function (c) { return c.toUpperCase(); }); }
+
+S = muat(); if (S && S.tahap > 0) gambar(); else { S = null; mulai(); }
+})();
+</script>
+</body>
+</html>

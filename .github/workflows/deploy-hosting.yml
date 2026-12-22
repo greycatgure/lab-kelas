@@ -47,6 +47,8 @@ jobs:
         run: node lab-kit/tests.js
       - name: Studio Lintas tests
         run: node lintas-platform/tests.js
+      - name: Misi Terindeks tests
+        run: node misi-terindeks/tests.js
 
   deploy:
     name: Upload by FTPS
