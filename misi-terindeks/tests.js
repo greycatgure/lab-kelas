@@ -11,7 +11,7 @@ function ok(v, w) { if (!v) throw new Error(w); }
 
 var SAMPLE = '<!doctype html>\n<html lang="id">\n<head>\n<meta charset="utf-8">\n<title>Kedai Senja</title>\n<style>h1{color:red}</style>\n</head>\n<body>\n<h1 class="hero"><span>Welcome</span> Kopi Nikmat</h1>\n<img src="logo.png" alt="">\n<img src="data:image/png;base64,AAAA">\n<img alt=\'Kopi\' src="kopi.jpg">\n<script>var t = `<img src="${x}" alt="Menu ${n}">`; var h = "<h1>bukan</h1><title>bukan</title>";</script>\n</body>\n</html>';
 
-test("engine block found", function () { ok(from > 0 && to > from, "markers"); ["analisis", "terapkan", "bersihURL", "urlNetlifyOK", "cekJudul", "cekH1", "cekAlt", "robotsTxt", "sitemapXML", "skor"].forEach(function (f) { ok(typeof E[f] === "function", f); }); });
+test("engine block found", function () { ok(from > 0 && to > from, "markers"); ["analisis", "terapkan", "bersihURL", "urlNetlifyOK", "cekJudul", "cekDeskripsi", "cekH1", "cekAlt", "cekIsi", "cekUkuran", "robotsTxt", "sitemapXML", "urlPageSpeed", "formKontak", "tombolWA", "skor"].forEach(function (f) { ok(typeof E[f] === "function", f); }); });
 
 test("analysis reads title, H1, and the three real images, ignoring tags inside <script>", function () {
   var a = E.analisis(SAMPLE);
@@ -62,6 +62,37 @@ test("robots.txt and sitemap.xml are valid for the given address", function () {
   ok(/^<\?xml version="1.0" encoding="UTF-8"\?>/.test(x) && x.indexOf("<loc>https://a.netlify.app/</loc>") > 0, x);
 });
 
+test("description, viewport, lang and WhatsApp button are added; existing ones are replaced, not duplicated", function () {
+  var out = E.terapkan(SAMPLE, { deskripsi: "Kedai Senja menjual kopi susu di Palembang. Pesan lewat WhatsApp.", h1: "Kopi Susu Palembang", wa: { nomor: "0812 3456 7890", pesan: "Halo, mau pesan" }, url: "https://a.netlify.app" });
+  var a = E.analisis(out);
+  ok(a.deskripsi === "Kedai Senja menjual kopi susu di Palembang. Pesan lewat WhatsApp.", "desc " + a.deskripsi);
+  ok(a.viewport, "viewport");
+  ok(a.wa && out.indexOf("https://wa.me/6281234567890?text=Halo%2C%20mau%20pesan") > 0, "wa");
+  var out2 = E.terapkan(out, { deskripsi: "Baru lagi, deskripsi kedua yang cukup panjang untuk diuji di sini ya." });
+  ok((out2.match(/name="description"/g) || []).length === 1, "description duplicated");
+  ok(E.analisis('<html><body>x</body></html>').lang === false && E.analisis(E.terapkan('<html><body>x</body></html>', {})).lang, "lang");
+  ok(E.nomorWA("0812-3456-7890") === "6281234567890" && E.nomorWA("123") === "", "nomor");
+});
+
+test("content and size checks: words, JS-built lists, embedded images", function () {
+  var a = E.analisis(SAMPLE); ok(a.kata < 150 && a.isiDariJS, "sample has few words and JS-built content");
+  var big = "<html><body><p>" + Array(200).join("kata ") + '</p><img src="data:image/png;base64,' + Array(300001).join("A") + '"></body></html>';
+  var b = E.analisis(big); ok(b.kata >= 150 && !b.isiDariJS, "words");
+  ok(b.gambarData.length === 1 && b.gambarData[0] > 200000 && !E.cekUkuran(b).gambar, "big image");
+  ok(E.kb(2048) === "2 KB" && E.kb(1572864) === "1,5 MB", "kb");
+});
+
+test("Netlify form snippet has the required attributes and a honeypot", function () {
+  var f = E.formKontak("Form Pesanan!");
+  ok(/<form name="form-pesanan" method="POST" data-netlify="true"/.test(f) && f.indexOf('name="bot-field"') > 0, f);
+  ok(E.analisis("<body>" + f + "</body>").formNetlify && !E.analisis("<form name=x></form>").formNetlify, "detect");
+});
+
+test("PageSpeed link and score helpers", function () {
+  ok(E.urlPageSpeed("https://a.netlify.app") === "https://pagespeed.web.dev/report?url=https%3A%2F%2Fa.netlify.app%2F", "url");
+  ok(E.psLengkap({ perf: 80, a11y: 90, bp: 100, seo: 92 }) && !E.psLengkap({ perf: 80 }), "ps");
+});
+
 test("score adds up to 100", function () {
   var all = {}; Object.keys(E.BOBOT).forEach(function (k) { all[k] = true; });
   ok(E.skor(all) === 100 && E.skor({}) === 0, "score");
@@ -70,7 +101,7 @@ test("score adds up to 100", function () {
 test("page rules: canonical, Indonesian, no outside scripts, copy and export/import, no em dashes", function () {
   ok(page.indexOf('<link rel="canonical" href="https://bertliussaza.me/lab/misi-terindeks/">') > 0, "canonical");
   ok(/<html lang="id">/.test(page) && !/<script[^>]+src=/i.test(page), "lang/scripts");
-  ["Export jawaban", "Import jawaban", "Salin teks"].forEach(function (t) { ok(page.indexOf(t) > 0, t); });
+  ["Export jawaban", "Import jawaban", "Salin teks", "Enable form detection", "Supabase", "GitHub", "Cloudflare Web Analytics", "Google Analytics 4"].forEach(function (t) { ok(page.indexOf(t) > 0, t); });
   ok(page.indexOf("\u2014") < 0, "em dash");
   ok(page.indexOf("Roti Berkah") < 0 && page.indexOf("Bunda") < 0, "old example still in page");
 });
