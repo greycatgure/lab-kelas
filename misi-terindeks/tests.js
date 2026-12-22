@@ -44,16 +44,19 @@ test("sitemap: only the https address without index.html is right", function () 
 });
 
 test("Search Console property: only URL prefix with the exact https address", function () {
-  ok(!E.cekProperti("domain", "rotiberkahbunda.netlify.app").ok, "domain");
-  ok(!E.cekProperti("url", "http://rotiberkahbunda.netlify.app/").ok, "http");
-  ok(!E.cekProperti("url", "rotiberkahbunda.netlify.app").ok, "no scheme");
-  ok(!E.cekProperti("url", "https://www.rotiberkahbunda.netlify.app/").ok, "www");
-  ok(E.cekProperti("url", "https://rotiberkahbunda.netlify.app/").ok && E.cekProperti("url", "https://RotiBerkahBunda.netlify.app").ok, "right");
+  var H = E.SITUS.replace("https://", "");
+  ok(!E.cekProperti("domain", H).ok, "domain");
+  ok(!E.cekProperti("url", "http://" + H + "/").ok, "http");
+  ok(!E.cekProperti("url", H).ok, "no scheme");
+  ok(!E.cekProperti("url", "https://www." + H + "/").ok, "www");
+  ok(E.cekProperti("url", E.SITUS + "/").ok && E.cekProperti("url", E.SITUS.toUpperCase().replace("HTTPS", "https")).ok, "right");
 });
 
-var GOOD = { judul: "Roti Sobek Palembang | Roti Berkah Bunda", h1: "Roti Sobek Isi Coklat dan Keju", pembuka: "Roti Berkah Bunda menjual roti sobek isi coklat dan keju seharga Rp25.000 per loyang di Jl. Kancil Putih, Palembang. Toko buka setiap hari pukul 07.00 sampai 20.00, dan roti sobek bisa dipesan lewat WhatsApp 0812-0000-0000.", alt: "Roti sobek coklat keju Roti Berkah Bunda dalam loyang" };
-var START = { judul: "Roti Sobek | Home", h1: "Selamat Datang", pembuka: "Di era digital saat ini, roti menjadi makanan favorit semua orang. Kami menjual roti yang paling enak.", alt: "IMG_2034.jpg" };
+var GOOD = { judul: "Roti Lembut Palembang Rp5.000 | Roti Berkah Bunda", h1: "Roti Lembut Palembang, Rp5.000 per Buah", pembuka: "Roti Berkah Bunda menjual roti lembut Classic Bread seharga Rp5.000 per buah, tanpa pengawet dan dipanggang tiap pagi. Toko utama ada di Sukajaya, Palembang. Pesan lewat WhatsApp, gratis ongkir se-Kota Palembang untuk belanja Rp100.000.", alt: "Roti Classic Bread dengan taburan keju dan meses coklat" };
+var START = { judul: "Roti Berkah Bunda", h1: "Kelembutan & Kelezatan Nyata", pembuka: "Roti lembut tanpa bahan pengawet, dipanggang segar setiap hari. Rasanya setara merek ternama, harganya tetap bersahabat.", alt: "" };
 var CHAIN = { googleBoleh: true, terindeks: true, aiBoleh: true };
+
+test("SEO: hype like \"setara merek ternama\" is caught", function () { ok(!E.cekPembuka("Roti lembut di Palembang, rasanya setara merek ternama.").jujur, "hype"); });
 
 test("SEO: good page wins brand and product+city and gets cited; template page does not; generic stays far", function () {
   var s = E.nilaiSEO(GOOD); ok(s.mutu === 15, "mutu " + s.mutu);
@@ -71,7 +74,7 @@ test("chain: blocked Googlebot or no Search Console means no ranking; blocked AI
 
 test("scores: 20 per mission, mistakes and hints cost 2 each, floor 6; 100 is an A", function () {
   ok(E.poinMisi(0, 0) === 20 && E.poinMisi(2, 1) === 14 && E.poinMisi(20, 0) === 6, "mission");
-  ok(E.nilaiAkhir({ m1: 20, m2: 20, m3: 20, m4: 20, m5: 20 }).huruf === "A" && E.nilaiAkhir({}).huruf === "D", "grade");
+  ok(E.nilaiAkhir({ m1: 20, m2: 20, m3: 20, m4: 20, m5: 20, m6: 20 }).total === 100 && E.nilaiAkhir({ m1: 20, m2: 20, m3: 20, m4: 20, m5: 20, m6: 20 }).huruf === "A" && E.nilaiAkhir({}).huruf === "D", "grade");
 });
 
 test("starter kit for a team site", function () {

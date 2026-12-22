@@ -6,7 +6,7 @@
 <title>Misi Terindeks: bawa website Netlify ke Google dan AI</title>
 <meta name="claude:search" content="Permainan simulasi laptop berbahasa Indonesia untuk mahasiswa yang punya website satu halaman di Netlify. Pemain membuat robots.txt dan sitemap.xml di folder situs, mengunggah ulang folder ke Netlify, memverifikasi Google Search Console, lalu merapikan index.html supaya muncul di Google dan dikutip AI. Ada pesan dari pemilik toko roti, petunjuk langkah demi langkah, dan papan peringkat.">
 <link rel="canonical" href="https://bertliussaza.me/lab/misi-terindeks/">
-<meta name="description" content="Simulasi laptop: buat robots.txt dan sitemap.xml di folder situs, unggah ulang ke Netlify, verifikasi Google Search Console, dan rapikan index.html supaya ditemukan Google dan AI.">
+<meta name="description" content="Simulasi laptop: perbaiki halaman utama yang 404, buat robots.txt dan sitemap.xml, unggah ulang ke Netlify, daftarkan di Google Search Console, lalu rapikan index.html supaya ditemukan Google dan AI.">
 <style>
 :root{--ink:#121212;--ink2:#3d3a36;--mut:#6b665e;--paper:#f6f4ee;--card:#fff;--rule:#e3dfd4;
 --lime:#b9f45c;--pink:#ff86c8;--yellow:#ffd23f;--blue:#7aa2ff;--orange:#ff7a45;--purple:#c4a6ff;--wa:#e7ffdb;
@@ -144,7 +144,8 @@ pre.kit{white-space:pre-wrap;background:#fbfaf6;border:2px solid var(--ink);bord
 <script>
 /* ==TERINDEKS-ENGINE== */
 /* Aturan permainan tanpa halaman, supaya bisa diuji di Node (tests.js). */
-var SITUS = "https://rotiberkahbunda.netlify.app";
+var SITUS = "https://moonlit-sawine-d12395.netlify.app";
+var NAMA_AWAL = "roti-berkah-bunda_2.html";
 var FOLDER = "situs-roti";
 var VERIF = "google5f3a9c.html";
 
@@ -205,9 +206,9 @@ function namaTersimpan(nama, jenis) {
   return nama;
 }
 var ALAMAT_PETA = [
-  { v: "https://rotiberkahbunda.netlify.app/", benar: true },
-  { v: "http://rotiberkahbunda.netlify.app/", benar: false, kenapa: "Netlify memakai https. Alamat di sitemap harus sama persis dengan alamat situs." },
-  { v: "https://rotiberkahbunda.netlify.app/index.html", benar: false, kenapa: "Orang membuka situs tanpa menulis index.html. Pakai alamat yang sama dengan yang dibuka orang." },
+  { v: SITUS + "/", benar: true },
+  { v: SITUS.replace("https", "http") + "/", benar: false, kenapa: "Netlify memakai https. Alamat di sitemap harus sama persis dengan alamat situs." },
+  { v: SITUS + "/index.html", benar: false, kenapa: "Orang membuka situs tanpa menulis index.html. Pakai alamat yang sama dengan yang dibuka orang." },
   { v: "C:/Users/Bunda/situs-roti/index.html", benar: false, kenapa: "Itu alamat file di laptop. Google tidak bisa membuka laptop kalian." }
 ];
 function sitemapXML(urls, tanggal) {
@@ -230,12 +231,12 @@ function cekProperti(jenis, isi) {
   if (u.replace(/\/+$/, "").toLowerCase() !== SITUS) return { ok: false, pesan: "Alamatnya harus sama persis dengan alamat situs: " + SITUS + "/" };
   return { ok: true, pesan: "Properti ditambahkan." };
 }
-var LARANGAN = ["terenak", "terbaik", "paling", "dijamin", "nomor 1", "100%"];
-function cekJudul(t) { t = (t || "").trim(); var l = t.toLowerCase(); return { kata: l.indexOf("roti sobek") >= 0, kota: l.indexOf("palembang") >= 0, merek: l.indexOf("berkah bunda") >= 0, panjang: t.length >= 25 && t.length <= 60, jujur: !LARANGAN.some(function (w) { return l.indexOf(w) >= 0; }), n: t.length }; }
-function cekPembuka(t) { t = (t || "").trim(); var l = t.toLowerCase(), n = t ? t.split(/\s+/).length : 0; return { kata: l.indexOf("roti sobek") >= 0, harga: /rp ?\d|\d+\.\d{3}|\d+ ?ribu/i.test(t), tempat: l.indexOf("palembang") >= 0, pesan: /whatsapp|\bwa\b|pesan|order/i.test(t), panjang: n >= 20 && n <= 70, jujur: !LARANGAN.some(function (w) { return l.indexOf(w) >= 0; }), n: n }; }
+var LARANGAN = ["terenak", "terbaik", "paling", "dijamin", "nomor 1", "100%", "setara merek"];
+function cekJudul(t) { t = (t || "").trim(); var l = t.toLowerCase(); return { kata: l.indexOf("roti lembut") >= 0, kota: l.indexOf("palembang") >= 0, merek: l.indexOf("berkah bunda") >= 0, panjang: t.length >= 25 && t.length <= 60, jujur: !LARANGAN.some(function (w) { return l.indexOf(w) >= 0; }), n: t.length }; }
+function cekPembuka(t) { t = (t || "").trim(); var l = t.toLowerCase(), n = t ? t.split(/\s+/).length : 0; return { kata: l.indexOf("roti lembut") >= 0, harga: /rp ?\d|\d+\.\d{3}|\d+ ?ribu/i.test(t), tempat: l.indexOf("palembang") >= 0, pesan: /whatsapp|\bwa\b|pesan|order/i.test(t), panjang: n >= 20 && n <= 70, jujur: !LARANGAN.some(function (w) { return l.indexOf(w) >= 0; }), n: n }; }
 function cekAlt(t) { t = (t || "").trim().toLowerCase(); return t.length >= 10 && t.indexOf("roti") >= 0 && !/^(gambar|foto|image|img)\b/.test(t) && !/\.(jpg|jpeg|png|webp)/.test(t); }
 function nilaiSEO(s) {
-  var j = cekJudul(s.judul), b = cekPembuka(s.pembuka), alt = cekAlt(s.alt), h1 = (s.h1 || "").toLowerCase().indexOf("roti sobek") >= 0;
+  var j = cekJudul(s.judul), b = cekPembuka(s.pembuka), alt = cekAlt(s.alt), h1 = (s.h1 || "").toLowerCase().indexOf("roti lembut") >= 0;
   var jl = ["kata", "kota", "merek", "panjang", "jujur"].filter(function (k) { return j[k]; }).length;
   var bl = ["kata", "harga", "tempat", "pesan", "panjang", "jujur"].filter(function (k) { return b[k]; }).length;
   return { j: j, b: b, alt: alt, h1: h1, jl: jl, bl: bl, mutu: jl + bl + (alt ? 2 : 0) + (h1 ? 2 : 0) };
@@ -252,8 +253,9 @@ function poinSEO(seo, pr) {
   return Math.max(0, Math.min(20, p));
 }
 function poinMisi(salah, bantu) { return Math.max(6, 20 - 2 * (salah || 0) - 2 * (bantu || 0)); }
+/* Enam misi, masing-masing 20 poin, lalu diubah ke skala 100. */
 function nilaiAkhir(poin) {
-  var t = ["m1", "m2", "m3", "m4", "m5"].reduce(function (a, k) { return a + (poin[k] || 0); }, 0);
+  var t = Math.round(["m1", "m2", "m3", "m4", "m5", "m6"].reduce(function (a, k) { return a + (poin[k] || 0); }, 0) / 120 * 100);
   return { total: t, huruf: t >= 85 ? "A" : t >= 75 ? "B" : t >= 60 ? "C" : "D" };
 }
 function robotsUntuk(url, tolakLatih) {
@@ -266,20 +268,22 @@ function robotsUntuk(url, tolakLatih) {
 <script>
 (function () {
 "use strict";
-var KUNCI = "misi-terindeks-v2";
+var KUNCI = "misi-terindeks-v3";
 var app = document.getElementById("app"), bar = document.getElementById("bar"), dockwrap = document.getElementById("dockwrap"), layer = document.getElementById("layer");
 var S = null;
+var HOST = SITUS.replace("https://", "");
+var JML = 6;
 var APPS = [["pesan", "💬", "Pesan"], ["folder", "📁", "Folder"], ["editor", "📝", "Editor"], ["netlify", "🚀", "Netlify"], ["browser", "🌐", "Browser"]];
-var SEO_AWAL = { judul: "Roti Sobek | Home", h1: "Selamat Datang", pembuka: "Di era digital saat ini, roti menjadi makanan favorit semua orang. Kami menjual roti yang paling enak.", alt: "IMG_2034.jpg" };
+var SEO_AWAL = { judul: "Roti Berkah Bunda", h1: "Kelembutan & Kelezatan Nyata", pembuka: "Roti lembut tanpa bahan pengawet, dipanggang segar setiap hari. Rasanya setara merek ternama, harganya tetap bersahabat.", alt: "" };
 
 function baru(nama) {
   var pilih = {}; BOT.forEach(function (b) { pilih[b.id] = false; });
   return {
-    nama: nama || "", misi: 1, app: "pesan", poin: {}, salah: {}, bantu: {}, hint: "",
-    files: [{ nama: "index.html", tempat: FOLDER }, { nama: "roti-sobek.jpg", tempat: FOLDER + "/gambar" }],
-    isi: {}, deploy: { files: ["index.html", "gambar/roti-sobek.jpg"], isi: {}, seo: JSON.parse(JSON.stringify(SEO_AWAL)), ke: 1 },
+    nama: nama || "", misi: 1, app: "pesan", poin: {}, salah: {}, bantu: {}, hint: "", kredit: 244,
+    files: [{ nama: NAMA_AWAL, tempat: FOLDER }],
+    isi: {}, deploy: { files: [NAMA_AWAL], isi: {}, seo: JSON.parse(JSON.stringify(SEO_AWAL)), ke: 3 },
     ed: { mode: null, pilih: pilih, peta: false, alamat: null, nama: "Tanpa judul", jenis: "txt", tempat: FOLDER },
-    bawa: null, url: SITUS + "/", dilihat: {},
+    bawa: null, url: SITUS + "/", dilihat: {}, dialog: false,
     gsc: { prop: false, verif: false, unduh: false, peta: null, minta: false },
     seo: JSON.parse(JSON.stringify(SEO_AWAL)), seoTersimpan: JSON.parse(JSON.stringify(SEO_AWAL)),
     hasil: null, bekal: { url: "", usaha: "", kata: "", latih: true }
@@ -289,11 +293,12 @@ function simpan() { try { localStorage.setItem(KUNCI, JSON.stringify(S)); } catc
 function muat() { try { var x = JSON.parse(localStorage.getItem(KUNCI)); return x && x.misi ? x : null; } catch (e) { return null; } }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function $(id) { return document.getElementById(id); }
-function toast(t) { [].forEach.call(document.querySelectorAll(".toast"), function (x) { x.remove(); }); var d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3000); }
-function salah(t) { if (S.misi <= 5) S.salah["m" + S.misi] = (S.salah["m" + S.misi] || 0) + 1; simpan(); toast(t); }
+function toast(t) { [].forEach.call(document.querySelectorAll(".toast"), function (x) { x.remove(); }); var d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3200); }
+function salah(t) { if (S.misi <= JML) S.salah["m" + S.misi] = (S.salah["m" + S.misi] || 0) + 1; simpan(); toast(t); }
 function modal(h) { layer.innerHTML = '<div class="modal" id="mdl"><div class="sheet" role="dialog" aria-modal="true">' + h + "</div></div>"; $("mdl").onclick = function (e) { if (e.target.id === "mdl") tutup(); }; }
 function tutup() { layer.innerHTML = ""; }
 function ada(nama) { return S.files.some(function (f) { return f.nama === nama && f.tempat === FOLDER; }); }
+function halamanUtama() { return S.files.filter(function (f) { return f.tempat === FOLDER && /\.html$/i.test(f.nama) && f.nama !== VERIF; })[0]; }
 function salin(t, ta) {
   var ok = function () { toast("Teks disalin."); }, cad = function () { if (ta) { ta.focus(); ta.select(); try { document.execCommand("copy"); ok(); return; } catch (e) {} } toast("Tekan lama teksnya untuk menyalin."); };
   try { if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, cad); else cad(); } catch (e) { cad(); }
@@ -302,68 +307,77 @@ function hariIni() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (
 function sama(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 
 var MISI = {
-  1: { judul: "Pintu untuk robot", sub: "Bikin robots.txt: robot mana yang boleh masuk.", pesan: ["Halo! Website roti Bunda sudah online di Netlify, tapi seminggu dicari di Google belum muncul juga.", "Kata keponakan Bunda, langkah pertama itu bikin file <b>robots.txt</b>. Isinya daftar robot yang boleh masuk ke situs. Robot ini yang nanti membaca situs untuk Google dan aplikasi AI.", "Maunya Bunda:<ol><li>Google dan robot AI yang suka menyebut sumber boleh masuk.</li><li>Robot yang mengambil isi situs untuk <i>melatih</i> AI jangan boleh. Foto dan resep Bunda jangan dipakai.</li><li>Di file itu tulis juga alamat sitemap.</li></ol>", "Caranya: buka <b>Editor</b>, pilih <b>Buat robots.txt</b>, atur robotnya, lalu simpan dengan nama <code>robots.txt</code> di folder <code>situs-roti</code>. Folder itu yang dulu Bunda seret ke Netlify, isinya index.html."] },
-  2: { judul: "Peta situs", sub: "Bikin sitemap.xml: daftar alamat untuk Google.", pesan: ["robots.txt sudah ada, makasih ya.", "Sekarang bikin <b>sitemap.xml</b>. Ini daftar alamat halaman yang Bunda mau masuk Google. Situs Bunda baru satu halaman, jadi isinya cuma satu alamat.", "Buka <b>Editor</b>, pilih <b>Buat sitemap.xml</b>, pilih alamat yang benar, lalu simpan di folder <code>situs-roti</code> juga. Hati-hati, Notepad suka diam-diam menambah .txt di belakang nama file."] },
-  3: { judul: "Unggah ulang ke Netlify", sub: "Seret ulang folder ke Netlify, lalu cek hasilnya.", pesan: ["Dua file sudah ada di laptop. Tapi Google tidak bisa membuka laptop Bunda, jadi filenya harus ikut naik ke Netlify.", "Buka <b>Netlify</b>, lalu seret <b>seluruh folder</b> <code>situs-roti</code> ke kotak unggah. Jangan cuma satu file, nanti file lain di situs hilang.", "Setelah itu cek di <b>Browser</b>: buka <code>/robots.txt</code> dan <code>/sitemap.xml</code>. Kalau isinya tampil, berarti sudah benar."] },
-  4: { judul: "Lapor ke Google", sub: "Daftarkan situs di Google Search Console.", pesan: ["Sekarang kenalkan situs Bunda ke Google lewat <b>Google Search Console</b>. Buka di <b>Browser</b>.", "Urutannya:<ol><li>Tambah properti jenis <b>Awalan URL</b>, isi alamat situs lengkap.</li><li>Verifikasi pakai <b>File HTML</b>: unduh filenya, pindahkan dari folder Unduhan ke folder situs-roti, unggah ulang foldernya ke Netlify, baru tekan Verifikasi.</li><li>Kirim sitemap: tulis <code>sitemap.xml</code>.</li><li>Periksa alamat beranda, lalu tekan <b>Minta pengindeksan</b>.</li></ol>"] },
-  5: { judul: "Rapikan index.html", sub: "Rapikan isi halaman, lalu lihat peringkat sebulan kemudian.", pesan: ["Google sudah tahu situs Bunda. Sekarang isinya harus bagus supaya bisa naik ke halaman pertama.", "Bunda mau dicari dengan kata <b>roti sobek palembang</b>. Buka <b>Editor</b>, pilih <b>Edit index.html</b>, lalu rapikan judul, judul besar, paragraf pertama, dan keterangan foto.", "Data toko Bunda: roti sobek isi coklat dan keju Rp25.000 per loyang. Toko di Jl. Kancil Putih, Palembang, buka 07.00 sampai 20.00. Pesan lewat WhatsApp 0812-0000-0000.", "Setelah disimpan, unggah ulang foldernya ke Netlify. Lalu kembali ke sini dan tekan <b>Tunggu sebulan</b>."] }
+  1: { judul: "Halaman utama hilang", sub: "Alamat situs malah menampilkan Page not found.", pesan: ["Halo! Bunda sudah upload website roti ke Netlify. Alamatnya <code>" + HOST + "</code>. Namanya acak begitu, dikasih Netlify.", "Masalahnya, kalau alamat itu dibuka, yang muncul malah <b>Page not found</b>. Coba lihat di <b>Browser</b>.", "Kata keponakan Bunda, Netlify cuma membuka file bernama <code>index.html</code> di alamat utama. File Bunda namanya <code>" + NAMA_AWAL + "</code>, hasil unduhan.", "Tolong: buka <b>Folder</b>, ganti namanya jadi <code>index.html</code>. Lalu di <b>Netlify</b>, unggah ulang. Terakhir cek lagi alamat situsnya di Browser."] },
+  2: { judul: "Pintu untuk robot", sub: "Bikin robots.txt: robot mana yang boleh masuk.", pesan: ["Situsnya sudah tampil. Makasih ya!", "Sekarang bikin file <b>robots.txt</b>. Isinya daftar robot yang boleh membaca situs. Robot-robot ini yang membaca situs untuk Google dan aplikasi AI.", "Maunya Bunda:<ol><li>Google dan robot AI yang suka menyebut sumber boleh masuk.</li><li>Robot yang mengambil isi situs untuk <i>melatih</i> AI jangan boleh. Foto dan resep Bunda jangan dipakai.</li><li>Di file itu tulis juga alamat sitemap.</li></ol>", "Buka <b>Editor</b>, pilih <b>Buat robots.txt</b>, lalu simpan dengan nama <code>robots.txt</code> di folder <code>situs-roti</code>, sejajar dengan index.html. Jangan ditulis di dalam kode index.html ya, ini file sendiri."] },
+  3: { judul: "Peta situs", sub: "Bikin sitemap.xml: daftar alamat untuk Google.", pesan: ["robots.txt sudah ada.", "Sekarang bikin <b>sitemap.xml</b>, daftar alamat halaman yang Bunda mau masuk Google. Situs Bunda baru satu halaman, jadi isinya cuma satu alamat.", "Buka <b>Editor</b>, pilih <b>Buat sitemap.xml</b>, pilih alamat yang benar, lalu simpan di folder <code>situs-roti</code>. Hati-hati, Notepad suka diam-diam menambah .txt di belakang nama file."] },
+  4: { judul: "Unggah ulang ke Netlify", sub: "Unggah semua file, lalu cek hasilnya.", pesan: ["Dua file baru sudah ada di laptop. Tapi Google tidak bisa membuka laptop Bunda, jadi filenya harus naik ke Netlify.", "Di <b>Netlify</b>, unggah <b>seluruh folder</b> <code>situs-roti</code>. Awas, di halaman Netlify ada dua kotak. Kotak atas itu untuk <b>AI agent</b> dan memakai kredit. Yang benar kotak <b>Drop files to deploy</b>, lalu pilih <b>Publish new version</b>.", "Setelah itu cek di <b>Browser</b>: buka <code>/robots.txt</code> dan <code>/sitemap.xml</code>. Kalau isinya tampil, berarti beres."] },
+  5: { judul: "Lapor ke Google", sub: "Daftarkan situs di Google Search Console.", pesan: ["Sekarang kenalkan situs Bunda ke Google lewat <b>Google Search Console</b>. Buka di <b>Browser</b>.", "Urutannya:<ol><li>Tambah properti jenis <b>Awalan URL</b>, isi alamat situs lengkap.</li><li>Verifikasi pakai <b>File HTML</b>: unduh filenya, pindahkan dari Unduhan ke situs-roti, unggah ulang ke Netlify, baru tekan Verifikasi.</li><li>Kirim sitemap: tulis <code>sitemap.xml</code>.</li><li>Periksa alamat beranda, lalu tekan <b>Minta pengindeksan</b>.</li></ol>"] },
+  6: { judul: "Rapikan index.html", sub: "Rapikan isi halaman, lalu lihat peringkat sebulan kemudian.", pesan: ["Google sudah tahu situs Bunda. Sekarang isinya harus bagus supaya bisa naik ke halaman pertama.", "Bunda mau ketemu kalau orang cari <b>roti lembut palembang</b>. Buka <b>Editor</b>, pilih <b>Edit index.html</b>, lalu rapikan judul, judul besar, paragraf pertama, dan keterangan foto.", "Data toko Bunda: roti Classic Bread Rp5.000 per buah, tanpa pengawet, dipanggang tiap pagi. Toko utama di Sukajaya, Palembang. Gratis ongkir se-Kota Palembang untuk belanja Rp100.000. Pesan lewat WhatsApp.", "Setelah disimpan, unggah ulang ke Netlify. Lalu kembali ke sini dan tekan <b>Tunggu sebulan</b>."] }
 };
 var PELAJARAN = {
-  1: "robots.txt selalu ada di folder paling luar situs, sejajar dengan index.html. Google membacanya di <code>alamat-situs/robots.txt</code>. Menolak robot pelatihan AI tidak membuat situs hilang dari Google.",
-  2: "sitemap.xml berisi alamat yang dibuka orang, lengkap dengan https. Kalau memakai Notepad, ubah jenis file ke <i>Semua file (*.*)</i> supaya tidak jadi sitemap.xml.txt.",
-  3: "File baru di laptop belum ada di internet. Setiap ada perubahan, seret ulang seluruh folder ke Netlify, lalu cek alamatnya di browser.",
-  4: "Untuk alamat netlify.app, pakai properti Awalan URL dan verifikasi dengan file HTML. File verifikasi harus tetap ada di folder setiap kali kalian mengunggah ulang. Kalau ikut terhapus, verifikasinya hilang."
+  1: "Netlify membuka <code>index.html</code> di alamat utama situs. File dengan nama lain, misalnya hasil unduhan, hanya terbuka kalau namanya ditulis di alamat. Google juga hanya melihat halaman utama.",
+  2: "robots.txt adalah file sendiri, bukan bagian dari kode index.html. Tempatnya di folder paling luar, sejajar dengan index.html, dan dibaca di <code>alamat-situs/robots.txt</code>. Menolak robot pelatihan AI tidak membuat situs hilang dari Google.",
+  3: "sitemap.xml berisi alamat yang dibuka orang, lengkap dengan https. Kalau memakai Notepad, ubah jenis file ke <i>Semua file (*.*)</i> supaya tidak jadi sitemap.xml.txt.",
+  4: "File baru di laptop belum ada di internet. Unggah semua file ke kotak <b>Drop files to deploy</b>, lalu pilih <b>Publish new version</b>. Kotak AI agent di atasnya memakai kredit dan tidak langsung menerbitkan situs.",
+  5: "Untuk alamat netlify.app, pakai properti Awalan URL dan verifikasi dengan file HTML. File verifikasi harus tetap ada setiap kali kalian mengunggah ulang. Kalau ikut terhapus, verifikasinya hilang."
 };
 function petunjuk() {
   var m = S.misi, d = S.deploy.files;
   if (m === 1) {
+    if (!S.dilihat["404"] && d.indexOf("index.html") < 0) return "Buka <b>Browser</b> dan tekan <code>Situs Bunda</code>. Lihat sendiri pesan Page not found-nya.";
+    if (!ada("index.html")) return "Buka <b>Folder</b>. Di samping <code>" + NAMA_AWAL + "</code>, tekan <b>Ganti nama</b>, lalu tulis <code>index.html</code>.";
+    if (d.indexOf("index.html") < 0) return "Buka <b>Netlify</b>. Pilih <b>📂 situs-roti</b>, lalu tekan kotak <b>Drop files to deploy</b> dan pilih <b>Publish new version</b>.";
+    return "Buka <b>Browser</b> dan tekan <code>Situs Bunda</code> sekali lagi.";
+  }
+  if (m === 2) {
     if (!ada("robots.txt")) {
       var x = S.files.filter(function (f) { return /robots/i.test(f.nama); })[0];
-      if (x) return "Ada file <code>" + esc(x.nama) + "</code> di <code>" + esc(x.tempat) + "</code>. Namanya harus persis <code>robots.txt</code>, tempatnya di <code>situs-roti</code>. Buka <b>Folder</b>, lalu pakai tombol Ganti nama atau Pindahkan.";
-      return "Buka <b>Editor</b> → <b>Buat robots.txt</b>. Untuk tiap robot pilih Boleh atau Tolak, centang baris Sitemap, lalu di bagian Simpan sebagai: nama <code>robots.txt</code>, tempat <code>situs-roti</code>.";
+      if (x) return "Ada file <code>" + esc(x.nama) + "</code> di <code>" + esc(x.tempat) + "</code>. Namanya harus persis <code>robots.txt</code>, tempatnya di <code>situs-roti</code>. Buka <b>Folder</b>, lalu pakai Ganti nama atau Pindahkan.";
+      return "Buka <b>Editor</b> → <b>Buat robots.txt</b>. Untuk tiap robot pilih Boleh atau Tolak, centang baris Sitemap, lalu simpan: nama <code>robots.txt</code>, tempat <code>situs-roti</code>.";
     }
     var k = cekPintu(S.isi["robots.txt"]);
     if (!k.cari) return "Masih ada robot pencari yang ditolak. Googlebot, OAI-SearchBot, Claude-SearchBot, dan PerplexityBot harus <b>Boleh</b>. Ubah di Editor, lalu simpan lagi dengan nama yang sama.";
     if (!k.latih) return "GPTBot, ClaudeBot, dan Google-Extended adalah robot pelatihan. Bunda mau mereka <b>Tolak</b>.";
     return "Centang <i>Tulis alamat sitemap</i> di Editor, lalu simpan lagi.";
   }
-  if (m === 2) {
+  if (m === 3) {
     var y = S.files.filter(function (f) { return /sitemap/i.test(f.nama) && !(f.nama === "sitemap.xml" && f.tempat === FOLDER); })[0];
     if (!ada("sitemap.xml") && y) return "File tersimpan sebagai <code>" + esc(y.nama) + "</code>. Itu ulah Notepad: jenis filenya masih <i>Dokumen teks (*.txt)</i>. Ganti namanya jadi <code>sitemap.xml</code> di <b>Folder</b>, atau simpan ulang dengan jenis <i>Semua file (*.*)</i>.";
     if (!ada("sitemap.xml")) return "Buka <b>Editor</b> → <b>Buat sitemap.xml</b>. Pilih alamat yang diawali <code>https://</code> tanpa index.html. Saat menyimpan, ubah jenis file ke <i>Semua file (*.*)</i>.";
     return "Alamat di sitemap belum benar. Pakai <code>" + SITUS + "/</code>, lalu simpan lagi.";
   }
-  if (m === 3) {
-    if (d.indexOf("robots.txt") < 0 || d.indexOf("sitemap.xml") < 0) return "Buka <b>Netlify</b>. Di kotak unggah, pilih <b>📂 situs-roti</b> (foldernya, bukan file satuan), lalu tekan <b>Unggah</b>.";
-    if (!S.dilihat["/robots.txt"]) return "Buka <b>Browser</b>, tekan tombol <code>/robots.txt</code> di bawah kolom alamat.";
+  if (m === 4) {
+    if (d.indexOf("robots.txt") < 0 || d.indexOf("sitemap.xml") < 0 || d.indexOf("index.html") < 0) return "Buka <b>Netlify</b>. Pilih <b>📂 situs-roti</b> (seluruh folder), tekan kotak <b>Drop files to deploy</b> (bukan kotak AI agent), lalu <b>Publish new version</b>.";
+    if (!S.dilihat["/robots.txt"]) return "Buka <b>Browser</b>, tekan tombol <code>/robots.txt</code>.";
     return "Di <b>Browser</b>, buka juga <code>/sitemap.xml</code>.";
   }
-  if (m === 4) {
+  if (m === 5) {
     var g = S.gsc;
     if (!g.prop) return "Di <b>Browser</b>, tekan <code>Search Console</code>. Di kotak <b>Awalan URL</b>, tulis <code>" + SITUS + "/</code> lalu Lanjutkan.";
     if (!g.unduh) return "Di Search Console, tekan nama file <code>" + VERIF + "</code> untuk mengunduhnya.";
-    if (!ada(VERIF)) return "File <code>" + VERIF + "</code> ada di folder Unduhan. Buka <b>Folder</b>, tekan <b>Pindahkan ke situs-roti</b>.";
-    if (d.indexOf(VERIF) < 0) return "Filenya sudah di laptop, tapi belum di Netlify. Buka <b>Netlify</b> dan unggah ulang folder <code>situs-roti</code>.";
+    if (!ada(VERIF)) return "File <code>" + VERIF + "</code> ada di Unduhan. Buka <b>Folder</b>, tekan <b>Pindahkan ke situs-roti</b>.";
+    if (d.indexOf(VERIF) < 0) return "Filenya baru ada di laptop. Unggah ulang seluruh folder di <b>Netlify</b>.";
     if (!g.verif) return "Kembali ke Search Console di <b>Browser</b>, tekan <b>Verifikasi</b>.";
     if (g.peta !== "ok") return "Di kotak Sitemap, tulis <code>sitemap.xml</code> lalu tekan <b>Kirim</b>.";
     return "Di kotak Pemeriksaan URL, tekan <b>Periksa</b> lalu <b>Minta pengindeksan</b>.";
   }
-  if (m === 5) {
+  if (m === 6) {
     var s = nilaiSEO(S.seo);
-    if (s.mutu < 13) return "Di <b>Editor</b> → <b>Edit index.html</b>, buat tanda centangnya hijau semua. Pakai data toko dari pesan Bunda, dan hindari kata seperti \u201cpaling enak\u201d.";
+    if (s.mutu < 13) return "Di <b>Editor</b> → <b>Edit index.html</b>, buat tanda centangnya hijau semua. Pakai data toko dari pesan Bunda. Kalimat \u201csetara merek ternama\u201d juga termasuk klaim lebay.";
     if (!sama(S.seoTersimpan, S.seo)) return "Tekan <b>Simpan index.html</b> di Editor.";
-    if (!sama(S.deploy.seo, S.seo)) return "index.html sudah rapi di laptop, tapi Netlify masih memakai versi lama. Unggah ulang folder situs-roti.";
+    if (!sama(S.deploy.seo, S.seo)) return "index.html sudah rapi di laptop, tapi Netlify masih memakai versi lama. Unggah ulang seluruh folder.";
     return "Kembali ke <b>Pesan</b> dan tekan <b>Tunggu sebulan</b>.";
   }
   return "";
 }
 function cekMisi() {
   var m = S.misi, d = S.deploy.files, beres = false;
-  if (m === 1) beres = ada("robots.txt") && cekPintu(S.isi["robots.txt"]).semua;
-  if (m === 2) beres = ada("sitemap.xml") && cekSitemap(S.isi["sitemap.xml"]).benar;
-  if (m === 3) beres = d.indexOf("robots.txt") >= 0 && d.indexOf("sitemap.xml") >= 0 && S.dilihat["/robots.txt"] && S.dilihat["/sitemap.xml"];
-  if (m === 4) beres = S.gsc.verif && S.gsc.peta === "ok" && S.gsc.minta;
-  if (!beres || m > 4) return;
+  if (m === 1) beres = d.indexOf("index.html") >= 0 && S.dilihat["/"];
+  if (m === 2) beres = ada("robots.txt") && cekPintu(S.isi["robots.txt"]).semua;
+  if (m === 3) beres = ada("sitemap.xml") && cekSitemap(S.isi["sitemap.xml"]).benar;
+  if (m === 4) beres = d.indexOf("robots.txt") >= 0 && d.indexOf("sitemap.xml") >= 0 && d.indexOf("index.html") >= 0 && S.dilihat["/robots.txt"] && S.dilihat["/sitemap.xml"];
+  if (m === 5) beres = S.gsc.verif && S.gsc.peta === "ok" && S.gsc.minta;
+  if (!beres || m > 5) return;
   var p = poinMisi(S.salah["m" + m], S.bantu["m" + m]); S.poin["m" + m] = p;
   S.misi++; S.hint = ""; S.ed.mode = null; S.bawa = null; simpan();
   modal('<h3>Misi ' + m + ' selesai</h3><p>' + MISI[m].judul + ': <b>' + p + ' dari 20 poin</b>. <span class="small mut">(' + (S.salah["m" + m] || 0) + ' kesalahan, ' + (S.bantu["m" + m] || 0) + ' petunjuk)</span></p><p style="margin-top:8px">' + PELAJARAN[m] + '</p><div class="btns" style="margin-top:12px"><button class="btn lime" id="lnj">Lanjut, baca pesan Bunda</button></div>');
@@ -372,7 +386,7 @@ function cekMisi() {
 
 function gambarBar() {
   var h = '<div class="logo"><i></i>Misi Terindeks</div>';
-  if (S) h += '<span class="pts">' + Math.min(S.misi, 5) + '/5 · ' + nilaiAkhir(S.poin).total + ' poin</span><button class="menu" id="mnu" type="button">Menu</button>';
+  if (S) h += '<span class="pts">' + Math.min(S.misi, JML) + '/' + JML + ' · ' + nilaiAkhir(S.poin).total + ' poin</span><button class="menu" id="mnu" type="button">Menu</button>';
   bar.innerHTML = h; if ($("mnu")) $("mnu").onclick = menu;
 }
 function menu() {
@@ -385,8 +399,8 @@ function menu() {
 function mulai() {
   gambarBar(); dockwrap.innerHTML = "";
   var lama = muat();
-  var h = '<div class="hero"><h1>Misi <span>Terindeks</span></h1><p>Website kalian sudah online di Netlify, tapi belum muncul di Google. Bunda, pemilik Roti Berkah Bunda, punya masalah yang sama. Bantu Bunda dari laptopnya. Langkahnya sama dengan yang nanti kalian kerjakan untuk situs sendiri.</p></div>';
-  h += '<div class="start"><div class="card"><h3 style="font-size:20px">Lima misi</h3><div class="mlist">' + [1, 2, 3, 4, 5].map(function (n) { return '<div><b class="n">' + n + "</b><span><b>" + MISI[n].judul + '</b><br><span class="small mut">' + MISI[n].sub + "</span></span></div>"; }).join("") + "</div></div>";
+  var h = '<div class="hero"><h1>Misi <span>Terindeks</span></h1><p>Website kalian sudah diunggah ke Netlify, tapi belum muncul di Google. Bunda, pemilik Roti Berkah Bunda, punya masalah yang sama: websitenya cuma satu file HTML hasil unduhan. Bantu Bunda dari laptopnya. Langkahnya sama persis dengan yang nanti kalian kerjakan untuk situs sendiri.</p></div>';
+  h += '<div class="start"><div class="card"><h3 style="font-size:20px">Enam misi</h3><div class="mlist">' + [1, 2, 3, 4, 5, 6].map(function (n) { return '<div><b class="n">' + n + "</b><span><b>" + MISI[n].judul + '</b><br><span class="small mut">' + MISI[n].sub + "</span></span></div>"; }).join("") + "</div></div>";
   h += '<div class="card"><h3 style="font-size:20px">Cara main</h3><p class="small" style="margin-top:6px">Kalian memegang laptop Bunda. Di bawah layar ada lima aplikasi: <b>Pesan</b> berisi tugas dari Bunda, <b>Folder</b> berisi file situs, <b>Editor</b> untuk membuat file, <b>Netlify</b> untuk mengunggah, dan <b>Browser</b> untuk mengecek hasilnya.</p><p class="small" style="margin-top:6px">Bingung? Tekan <b>Petunjuk</b> di bawah pesan Bunda. Petunjuk memberi tahu langkah berikutnya dengan tepat, tapi memotong 2 poin.</p>';
   if (lama) h += '<div class="btns" style="margin-top:12px"><button class="btn lime" id="lanj">Lanjutkan permainan' + (lama.nama ? " " + esc(lama.nama) : "") + '</button></div><p class="tiny mut" style="margin-top:10px">Atau mulai baru:</p>';
   h += '<label for="nm" style="font-weight:800;display:block;margin-top:10px">Nama tim</label><input type="text" id="nm" placeholder="Contoh: Tim Roti" maxlength="40" style="margin-top:6px"><div class="btns" style="margin-top:12px"><button class="btn' + (lama ? " alt" : " lime") + '" id="go">Mulai</button></div></div></div>';
@@ -396,30 +410,30 @@ function mulai() {
 }
 function gambar() {
   gambarBar();
-  if (S.misi > 5 && S.app === "rapor") { rapor(); return; }
+  if (S.misi > JML && S.app === "rapor") { rapor(); return; }
   app.innerHTML = '<div class="desk' + (S.app === "pesan" ? " showchat" : "") + '"><div class="chatcol" id="chatcol"></div><div class="appcol" id="appcol"></div></div>';
   gambarChat();
-  var a = S.app === "pesan" ? "folder" : S.app;
+  var a = S.app === "pesan" || S.app === "rapor" ? "folder" : S.app;
   ({ folder: appFolder, editor: appEditor, netlify: appNetlify, browser: appBrowser })[a]();
   dock();
 }
 function buka(a) { S.app = a; simpan(); gambar(); window.scrollTo(0, 0); }
 function dock() {
-  dockwrap.innerHTML = '<nav class="dock">' + APPS.map(function (a) { return '<button type="button" class="' + (S.app === a[0] ? "on " : "") + (a[0] === "pesan" ? "chatbtn" : "") + '" data-app="' + a[0] + '"><span class="ic">' + a[1] + "</span>" + a[2] + (a[0] === "pesan" && S.app !== "pesan" && S.misi <= 5 ? '<span class="dot"></span>' : "") + "</button>"; }).join("") + "</nav>";
+  dockwrap.innerHTML = '<nav class="dock">' + APPS.map(function (a) { return '<button type="button" class="' + (S.app === a[0] ? "on " : "") + (a[0] === "pesan" ? "chatbtn" : "") + '" data-app="' + a[0] + '"><span class="ic">' + a[1] + "</span>" + a[2] + (a[0] === "pesan" && S.app !== "pesan" && S.misi <= JML ? '<span class="dot"></span>' : "") + "</button>"; }).join("") + "</nav>";
   [].forEach.call(document.querySelectorAll("[data-app]"), function (b) { b.onclick = function () { buka(b.getAttribute("data-app")); }; });
 }
 function jendela(judul, isi) { return '<div class="win"><div class="wtitle"><span class="dots"><i></i><i></i><i></i></span>' + judul + '</div><div class="wbody">' + isi + "</div></div>"; }
 
 /* ---------- Pesan ---------- */
 function gambarChat() {
-  var m = Math.min(S.misi, 5), M = MISI[m], h = '<div class="card"><div class="chathead"><i>B</i><div><b>Bunda · Roti Berkah Bunda</b><div class="tiny">online</div></div></div><div class="chat" id="chat">';
-  for (var i = 1; i < Math.min(S.misi, 6); i++) h += '<div class="msg me">✓ Misi ' + i + ' selesai: ' + MISI[i].judul + '<div class="t">' + (S.poin["m" + i] || 0) + ' poin</div></div>';
-  if (S.misi <= 5) M.pesan.forEach(function (p) { h += '<div class="msg">' + p + '<div class="t">Bunda</div></div>'; });
+  var m = Math.min(S.misi, JML), M = MISI[m], h = '<div class="card"><div class="chathead"><i>B</i><div><b>Bunda · Roti Berkah Bunda</b><div class="tiny">online</div></div></div><div class="chat" id="chat">';
+  for (var i = 1; i < Math.min(S.misi, JML + 1); i++) h += '<div class="msg me">✓ Misi ' + i + ' selesai: ' + MISI[i].judul + '<div class="t">' + (S.poin["m" + i] || 0) + ' poin</div></div>';
+  if (S.misi <= JML) M.pesan.forEach(function (p) { h += '<div class="msg">' + p + '<div class="t">Bunda</div></div>'; });
   if (S.hint) h += '<div class="msg me" style="background:#fff3c4"><b>Petunjuk:</b> ' + S.hint + "</div>";
   h += '</div><div class="misbox">';
-  if (S.misi <= 5) {
+  if (S.misi <= JML) {
     h += '<div class="small"><b>Misi ' + m + ': ' + M.judul + '</b></div><div class="btns" style="margin-top:8px"><button class="btn alt sm" id="hint">Petunjuk (−2 poin)</button>';
-    if (S.misi === 5) h += '<button class="btn lime sm" id="tunggu">Tunggu sebulan</button>';
+    if (S.misi === JML) h += '<button class="btn lime sm" id="tunggu">Tunggu sebulan</button>';
     h += "</div>";
   } else h += '<button class="btn lime sm" id="kerapor">Lihat hasil dan bekal</button>';
   h += "</div></div>";
@@ -432,16 +446,15 @@ function gambarChat() {
 
 /* ---------- Folder ---------- */
 function appFolder() {
-  var h = '<div class="explain">Ini isi laptop Bunda. Folder <code>situs-roti</code> adalah folder yang dulu diseret ke Netlify. File yang mau dibaca Google harus ada di folder ini, sejajar dengan index.html.</div>';
-  [FOLDER, FOLDER + "/gambar", "Unduhan"].forEach(function (t) {
+  var h = '<div class="explain">Ini isi laptop Bunda. Folder <code>situs-roti</code> adalah folder yang diunggah ke Netlify. Semua file yang mau dibaca Google harus ada di folder ini, sejajar dengan halaman utama.</div>';
+  [FOLDER, "Unduhan"].forEach(function (t) {
     var isi = S.files.filter(function (f) { return f.tempat === t; });
-    h += '<div class="path">📂 ' + (t === "Unduhan" ? "Unduhan" : "Dokumen / " + t.replace("/", " / ")) + '</div><div class="tree" style="margin-bottom:14px">';
+    h += '<div class="path">📂 ' + (t === "Unduhan" ? "Unduhan" : "Dokumen / " + t) + '</div><div class="tree" style="margin-bottom:14px">';
     if (!isi.length) h += '<div class="small mut" style="padding:4px 8px">(kosong)</div>';
     isi.forEach(function (f) {
-      var i = S.files.indexOf(f), tetap = f.nama === "index.html" || f.nama === "roti-sobek.jpg";
-      var aneh = (/robots|sitemap/i.test(f.nama) && ["robots.txt", "sitemap.xml"].indexOf(f.nama) < 0) || (["robots.txt", "sitemap.xml"].indexOf(f.nama) >= 0 && t !== FOLDER);
-      h += '<div class="frow' + (aneh ? " bad" : "") + '"><span class="ico">' + (/\.jpg$/.test(f.nama) ? "🖼️" : /\.html$/.test(f.nama) ? "🌐" : "📄") + '</span><span class="nm">' + esc(f.nama) + '</span><span class="act">' +
-        (tetap ? "" : '<button type="button" data-ren="' + i + '">Ganti nama</button>' + (t !== FOLDER ? '<button type="button" data-mv="' + i + '">Pindahkan ke situs-roti</button>' : "") + '<button type="button" data-rm="' + i + '">Hapus</button>') + "</span></div>";
+      var i = S.files.indexOf(f);
+      var aneh = f.nama === NAMA_AWAL || (/robots|sitemap/i.test(f.nama) && ["robots.txt", "sitemap.xml"].indexOf(f.nama) < 0) || (["robots.txt", "sitemap.xml"].indexOf(f.nama) >= 0 && t !== FOLDER);
+      h += '<div class="frow' + (aneh ? " bad" : "") + '"><span class="ico">' + (/\.html$/.test(f.nama) ? "🌐" : "📄") + '</span><span class="nm">' + esc(f.nama) + '</span><span class="act"><button type="button" data-ren="' + i + '">Ganti nama</button>' + (t !== FOLDER ? '<button type="button" data-mv="' + i + '">Pindahkan ke situs-roti</button>' : "") + (/\.html$/.test(f.nama) && f.nama !== VERIF ? "" : '<button type="button" data-rm="' + i + '">Hapus</button>') + "</span></div>";
     });
     h += "</div>";
   });
@@ -449,7 +462,7 @@ function appFolder() {
   [].forEach.call(document.querySelectorAll("[data-ren]"), function (b) { b.onclick = function () {
     var f = S.files[+b.getAttribute("data-ren")];
     modal('<h3>Ganti nama</h3><input type="text" id="rn" value="' + esc(f.nama) + '"><div class="btns" style="margin-top:10px"><button class="btn" id="rnok">Simpan</button><button class="btn alt" id="rnx">Batal</button></div>');
-    $("rnok").onclick = function () { var nb = $("rn").value.trim(); if (!nb) return; if (S.isi[f.nama] != null) S.isi[nb] = S.isi[f.nama]; S.files = S.files.filter(function (x) { return x === f || !(x.nama === nb && x.tempat === f.tempat); }); f.nama = nb; simpan(); tutup(); gambar(); cekMisi(); };
+    $("rnok").onclick = function () { var nb = $("rn").value.trim(); if (!nb) return; if (S.isi[f.nama] != null) S.isi[nb] = S.isi[f.nama]; S.files = S.files.filter(function (x) { return x === f || !(x.nama === nb && x.tempat === f.tempat); }); f.nama = nb; simpan(); tutup(); gambar(); toast("Nama file sekarang " + nb + "."); cekMisi(); };
     $("rnx").onclick = tutup;
   }; });
   [].forEach.call(document.querySelectorAll("[data-mv]"), function (b) { b.onclick = function () { var f = S.files[+b.getAttribute("data-mv")]; S.files = S.files.filter(function (x) { return x === f || !(x.nama === f.nama && x.tempat === FOLDER); }); f.tempat = FOLDER; simpan(); gambar(); toast(f.nama + " sekarang ada di situs-roti."); cekMisi(); }; });
@@ -460,8 +473,8 @@ function appFolder() {
 function appEditor() {
   var e = S.ed, h = "";
   if (!e.mode) {
-    h += '<div class="explain">Pilih file yang mau dibuat atau diubah. Di laptop sungguhan, kalian bisa memakai Notepad atau VS Code.</div><div class="btns"><button class="btn" id="em1">Buat robots.txt</button><button class="btn" id="em2"' + (S.misi < 2 ? " disabled" : "") + '>Buat sitemap.xml</button><button class="btn" id="em3"' + (S.misi < 5 ? " disabled" : "") + ">Edit index.html</button></div>";
-    if (S.misi < 5) h += '<p class="tiny mut" style="margin-top:8px">Tombol yang redup terbuka di misi berikutnya.</p>';
+    h += '<div class="explain">Pilih file yang mau dibuat atau diubah. Di laptop sungguhan, kalian bisa memakai Notepad atau VS Code.</div><div class="btns"><button class="btn" id="em1"' + (S.misi < 2 ? " disabled" : "") + '>Buat robots.txt</button><button class="btn" id="em2"' + (S.misi < 3 ? " disabled" : "") + '>Buat sitemap.xml</button><button class="btn" id="em3"' + (S.misi < 6 ? " disabled" : "") + ">Edit index.html</button></div>";
+    if (S.misi < 6) h += '<p class="tiny mut" style="margin-top:8px">Tombol yang redup terbuka di misi berikutnya.</p>';
     $("appcol").innerHTML = jendela("📝 Editor", h);
     $("em1").onclick = function () { e.mode = "robots"; e.nama = "Tanpa judul"; e.jenis = "txt"; simpan(); gambar(); };
     $("em2").onclick = function () { e.mode = "peta"; e.nama = "Tanpa judul"; e.jenis = "txt"; simpan(); gambar(); };
@@ -482,11 +495,11 @@ function appEditor() {
   if (e.mode === "peta") {
     var al = e.alamat, isi = al ? sitemapXML([al], hariIni()) : "";
     h += '<div class="explain">Situs Bunda punya satu halaman, jadi sitemap cukup berisi satu alamat. Pilih alamat yang benar, yaitu alamat yang dibuka orang di browser.</div><div style="display:grid;gap:8px">';
-    ALAMAT_PETA.forEach(function (a, i) { h += '<button type="button" class="btn alt" style="text-align:left;font:13px var(--mono);' + (al === a.v ? "background:var(--yellow)" : "") + '" data-al="' + i + '">' + esc(a.v) + "</button>"; });
+    ALAMAT_PETA.forEach(function (a, i) { h += '<button type="button" class="btn alt" style="text-align:left;font:13px var(--mono);word-break:break-all;' + (al === a.v ? "background:var(--yellow)" : "") + '" data-al="' + i + '">' + esc(a.v) + "</button>"; });
     h += "</div>";
     if (al) { var A = ALAMAT_PETA.filter(function (x) { return x.v === al; })[0]; h += '<p class="small" style="margin-top:8px">' + (A.benar ? '<span class="ok">Benar.</span> Ini alamat yang dibuka orang.' : '<span class="no">Kurang tepat.</span> ' + A.kenapa) + '</p><span class="lbl">Isi file sitemap.xml</span><pre class="file">' + esc(isi) + "</pre>" + dialogSimpan(); }
     $("appcol").innerHTML = jendela("📝 Editor · sitemap.xml", h);
-    [].forEach.call(document.querySelectorAll("[data-al]"), function (b) { b.onclick = function () { var A = ALAMAT_PETA[+b.getAttribute("data-al")]; if (!A.benar) S.salah.m2 = (S.salah.m2 || 0) + 1; e.alamat = A.v; simpan(); gambar(); }; });
+    [].forEach.call(document.querySelectorAll("[data-al]"), function (b) { b.onclick = function () { var A = ALAMAT_PETA[+b.getAttribute("data-al")]; if (!A.benar) S.salah.m3 = (S.salah.m3 || 0) + 1; e.alamat = A.v; simpan(); gambar(); }; });
     if (al) pasangSimpan(isi, "sitemap.xml");
     return;
   }
@@ -496,7 +509,7 @@ function dialogSimpan() {
   var e = S.ed;
   return '<div class="dialog"><b>Simpan sebagai</b><label class="lbl small" for="sn">Nama file</label><input type="text" id="sn" value="' + esc(e.nama) + '">' +
     '<label class="lbl small" for="sj">Jenis file</label><select id="sj"><option value="txt"' + (e.jenis === "txt" ? " selected" : "") + '>Dokumen teks (*.txt)</option><option value="semua"' + (e.jenis === "semua" ? " selected" : "") + ">Semua file (*.*)</option></select>" +
-    '<label class="lbl small" for="st">Simpan di</label><select id="st">' + [FOLDER, FOLDER + "/gambar", "Unduhan"].map(function (t) { return '<option value="' + t + '"' + (e.tempat === t ? " selected" : "") + ">" + t + "</option>"; }).join("") + '</select><div class="btns" style="margin-top:10px"><button class="btn" id="sv">Simpan</button><button class="btn alt" id="svx">Tutup editor</button></div></div>';
+    '<label class="lbl small" for="st">Simpan di</label><select id="st">' + [FOLDER, "Unduhan"].map(function (t) { return '<option value="' + t + '"' + (e.tempat === t ? " selected" : "") + ">" + t + "</option>"; }).join("") + '</select><div class="btns" style="margin-top:10px"><button class="btn" id="sv">Simpan</button><button class="btn alt" id="svx">Tutup editor</button></div></div>';
 }
 function pasangSimpan(teks, target) {
   var e = S.ed;
@@ -518,19 +531,19 @@ function pasangSimpan(teks, target) {
 function cekHTML(daftar, v) { return daftar.map(function (x) { return '<span class="' + (v[x[0]] ? "ok" : "no") + '">' + (v[x[0]] ? "✓ " : "✗ ") + esc(x[1]) + "</span>"; }).join(""); }
 function editorIndex() {
   var s = S.seo;
-  var h = '<div class="explain">Ini bagian index.html yang dibaca Google. Kalian cukup mengisi kolomnya, Editor yang menaruhnya di tempat yang benar dalam kode. Tanda ✓ hijau artinya sudah bagus.</div>';
-  h += '<label class="lbl" for="x1">Judul tab dan judul di Google</label><div class="tiny mut">Di kode: &lt;title&gt;…&lt;/title&gt;, di dalam &lt;head&gt;</div><input type="text" id="x1" value="' + esc(s.judul) + '"><div class="checks" id="k1"></div>';
+  var h = '<div class="explain">Ini bagian index.html yang dibaca Google dan AI. Kalian cukup mengisi kolomnya, Editor yang menaruhnya di tempat yang benar dalam kode. Tanda ✓ hijau artinya sudah bagus.</div>';
+  h += '<label class="lbl" for="x1">Judul tab dan judul di Google</label><div class="tiny mut">Di kode: &lt;title&gt;…&lt;/title&gt;, di dalam &lt;head&gt;. Sekarang cuma nama toko.</div><input type="text" id="x1" value="' + esc(s.judul) + '"><div class="checks" id="k1"></div>';
   h += '<label class="lbl" for="x2">Judul besar di halaman</label><div class="tiny mut">Di kode: &lt;h1&gt;…&lt;/h1&gt;</div><input type="text" id="x2" value="' + esc(s.h1) + '"><div class="checks" id="k2"></div>';
   h += '<label class="lbl" for="x3">Paragraf pertama</label><div class="tiny mut">Kalimat yang paling sering dikutip AI. Jawab langsung: apa, berapa, di mana, cara pesan.</div><textarea id="x3">' + esc(s.pembuka) + '</textarea><div class="checks" id="k3"></div>';
-  h += '<label class="lbl" for="x4">Keterangan foto roti</label><div class="tiny mut">Di kode: alt="…" pada &lt;img&gt;. Jelaskan isi foto.</div><input type="text" id="x4" value="' + esc(s.alt) + '"><div class="checks" id="k4"></div>';
-  h += '<span class="lbl">Pratinjau di Google</span><div class="serp"><div class="u">rotiberkahbunda.netlify.app</div><div class="h" id="p1"></div><div class="d" id="p2"></div></div>';
+  h += '<label class="lbl" for="x4">Keterangan foto roti</label><div class="tiny mut">Di kode: alt="…" pada &lt;img&gt;. Di file Bunda, semuanya masih kosong.</div><input type="text" id="x4" value="' + esc(s.alt) + '"><div class="checks" id="k4"></div>';
+  h += '<span class="lbl">Pratinjau di Google</span><div class="serp"><div class="u">' + HOST + '</div><div class="h" id="p1"></div><div class="d" id="p2"></div></div>';
   h += '<div class="btns" style="margin-top:12px"><button class="btn" id="xs">Simpan index.html</button><button class="btn alt" id="xx">Tutup editor</button></div>';
   $("appcol").innerHTML = jendela("📝 Editor · index.html", h);
   function segar() {
     var n = nilaiSEO(s);
-    $("k1").innerHTML = cekHTML([["kata", "Ada \u201croti sobek\u201d"], ["kota", "Ada \u201cPalembang\u201d"], ["merek", "Ada \u201cBerkah Bunda\u201d"], ["panjang", "25 sampai 60 huruf (sekarang " + n.j.n + ")"], ["jujur", "Tanpa kata lebay seperti \u201cpaling enak\u201d"]], n.j);
-    $("k2").innerHTML = cekHTML([["h1", "Ada \u201croti sobek\u201d"]], { h1: n.h1 });
-    $("k3").innerHTML = cekHTML([["kata", "Ada \u201croti sobek\u201d"], ["harga", "Ada harga"], ["tempat", "Ada \u201cPalembang\u201d"], ["pesan", "Ada cara pesan"], ["panjang", "20 sampai 70 kata (sekarang " + n.b.n + ")"], ["jujur", "Tanpa kata lebay"]], n.b);
+    $("k1").innerHTML = cekHTML([["kata", "Ada \u201croti lembut\u201d"], ["kota", "Ada \u201cPalembang\u201d"], ["merek", "Ada \u201cBerkah Bunda\u201d"], ["panjang", "25 sampai 60 huruf (sekarang " + n.j.n + ")"], ["jujur", "Tanpa kata lebay seperti \u201cpaling enak\u201d"]], n.j);
+    $("k2").innerHTML = cekHTML([["h1", "Ada \u201croti lembut\u201d"]], { h1: n.h1 });
+    $("k3").innerHTML = cekHTML([["kata", "Ada \u201croti lembut\u201d"], ["harga", "Ada harga"], ["tempat", "Ada \u201cPalembang\u201d"], ["pesan", "Ada cara pesan"], ["panjang", "20 sampai 70 kata (sekarang " + n.b.n + ")"], ["jujur", "Tanpa klaim lebay (\u201cpaling\u201d, \u201csetara merek ternama\u201d)"]], n.b);
     $("k4").innerHTML = cekHTML([["alt", "Menjelaskan isi foto, bukan nama file"]], { alt: n.alt });
     $("p1").textContent = (s.judul || "(tanpa judul)").slice(0, 62); $("p2").textContent = (s.pembuka || "").slice(0, 150) + ((s.pembuka || "").length > 150 ? "…" : "");
   }
@@ -540,37 +553,43 @@ function editorIndex() {
   $("xx").onclick = function () { S.ed.mode = null; simpan(); gambar(); };
 }
 
-/* ---------- Netlify ---------- */
+/* ---------- Netlify (tampilan baru, dengan kotak AI agent) ---------- */
 function appNetlify() {
-  var h = '<div class="ntop"><i></i>Netlify <span class="tiny" style="margin-left:auto;font-weight:600">akun Bunda</span></div><div class="ntabs"><span>Overview</span><span class="on">Deploys</span><span>Site configuration</span></div><div class="wbody">';
-  h += '<div class="small"><b>rotiberkahbunda</b> · <a href="#" id="nlink" style="color:#0e7c79">' + SITUS.replace("https://", "") + "</a></div>";
-  h += '<div class="explain" style="margin-top:10px">Bunda sudah login, dan situsnya sudah tersimpan di akun. Untuk memperbarui situs, buka tab <b>Deploys</b> lalu seret <b>seluruh folder</b> ke kotak di bawah. Netlify mengganti isi situs dengan isi folder yang diseret.</div>';
-  h += '<div class="drop' + (S.bawa ? " ready" : "") + '"><b>Seret folder proyek ke sini</b><div class="tiny mut">Drag and drop your project folder here</div><p class="small" style="margin-top:8px">Pilih yang mau diseret:</p><div class="carry"><button type="button" data-bw="folder" class="' + (S.bawa === "folder" ? "on" : "") + '">📂 situs-roti</button>';
+  var h = '<div class="ntop"><i></i>' + esc(HOST.replace(".netlify.app", "")) + ' <span class="tiny" style="margin-left:auto;font-weight:600">● Live</span></div><div class="ntabs"><span>Versions</span><span class="on">Live app</span><span class="small" style="margin-left:auto;color:var(--good)">● ' + S.kredit + ' credits</span></div><div class="wbody">';
+  h += '<div class="explain">Bunda sudah login. Pilih dulu apa yang mau diunggah, lalu tekan kotak tujuannya. Di halaman Netlify yang baru ada dua kotak, dan yang dipakai hanya satu.</div>';
+  h += '<p class="small" style="font-weight:800">1. Pilih yang mau diunggah</p><div class="carry" style="justify-content:flex-start"><button type="button" data-bw="folder" class="' + (S.bawa === "folder" ? "on" : "") + '">📂 situs-roti (seluruh folder)</button>';
   S.files.filter(function (f) { return f.tempat === FOLDER; }).forEach(function (f) { h += '<button type="button" data-bw="' + esc(f.nama) + '" class="' + (S.bawa === f.nama ? "on" : "") + '">📄 ' + esc(f.nama) + "</button>"; });
-  h += '</div><button class="btn" id="up" style="margin-top:10px"' + (S.bawa ? "" : " disabled") + '>Unggah</button><div class="bar2"><i id="prog"></i></div></div>';
-  h += '<h3 style="font-size:16px;margin-top:14px">Riwayat deploy</h3>';
-  for (var i = S.deploy.ke; i >= Math.max(1, S.deploy.ke - 2); i--) h += '<div class="dep"><b>Deploy ' + i + "</b> · Published" + (i === S.deploy.ke ? '<div class="tiny mut">Berisi: ' + S.deploy.files.map(esc).join(", ") + "</div>" : "") + "</div>";
-  h += "</div>";
+  h += '</div><p class="small" style="font-weight:800;margin-top:12px">2. Tekan kotak tujuan</p>';
+  h += '<button type="button" class="drop" id="agent" style="width:100%;text-align:left;background:#fff;border-style:solid;border-color:#cfd5d8"' + (S.bawa ? "" : " disabled") + '><span class="small mut">Make a new agent run by prompting or dropping files</span><div class="tiny mut" style="margin-top:18px">＋ · Claude Code ▾ · Build ▾</div></button>';
+  h += '<button type="button" class="drop' + (S.bawa ? " ready" : "") + '" id="deploy" style="width:100%"' + (S.bawa ? "" : " disabled") + '><b>⬆ Drop files to deploy</b><div class="tiny mut">Drop a folder, .zip, or HTML file, or choose a file or folder.</div></button><div class="bar2"><i id="prog"></i></div>';
+  h += '<h3 style="font-size:16px;margin-top:14px">Versi yang sedang live</h3><div class="dep"><b>Versi ' + S.deploy.ke + '</b> · Live<div class="tiny mut">Berisi: ' + S.deploy.files.map(esc).join(", ") + "</div></div></div>";
   $("appcol").innerHTML = '<div class="win">' + h + "</div>";
-  $("nlink").onclick = function (ev) { ev.preventDefault(); S.url = SITUS + "/"; buka("browser"); };
   [].forEach.call(document.querySelectorAll("[data-bw]"), function (b) { b.onclick = function () { S.bawa = b.getAttribute("data-bw"); simpan(); gambar(); }; });
-  $("up").onclick = function () {
-    $("up").disabled = true; $("prog").style.width = "100%";
-    setTimeout(function () {
-      var files, isi = {};
-      if (S.bawa === "folder") {
-        files = S.files.filter(function (f) { return f.tempat === FOLDER || f.tempat === FOLDER + "/gambar"; }).map(function (f) { return f.tempat === FOLDER ? f.nama : "gambar/" + f.nama; });
-        files.forEach(function (n) { if (S.isi[n] != null) isi[n] = S.isi[n]; });
-        S.deploy = { files: files, isi: isi, seo: JSON.parse(JSON.stringify(S.seoTersimpan)), ke: S.deploy.ke + 1 };
-        toast("Deploy " + S.deploy.ke + " selesai. Situs sudah diperbarui.");
-      } else {
-        files = [S.bawa]; if (S.isi[S.bawa] != null) isi[S.bawa] = S.isi[S.bawa];
-        S.deploy = { files: files, isi: isi, seo: S.bawa === "index.html" ? JSON.parse(JSON.stringify(S.seoTersimpan)) : null, ke: S.deploy.ke + 1 };
-        salah("Hanya " + S.bawa + " yang terunggah, file lain di situs jadi hilang. Seret seluruh folder.");
-      }
-      S.bawa = null; simpan(); gambar(); cekMisi();
-    }, 1300);
+  $("agent").onclick = function () { masukAgent(); };
+  $("deploy").onclick = function () {
+    var isi = S.bawa === "folder" ? S.files.filter(function (f) { return f.tempat === FOLDER; }).map(function (f) { return f.nama; }) : [S.bawa];
+    modal('<h3>Publish these files as a new version?</h3><div class="dep"><b>' + esc(isi[0] || "") + '</b> · ' + isi.length + ' file<div class="tiny mut">' + isi.map(esc).join(", ") + '</div></div><p class="small" style="margin-top:8px">Live now <b>Live app</b> → New version <b>Dropped files</b></p><div class="note" style="background:#fff3d6;border:1.5px solid #e7c873;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:13px">This goes live right away and won\u2019t include changes from earlier versions. You can switch back anytime in Activity.</div><div class="btns" style="margin-top:12px"><button class="btn alt sm" id="att">Attach to chat instead</button><button class="btn alt sm" id="cnl">Cancel</button><button class="btn sm" id="pub">Publish new version</button></div>');
+    $("att").onclick = function () { tutup(); masukAgent(); };
+    $("cnl").onclick = tutup;
+    $("pub").onclick = function () { tutup(); terbit(isi); };
   };
+}
+function masukAgent() {
+  salah("File masuk ke kotak AI agent, bukan ke situs. Kalau dikirim, kredit Netlify terpakai. Pakai kotak Drop files to deploy.");
+  S.kredit = Math.max(0, S.kredit - 10); S.bawa = null; simpan(); gambar();
+}
+function terbit(isi) {
+  $("prog").style.width = "100%";
+  setTimeout(function () {
+    var data = {};
+    isi.forEach(function (n) { if (S.isi[n] != null) data[n] = S.isi[n]; });
+    var halaman = isi.filter(function (n) { return /\.html$/i.test(n) && n !== VERIF; })[0];
+    S.deploy = { files: isi.slice(), isi: data, seo: halaman ? JSON.parse(JSON.stringify(S.seoTersimpan)) : null, ke: S.deploy.ke + 1 };
+    S.dilihat = {};
+    if (S.bawa !== "folder") salah("Hanya " + S.bawa + " yang terbit. File lain di situs jadi hilang, karena versi baru tidak membawa isi versi lama. Unggah semua file.");
+    else toast("Versi " + S.deploy.ke + " sudah live.");
+    S.bawa = null; simpan(); gambar(); cekMisi();
+  }, 1200);
 }
 
 /* ---------- Browser ---------- */
@@ -583,15 +602,19 @@ function appBrowser() {
   $("go2").onclick = function () { S.url = $("adr").value.trim(); simpan(); gambar(); };
   [].forEach.call(document.querySelectorAll("[data-u]"), function (b) { b.onclick = function () { S.url = b.getAttribute("data-u"); simpan(); gambar(); }; });
   if (u.indexOf("search.google.com") >= 0) { gsc(); return; }
-  var path = u.replace(/^https?:\/\/rotiberkahbunda\.netlify\.app/i, "");
+  var path = u.replace(new RegExp("^https?://" + HOST.replace(/\./g, "\\."), "i"), "");
   if (path === u) { $("view").innerHTML = '<div class="nf"><b>?</b>Di permainan ini, browser hanya bisa membuka situs Bunda dan Search Console.</div>'; return; }
   if (!path) path = "/";
   var d = S.deploy, nama = path === "/" ? "index.html" : path.replace(/^\//, "");
-  if (d.files.indexOf(nama) < 0) { $("view").innerHTML = '<div class="nf"><b>404</b>Page not found<p class="small" style="margin-top:8px">Netlify tidak punya file <code>' + esc(nama) + "</code>. Kalau file itu sudah ada di laptop, berarti belum ikut diunggah.</p></div>"; return; }
+  if (d.files.indexOf(nama) < 0) {
+    if (path === "/") { S.dilihat["404"] = true; simpan(); }
+    $("view").innerHTML = '<div class="nf"><b>404</b>Page not found<div class="small mut">Looks like you\u2019ve followed a broken link or entered a URL that doesn\u2019t exist on this site.</div><p class="small" style="margin-top:10px">' + (path === "/" ? "Netlify mencari file <code>index.html</code> untuk alamat utama, dan file itu tidak ada di versi yang live." : "Netlify tidak punya file <code>" + esc(nama) + "</code>. Kalau file itu sudah ada di laptop, berarti belum ikut diunggah.") + "</p></div>";
+    return;
+  }
   S.dilihat[path] = true; simpan();
-  if (nama === "index.html") {
+  if (/\.html$/i.test(nama) && nama !== VERIF) {
     var s = d.seo || SEO_AWAL;
-    $("view").innerHTML = '<div class="tiny mut">Judul tab: ' + esc(s.judul) + '</div><div class="site" style="margin-top:6px"><header><h2>' + esc(s.h1) + '</h2></header><div class="img" role="img" aria-label="' + esc(s.alt || "") + '"></div><section>' + esc(s.pembuka) + "</section></div>";
+    $("view").innerHTML = '<div class="tiny mut">Judul tab: ' + esc(s.judul) + '</div><div class="site" style="margin-top:6px"><header style="background:#d9231c"><div class="tiny" style="font-style:italic">Classic Bread</div><h2>' + esc(s.h1) + '</h2></header><div class="img" role="img" aria-label="' + esc(s.alt || "") + '"></div><section>' + esc(s.pembuka) + "</section></div>";
   } else $("view").innerHTML = '<pre class="file" style="background:#fff;color:#121212;border:1.5px solid #e3dfd4">' + esc(d.isi[nama] != null ? d.isi[nama] : nama === VERIF ? "google-site-verification: " + VERIF : "") + "</pre>";
   cekMisi();
 }
@@ -604,9 +627,9 @@ function gsc() {
     $("gub").onclick = function () { var r = cekProperti("url", $("gu").value); if (!r.ok) { salah("Alamat properti belum tepat."); $("gm").innerHTML = '<span class="no">' + esc(r.pesan) + "</span>"; return; } g.prop = true; simpan(); gambar(); };
     return;
   }
-  h += '<div class="small">Properti: <b>' + SITUS + "/</b> " + (g.verif ? '<span class="ok">· terverifikasi</span>' : "") + "</div>";
+  h += '<div class="small" style="word-break:break-all">Properti: <b>' + SITUS + "/</b> " + (g.verif ? '<span class="ok">· terverifikasi</span>' : "") + "</div>";
   if (!g.verif) {
-    h += '<div class="gbox"><h4>Verifikasi kepemilikan</h4><p class="small"><b>File HTML</b> (disarankan)</p><ol class="small" style="padding-left:18px;margin:6px 0"><li>Unduh file ini: <button class="gbtn alt" id="dl" style="padding:4px 10px;min-height:36px">' + VERIF + '</button></li><li>Taruh di folder situs, sejajar dengan index.html, lalu unggah ulang ke Netlify.</li><li>Tekan Verifikasi.</li></ol><button class="gbtn" id="vf">Verifikasi</button><div class="gstat" id="vm"></div></div>';
+    h += '<div class="gbox"><h4>Verifikasi kepemilikan</h4><p class="small"><b>File HTML</b> (disarankan)</p><ol class="small" style="padding-left:18px;margin:6px 0"><li>Unduh file ini: <button class="gbtn alt" id="dl" style="padding:4px 10px;min-height:36px">' + VERIF + '</button></li><li>Taruh di folder situs, sejajar dengan index.html, lalu unggah ulang semua file ke Netlify.</li><li>Tekan Verifikasi.</li></ol><button class="gbtn" id="vf">Verifikasi</button><div class="gstat" id="vm"></div></div>';
     h += '<div class="gbox"><h4>Cara lain</h4><p class="small">Tag HTML, Google Analytics, Google Tag Manager, Penyedia nama domain. Untuk situs satu file di Netlify, File HTML paling mudah.</p></div>';
     v.innerHTML = h + "</div>";
     $("dl").onclick = function () { if (!S.files.some(function (f) { return f.nama === VERIF; })) S.files.push({ nama: VERIF, tempat: "Unduhan" }); g.unduh = true; simpan(); toast(VERIF + " masuk ke folder Unduhan."); };
@@ -617,17 +640,18 @@ function gsc() {
     return;
   }
   var r = parseRobots(S.deploy.isi["robots.txt"] || "");
-  h += '<div class="gbox"><h4>Sitemap</h4><div class="small">Tambahkan sitemap baru: <b>' + SITUS + '/</b></div><input type="text" id="sm" placeholder="Masukkan URL peta situs" style="margin-top:6px"><button class="gbtn" id="smb" style="margin-top:6px">Kirim</button><div class="gstat">' + (g.peta === "ok" ? '<span class="ok">sitemap.xml · Berhasil · 1 halaman ditemukan</span>' : g.peta === "gagal" ? '<span class="no">Tidak dapat mengambil sitemap</span>' : "") + "</div></div>";
+  h += '<div class="gbox"><h4>Sitemap</h4><div class="small" style="word-break:break-all">Tambahkan sitemap baru: <b>' + SITUS + '/</b></div><input type="text" id="sm" placeholder="Masukkan URL peta situs" style="margin-top:6px"><button class="gbtn" id="smb" style="margin-top:6px">Kirim</button><div class="gstat">' + (g.peta === "ok" ? '<span class="ok">sitemap.xml · Berhasil · 1 halaman ditemukan</span>' : g.peta === "gagal" ? '<span class="no">Tidak dapat mengambil sitemap</span>' : "") + "</div></div>";
   h += '<div class="gbox"><h4>Pemeriksaan URL</h4><input type="text" value="' + SITUS + '/" readonly><button class="gbtn" id="ins" style="margin-top:6px">Periksa</button><div class="gstat" id="insm">' + (g.minta ? '<span class="ok">Pengindeksan diminta. URL sudah masuk antrean Google.</span>' : "") + "</div></div>";
   v.innerHTML = h + "</div>";
   $("smb").onclick = function () {
-    var t = $("sm").value.trim().replace(/^https?:\/\/rotiberkahbunda\.netlify\.app\//i, "");
+    var t = $("sm").value.trim().replace(new RegExp("^https?://" + HOST.replace(/\./g, "\\.") + "/", "i"), "");
     if (t !== "sitemap.xml") { salah("Tulis nama filenya: sitemap.xml"); return; }
     g.peta = S.deploy.files.indexOf("sitemap.xml") >= 0 && cekSitemap(S.deploy.isi["sitemap.xml"]).benar ? "ok" : "gagal";
     if (g.peta === "gagal") salah("Sitemap belum ada di Netlify, atau alamat di dalamnya salah.");
     simpan(); gambar(); cekMisi();
   };
   $("ins").onclick = function () {
+    if (S.deploy.files.indexOf("index.html") < 0) { salah("Halaman utama tidak ada."); $("insm").innerHTML = '<span class="no">URL tidak ada di Google. Tidak ditemukan (404).</span>'; return; }
     if (!boleh(r, "Googlebot", "/")) { salah("Diblokir robots.txt."); $("insm").innerHTML = '<span class="no">URL tidak ada di Google. Perayapan diblokir oleh robots.txt.</span>'; return; }
     $("insm").innerHTML = 'URL tidak ada di Google. <button class="gbtn" id="req" style="margin-top:6px">Minta pengindeksan</button>';
     $("req").onclick = function () { g.minta = true; simpan(); gambar(); cekMisi(); };
@@ -637,11 +661,11 @@ function gsc() {
 /* ---------- hasil ---------- */
 function rantai() {
   var r = parseRobots(S.deploy.isi["robots.txt"] || "");
-  return { googleBoleh: boleh(r, "Googlebot", "/"), terindeks: S.gsc.minta || S.gsc.peta === "ok", aiBoleh: ["OAI-SearchBot", "Claude-SearchBot", "PerplexityBot"].some(function (b) { return boleh(r, b, "/"); }) };
+  return { googleBoleh: boleh(r, "Googlebot", "/") && S.deploy.files.indexOf("index.html") >= 0, terindeks: S.gsc.minta || S.gsc.peta === "ok", aiBoleh: ["OAI-SearchBot", "Claude-SearchBot", "PerplexityBot"].some(function (b) { return boleh(r, b, "/"); }) };
 }
 function tunggu() {
   if (!sama(S.deploy.seo, S.seo)) {
-    modal('<h3>Sebentar</h3><p>index.html di Netlify belum sama dengan yang ada di laptop. Simpan di Editor, lalu unggah ulang seluruh folder. Kalau tetap lanjut, Google akan menilai versi yang sedang online.</p><div class="btns" style="margin-top:12px"><button class="btn alt" id="tx">Kembali</button><button class="btn" id="ty">Tetap lanjut</button></div>');
+    modal('<h3>Sebentar</h3><p>index.html yang live di Netlify belum sama dengan yang ada di laptop. Simpan di Editor, lalu unggah ulang semua file. Kalau tetap lanjut, Google menilai versi yang sedang live.</p><div class="btns" style="margin-top:12px"><button class="btn alt" id="tx">Kembali</button><button class="btn" id="ty">Tetap lanjut</button></div>');
     $("tx").onclick = tutup; $("ty").onclick = function () { tutup(); hitung(); };
     return;
   }
@@ -649,23 +673,23 @@ function tunggu() {
 }
 function hitung() {
   var n = nilaiSEO(S.deploy.seo || SEO_AWAL), pr = peringkat(n, rantai());
-  S.poin.m5 = Math.max(0, poinSEO(n, pr) - 2 * (S.bantu.m5 || 0));
-  S.hasil = { n: n, pr: pr }; S.misi = 6; S.app = "rapor"; simpan(); gambar(); window.scrollTo(0, 0);
+  S.poin.m6 = Math.max(0, poinSEO(n, pr) - 2 * (S.bantu.m6 || 0));
+  S.hasil = { n: n, pr: pr }; S.misi = JML + 1; S.app = "rapor"; simpan(); gambar(); window.scrollTo(0, 0);
 }
 function rapor() {
   dockwrap.innerHTML = "";
   var pr = S.hasil.pr, n = nilaiAkhir(S.poin), bk = S.bekal;
-  var Q = [["roti berkah bunda", pr.merek, ["Instagram @rotiberkahbunda", "Google Maps: Roti Berkah Bunda", "Ulasan di blog kuliner"]], ["roti sobek palembang", pr.produk, ["Toko Roti Sinar Pagi", "Marketplace: roti sobek", "Resep roti sobek"]], ["roti enak", pr.umum, ["Portal berita: 15 roti enak", "Marketplace", "Situs toko roti nasional"]]];
+  var Q = [["roti berkah bunda", pr.merek, ["Instagram Roti Berkah Bunda", "Google Maps: Roti Berkah Bunda", "Ulasan di blog kuliner"]], ["roti lembut palembang", pr.produk, ["Toko Roti Sinar Pagi", "Marketplace: roti Palembang", "Daftar toko roti di Palembang"]], ["roti enak", pr.umum, ["Portal berita: 15 roti enak", "Marketplace", "Situs toko roti nasional"]]];
   var h = '<div style="padding:18px 0 40px"><h2 style="font-size:clamp(26px,4vw,38px)">Sebulan kemudian</h2><p class="mut" style="margin-top:6px">Angka peringkat ini simulasi. Polanya mirip kenyataan: situs baru bisa menang untuk nama usaha dan produk plus kota, tapi sulit menang di kata umum.</p>';
   h += '<div class="start"><div class="race">' + Q.map(function (q) {
     var rk = q[1];
-    if (rk === null) return '<div class="q"><b>\u201c' + q[0] + '\u201d</b><div class="r"><b>–</b><span class="no">' + (pr.sebab === "robots" ? "Tidak muncul. robots.txt yang online menolak Googlebot." : "Tidak muncul. Google belum diberi tahu lewat Search Console.") + "</span></div></div>";
+    if (rk === null) return '<div class="q"><b>\u201c' + q[0] + '\u201d</b><div class="r"><b>–</b><span class="no">' + (pr.sebab === "robots" ? "Tidak muncul. Halaman utama tidak ada, atau robots.txt yang live menolak Googlebot." : "Tidak muncul. Google belum diberi tahu lewat Search Console.") + "</span></div></div>";
     var rows = rk <= 3 ? q[2].map(function (nm, k) { return k + 1 === rk ? '<div class="r me"><b>#' + rk + "</b><span>Roti Berkah Bunda</span></div>" : '<div class="r"><b>#' + (k + 1) + "</b><span>" + nm + "</span></div>"; }).join("") : q[2].map(function (nm, k) { return '<div class="r"><b>#' + (k + 1) + "</b><span>" + nm + "</span></div>"; }).join("") + '<div class="r me"><b>#' + rk + "</b><span>Roti Berkah Bunda</span></div>";
     return '<div class="q"><b>\u201c' + q[0] + "\u201d</b>" + rows + "</div>";
   }).join("") + '<div class="q"><b>Jawaban AI</b><div class="small">' + (pr.ai ? '<span class="ok">Situs Bunda dikutip sebagai sumber.</span>' : '<span class="no">Belum dikutip.</span> ' + (!rantai().aiBoleh ? "Robot pencari AI ditolak di robots.txt." : "Paragraf pertama belum menjawab lengkap.")) + "</div></div></div>";
-  h += '<div class="card"><h3 style="font-size:20px">Nilai' + (S.nama ? " " + esc(S.nama) : "") + '</h3><div style="font-family:var(--display);font-size:42px">' + n.total + ' <span style="font-size:20px">(' + n.huruf + ')</span></div><div class="bars">' + [1, 2, 3, 4, 5].map(function (i) { var v = S.poin["m" + i] || 0; return '<div class="row"><span>' + MISI[i].judul + '</span><div class="m"><i style="width:' + v * 5 + '%"></i></div><span>' + v + "/20</span></div>"; }).join("") + "</div></div></div>";
+  h += '<div class="card"><h3 style="font-size:20px">Nilai' + (S.nama ? " " + esc(S.nama) : "") + '</h3><div style="font-family:var(--display);font-size:42px">' + n.total + ' <span style="font-size:20px">(' + n.huruf + ')</span></div><div class="bars">' + [1, 2, 3, 4, 5, 6].map(function (i) { var v = S.poin["m" + i] || 0; return '<div class="row"><span>' + MISI[i].judul + '</span><div class="m"><i style="width:' + v * 5 + '%"></i></div><span>' + v + "/20</span></div>"; }).join("") + "</div></div></div>";
   h += '<div class="card" style="margin-top:16px"><h3 style="font-size:20px">Sekarang giliran situs tim kalian</h3><p class="small mut" style="margin-top:4px">Isi kolom di bawah. Langkah dan isi file di sebelahnya menyesuaikan sendiri.</p>';
-  h += '<div class="start" style="margin-top:6px"><div><label class="lbl" for="bu">Alamat Netlify tim</label><input type="text" id="bu" placeholder="namatim.netlify.app" value="' + esc(bk.url) + '"><label class="lbl" for="bn">Nama usaha</label><input type="text" id="bn" placeholder="Roti Berkah Bunda" value="' + esc(bk.usaha) + '"><label class="lbl" for="bk">Kata kunci (produk + kota)</label><input type="text" id="bk" placeholder="roti sobek palembang" value="' + esc(bk.kata) + '"><label class="lbl" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="bl"' + (bk.latih ? " checked" : "") + ' style="width:22px;height:22px"> Tolak robot pelatihan AI</label></div><div><pre class="kit" id="kit"></pre><div class="btns" style="margin-top:10px"><button class="btn" id="cp">Copy semua teks</button><button class="btn alt" id="ul">Main lagi</button></div></div></div></div></div>';
+  h += '<div class="start" style="margin-top:6px"><div><label class="lbl" for="bu">Alamat Netlify tim</label><input type="text" id="bu" placeholder="nama-acak-123.netlify.app" value="' + esc(bk.url) + '"><label class="lbl" for="bn">Nama usaha</label><input type="text" id="bn" placeholder="Roti Berkah Bunda" value="' + esc(bk.usaha) + '"><label class="lbl" for="bk">Kata kunci (produk + kota)</label><input type="text" id="bk" placeholder="roti lembut palembang" value="' + esc(bk.kata) + '"><label class="lbl" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="bl"' + (bk.latih ? " checked" : "") + ' style="width:22px;height:22px"> Tolak robot pelatihan AI</label></div><div><pre class="kit" id="kit"></pre><div class="btns" style="margin-top:10px"><button class="btn" id="cp">Copy semua teks</button><button class="btn alt" id="ul">Main lagi</button></div></div></div></div></div>';
   app.innerHTML = h;
   function segar() { bk.url = $("bu").value; bk.usaha = $("bn").value; bk.kata = $("bk").value; bk.latih = $("bl").checked; simpan(); $("kit").textContent = bekal(); }
   ["bu", "bn", "bk"].forEach(function (id) { $(id).oninput = segar; }); $("bl").onchange = segar; segar();
@@ -673,13 +697,14 @@ function rapor() {
   $("ul").onclick = function () { S = null; try { localStorage.removeItem(KUNCI); } catch (e) {} mulai(); };
 }
 function bekal() {
-  var bk = S.bekal, url = bersihURL(bk.url) || "https://namatim.netlify.app", usaha = (bk.usaha || "Nama Usaha").trim(), kata = (bk.kata || "produk kota").trim();
+  var bk = S.bekal, url = bersihURL(bk.url) || "https://nama-acak-123.netlify.app", usaha = (bk.usaha || "Nama Usaha").trim(), kata = (bk.kata || "produk kota").trim();
   var g = [];
   g.push("LANGKAH UNTUK " + url.replace("https://", ""));
   g.push("");
-  g.push("1. Buka folder situs kalian di laptop, yaitu folder yang dulu diseret ke Netlify (isinya index.html).");
+  g.push("1. Buat satu folder di laptop, misalnya situs-tim. Masukkan file HTML kalian, lalu ganti namanya jadi index.html.");
+  g.push("   Kalau namanya lain (misalnya hasil unduhan), alamat utama situs akan menampilkan Page not found.");
   g.push("");
-  g.push("2. Buat file robots.txt di folder itu, sejajar dengan index.html. Isinya:");
+  g.push("2. Buat file robots.txt di folder itu, sejajar dengan index.html. Ini file sendiri, bukan ditulis di dalam index.html. Isinya:");
   g.push(robotsUntuk(url, bk.latih));
   g.push("3. Buat file sitemap.xml di folder yang sama. Isinya:");
   g.push(sitemapXML([url + "/"], hariIni()));
@@ -687,16 +712,20 @@ function bekal() {
   g.push("");
   g.push("4. Rapikan index.html:");
   g.push("<title>" + kata.replace(/(^|\s)\S/g, function (c) { return c.toUpperCase(); }) + " | " + usaha + "</title>");
+  g.push('<link rel="canonical" href="' + url + '/">');
   g.push("<h1> memuat \u201c" + kata + "\u201d.");
-  g.push("Paragraf pertama: apa yang dijual, harga, kota, cara pesan.");
-  g.push("Setiap <img> punya alt yang menjelaskan isi foto.");
+  g.push("Paragraf pertama: apa yang dijual, harga, kota, cara pesan. Hindari klaim lebay.");
+  g.push("Setiap <img> punya alt yang menjelaskan isi foto. Jangan biarkan alt=\"\".");
   g.push("");
-  g.push("5. Unggah ulang: buka app.netlify.com > pilih situs kalian > tab Deploys > seret SELURUH folder ke kotak unggah.");
-  g.push("Cek di browser: " + url + "/robots.txt dan " + url + "/sitemap.xml harus tampil.");
+  g.push("5. Unggah ke Netlify: buka app.netlify.com > pilih situs kalian.");
+  g.push("   Pakai kotak \u201cDrop files to deploy\u201d, BUKAN kotak \u201cMake a new agent run\u201d di atasnya (itu AI agent dan memakai kredit).");
+  g.push("   Pilih semua file (atau foldernya) > muncul \u201cPublish these files as a new version?\u201d > tekan Publish new version.");
+  g.push("   Versi baru menggantikan semua isi lama, jadi selalu unggah SEMUA file.");
+  g.push("   Cek di browser: " + url + "/robots.txt dan " + url + "/sitemap.xml harus tampil.");
   g.push("");
   g.push("6. Google Search Console (search.google.com/search-console):");
   g.push("- Tambah properti > Awalan URL > " + url + "/");
-  g.push("- Verifikasi > File HTML > unduh file google….html > pindahkan ke folder situs > unggah ulang folder ke Netlify > Verifikasi.");
+  g.push("- Verifikasi > File HTML > unduh file google….html > pindahkan ke folder situs > unggah ulang semua file > Verifikasi.");
   g.push("- Jangan hapus file google….html dari folder. Kalau hilang, verifikasinya ikut hilang.");
   g.push("- Sitemap > tulis sitemap.xml > Kirim.");
   g.push("- Pemeriksaan URL > " + url + "/ > Minta pengindeksan.");
