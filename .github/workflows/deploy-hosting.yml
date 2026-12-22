@@ -85,6 +85,9 @@ jobs:
           # to the real server. FTP_SERVER must then be the name on that
           # certificate: the hosting server's own name, not ftp.<domain>.
           security: strict
+          # The hosting's FTP server is slow at times; the default 30 s wait
+          # for a data socket made full uploads fail partway.
+          timeout: 120000
           local-dir: ./
           server-dir: ./
           # Not part of the site: git and editor files, the raw Kenney packs,
