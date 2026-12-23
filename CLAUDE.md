@@ -46,6 +46,9 @@ same colours, fonts, buttons, cards, top bar ("← Kantor", the name, Menu) and 
 menu. Do not give a game a look, a bar or a menu of its own; a style only one game
 needs goes in the "one game each" part of `tema.js`. A game must stay fully
 playable without it. `node lab-kit/tests.js` checks this.
+The menu page and Kantor Lab Bisnis have the same look (24 Dec 2026), written in
+their own styles: `index.html` and `CSS` in `kantor/office.js`. The menu page may
+load the two font files in `lab-kit/font/`.
 
 ## Structure
 

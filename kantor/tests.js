@@ -523,7 +523,7 @@
   test("menu: with the office never started, the page asks for no file at all", function () {
     equal(runMenu(MENU, {}).asked, [], "files asked for");
     equal(runMenu(MENU, { "kantor-lab-bisnis": "tidak" }).asked, [], "after Menu biasa was chosen");
-    ok(!/<script[^>]*\ssrc=/.test(MENU) && !/<link\s/.test(MENU) && !/<img\s/.test(MENU) && !/@import|url\(/.test(MENU), "the page loads a file by itself");
+    ok(!/<script[^>]*\ssrc=/.test(MENU) && !/<link\s/.test(MENU) && !/<img\s/.test(MENU) && !/@import|url\((?!lab-kit\/font\/(?:archivo-black|inter)\.woff2\))/.test(MENU), "the page loads a file by itself, other than the two shared fonts");
     ["three", ".glb", "cdnjs", "jsdelivr", "GLTF"].forEach(function (w) { ok(MENU.indexOf(w) < 0, "the menu page names " + w); });
   });
   test("menu: pressing the button asks for the three files of the office side by side, map.js first in line, and nothing else", function () {

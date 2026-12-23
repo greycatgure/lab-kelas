@@ -6,55 +6,58 @@
 <title>Lab Kelas — Simulasi Belajar Bisnis · Bertliussaza</title>
 <meta name="description" content="Kumpulan lab dan simulasi kelas: copywriting dan SEO, pemasaran digital, desain website, kesekretariatan, serta kewirausahaan.">
 <style>
+/* The look of lab-kit/tema.js, written out here because this page loads no script of the kit. */
+@font-face{font-family:"Archivo Black"; font-weight:400; font-display:swap; src:url(lab-kit/font/archivo-black.woff2) format("woff2")}
+@font-face{font-family:Inter; font-weight:100 900; font-display:swap; src:url(lab-kit/font/inter.woff2) format("woff2")}
 :root{
-  --paper:#F1F2EC; --card:#FBFBF7; --ink:#17202B; --ink-soft:#4A5563; --rule:#CDD1C2;
-  --sans:"Arial Narrow","Helvetica Neue Condensed","Liberation Sans Narrow",system-ui,sans-serif;
-  --serif:Georgia,"Iowan Old Style","Palatino Linotype",serif;
+  --paper:#f6f4ee; --card:#fff; --ink:#121212; --ink-soft:#4d4943; --rule:#d8d3c6;
+  --sans:Inter,'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif; --display:'Archivo Black','Arial Black','Segoe UI Black',system-ui,sans-serif;
+  --serif:var(--sans);
   --mono:ui-monospace,"SFMono-Regular","Consolas","Liberation Mono",monospace;
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
-body{background:var(--paper); color:var(--ink); font-family:var(--serif); font-size:17px; line-height:1.6; -webkit-text-size-adjust:100%}
-h1,h2,h3,.u-sans{font-family:var(--sans); letter-spacing:-.01em; font-weight:700; line-height:1.1}
+body{background:var(--paper); color:var(--ink); font-family:var(--serif); font-size:16px; line-height:1.55; -webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--display); letter-spacing:-.01em; font-weight:400; line-height:1.15}
 p{margin:0 0 .9em; max-width:64ch}
 a{color:inherit}
 button:focus{outline:2px solid var(--ink); outline-offset:2px}
 :focus-visible{outline:3px solid var(--ink); outline-offset:3px}
 
-header{background:var(--ink); color:#E7EAE2; padding:34px 22px 30px}
-header .in{max-width:880px; margin:0 auto}
+header{background:var(--ink); color:#fff; padding:34px 22px 30px}
+header .in{max-width:836px; margin:0 auto}
 header h1{font-size:2.5rem; margin:0}
-header .sub{font-family:var(--mono); font-size:.74rem; color:#9AA69B; margin-top:8px; letter-spacing:.02em}
-header p{color:#C9D0C6; margin:16px 0 0; max-width:58ch; font-size:1.02rem}
+header .sub{font-size:.9rem; font-weight:700; color:#b9f45c; margin-top:8px}
+header p{color:#dedad0; margin:16px 0 0; max-width:58ch; font-size:1.02rem}
 
 main{max-width:880px; margin:0 auto; padding:30px 22px 70px}
-.grp{font-family:var(--sans); font-size:1.35rem; color:var(--ink); margin:34px 0 12px; scroll-margin-top:12px; padding-bottom:5px; border-bottom:1px solid var(--rule)}
+.grp{font-size:1.35rem; color:var(--ink); margin:34px 0 12px; scroll-margin-top:12px; padding-bottom:7px; border-bottom:2px solid var(--ink)}
 @media (min-width:800px){.labs{grid-template-columns:1fr 1fr}}
 .loncat{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 6px}
-.loncat a{font-family:var(--sans); font-weight:700; font-size:.98rem; min-height:44px; display:inline-flex; align-items:center; gap:8px; padding:6px 14px; background:var(--card); border:1px solid var(--rule); border-radius:4px; text-decoration:none}
-.loncat a:hover{border-color:var(--ink)}
+.loncat a{font-family:var(--sans); font-weight:700; font-size:.98rem; min-height:44px; display:inline-flex; align-items:center; gap:8px; padding:6px 14px; background:#fff; border:2px solid var(--ink); border-radius:12px; text-decoration:none}
+.loncat a:hover{background:#fff1b8}
 .loncat b{font-weight:400; color:var(--ink-soft)}
 .labs{display:grid; gap:13px}
-.lab{display:block; background:var(--card); border:1px solid var(--rule); border-left:5px solid var(--c); border-radius:4px; padding:17px 19px; text-decoration:none}
-.lab:hover{border-color:var(--ink); border-left-color:var(--c)}
-.lab .mk{font-family:var(--mono); font-size:.71rem; color:var(--c); text-transform:uppercase; letter-spacing:.06em}
-.lab h2{font-size:1.45rem; margin:5px 0 6px}
+.lab{display:block; background:#fff; border:2px solid var(--ink); border-radius:16px; box-shadow:0 2px 0 rgba(18,18,18,.9); padding:16px 18px; text-decoration:none}
+.lab:hover{background:#fffdf4}
+.lab .mk{display:inline-block; font-size:.78rem; font-weight:700; color:var(--ink); background:#fff1b8; border:1.5px solid var(--ink); border-radius:99px; padding:1px 10px}
+.lab h2{font-size:1.45rem; margin:9px 0 6px}
 .lab .desc{font-size:.96rem; margin:0 0 9px; color:var(--ink-soft); max-width:62ch}
 .lab .meta{font-family:var(--sans); font-size:.86rem; color:var(--ink-soft)}
 .lab .meta b{color:var(--ink)}
-.lab .warn{font-size:.88rem; background:#F6E9DC; border-radius:3px; padding:7px 11px; margin:9px 0 0; max-width:60ch}
-.lab .open{font-family:var(--sans); font-size:.94rem; color:var(--c); margin-top:9px; display:block}
-.soon{opacity:.55; border-left-color:var(--rule); cursor:default}
-.soon .open{color:var(--ink-soft)}
+.lab .warn{font-size:.88rem; background:#ffe9e0; border:1.5px solid var(--ink); border-radius:10px; padding:7px 11px; margin:9px 0 0; max-width:60ch}
+.lab .open{display:inline-flex; align-items:center; min-height:42px; margin-top:12px; padding:0 14px; font-size:.95rem; font-weight:800; color:var(--ink); background:#b9f45c; border:2px solid var(--ink); border-radius:12px}
+.soon{border-style:dashed; box-shadow:none; background:transparent; cursor:default}
+.soon .open{color:var(--ink-soft); background:transparent; border-style:dashed}
 
-.kantor{background:var(--ink); color:#E7EAE2; border-radius:4px; padding:18px 19px 16px; margin:0 0 28px}
+.kantor{background:#b9f45c; color:var(--ink); border:2px solid var(--ink); border-radius:16px; box-shadow:0 2px 0 rgba(18,18,18,.9); padding:18px 19px 16px; margin:0 0 28px}
 .kantor h2{font-size:1.45rem; margin:0 0 6px}
-.kantor p{color:#C9D0C6; font-size:.96rem; margin:0 0 13px}
-.kantor button{font-family:var(--sans); font-size:1.05rem; font-weight:700; min-height:48px; padding:10px 18px; border:0; border-radius:4px; background:#F2C14E; color:var(--ink); cursor:pointer}
-.kantor button:focus{outline-color:#fff}
+.kantor p{color:#2c2a26; font-size:.96rem; margin:0 0 13px}
+.kantor button{font-family:var(--sans); font-size:1.05rem; font-weight:800; min-height:48px; padding:10px 18px; border:2px solid var(--ink); border-radius:12px; background:var(--ink); color:#fff; cursor:pointer}
+.kantor button:focus{outline-color:#1a4fd6}
 .kantor .kecil{font-family:var(--sans); font-size:.9rem; margin:11px 0 0}
 
-.tugas{background:var(--card); border:1px solid var(--rule); border-radius:4px; padding:15px 19px 9px; margin:0 0 28px}
+.tugas{background:#fff; border:2px solid var(--ink); border-radius:16px; padding:15px 19px 9px; margin:0 0 28px}
 .tugas h3{margin:0 0 4px; font-size:1.15rem}
 .tugas ul{list-style:none; margin:0; padding:0}
 .tugas li{display:flex; gap:12px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--rule)}
@@ -64,7 +67,7 @@ main{max-width:880px; margin:0 auto; padding:30px 22px 70px}
 .tugas p{margin:1px 0 2px; font-size:.96rem}
 .tugas small{font-family:var(--sans); font-size:.86rem; color:var(--ink-soft)}
 
-.note{background:#E6E9DC; border-radius:4px; padding:16px 20px; font-size:.95rem; margin:30px 0 14px}
+.note{background:#fff8dc; border:2px solid var(--ink); border-radius:14px; padding:16px 20px; font-size:.95rem; margin:30px 0 14px}
 .note h3{margin:0 0 6px; font-size:1.05rem}
 .note ul{margin:6px 0 0; padding-left:20px}
 .note li{margin-bottom:5px; max-width:62ch}
@@ -360,7 +363,7 @@ gambarTugas();
    ======================================================================= */
 (function () {
   var KUNCI = "kantor-lab-bisnis";
-  var BERKAS = ["kantor/map.js?v=fbe6476a8a", "kantor/cerita.js?v=8574b9c258", "kantor/office.js?v=025d568aa9"];
+  var BERKAS = ["kantor/map.js?v=fbe6476a8a", "kantor/cerita.js?v=8574b9c258", "kantor/office.js?v=eda6cd55c5"];
   var PESAN = {
     awal: "Perlu internet dan sekitar 1,5 MB data saat pertama dibuka. Menu di bawah tetap bisa dipakai.",
     muat: "Memuat kantor 3D\u2026",
