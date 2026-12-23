@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <style>
-/* Layout: one-column drafting sheet with station tabs; graph paper in light, blueprint in dark (same series as Tata Ulang Ruang Keswan) */
+/* Layout: one-column drafting sheet with station tabs; graph paper in light, blueprint in dark */
 :root{
   --paper:#f5f7f4; --grid:#d5e2e6; --ink:#1d3557; --muted:#5b6b7d; --line:#9fb4c4;
   --card:#ffffff; --accent:#0b7a75; --ok:#1e8a4c; --bad:#c0392b; --warn:#b7791f;
@@ -125,7 +125,7 @@ details summary{cursor:pointer;font-weight:600}
   <header class="sheet">
     <span class="eyebrow">Kesekretariatan 2 · Pertemuan 5 · Latihan sebelum Tugas 4</span>
     <h1>Lab Denah Berskala</h1>
-    <p>Empat stasiun latihan: membaca meteran, menghitung skala, menggambar di kertas berpetak, lalu menyusun denah dengan perabot siap pakai. Semua ukuran diambil dari ruang staf Bidang Kesehatan Hewan (5,9 × 6 m).</p>
+    <p>Empat stasiun latihan: membaca meteran, menghitung skala, menggambar di kertas berpetak, lalu menyusun denah dengan perabot siap pakai. Semua ukuran diambil dari ruang staf sebuah kantor dinas (5,9 × 6 m).</p>
   </header>
   <nav class="tabs" role="tablist" id="tabs">
     <button class="tab" role="tab" data-v="s1">Meteran<small id="p1">0/6</small></button>
@@ -494,7 +494,7 @@ const CAT=[
 ];
 const DEF={};CAT.forEach(([g,arr])=>arr.forEach(d=>{d.g=g;DEF[d.k]=d}));
 const DN={W:590,H:600,items:[],sel:null,zoom:1,labels:true,uid:0,inited:false};
-function keswan(){
+function kondisiAsli(){
   DN.W=590;DN.H=600;DN.uid=0;DN.sel=null;
   const A=(k,x,y,rot=0)=>({id:++DN.uid,k,x,y,rot});
   DN.items=[A('lemaritinggi',60,0),A('lemaritinggi',300,0),
@@ -532,16 +532,16 @@ function analyse(){
 function thumb(d){const ex=d.front?(d.k==='lemari'?d.w/2:d.k==='filing'?d.h:0):0;const p=6;
   return`<svg viewBox="${-p} ${-p-(d.k==='pintu'?8:0)} ${d.w+2*p} ${d.h+ex+2*p+(d.k==='pintu'?8:0)}" aria-hidden="true">${SYM[d.k](d.w,d.h)}</svg>`}
 function denah(){
-  if(!DN.inited){keswan();DN.inited=true}
+  if(!DN.inited){kondisiAsli();DN.inited=true}
   const canDl=location.protocol==='file:'||/(^|\.)(github\.io|bertliussaza\.me|127\.0\.0\.1)$/.test(location.hostname);
   view.innerHTML=`<section class="sheet">
     <div class="hud"><span>Stasiun Denah · Susun bebas skala 1 : 50</span><span>1 kotak besar = 50 cm = 1 cm di kertas</span></div>
-    <p>Pilih perabot dari daftar, lalu seret di denah. Seret bagian kosong untuk menggulir. Ukuran tiap perabot sudah sesuai ukuran nyata. Mulai dari kondisi asli ruang Keswan, lalu perbaiki masalahnya.</p>
+    <p>Pilih perabot dari daftar, lalu seret di denah. Seret bagian kosong untuk menggulir. Ukuran tiap perabot sudah sesuai ukuran nyata. Mulai dari kondisi asli ruang staf, lalu perbaiki masalahnya.</p>
     <div class="roomform">
       <label>Lebar ruang (cm)<input id="rmW" inputmode="numeric" value="${DN.W}"></label>
       <label>Panjang ruang (cm)<input id="rmH" inputmode="numeric" value="${DN.H}"></label>
       <button class="btn ghost sm" id="rmApply">Ubah ukuran</button>
-      <button class="btn ghost sm" id="rmKeswan">Kondisi asli Keswan</button>
+      <button class="btn ghost sm" id="rmAsli">Kondisi asli ruang</button>
       <button class="btn ghost sm" id="rmClear">Kosongkan</button>
     </div>
     <div class="toolbar">
@@ -567,7 +567,7 @@ function denah(){
   const svg=document.getElementById('plan');
   document.getElementById('rmApply').onclick=()=>{const w=parseInt(document.getElementById('rmW').value,10),h=parseInt(document.getElementById('rmH').value,10);
     if(!(w>=200&&w<=2000&&h>=200&&h<=2000)){setInfo('Ukuran ruang harus 200 sampai 2000 cm.');return}DN.W=Math.round(w/10)*10;DN.H=Math.round(h/10)*10;drawPlan()};
-  document.getElementById('rmKeswan').onclick=()=>{const b=salin();keswan();document.getElementById('rmW').value=DN.W;document.getElementById('rmH').value=DN.H;drawPlan();bisaKembali(b,'Denah diganti dengan kondisi asli.')};
+  document.getElementById('rmAsli').onclick=()=>{const b=salin();kondisiAsli();document.getElementById('rmW').value=DN.W;document.getElementById('rmH').value=DN.H;drawPlan();bisaKembali(b,'Denah diganti dengan kondisi asli.')};
   document.getElementById('rmClear').onclick=()=>{const b=salin();DN.items=[];DN.sel=null;drawPlan();bisaKembali(b,'Denah dikosongkan.')};
   document.getElementById('zIn').onclick=()=>{DN.zoom=Math.min(3,DN.zoom+.5);drawPlan()};
   document.getElementById('zOut').onclick=()=>{DN.zoom=Math.max(1,DN.zoom-.5);drawPlan()};
