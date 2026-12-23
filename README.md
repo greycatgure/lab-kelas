@@ -22,6 +22,7 @@ terbuka, dan menyimpan kemajuan di perangkat mahasiswa masing-masing.
 | `website-claude/` | Website bareng Claude | Desain Website |
 | `misi-terindeks/` | Misi Terindeks | Desain Website |
 | `detektif-deploy/` | Detektif Deploy | Desain Website |
+| `denah-berskala/` | Lab Denah Berskala | Kesekretariatan 2 |
 | `mesin-kantor/` | Ruang Mesin | Kesekretariatan 2 |
 
 Halaman `index.html` di akar adalah menu yang menautkan seluruh lab.

@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lab Denah Berskala</title>
+<meta name="description" content="Latihan membuat denah kantor: membaca meteran, menghitung skala, menggambar di kertas berpetak, lalu menata ruang dengan perabot berukuran nyata.">
+<link rel="canonical" href="https://bertliussaza.me/lab/denah-berskala/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one-column drafting sheet with station tabs; graph paper in light, blueprint in dark (same series as Tata Ulang Ruang Keswan) */
+:root{
+  --paper:#f5f7f4; --grid:#d5e2e6; --ink:#1d3557; --muted:#5b6b7d; --line:#9fb4c4;
+  --card:#ffffff; --accent:#0b7a75; --ok:#1e8a4c; --bad:#c0392b; --warn:#b7791f;
+  --tape:#f2c94c; --tapeink:#1b1b1b; --obj:#8aa4bf; --draw:#0b7a75; --drawfill:rgba(11,122,117,.15);
+  --done:#e8d6b5; --wood:#e8d6b5; --soft:#f0c9a8; --plant:#8cc28a; --equip:#cfd8e3; --wall:#1d3557;
+  --f-display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#0f2a44; --grid:#1d3f61; --ink:#e3eef7; --muted:#9db4c9; --line:#3d6589;
+  --card:#14365a; --accent:#5fd3c9; --ok:#5bd38a; --bad:#ff7b6b; --warn:#f2c14e;
+  --tape:#e0b93c; --tapeink:#1b1b1b; --obj:#4a6a8c; --draw:#5fd3c9; --drawfill:rgba(95,211,201,.18);
+  --done:#6b5a3e; --wood:#6b5a3e; --soft:#8a5a3a; --plant:#3f7a4a; --equip:#3a5573; --wall:#e3eef7; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0f2a44; --grid:#1d3f61; --ink:#e3eef7; --muted:#9db4c9; --line:#3d6589;
+  --card:#14365a; --accent:#5fd3c9; --ok:#5bd38a; --bad:#ff7b6b; --warn:#f2c14e;
+  --tape:#e0b93c; --tapeink:#1b1b1b; --obj:#4a6a8c; --draw:#5fd3c9; --drawfill:rgba(95,211,201,.18);
+  --done:#6b5a3e; --wood:#6b5a3e; --soft:#8a5a3a; --plant:#3f7a4a; --equip:#3a5573; --wall:#e3eef7; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.wrap{max-width:760px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:.01em}
+h1{font-size:2.3rem;line-height:1;font-weight:700;text-transform:uppercase}
+h2{font-size:1.5rem;font-weight:700;text-transform:uppercase}
+h3{font-size:1.1rem;font-weight:600}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sheet{background:var(--card);border:1.5px solid var(--ink);padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1.5px solid var(--ink)}
+/* planner */
+.planwrap{overflow:auto;border:1.5px solid var(--line);background:var(--paper);max-height:78vh;-webkit-overflow-scrolling:touch}
+.planwrap svg{display:block;background:var(--card)}
+.planwrap svg{touch-action:none}
+.planwrap .pc{cursor:grab}
+.planwrap .pc:active{cursor:grabbing}
+.planwrap,.planwrap *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.lib{display:flex;flex-direction:column;gap:10px}
+.libgrp{display:flex;flex-direction:column;gap:6px}
+.libitems{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
+.libbtn{display:flex;flex-direction:column;align-items:center;gap:4px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:6px 4px;cursor:pointer;font:inherit;font-size:.8rem;line-height:1.15;text-align:center;min-height:96px}
+.libbtn:hover{border-color:var(--ink)}
+.libbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.libbtn svg{width:64px;height:48px}
+.libbtn small{font-family:var(--f-mono);font-size:.68rem;color:var(--muted)}
+.toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.selinfo{font-family:var(--f-mono);font-size:.82rem;border:1.5px solid var(--line);padding:8px;min-height:40px}
+.warns{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:.88rem}
+.warns li{border-left:4px solid var(--warn);padding:4px 8px}
+.warns li.good{border-color:var(--ok)}
+.tblwrap{overflow-x:auto}
+.ktable{width:100%;border-collapse:collapse;font-size:.88rem;min-width:420px}
+.ktable th,.ktable td{border:1px solid var(--line);padding:5px 6px;text-align:left}
+.ktable th{background:var(--grid);font-family:var(--f-display);font-size:.95rem;letter-spacing:.02em}
+.ktable td.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.roomform{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.roomform label{display:flex;flex-direction:column;font-size:.8rem;gap:2px}
+.roomform input{font-family:var(--f-mono);width:96px;padding:6px 8px;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);min-height:40px}
+.tab{font-family:var(--f-display);font-weight:600;font-size:1rem;letter-spacing:.03em;text-transform:uppercase;background:var(--card);color:var(--ink);border:0;border-right:1px solid var(--line);padding:8px 4px;cursor:pointer;min-height:48px;line-height:1.1}
+.tab:last-child{border-right:0}
+.tab small{display:block;font-family:var(--f-mono);font-size:.65rem;color:var(--muted);text-transform:none;letter-spacing:0}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+.tab[aria-selected="true"] small{color:var(--paper);opacity:.8}
+.btn{font-family:var(--f-display);font-size:1rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;border:1.5px solid var(--ink);background:var(--ink);color:var(--paper);padding:8px 14px;cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.sm{min-height:40px;padding:6px 10px;font-size:.92rem;min-width:44px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn:focus-visible,.tab:focus-visible,input:focus-visible,svg:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hud{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-family:var(--f-mono);font-size:.82rem;color:var(--muted)}
+.feedback{border-left:4px solid var(--muted);padding:8px 12px;font-size:.93rem}
+.feedback.ok{border-color:var(--ok)} .feedback.no{border-color:var(--bad)} .feedback.tip{border-color:var(--accent)}
+.answer{display:flex;align-items:stretch;gap:0;max-width:260px}
+.answer input{font-family:var(--f-mono);font-size:1.15rem;padding:8px 10px;border:1.5px solid var(--ink);border-right:0;background:var(--paper);color:var(--ink);width:100%;min-width:0;min-height:44px}
+.answer span{font-family:var(--f-mono);border:1.5px solid var(--ink);padding:8px 10px;display:flex;align-items:center;background:var(--grid)}
+input[type=text].plain{font:inherit;padding:10px;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);width:100%;min-height:44px}
+.figure{border:1.5px solid var(--line);background:var(--paper);padding:8px;min-width:0}
+.figure svg{display:block;width:100%;height:auto}
+.zooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cap{font-family:var(--f-mono);font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.q{font-size:1.1rem}
+.q b{font-family:var(--f-mono)}
+.formula{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.formula div{border:1.5px dashed var(--ink);padding:10px;font-size:.9rem}
+.formula code{font-family:var(--f-mono);font-size:.95rem;display:block;margin-top:4px}
+.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:.92rem}
+.board svg{touch-action:none;cursor:crosshair;background:var(--card)}
+.board,.board *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.readout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-family:var(--f-mono);font-size:.85rem}
+.readout div{border:1.5px solid var(--line);padding:8px}
+.readout b{display:block;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.adj{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;font-size:.9rem}
+.tasklist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.tasklist li{border-left:4px solid var(--line);padding:6px 10px;font-size:.92rem}
+.tasklist li.cur{border-color:var(--accent);background:var(--drawfill)}
+.tasklist li.done{border-color:var(--ok);color:var(--muted)}
+.score-tbl{width:100%;border-collapse:collapse;font-size:.93rem}
+.score-tbl td{border-bottom:1px solid var(--line);padding:6px 4px}
+.score-tbl td:last-child{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+details summary{cursor:pointer;font-weight:600}
+.big{font-family:var(--f-display);font-size:3rem;font-weight:700;line-height:1}
+@media (max-width:480px){.zooms,.formula,.readout{grid-template-columns:minmax(0,1fr)} h1{font-size:1.9rem} .tab{font-size:.8rem;letter-spacing:0;padding:8px 2px}}
+</style>
+
+<noscript><style>#view .sheet{display:block}</style></noscript>
+</head>
+<body>
+<div class="wrap">
+  <header class="sheet">
+    <span class="eyebrow">Kesekretariatan 2 · Pertemuan 5 · Latihan sebelum Tugas 4</span>
+    <h1>Lab Denah Berskala</h1>
+    <p>Empat stasiun latihan: membaca meteran, menghitung skala, menggambar di kertas berpetak, lalu menyusun denah dengan perabot siap pakai. Semua ukuran diambil dari ruang staf Bidang Kesehatan Hewan (5,9 × 6 m).</p>
+  </header>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-v="s1">Meteran<small id="p1">0/6</small></button>
+    <button class="tab" role="tab" data-v="s2">Skala<small id="p2">0/8</small></button>
+    <button class="tab" role="tab" data-v="s3">Gambar<small id="p3">0/4</small></button>
+    <button class="tab" role="tab" data-v="denah">Denah<small>bebas</small></button>
+    <button class="tab" role="tab" data-v="hasil">Hasil<small id="p4">nilai</small></button>
+  </nav>
+  <main id="view">
+    <section class="sheet" style="border-color:var(--bad)">
+      <h2>Halaman belum aktif</h2>
+      <p>Kalau tulisan ini tidak hilang dan tombol tidak bisa diklik, file ini dibuka di <b>pratinjau</b> yang tidak menjalankan JavaScript (misalnya pratinjau WhatsApp, Google Drive, atau pengelola file).</p>
+      <p>Buka lewat browser: Chrome, Edge, Firefox, atau Safari. Di HP, buka tautan dari dosen.</p>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+const view=document.getElementById('view');
+const nf=(n,d=1)=>n.toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
+const nfa=n=>n.toLocaleString('id-ID',{maximumFractionDigits:2});
+const parse=s=>{s=String(s).trim().replace(/\s/g,'').replace(',','.');if(!/^-?\d*\.?\d+$/.test(s))return NaN;return parseFloat(s)};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+const ST={name:'',s1:{i:0,score:0,done:0,qs:null,tried:false},s2:{i:0,score:0,done:0,tried:false},s3:{i:0,score:0,tries:0,shapes:[],cur:null}};
+
+/* Kemajuan disimpan di perangkat ini, dan dilaporkan ke Progres Lab kalau mahasiswa sudah masuk. */
+const KUNCI='denah-berskala-v1';
+const nilai=()=>Math.round((ST.s1.score+ST.s2.score+ST.s3.score)/200*100);
+const langkah=()=>ST.s1.done+ST.s2.done+Math.min(ST.s3.i,4);
+let lapor0='';
+function simpan(){
+  try{localStorage.setItem(KUNCI,JSON.stringify({v:1,ST,DN:{W:DN.W,H:DN.H,items:DN.items,uid:DN.uid,inited:DN.inited}}))}catch(e){}
+  const k=langkah()+'|'+nilai();if(k===lapor0||!window.Progres)return;
+  if(langkah()||lapor0){lapor0=k;Progres.lapor({selesai:langkah(),total:18,skor:nilai(),tuntas:langkah()>=18,ringkas:`${langkah()} dari 18 latihan, nilai ${nilai()}`})}
+}
+function muat(){
+  try{const d=JSON.parse(localStorage.getItem(KUNCI));if(!d||d.v!==1)return;
+    const a=d.ST,q=a.s1.qs;if([a.s1.i,a.s1.score,a.s1.done,a.s2.i,a.s2.score,a.s2.done,a.s3.i,a.s3.score].some(n=>typeof n!=='number')||!Array.isArray(a.s3.shapes)||(q&&!Array.isArray(q)))return;
+    Object.assign(ST,a);
+    if(d.DN&&d.DN.inited&&Array.isArray(d.DN.items))Object.assign(DN,d.DN,{items:d.DN.items.filter(i=>DEF[i.k])});
+  }catch(e){}
+}
+
+/* ================= STASIUN 1: METERAN ================= */
+const OBJ=[['Panjang meja kerja',110,130],['Lebar kursi kerja',44,56],['Panjang rak berkas',74,92],['Lebar pintu',78,96],['Jarak antarmeja',52,78],['Panjang lemari',84,102],['Lebar jendela',95,140],['Kedalaman meja',55,75]];
+function makeS1(){
+  const pick=OBJ.slice().sort(()=>Math.random()-.5).slice(0,6);
+  return pick.map((o,k)=>{
+    const start=(k===2||k===4)?10:((k===5)?5:0);
+    const len=Math.round(rnd(o[1],o[2])*10)/10;
+    return {label:o[0],start,len,end:Math.round((start+len)*10)/10};
+  });
+}
+function tapeOverview(q){
+  const W=1000,s=5; // 5 unit per cm, 0..200 cm
+  let t=`<svg viewBox="-10 0 1020 120" role="img" aria-label="Meteran 0 sampai 200 cm dengan benda di atasnya">`;
+  t+=`<rect x="${q.start*s}" y="12" width="${q.len*s}" height="34" fill="var(--obj)" stroke="var(--ink)" stroke-width="1.5"/>`;
+  t+=`<text x="${(q.start+q.len/2)*s}" y="34" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="14" fill="var(--ink)">${esc(q.label)}</text>`;
+  t+=`<rect x="0" y="52" width="${W}" height="56" fill="var(--tape)" stroke="var(--tapeink)" stroke-width="1"/>`;
+  for(let c=0;c<=200;c++){const x=c*s,h=c%10===0?22:(c%5===0?14:8);t+=`<line x1="${x}" y1="52" x2="${x}" y2="${52+h}" stroke="var(--tapeink)" stroke-width="${c%10===0?1.4:.7}"/>`;
+    if(c%20===0)t+=`<text x="${x}" y="100" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="14" fill="var(--tapeink)">${c}</text>`}
+  t+=`<line x1="${q.start*s}" y1="8" x2="${q.start*s}" y2="110" stroke="var(--bad)" stroke-width="2" stroke-dasharray="4 3"/>`;
+  t+=`<line x1="${q.end*s}" y1="8" x2="${q.end*s}" y2="110" stroke="var(--bad)" stroke-width="2" stroke-dasharray="4 3"/>`;
+  return t+'</svg>';
+}
+function tapeZoom(p,side){
+  // window of 6 cm centered on p, 100 units per cm, mm ticks
+  const a=Math.floor(p)-3,u=100;
+  let t=`<svg viewBox="0 0 600 150" role="img" aria-label="Perbesaran meteran di ujung ${side}">`;
+  const ex=(p-a)*u;
+  // object
+  if(side==='awal')t+=`<rect x="${ex}" y="8" width="${600-ex}" height="34" fill="var(--obj)" stroke="var(--ink)" stroke-width="1.5"/>`;
+  else t+=`<rect x="0" y="8" width="${ex}" height="34" fill="var(--obj)" stroke="var(--ink)" stroke-width="1.5"/>`;
+  t+=`<rect x="0" y="48" width="600" height="92" fill="var(--tape)"/>`;
+  for(let m=0;m<=60;m++){const val=a+m/10;if(val<0)continue;const x=m*10;const isCm=m%10===0,isHalf=m%5===0;
+    t+=`<line x1="${x}" y1="48" x2="${x}" y2="${48+(isCm?38:isHalf?26:14)}" stroke="var(--tapeink)" stroke-width="${isCm?2:1}"/>`;
+    if(isCm)t+=`<text x="${x}" y="122" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="22" font-weight="600" fill="var(--tapeink)">${Math.round(val)}</text>`}
+  t+=`<line x1="${ex}" y1="2" x2="${ex}" y2="146" stroke="var(--bad)" stroke-width="2.5"/>`;
+  return t+'</svg>';
+}
+function s1(){
+  const S=ST.s1;if(!S.qs){S.qs=makeS1();simpan()}
+  if(S.i>=S.qs.length)return doneCard('Stasiun 1 selesai',`Skor ${S.score}/60. Lanjut ke Stasiun 2 untuk mengubah ukuran nyata ke ukuran di kertas.`,'s2',()=>{ST.s1={i:0,score:0,done:0,qs:null,tried:false};s1()});
+  const q=S.qs[S.i];
+  view.innerHTML=`<section class="sheet">
+    <div class="hud"><span>Stasiun 1 · Membaca meteran</span><span>Soal ${S.i+1}/6 · Skor ${S.score}</span></div>
+    <details><summary>Cara mengukur ruang dengan benar</summary>
+      <ol class="steps" style="margin-top:8px">
+        <li>Tarik meteran lurus dari dinding ke dinding, sejajar lantai.</li>
+        <li>Mulai dari angka 0. Kalau ujung meteran rusak, mulai dari angka 10, lalu kurangi hasilnya dengan 10.</li>
+        <li>Satu garis kecil = 1 mm (0,1 cm). Garis sedang = 0,5 cm. Garis panjang berangka = 1 cm.</li>
+        <li>Catat dalam cm, misalnya 118,4 cm. 1 m = 100 cm.</li>
+        <li>Ukur juga letak pintu, jendela, dan stopkontak dari sudut ruang. Tulis di sketsa kasar sebelum menggambar berskala.</li>
+      </ol></details>
+    <p class="q">Berapa <b>${esc(q.label.toLowerCase())}</b> ini dalam cm?</p>
+    <div class="figure"><div class="cap">Meteran 0–200 cm</div>${tapeOverview(q)}</div>
+    <div class="zooms">
+      <div class="figure"><div class="cap">Perbesaran ujung awal</div>${tapeZoom(q.start,'awal')}</div>
+      <div class="figure"><div class="cap">Perbesaran ujung akhir</div>${tapeZoom(q.end,'akhir')}</div>
+    </div>
+    ${q.start>0?`<div class="feedback tip">Perhatikan: benda ini tidak diukur dari angka 0.</div>`:''}
+    <form class="row" id="f1"><label for="a1" class="eyebrow" style="width:100%">Jawaban</label><div class="answer"><input id="a1" inputmode="decimal" autocomplete="off" placeholder="contoh 118,4"><span>cm</span></div><button class="btn" type="submit">Periksa</button></form>
+    <div id="fb1" role="status"></div>
+  </section>`;
+  document.getElementById('f1').onsubmit=e=>{e.preventDefault();
+    const v=parse(document.getElementById('a1').value);const fb=document.getElementById('fb1');
+    if(isNaN(v)){fb.innerHTML=`<div class="feedback no">Tulis angka saja, misalnya 118,4.</div>`;return}
+    const ok=Math.abs(v-q.len)<=0.15;
+    let hint='';
+    if(!ok){
+      if(Math.abs(v-q.end)<=0.15&&q.start>0)hint=`Kamu membaca angka ujung akhir saja. Benda mulai di angka ${nf(q.start)}, jadi hasilnya harus dikurangi ${nf(q.start)}.`;
+      else if(Math.abs(v*100-q.len)<=1.5)hint='Sepertinya kamu menulis dalam meter atau salah letak koma. Jawaban diminta dalam cm.';
+      else if(Math.abs(v-q.len)<=1.2)hint='Hampir. Hitung lagi garis kecil (mm) setelah angka cm terakhir.';
+      else hint='Baca angka di garis merah ujung awal dan ujung akhir pada perbesaran.';
+    }
+    const expl=`Ujung awal ${nf(q.start)} cm, ujung akhir ${nf(q.end)} cm. Panjang = ${nf(q.end)} − ${nf(q.start)} = <b>${nf(q.len)} cm</b> (= ${nfa(q.len/100)} m).`;
+    if(ok||S.tried){
+      if(ok)S.score+=S.tried?5:10;S.done++;S.i++;S.tried=false;progress();
+      fb.innerHTML=`<div class="feedback ${ok?'ok':'no'}"><b>${ok?'Tepat.':'Belum tepat.'}</b> ${hint?hint+' ':''}${expl}</div><div class="row" style="margin-top:10px"><button class="btn" id="n1">Soal berikutnya</button></div>`;
+      document.querySelector('#f1 button').disabled=true;document.getElementById('a1').readOnly=true;
+      document.getElementById('n1').onclick=s1;document.getElementById('n1').focus();
+    }else{S.tried=true;simpan();fb.innerHTML=`<div class="feedback no"><b>Belum tepat.</b> ${hint} Coba sekali lagi.</div>`}
+  };
+}
+
+/* ================= STASIUN 2: SKALA ================= */
+const S2Q=[
+ {t:'Lebar ruang staf 5,9 m. Berapa panjangnya di denah skala 1 : 50?',real:590,sc:50,dir:'p',m:'Ubah ke cm dulu: 5,9 m = 590 cm.'},
+ {t:'Panjang ruang staf 6 m. Berapa panjangnya di denah skala 1 : 50?',real:600,sc:50,dir:'p',m:'6 m = 600 cm.'},
+ {t:'Meja kerja panjangnya 120 cm. Berapa panjangnya di denah skala 1 : 50?',real:120,sc:50,dir:'p'},
+ {t:'Rak berkas panjangnya 80 cm. Berapa panjangnya di denah skala 1 : 50?',real:80,sc:50,dir:'p'},
+ {t:'Ruang Kepala Bidang 3,1 m. Berapa panjangnya di denah skala 1 : 100?',real:310,sc:100,dir:'p',m:'3,1 m = 310 cm.'},
+ {t:'Di denah skala 1 : 50, lebar pintu tergambar 1,8 cm. Berapa lebar pintu sebenarnya?',paper:1.8,sc:50,dir:'r'},
+ {t:'Di denah skala 1 : 50, ruang kosong di depan rak tergambar 1,2 cm. Berapa ukuran sebenarnya?',paper:1.2,sc:50,dir:'r'},
+ {t:'Di denah skala 1 : 100, jalur evakuasi tergambar 0,9 cm. Berapa lebarnya sebenarnya?',paper:0.9,sc:100,dir:'r'},
+];
+function s2(){
+  const S=ST.s2;
+  if(S.i>=S2Q.length)return doneCard('Stasiun 2 selesai',`Skor ${S.score}/80. Lanjut ke Stasiun 3 untuk menggambar di kertas berpetak.`,'s3',()=>{ST.s2={i:0,score:0,done:0,tried:false};s2()});
+  const q=S2Q[S.i];const ans=q.dir==='p'?q.real/q.sc:q.paper*q.sc;
+  view.innerHTML=`<section class="sheet">
+    <div class="hud"><span>Stasiun 2 · Menghitung skala</span><span>Soal ${S.i+1}/8 · Skor ${S.score}</span></div>
+    <div class="formula">
+      <div><span class="eyebrow">Nyata → kertas</span><code>kertas = nyata ÷ skala</code>590 cm ÷ 50 = 11,8 cm</div>
+      <div><span class="eyebrow">Kertas → nyata</span><code>nyata = kertas × skala</code>2,4 cm × 50 = 120 cm</div>
+    </div>
+    <p class="msg" style="font-size:.9rem;color:var(--muted)">Skala 1 : 50 artinya 1 cm di kertas = 50 cm di ruang nyata. Semua ukuran harus dalam cm sebelum dihitung.</p>
+    <p class="q">${esc(q.t)}</p>
+    ${scaleBar(q)}
+    <form class="row" id="f2"><label for="a2" class="eyebrow" style="width:100%">Jawaban (${q.dir==='p'?'cm di kertas':'cm sebenarnya'})</label><div class="answer"><input id="a2" inputmode="decimal" autocomplete="off"><span>cm</span></div><button class="btn" type="submit">Periksa</button></form>
+    <div id="fb2" role="status"></div>
+  </section>`;
+  document.getElementById('f2').onsubmit=e=>{e.preventDefault();
+    const v=parse(document.getElementById('a2').value);const fb=document.getElementById('fb2');
+    if(isNaN(v)){fb.innerHTML=`<div class="feedback no">Tulis angka saja, misalnya 11,8.</div>`;return}
+    const tol=q.dir==='p'?0.051:1;const ok=Math.abs(v-ans)<=tol;
+    let hint='';
+    if(!ok){
+      if(q.dir==='p'&&Math.abs(v-q.real*q.sc)<1)hint='Kamu mengalikan. Dari ukuran nyata ke kertas, angkanya dibagi skala.';
+      else if(q.dir==='r'&&Math.abs(v-q.paper/q.sc)<0.01)hint='Kamu membagi. Dari kertas ke ukuran nyata, angkanya dikali skala.';
+      else if(q.dir==='p'&&Math.abs(v-q.real/100/q.sc)<0.01)hint='Ukuran masih dalam meter. Ubah ke cm dulu (×100), baru dibagi skala.';
+      else if(Math.abs(v-ans*10)<tol*10||Math.abs(v-ans/10)<tol)hint='Angkanya benar tetapi koma desimalnya bergeser.';
+      else hint=q.m||'Periksa lagi: pakai rumus di atas.';
+    }
+    const expl=q.dir==='p'?`${q.m?q.m+' ':''}${nfa(q.real)} cm ÷ ${q.sc} = <b>${nfa(ans)} cm</b> di kertas.`:`${nfa(q.paper)} cm × ${q.sc} = <b>${nfa(ans)} cm</b> (= ${nfa(ans/100)} m) di ruang nyata.`;
+    if(ok||S.tried){
+      if(ok)S.score+=S.tried?5:10;S.done++;S.i++;S.tried=false;progress();
+      fb.innerHTML=`<div class="feedback ${ok?'ok':'no'}"><b>${ok?'Tepat.':'Belum tepat.'}</b> ${hint?hint+' ':''}${expl}</div><div class="row" style="margin-top:10px"><button class="btn" id="n2">Soal berikutnya</button></div>`;
+      document.querySelector('#f2 button').disabled=true;document.getElementById('a2').readOnly=true;
+      document.getElementById('n2').onclick=s2;document.getElementById('n2').focus();
+    }else{S.tried=true;simpan();fb.innerHTML=`<div class="feedback no"><b>Belum tepat.</b> ${hint} Coba sekali lagi.</div>`}
+  };
+}
+function scaleBar(q){
+  // graphic scale bar: shows how many cm on paper = how many real cm
+  const sc=q.sc,cells=sc===50?6:4; // bar length in paper cm
+  let t=`<div class="figure"><div class="cap">Skala batang 1 : ${sc} · 1 kotak = 1 cm di kertas = ${sc} cm nyata</div><svg viewBox="0 0 640 70" role="img" aria-label="Skala batang">`;
+  for(let i=0;i<cells;i++){t+=`<rect x="${20+i*100}" y="14" width="100" height="16" fill="${i%2?'var(--card)':'var(--ink)'}" stroke="var(--ink)" stroke-width="1.5"/>`;}
+  for(let i=0;i<=cells;i++){t+=`<text x="${20+i*100}" y="50" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="13" fill="var(--ink)">${i} cm</text><text x="${20+i*100}" y="66" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="12" fill="var(--muted)">${nfa(i*sc/100)} m</text>`}
+  return t+'</svg></div>';
+}
+
+/* ================= STASIUN 3: GAMBAR ================= */
+const SNAP=10, ROOMMAX=650; // real cm; 1 kotak = 50 cm = 1 cm kertas (skala 1:50)
+const TASKS=[
+ {k:'room',name:'Dinding ruang staf',w:590,h:600,desc:'Gambar dinding ruang staf: lebar 5,9 m (mendatar) dan panjang 6 m (tegak). Di kertas: 11,8 × 12 kotak.'},
+ {k:'meja',name:'Meja kerja',w:120,h:60,desc:'Gambar satu meja kerja 120 × 60 cm di dalam ruang. Boleh mendatar atau tegak.'},
+ {k:'rak',name:'Rak berkas',w:80,h:40,desc:'Gambar rak berkas 80 × 40 cm. Rak harus menempel ke salah satu dinding.'},
+ {k:'zona',name:'Ruang buka rak',w:80,h:60,desc:'Gambar ruang kosong 80 × 60 cm tepat di depan rak (sisi yang tidak menempel dinding), supaya pintu rak bisa dibuka penuh. Tidak boleh menimpa meja.'},
+];
+function s3(){
+  const S=ST.s3;
+  if(S.i>=TASKS.length)return doneCard('Stasiun 3 selesai',`Skor ${S.score}/60. Kamu sudah menggambar ruang, meja, rak, dan ruang buka rak dengan skala 1 : 50. Cara yang sama dipakai untuk Tugas 4. Sekarang coba susun denah lengkap di Stasiun Denah.`,'denah',()=>{ST.s3={i:0,score:0,tries:0,shapes:[],cur:null};s3()});
+  const T=TASKS[S.i];
+  view.innerHTML=`<section class="sheet">
+    <div class="hud"><span>Stasiun 3 · Kertas berpetak skala 1 : 50</span><span>Tugas ${S.i+1}/4 · Skor ${S.score}</span></div>
+    <ul class="tasklist">${TASKS.map((t,k)=>`<li class="${k<S.i?'done':k===S.i?'cur':''}">${k<S.i?'✓ ':''}<b>${t.name}</b>${k===S.i?'<br>'+t.desc:''}</li>`).join('')}</ul>
+    <p style="font-size:.9rem;color:var(--muted)">Tarik di kertas untuk menggambar kotak. Rapikan dengan tombol di bawah: satu langkah = 10 cm nyata = 0,2 cm di kertas.</p>
+    <div class="figure board"><svg id="pad" tabindex="0" viewBox="-40 -40 700 700" aria-label="Kertas berpetak 13 × 13 kotak"></svg></div>
+    <div class="readout">
+      <div>Lebar<b id="rw">–</b></div>
+      <div>Panjang<b id="rh">–</b></div>
+    </div>
+    <div class="adj">
+      <span>Lebar</span><div class="row"><button class="btn ghost sm" data-a="w-">−10 cm</button><button class="btn ghost sm" data-a="w+">+10 cm</button></div>
+      <span>Panjang</span><div class="row"><button class="btn ghost sm" data-a="h-">−10 cm</button><button class="btn ghost sm" data-a="h+">+10 cm</button></div>
+      <span>Geser</span><div class="row"><button class="btn ghost sm" data-a="l" aria-label="Geser kiri">←</button><button class="btn ghost sm" data-a="r" aria-label="Geser kanan">→</button><button class="btn ghost sm" data-a="u" aria-label="Geser atas">↑</button><button class="btn ghost sm" data-a="d" aria-label="Geser bawah">↓</button><button class="btn ghost sm" data-a="rot">Putar</button></div>
+    </div>
+    <div class="row"><button class="btn" id="chk">Periksa gambar</button><button class="btn ghost" id="clr">Hapus kotak ini</button></div>
+    <div id="fb3" role="status"></div>
+  </section>`;
+  drawPad();bindPad();
+  view.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>adjust(b.dataset.a));
+  document.getElementById('clr').onclick=()=>{S.cur=null;drawPad()};
+  document.getElementById('chk').onclick=check3;
+}
+function drawPad(){
+  const S=ST.s3,svg=document.getElementById('pad');if(!svg)return;
+  let t=`<rect x="0" y="0" width="${ROOMMAX}" height="${ROOMMAX}" fill="var(--card)"/>`;
+  for(let v=0;v<=ROOMMAX;v+=10){const major=v%50===0;if(!major&&v%10!==0)continue;
+    t+=`<line x1="${v}" y1="0" x2="${v}" y2="${ROOMMAX}" stroke="var(${major?'--line':'--grid'})" stroke-width="${major?1.2:.5}"/><line x1="0" y1="${v}" x2="${ROOMMAX}" y2="${v}" stroke="var(${major?'--line':'--grid'})" stroke-width="${major?1.2:.5}"/>`}
+  for(let c=0;c<=13;c++){t+=`<text x="${c*50}" y="-14" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="16" fill="var(--muted)">${c}</text><text x="-14" y="${c*50+5}" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="16" fill="var(--muted)">${c}</text>`}
+  t+=`<text x="${ROOMMAX}" y="-28" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="13" fill="var(--muted)">cm di kertas</text>`;
+  const col={room:'none',meja:'var(--done)',rak:'var(--obj)',zona:'var(--drawfill)'};
+  S.shapes.forEach(s=>{t+=`<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" fill="${col[s.k]}" stroke="var(--ink)" stroke-width="${s.k==='room'?6:2}" ${s.k==='zona'?'stroke-dasharray="8 5"':''}/>`;
+    if(s.k!=='room')t+=`<text x="${s.x+s.w/2}" y="${s.y+s.h/2+5}" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-size="${Math.min(18,s.w/4)}" font-weight="600" fill="var(--ink)">${{meja:'Meja',rak:'Rak',zona:'Buka'}[s.k]}</text>`});
+  const c=S.cur;
+  if(c&&c.w>0&&c.h>0){
+    t+=`<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" fill="var(--drawfill)" stroke="var(--draw)" stroke-width="3"/>`;
+    t+=`<text x="${c.x+c.w/2}" y="${Math.max(16,c.y-8)}" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="16" font-weight="600" fill="var(--draw)">${c.w} cm</text>`;
+    t+=`<text x="${Math.min(ROOMMAX+30,c.x+c.w+8)}" y="${c.y+c.h/2}" font-family="IBM Plex Mono,monospace" font-size="16" font-weight="600" fill="var(--draw)" transform="rotate(90 ${Math.min(ROOMMAX+30,c.x+c.w+8)} ${c.y+c.h/2})" text-anchor="middle">${c.h} cm</text>`;
+  }
+  svg.innerHTML=t;
+  const rw=document.getElementById('rw'),rh=document.getElementById('rh');
+  if(c&&c.w>0){rw.innerHTML=`${c.w} cm nyata<br><span style="font-size:.85rem;color:var(--muted)">${nfa(c.w/50)} cm di kertas</span>`;rh.innerHTML=`${c.h} cm nyata<br><span style="font-size:.85rem;color:var(--muted)">${nfa(c.h/50)} cm di kertas</span>`}
+  else{rw.textContent='–';rh.textContent='–'}
+}
+function bindPad(){
+  const svg=document.getElementById('pad'),S=ST.s3;let p0=null;
+  const pt=e=>{const m=svg.getScreenCTM().inverse();const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);
+    const sn=v=>Math.max(0,Math.min(ROOMMAX,Math.round(v/SNAP)*SNAP));return{x:sn(p.x),y:sn(p.y)}};
+  svg.addEventListener('pointerdown',e=>{if(document.getElementById('chk').disabled)return;e.preventDefault();svg.setPointerCapture(e.pointerId);p0=pt(e);S.cur={x:p0.x,y:p0.y,w:0,h:0};drawPad()});
+  svg.addEventListener('pointermove',e=>{if(!p0)return;const p=pt(e);S.cur={x:Math.min(p0.x,p.x),y:Math.min(p0.y,p.y),w:Math.abs(p.x-p0.x),h:Math.abs(p.y-p0.y)};drawPad()});
+  const up=()=>{p0=null;if(S.cur&&(S.cur.w===0||S.cur.h===0))S.cur=null;drawPad()};
+  svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+}
+function adjust(a){
+  const S=ST.s3;let c=S.cur;
+  if(!c){c=S.cur={x:50,y:50,w:100,h:50}}
+  const m={'w-':()=>c.w=Math.max(10,c.w-10),'w+':()=>c.w+=10,'h-':()=>c.h=Math.max(10,c.h-10),'h+':()=>c.h+=10,l:()=>c.x-=10,r:()=>c.x+=10,u:()=>c.y-=10,d:()=>c.y+=10,rot:()=>{[c.w,c.h]=[c.h,c.w]}};
+  m[a]();c.w=Math.min(c.w,ROOMMAX);c.h=Math.min(c.h,ROOMMAX);c.x=Math.max(0,Math.min(ROOMMAX-c.w,c.x));c.y=Math.max(0,Math.min(ROOMMAX-c.h,c.y));drawPad();
+}
+function depanRak(rak,room){
+  if(rak.w>=rak.h)return rak.y===room.y?{x:rak.x,y:rak.y+rak.h,w:rak.w,h:60}:{x:rak.x,y:rak.y-60,w:rak.w,h:60};
+  return rak.x===room.x?{x:rak.x+rak.w,y:rak.y,w:60,h:rak.h}:{x:rak.x-60,y:rak.y,w:60,h:rak.h};
+}
+function check3(){
+  const S=ST.s3,T=TASKS[S.i],c=S.cur,fb=document.getElementById('fb3');
+  if(!c){fb.innerHTML=`<div class="feedback no">Belum ada kotak. Tarik di kertas untuk menggambar.</div>`;return}
+  const room=S.shapes.find(s=>s.k==='room');
+  const inside=(a,b)=>a.x>=b.x&&a.y>=b.y&&a.x+a.w<=b.x+b.w&&a.y+a.h<=b.y+b.h;
+  const overlap=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
+  const errs=[];
+  const sizeOk=(c.w===T.w&&c.h===T.h)||(T.k!=='room'&&c.w===T.h&&c.h===T.w);
+  if(!sizeOk){
+    const long=Math.max(c.w,c.h),short=Math.min(c.w,c.h);
+    if(T.k==='room'){
+      if(c.w!==T.w)errs.push(`Lebar gambarmu ${c.w} cm (${nfa(c.w/50)} kotak). Seharusnya ${T.w} cm = ${T.w} ÷ 50 = ${nfa(T.w/50)} kotak. ${c.w>T.w?'Kurangi':'Tambah'} ${Math.abs(c.w-T.w)/10} langkah.`);
+      if(c.h!==T.h)errs.push(`Panjang gambarmu ${c.h} cm (${nfa(c.h/50)} kotak). Seharusnya ${T.h} cm = ${nfa(T.h/50)} kotak. ${c.h>T.h?'Kurangi':'Tambah'} ${Math.abs(c.h-T.h)/10} langkah.`);
+    }else{
+      const L=Math.max(T.w,T.h),Sh=Math.min(T.w,T.h);
+      if(long!==L)errs.push(`Sisi panjang gambarmu ${long} cm. Seharusnya ${L} cm = ${nfa(L/50)} kotak.`);
+      if(short!==Sh)errs.push(`Sisi pendek gambarmu ${short} cm. Seharusnya ${Sh} cm = ${nfa(Sh/50)} kotak.`);
+    }
+  }
+  if(T.k!=='room'&&room&&!inside(c,room))errs.push('Kotak keluar dari dinding ruang. Geser masuk ke dalam ruang.');
+  const others=S.shapes.filter(s=>s.k!=='room');
+  if(T.k!=='room'&&others.some(o=>overlap(c,o)))errs.push('Kotak menimpa benda lain. Geser ke tempat kosong.');
+  if(T.k==='rak'&&room){const touch=c.x===room.x||c.y===room.y||c.x+c.w===room.x+room.w||c.y+c.h===room.y+room.h;
+    if(!touch)errs.push('Rak belum menempel dinding. Geser sampai sisinya berimpit dengan garis dinding.');
+    else{const horiz=c.w>=c.h;const longTouch=horiz?(c.y===room.y||c.y+c.h===room.y+room.h):(c.x===room.x||c.x+c.w===room.x+room.w);if(!longTouch)errs.push('Yang menempel dinding seharusnya sisi panjang rak (punggung rak), bukan ujungnya.');
+      else if(sizeOk){const f=depanRak(c,room);if(!inside(f,room)||others.some(o=>overlap(f,o)))errs.push('Depan rak tertutup meja, jadi pintunya tidak bisa dibuka. Geser rak ke dinding yang depannya kosong 60 cm.')}}}
+  if(T.k==='zona'){const rak=S.shapes.find(s=>s.k==='rak');if(rak){
+    const horiz=rak.w>=rak.h,front=depanRak(rak,room);
+    if(sizeOk&&!(c.x===front.x&&c.y===front.y&&c.w===front.w&&c.h===front.h))errs.push(`Ruang buka harus menempel tepat di sisi depan rak, selebar rak (${Math.max(rak.w,rak.h)} cm) dan sedalam 60 cm.${(horiz&&c.w!==rak.w)||(!horiz&&c.h!==rak.h)?' Coba tombol Putar.':''}`);
+  }}
+  S.tries++;simpan();
+  if(!errs.length){
+    const pts=S.tries===1?15:8;S.score+=pts;S.shapes.push({k:T.k,...c});S.cur=null;S.i++;S.tries=0;progress();view.querySelectorAll('[data-a],#clr').forEach(b=>b.disabled=true);
+    const note=T.k==='room'?'Dinding ruang benar: 590 ÷ 50 = 11,8 kotak dan 600 ÷ 50 = 12 kotak.':T.k==='meja'?'120 ÷ 50 = 2,4 kotak dan 60 ÷ 50 = 1,2 kotak.':T.k==='rak'?'Rak 1,6 × 0,8 kotak, punggungnya menempel dinding.':'Ruang depan rak kosong, sesuai aturan ruang gerak alat di slide 8.';
+    fb.innerHTML=`<div class="feedback ok"><b>Benar, +${pts}.</b> ${note}</div><div class="row" style="margin-top:10px"><button class="btn" id="n3">${S.i>=TASKS.length?'Selesai':'Tugas berikutnya'}</button></div>`;
+    document.getElementById('chk').disabled=true;
+    document.getElementById('n3').onclick=s3;document.getElementById('n3').focus();
+    drawPad();
+  }else fb.innerHTML=`<div class="feedback no"><b>Belum tepat.</b><ul style="margin:6px 0 0;padding-left:18px">${errs.map(e=>`<li>${e}</li>`).join('')}</ul></div>`;
+}
+
+/* ================= STASIUN 4: DENAH (PLUG AND PLAY) ================= */
+const SW='stroke="var(--ink)" stroke-width="1.3" vector-effect="non-scaling-stroke"';
+const DSH='stroke="var(--ink)" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" fill="none"';
+const R=(x,y,w,h,f,ex='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${SW} ${ex}/>`;
+const L=(x1,y1,x2,y2,ex='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${SW} ${ex}/>`;
+const C=(cx,cy,r,f)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${f}" ${SW}/>`;
+function chair(x,y,back){ // 50x50, back='down' (faces up) or 'up' (faces down)
+  const by=back==='down'?y+40:y+2, sy=back==='down'?y+4:y+12;
+  return R(x+6,sy,38,34,'var(--soft)','rx="6"')+R(x+6,by,38,8,'var(--soft)','rx="3"')+R(x+1,sy+6,5,22,'var(--soft)','rx="2"')+R(x+44,sy+6,5,22,'var(--soft)','rx="2"');
+}
+function deskTop(x,y,w,h){return R(x,y,w,h,'var(--wood)')+R(x+w/2-22,y+6,44,7,'var(--equip)')+R(x+w/2-18,y+h-22,36,10,'none')}
+const SYM={
+  mejakursi:(w,h)=>deskTop(0,0,120,60)+chair(35,60,'down'),
+  meja:(w,h)=>deskTop(0,0,w,h),
+  kursi:()=>chair(0,0,'down'),
+  mejal:()=>`<path d="M0,0 H140 V140 H80 V60 H0 Z" fill="var(--wood)" ${SW}/>`+R(92,8,40,7,'var(--equip)')+R(18,30,36,10,'none')+chair(15,80,'down'),
+  rapat:()=>chair(20,0,'up')+chair(65,0,'up')+chair(110,0,'up')+chair(20,120,'down')+chair(65,120,'down')+chair(110,120,'down')+R(10,38,160,84,'var(--wood)','rx="28"'),
+  lemari:(w,h)=>R(0,0,w,h,'var(--obj)')+L(w/2,0,w/2,h)+L(w/2-5,h-6,w/2-5,h-2)+L(w/2+5,h-6,w/2+5,h-2)+`<path d="M${w/2},${h} A${w/2},${w/2} 0 0 1 0,${h+w/2}" ${DSH}/><path d="M${w/2},${h} A${w/2},${w/2} 0 0 0 ${w},${h+w/2}" ${DSH}/>`+L(0,h,0,h+w/2,'stroke-dasharray="4 3"')+L(w,h,w,h+w/2,'stroke-dasharray="4 3"'),
+  filing:(w,h)=>R(0,0,w,h,'var(--obj)')+L(0,h-3,w,h-3)+L(w/2-8,h-8,w/2+8,h-8)+`<rect x="3" y="${h}" width="${w-6}" height="${h-8}" ${DSH}/>`,
+  rak:(w,h)=>R(0,0,w,h,'var(--obj)','fill-opacity=".55"')+L(w/3,0,w/3,h)+L(2*w/3,0,2*w/3,h)+[6,12,18].map(d=>L(d,6,d,h-6)+L(w/3+d,6,w/3+d,h-6)+L(2*w/3+d,6,2*w/3+d,h-6)).join(''),
+  brankas:(w,h)=>R(0,0,w,h,'var(--obj)')+R(5,5,w-10,h-10,'none')+C(w/2,h/2,9,'var(--card)')+L(w/2,h/2,w/2+6,h/2-6),
+  lemaritinggi:(w,h)=>R(0,0,w,h,'var(--obj)')+L(0,0,w,h)+L(w,0,0,h)+L(w/2,0,w/2,h),
+  resepsionis:()=>`<path d="M0,0 H160 V60 H140 V25 H20 V60 H0 Z" fill="var(--wood)" ${SW}/>`+R(20,25,120,35,'var(--wood)')+R(58,30,44,7,'var(--equip)')+chair(55,60,'down'),
+  sofa:(w,h)=>R(0,0,w,15,'var(--soft)','rx="4"')+R(0,0,12,h,'var(--soft)','rx="4"')+R(w-12,0,12,h,'var(--soft)','rx="4"')+R(12,15,(w-24)/2,h-15,'var(--soft)','rx="3"')+R(w/2,15,(w-24)/2,h-15,'var(--soft)','rx="3"'),
+  mejatamu:(w,h)=>R(0,0,w,h,'var(--wood)','rx="4"')+R(8,8,w-16,h-16,'none','rx="2"'),
+  sekat:(w,h)=>R(0,0,w,h,'var(--line)')+Array.from({length:Math.floor(w/10)},(_,i)=>L(i*10+2,h,i*10+8,0)).join(''),
+  papan:(w,h)=>R(0,0,w,h,'var(--card)')+[20,50,80,100].map(x=>C(x,h/2,2,'var(--bad)')).join(''),
+  troli:(w,h)=>R(4,4,w-8,h-8,'var(--equip)')+C(5,5,4,'var(--ink)')+C(w-5,5,4,'var(--ink)')+C(5,h-5,4,'var(--ink)')+C(w-5,h-5,4,'var(--ink)')+L(10,h-2,w-10,h-2),
+  printer:(w,h)=>R(0,0,w,h,'var(--equip)','rx="3"')+R(10,6,w-20,16,'var(--card)')+L(12,h-12,w-12,h-12)+R(w-16,h-24,9,7,'var(--accent)'),
+  dispenser:(w,h)=>R(0,0,w,h,'var(--equip)','rx="3"')+C(w/2,h/2,11,'var(--card)'),
+  tanaman:(w,h)=>C(w/2,h/2,18,'var(--plant)')+C(w/2-8,h/2-6,7,'var(--plant)')+C(w/2+8,h/2+5,7,'var(--plant)')+C(w/2,h/2,5,'var(--wood)'),
+  sampah:(w,h)=>C(w/2,h/2,14,'var(--equip)')+C(w/2,h/2,9,'none'),
+  pintu:(w,h)=>`<rect x="0" y="-8" width="${w}" height="16" fill="var(--card)" stroke="none"/>`+R(0,0,5,h,'var(--wood)')+`<path d="M5,${h} A${w-5},${h} 0 0 0 ${w},0" ${DSH}/>`,
+  jendela:(w,h)=>R(0,0,w,h,'var(--card)')+L(0,h/3,w,h/3)+L(0,2*h/3,w,2*h/3),
+};
+const CAT=[
+ ['Perabot kerja',[
+  {k:'mejakursi',n:'Meja + kursi kerja',w:120,h:110},
+  {k:'meja',n:'Meja kerja',w:120,h:60,front:60,fm:'ruang kursi'},
+  {k:'kursi',n:'Kursi kerja',w:50,h:50},
+  {k:'mejal',n:'Meja sudut (L)',w:140,h:140},
+  {k:'rapat',n:'Meja rapat 6 orang',w:180,h:170}]],
+ ['Perabot penyimpanan',[
+  {k:'lemari',n:'Lemari arsip',w:90,h:45,front:60,fm:'ruang buka pintu'},
+  {k:'filing',n:'Filing cabinet',w:47,h:62,front:70,fm:'ruang tarik laci'},
+  {k:'rak',n:'Rak berkas',w:80,h:40,front:60,fm:'ruang ambil berkas'},
+  {k:'brankas',n:'Brankas',w:50,h:50,front:60,fm:'ruang buka pintu'},
+  {k:'lemaritinggi',n:'Lemari besar (lama)',w:100,h:50,front:60,fm:'ruang buka pintu'}]],
+ ['Perabot pelayanan',[
+  {k:'resepsionis',n:'Meja resepsionis',w:160,h:110},
+  {k:'sofa',n:'Kursi tamu 2 dudukan',w:120,h:60},
+  {k:'mejatamu',n:'Meja tamu',w:60,h:60}]],
+ ['Perabot penunjang',[
+  {k:'sekat',n:'Sekat ruang',w:120,h:10},
+  {k:'papan',n:'Papan pengumuman',w:120,h:10},
+  {k:'troli',n:'Troli dokumen',w:60,h:40}]],
+ ['Peralatan dan lainnya',[
+  {k:'printer',n:'Printer / fotokopi',w:60,h:60,front:60,fm:'ruang pakai'},
+  {k:'dispenser',n:'Dispenser',w:35,h:35},
+  {k:'tanaman',n:'Tanaman',w:40,h:40},
+  {k:'sampah',n:'Tempat sampah',w:30,h:30}]],
+ ['Pintu dan jendela',[
+  {k:'pintu',n:'Pintu 90 cm',w:90,h:90,wall:true},
+  {k:'jendela',n:'Jendela 120 cm',w:120,h:15,wall:true}]],
+];
+const DEF={};CAT.forEach(([g,arr])=>arr.forEach(d=>{d.g=g;DEF[d.k]=d}));
+const DN={W:590,H:600,items:[],sel:null,zoom:1,labels:true,uid:0,inited:false};
+function keswan(){
+  DN.W=590;DN.H=600;DN.uid=0;DN.sel=null;
+  const A=(k,x,y,rot=0)=>({id:++DN.uid,k,x,y,rot});
+  DN.items=[A('lemaritinggi',60,0),A('lemaritinggi',300,0),
+    A('meja',60,50),A('meja',180,50),A('meja',300,50),A('meja',420,50),
+    A('meja',60,110,180),A('meja',180,110,180),A('meja',300,110,180),
+    A('pintu',0,510,180),A('jendela',575,60,90)];
+}
+const dims=it=>{const d=DEF[it.k];return it.rot%180?{w:d.h,h:d.w}:{w:d.w,h:d.h}};
+function toWorld(it,lx,ly){const d=DEF[it.k];switch(it.rot){
+  case 90:return[it.x+d.h-ly,it.y+lx];case 180:return[it.x+d.w-lx,it.y+d.h-ly];case 270:return[it.x+ly,it.y+d.w-lx];default:return[it.x+lx,it.y+ly]}}
+function tf(it){const d=DEF[it.k];switch(it.rot){
+  case 90:return`translate(${it.x+d.h},${it.y}) rotate(90)`;case 180:return`translate(${it.x+d.w},${it.y+d.h}) rotate(180)`;case 270:return`translate(${it.x},${it.y+d.w}) rotate(270)`;default:return`translate(${it.x},${it.y})`}}
+function frontZone(it){const d=DEF[it.k];if(!d.front)return null;
+  const a=toWorld(it,0,d.h),b=toWorld(it,d.w,d.h+d.front);
+  return{x:Math.min(a[0],b[0]),y:Math.min(a[1],b[1]),w:Math.abs(a[0]-b[0]),h:Math.abs(a[1]-b[1])}}
+const box=it=>({x:it.x,y:it.y,...dims(it)});
+const ov=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
+function analyse(){
+  const W=[],items=DN.items,room={x:0,y:0,w:DN.W,h:DN.H};const bad=new Set(),badZone=new Set();
+  items.forEach(it=>{const d=DEF[it.k],b=box(it);
+    if(!d.wall&&(b.x<0||b.y<0||b.x+b.w>DN.W||b.y+b.h>DN.H)){W.push(`${d.n} keluar dari dinding ruang.`);bad.add(it.id)}});
+  for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){const a=items[i],b=items[j];
+    if(a.k==='jendela'||b.k==='jendela')continue;
+    if(ov(box(a),box(b))){const da=DEF[a.k],db=DEF[b.k];
+      if(a.k==='pintu'||b.k==='pintu')W.push(`Daun pintu terhalang ${(a.k==='pintu'?db:da).n}. Pintu harus bisa dibuka penuh untuk jalur evakuasi.`);
+      else W.push(`${da.n} menimpa ${db.n}.`);bad.add(a.id);bad.add(b.id)}}
+  items.forEach(it=>{const z=frontZone(it);if(!z)return;const d=DEF[it.k];
+    const out=z.x<0||z.y<0||z.x+z.w>DN.W||z.y+z.h>DN.H;
+    const hit=items.find(o=>o!==it&&o.k!=='jendela'&&ov(z,box(o)));
+    if(out){W.push(`Sisi depan ${d.n} menghadap dinding. Putar supaya bagian depannya menghadap ke ruang.`);badZone.add(it.id)}
+    else if(hit){W.push(`Depan ${d.n} tertutup ${DEF[hit.k].n}. Perlu ${d.front} cm kosong untuk ${d.fm}.`);badZone.add(it.id)}});
+  if(!items.some(i=>i.k==='pintu'))W.push('Belum ada pintu. Tambahkan pintu dari kelompok Pintu dan jendela.');
+  return{W,bad,badZone};
+}
+function thumb(d){const ex=d.front?(d.k==='lemari'?d.w/2:d.k==='filing'?d.h:0):0;const p=6;
+  return`<svg viewBox="${-p} ${-p-(d.k==='pintu'?8:0)} ${d.w+2*p} ${d.h+ex+2*p+(d.k==='pintu'?8:0)}" aria-hidden="true">${SYM[d.k](d.w,d.h)}</svg>`}
+function denah(){
+  if(!DN.inited){keswan();DN.inited=true}
+  const canDl=location.protocol==='file:'||/(^|\.)(github\.io|bertliussaza\.me|127\.0\.0\.1)$/.test(location.hostname);
+  view.innerHTML=`<section class="sheet">
+    <div class="hud"><span>Stasiun Denah · Susun bebas skala 1 : 50</span><span>1 kotak besar = 50 cm = 1 cm di kertas</span></div>
+    <p>Pilih perabot dari daftar, lalu seret di denah. Seret bagian kosong untuk menggulir. Ukuran tiap perabot sudah sesuai ukuran nyata. Mulai dari kondisi asli ruang Keswan, lalu perbaiki masalahnya.</p>
+    <div class="roomform">
+      <label>Lebar ruang (cm)<input id="rmW" inputmode="numeric" value="${DN.W}"></label>
+      <label>Panjang ruang (cm)<input id="rmH" inputmode="numeric" value="${DN.H}"></label>
+      <button class="btn ghost sm" id="rmApply">Ubah ukuran</button>
+      <button class="btn ghost sm" id="rmKeswan">Kondisi asli Keswan</button>
+      <button class="btn ghost sm" id="rmClear">Kosongkan</button>
+    </div>
+    <div class="toolbar">
+      <button class="btn ghost sm" id="zOut" aria-label="Perkecil">−</button><span class="eyebrow" id="zLbl">${Math.round(DN.zoom*100)}%</span><button class="btn ghost sm" id="zIn" aria-label="Perbesar">+</button>
+      <button class="btn ghost sm" id="lblT">${DN.labels?'Sembunyikan':'Tampilkan'} nama</button>
+      ${canDl?'<button class="btn ghost sm" id="dl">Unduh gambar PNG</button>':''}
+    </div>
+    <div class="planwrap" id="pw"><svg id="plan" role="img" aria-label="Denah ruang"></svg></div>
+    <div class="selinfo" id="selinfo" role="status"></div>
+    <div class="toolbar" id="seltools">
+      <button class="btn ghost sm" data-m="rot">Putar 90°</button>
+      <button class="btn ghost sm" data-m="dup">Duplikat</button>
+      <button class="btn ghost sm" data-m="del">Hapus</button>
+      <button class="btn ghost sm" data-m="l" aria-label="Geser kiri 10 cm">←</button><button class="btn ghost sm" data-m="r" aria-label="Geser kanan 10 cm">→</button><button class="btn ghost sm" data-m="u" aria-label="Geser atas 10 cm">↑</button><button class="btn ghost sm" data-m="d" aria-label="Geser bawah 10 cm">↓</button>
+    </div>
+    <h3>Pemeriksaan denah</h3>
+    <ul class="warns" id="warns"></ul>
+    <h3>Daftar perabot</h3>
+    <div class="lib">${CAT.map(([g,arr])=>`<div class="libgrp"><span class="eyebrow">${g}</span><div class="libitems">${arr.map(d=>`<button class="libbtn" data-add="${d.k}">${thumb(d)}<span>${d.n}</span><small>${d.w} × ${d.h} cm</small></button>`).join('')}</div></div>`).join('')}</div>
+    <h3>Tabel kebutuhan perabot (otomatis)</h3>
+    <div class="tblwrap" id="ktbl"></div>
+  </section>`;
+  const svg=document.getElementById('plan');
+  document.getElementById('rmApply').onclick=()=>{const w=parseInt(document.getElementById('rmW').value,10),h=parseInt(document.getElementById('rmH').value,10);
+    if(!(w>=200&&w<=2000&&h>=200&&h<=2000)){setInfo('Ukuran ruang harus 200 sampai 2000 cm.');return}DN.W=Math.round(w/10)*10;DN.H=Math.round(h/10)*10;drawPlan()};
+  document.getElementById('rmKeswan').onclick=()=>{const b=salin();keswan();document.getElementById('rmW').value=DN.W;document.getElementById('rmH').value=DN.H;drawPlan();bisaKembali(b,'Denah diganti dengan kondisi asli.')};
+  document.getElementById('rmClear').onclick=()=>{const b=salin();DN.items=[];DN.sel=null;drawPlan();bisaKembali(b,'Denah dikosongkan.')};
+  document.getElementById('zIn').onclick=()=>{DN.zoom=Math.min(3,DN.zoom+.5);drawPlan()};
+  document.getElementById('zOut').onclick=()=>{DN.zoom=Math.max(1,DN.zoom-.5);drawPlan()};
+  document.getElementById('lblT').onclick=e=>{DN.labels=!DN.labels;e.target.textContent=(DN.labels?'Sembunyikan':'Tampilkan')+' nama';drawPlan()};
+  if(canDl)document.getElementById('dl').onclick=downloadPNG;
+  view.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const d=DEF[b.dataset.add];
+    const it={id:++DN.uid,k:d.k,x:Math.max(0,Math.round((DN.W/2-d.w/2)/10)*10),y:Math.max(0,Math.round((DN.H/2-d.h/2)/10)*10),rot:0};
+    if(!d.wall){const free=(x,y)=>!DN.items.some(o=>o.k!=='jendela'&&ov({x,y,w:d.w,h:d.h},box(o)));let found=free(it.x,it.y);
+      for(let r=10;!found&&r<Math.max(DN.W,DN.H);r+=10){for(const [dx,dy] of [[0,r],[r,0],[0,-r],[-r,0],[r,r],[-r,r],[r,-r],[-r,-r]]){const x=it.x+dx,y=it.y+dy;if(x>=0&&y>=0&&x+d.w<=DN.W&&y+d.h<=DN.H&&free(x,y)){it.x=x;it.y=y;found=true;break}}}}
+    DN.items.push(it);DN.sel=it.id;drawPlan();document.getElementById('pw').scrollIntoView({behavior:'smooth',block:'center'})});
+  view.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>modify(b.dataset.m));
+  // dragging
+  let drag=null;
+  const P=e=>{const m=svg.getScreenCTM().inverse();const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);return p};
+  const pw=document.getElementById('pw');let pan=null;
+  svg.addEventListener('pointerdown',e=>{const g=e.target.closest('.pc');
+    if(!g){pan={x:e.clientX,y:e.clientY,moved:false};svg.setPointerCapture(e.pointerId);return}
+    e.preventDefault();const it=DN.items.find(i=>i.id==g.dataset.id);DN.sel=it.id;
+    const p=P(e);drag={it,dx:p.x-it.x,dy:p.y-it.y,moved:false};svg.setPointerCapture(e.pointerId)});
+  svg.addEventListener('pointermove',e=>{
+    if(pan){const dx=e.clientX-pan.x,dy=e.clientY-pan.y;if(Math.abs(dx)+Math.abs(dy)>3)pan.moved=true;
+      const top0=pw.scrollTop;pw.scrollLeft-=dx;pw.scrollTop-=dy;const used=pw.scrollTop-top0;window.scrollBy(0,-dy-used);
+      pan.x=e.clientX;pan.y=e.clientY;return}
+    if(!drag)return;const p=P(e),dm=dims(drag.it);
+    let nx=Math.round((p.x-drag.dx)/10)*10,ny=Math.round((p.y-drag.dy)/10)*10;
+    nx=Math.max(-40,Math.min(DN.W+40-dm.w,nx));ny=Math.max(-40,Math.min(DN.H+40-dm.h,ny));
+    if(nx!==drag.it.x||ny!==drag.it.y){drag.it.x=nx;drag.it.y=ny;drag.moved=true;drawPlan(true)}});
+  const end=()=>{if(pan){const tap=!pan.moved;pan=null;if(tap&&DN.sel!==null){DN.sel=null;drawPlan()}return}if(drag){drag=null;drawPlan()}};
+  svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+  drawPlan();
+}
+const salin=()=>JSON.stringify({W:DN.W,H:DN.H,items:DN.items,uid:DN.uid});
+function bisaKembali(b,t){
+  setInfo(`${t} <button class="btn ghost sm" id="balik">Kembalikan</button>`);
+  document.getElementById('balik').onclick=()=>{Object.assign(DN,JSON.parse(b),{sel:null});document.getElementById('rmW').value=DN.W;document.getElementById('rmH').value=DN.H;drawPlan()};
+}
+function setInfo(t){const el=document.getElementById('selinfo');if(el)el.innerHTML=t}
+function modify(m){
+  const it=DN.items.find(i=>i.id===DN.sel);if(!it){setInfo('Pilih satu perabot di denah dulu.');return}
+  if(m==='rot'){const before=dims(it);it.rot=(it.rot+90)%360;const after=dims(it);it.x+=Math.round((before.w-after.w)/20)*10;it.y+=Math.round((before.h-after.h)/20)*10}
+  if(m==='dup'){const c={...it,id:++DN.uid,x:it.x+20,y:it.y+20};DN.items.push(c);DN.sel=c.id}
+  if(m==='del'){DN.items=DN.items.filter(i=>i!==it);DN.sel=null}
+  const mv={l:[-10,0],r:[10,0],u:[0,-10],d:[0,10]}[m];if(mv){it.x+=mv[0];it.y+=mv[1]}
+  drawPlan();
+}
+function drawPlan(fast){
+  const svg=document.getElementById('plan');if(!svg)return;
+  if(fast){ // while dragging: move the existing nodes only, so touch dragging is not cancelled
+    const it=DN.items.find(i=>i.id===DN.sel);const g=it&&svg.querySelector(`.pc[data-id="${it.id}"]`);
+    if(g){g.setAttribute('transform',tf(it));const sb=document.getElementById('selbox');const b=box(it);
+      if(sb){sb.setAttribute('x',b.x-4);sb.setAttribute('y',b.y-4)}
+      setInfo(`<b>${esc(DEF[it.k].n)}</b> · jarak dari dinding kiri ${b.x} cm, dari dinding atas ${b.y} cm`);return}
+  }
+  const W=DN.W,H=DN.H,pad=70;
+  svg.setAttribute('viewBox',`${-pad} ${-pad} ${W+pad*2} ${H+pad*2}`);
+  svg.style.width=(DN.zoom*100)+'%';svg.style.minWidth=(DN.zoom*100)+'%';
+  const zl=document.getElementById('zLbl');if(zl)zl.textContent=Math.round(DN.zoom*100)+'%';
+  const {W:warns,bad,badZone}=analyse();
+  let t=`<rect x="0" y="0" width="${W}" height="${H}" fill="var(--card)"/>`;
+  for(let v=10;v<W;v+=10)t+=`<line x1="${v}" y1="0" x2="${v}" y2="${H}" stroke="var(${v%50?'--grid':'--line'})" stroke-width="${v%50?.5:1}" vector-effect="non-scaling-stroke"/>`;
+  for(let v=10;v<H;v+=10)t+=`<line x1="0" y1="${v}" x2="${W}" y2="${v}" stroke="var(${v%50?'--grid':'--line'})" stroke-width="${v%50?.5:1}" vector-effect="non-scaling-stroke"/>`;
+  t+=`<rect x="-7.5" y="-7.5" width="${W+15}" height="${H+15}" fill="none" stroke="var(--wall)" stroke-width="15"/>`;
+  // dimension lines
+  t+=`<line x1="0" y1="-40" x2="${W}" y2="-40" stroke="var(--muted)" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="0" y1="-48" x2="0" y2="-32" stroke="var(--muted)" vector-effect="non-scaling-stroke"/><line x1="${W}" y1="-48" x2="${W}" y2="-32" stroke="var(--muted)" vector-effect="non-scaling-stroke"/>`;
+  t+=`<text x="${W/2}" y="-48" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="16" fill="var(--ink)">${W} cm · di kertas ${nfa(W/50)} cm</text>`;
+  t+=`<line x1="-40" y1="0" x2="-40" y2="${H}" stroke="var(--muted)" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="-48" y1="0" x2="-32" y2="0" stroke="var(--muted)" vector-effect="non-scaling-stroke"/><line x1="-48" y1="${H}" x2="-32" y2="${H}" stroke="var(--muted)" vector-effect="non-scaling-stroke"/>`;
+  t+=`<text x="-48" y="${H/2}" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="16" fill="var(--ink)" transform="rotate(-90 -48 ${H/2})">${H} cm · di kertas ${nfa(H/50)} cm</text>`;
+  t+=`<text x="${W}" y="${H+50}" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="14" fill="var(--muted)">Skala 1 : 50 · grid 10 cm · kotak tebal 50 cm</text>`;
+  // front zones
+  DN.items.forEach(it=>{const z=frontZone(it);if(!z)return;const b=badZone.has(it.id);
+    t+=`<rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" fill="${b?'var(--bad)':'var(--ok)'}" fill-opacity="${b?.18:.10}" stroke="${b?'var(--bad)':'var(--ok)'}" stroke-dasharray="4 3" stroke-width="1" vector-effect="non-scaling-stroke"/>`});
+  // pieces (windows and doors last so they sit on the wall)
+  const order=DN.items.slice().sort((a,b)=>(DEF[a.k].wall?1:0)-(DEF[b.k].wall?1:0));
+  order.forEach(it=>{const d=DEF[it.k];
+    t+=`<g class="pc" data-id="${it.id}" transform="${tf(it)}">${SYM[it.k](d.w,d.h)}<rect x="0" y="0" width="${d.w}" height="${d.h}" fill="transparent"/></g>`;
+    const b=box(it);
+    if(bad.has(it.id))t+=`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="var(--bad)" fill-opacity=".2" stroke="var(--bad)" stroke-width="2" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+    if(it.id===DN.sel)t+=`<rect id="selbox" x="${b.x-4}" y="${b.y-4}" width="${b.w+8}" height="${b.h+8}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="6 3" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+    if(DN.labels&&!d.wall&&Math.min(b.w,b.h)>=30){const fs=Math.max(9,Math.min(14,b.w/7));
+      t+=`<text x="${b.x+b.w/2}" y="${b.y+b.h/2+fs/3}" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="600" font-size="${fs}" fill="var(--ink)" paint-order="stroke" stroke="var(--card)" stroke-width="3" pointer-events="none">${esc(d.n)}</text>`}
+  });
+  // selected dimensions to walls
+  const s=DN.items.find(i=>i.id===DN.sel);
+  if(s){const b=box(s);
+    t+=`<g pointer-events="none" font-family="IBM Plex Mono,monospace" font-size="13" fill="var(--accent)"><line x1="0" y1="${b.y+b.h/2}" x2="${b.x}" y2="${b.y+b.h/2}" stroke="var(--accent)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><line x1="${b.x+b.w/2}" y1="0" x2="${b.x+b.w/2}" y2="${b.y}" stroke="var(--accent)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>${b.x>40?`<text x="${b.x/2}" y="${b.y+b.h/2-4}" text-anchor="middle">${b.x}</text>`:''}${b.y>30?`<text x="${b.x+b.w/2+4}" y="${b.y/2}">${b.y}</text>`:''}</g>`;
+    const d=DEF[s.k];
+    setInfo(`<b>${esc(d.n)}</b> · ${b.w} × ${b.h} cm nyata = ${nfa(b.w/50)} × ${nfa(b.h/50)} cm di kertas<br>Jarak dari dinding kiri ${b.x} cm, dari dinding atas ${b.y} cm${d.front?` · butuh ${d.front} cm kosong di depan (${d.fm})`:''}`);
+  }else setInfo('Ketuk perabot di denah untuk memilih. Seret untuk memindahkan.');
+  svg.innerHTML=t;
+  if(fast)return;
+  simpan();
+  const wl=document.getElementById('warns');
+  wl.innerHTML=warns.length?warns.slice(0,12).map(w=>`<li>${w}</li>`).join('')+(warns.length>12?`<li>dan ${warns.length-12} catatan lain</li>`:''):`<li class="good">Tidak ada benda bertabrakan, semua pintu dan laci bisa dibuka. Cek lagi jalur lalu lintas dan asas jarak terpendek secara manual.</li>`;
+  // kebutuhan table
+  const cnt={};DN.items.forEach(i=>{if(DEF[i.k].wall)return;cnt[i.k]=(cnt[i.k]||0)+1});
+  const rows=Object.keys(cnt).sort((a,b)=>CAT.findIndex(c=>c[0]===DEF[a].g)-CAT.findIndex(c=>c[0]===DEF[b].g));
+  document.getElementById('ktbl').innerHTML=rows.length?`<table class="ktable"><thead><tr><th>No</th><th>Perabot</th><th>Kelompok</th><th>Ukuran nyata (cm)</th><th>Di denah 1:50 (cm)</th><th>Jumlah</th></tr></thead><tbody>${rows.map((k,i)=>{const d=DEF[k];return`<tr><td class="n">${i+1}</td><td>${d.n}</td><td>${d.g}</td><td class="n">${d.w} × ${d.h}</td><td class="n">${nfa(d.w/50)} × ${nfa(d.h/50)}</td><td class="n">${cnt[k]}</td></tr>`}).join('')}</tbody></table>`:'<p style="color:var(--muted)">Belum ada perabot di denah.</p>';
+}
+function downloadPNG(){
+  const svg=document.getElementById('plan');const cs=getComputedStyle(document.documentElement);
+  let src=new XMLSerializer().serializeToString(svg).replace(/var\((--[a-z]+)\)/g,(m,v)=>cs.getPropertyValue(v).trim()||'#000');
+  const vb=svg.viewBox.baseVal,scale=2;
+  if(!/xmlns=/.test(src))src=src.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
+  src=src.replace('<svg',`<svg width="${vb.width*scale}" height="${vb.height*scale}"`);
+  const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=vb.width*scale;c.height=vb.height*scale;const x=c.getContext('2d');
+    x.fillStyle=cs.getPropertyValue('--card').trim()||'#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0);
+    const a=document.createElement('a');a.download='denah-skala-1-50.png';a.href=c.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove()};
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src);
+}
+
+/* ================= HASIL ================= */
+function hasil(){
+  const a=ST.s1.score,b=ST.s2.score,c=ST.s3.score;const total=Math.round((a+b+c)/200*100);
+  const allDone=ST.s1.done>=6&&ST.s2.done>=8&&ST.s3.i>=4;
+  view.innerHTML=`<section class="sheet">
+    <span class="eyebrow">${allDone?'Semua stasiun selesai':'Belum semua stasiun selesai'}</span>
+    <div class="big">${total}<span style="font-size:1.2rem;color:var(--muted)"> / 100</span></div>
+    <label for="nm" class="eyebrow">Nama dan kelas</label>
+    <input type="text" class="plain" id="nm" placeholder="contoh: Rina Putri" autocomplete="off" value="${esc(ST.name)}">
+    <table class="score-tbl"><tbody>
+      <tr><td>Stasiun 1 · Membaca meteran (${ST.s1.done}/6)</td><td>${a}/60</td></tr>
+      <tr><td>Stasiun 2 · Menghitung skala (${ST.s2.done}/8)</td><td>${b}/80</td></tr>
+      <tr><td>Stasiun 3 · Menggambar berskala (${Math.min(ST.s3.i,4)}/4)</td><td>${c}/60</td></tr>
+    </tbody></table>
+    <div class="feedback tip"><b>Ingat untuk Tugas 4.</b> Ukur dalam cm, bagi dengan skala, gambar di kertas berpetak, lalu tulis skala dan ukuran di samping gambar. Pada skala 1 : 50, 1 kotak (1 cm) = 50 cm nyata.</div>
+    <p style="font-size:.9rem;color:var(--muted)">Tekan <b>Masuk</b> di atas halaman supaya nilaimu tersimpan untuk dosen. Bisa juga salin hasilnya di sini, lalu tempel ke tempat pengumpulan tugas.</p>
+    <div class="row"><button class="btn" id="cp">Copy semua teks</button></div>
+    <div id="cpf" role="status"></div>
+  </section>`;
+  document.getElementById('nm').oninput=e=>{ST.name=e.target.value;simpan()};
+  document.getElementById('cp').onclick=()=>{
+    const n={};DN.items.forEach(i=>{if(!DEF[i.k].wall)n[i.k]=(n[i.k]||0)+1});
+    const teks=['LAB DENAH BERSKALA','Nama: '+(ST.name||'-'),`Nilai: ${total} dari 100`,`Membaca meteran: ${a}/60 (${ST.s1.done} dari 6 soal)`,`Menghitung skala: ${b}/80 (${ST.s2.done} dari 8 soal)`,`Menggambar berskala: ${c}/60 (${Math.min(ST.s3.i,4)} dari 4 tugas)`]
+      .concat(DN.inited?['',`Denah ${DN.W} x ${DN.H} cm, skala 1 : 50`,...Object.keys(n).map(k=>`- ${DEF[k].n}: ${n[k]}`),`Catatan pemeriksaan: ${analyse().W.length||'tidak ada'}`]:[]).join('\n');
+    const f=document.getElementById('cpf'),manual=()=>{f.innerHTML='<p>Tekan lama teks ini, lalu pilih Salin:</p><textarea readonly rows="9" style="width:100%;font:inherit"></textarea>';const t=f.querySelector('textarea');t.value=teks;t.select()};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(teks).then(()=>{f.innerHTML='<div class="feedback ok">Sudah disalin. Tempel di tempat pengumpulan tugas.</div>'},manual);else manual();
+  };
+}
+function doneCard(title,msg,next,reset){
+  view.innerHTML=`<section class="sheet"><h2>${title}</h2><p>${msg}</p><div class="row"><button class="btn" id="nx">Lanjut</button><button class="btn ghost" id="rs">Ulangi stasiun ini</button></div></section>`;
+  document.getElementById('nx').onclick=()=>go(next);
+  document.getElementById('rs').onclick=()=>{reset();progress()};
+}
+function progress(){
+  document.getElementById('p1').textContent=`${ST.s1.done}/6`;
+  document.getElementById('p2').textContent=`${ST.s2.done}/8`;
+  document.getElementById('p3').textContent=`${Math.min(ST.s3.i,4)}/4`;
+  simpan();
+}
+const VIEWS={s1,s2,s3,denah,hasil};
+function go(v){
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===v?'true':'false'));
+  VIEWS[v]();
+}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>go(t.dataset.v));
+muat();lapor0=langkah()+'|'+nilai();progress();
+go(ST.s1.i<6?'s1':ST.s2.i<8?'s2':ST.s3.i<4?'s3':'denah');
+})();
+</script>
+
+<script src="../progres/progres.js" data-kunci="denah-berskala-v1"></script>
+</body>
+</html>
