@@ -6,7 +6,7 @@
 set -u; umask 022; export LC_ALL=C
 REPO=greycatgure/lab-kelas
 D="$HOME/lab-data"; L="$HOME/public_html/lab"
-exec 9>"$D/kunci"; flock -n 9 || exit 0
+touch "$D/tarik.log"; exec 9>"$D/kunci"; flock -n 9 || exit 0
 catat() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$D/tarik.log"; [ -t 1 ] && echo "$*"; return 0; }
 [ "$(wc -c < "$D/tarik.log" 2>/dev/null || echo 0)" -gt 200000 ] && tail -n 300 "$D/tarik.log" > "$D/tarik.log.1" && mv -f "$D/tarik.log.1" "$D/tarik.log"
 sha=$(curl -fsS -m 30 "https://github.com/$REPO.git/info/refs?service=git-upload-pack" 2>/dev/null | tr -d '\0' | grep -aoE '[0-9a-f]{40} refs/heads/live$' | cut -c1-40)
