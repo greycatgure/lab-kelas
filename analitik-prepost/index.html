@@ -745,7 +745,7 @@ function aturanAnalitik() {
     { teks: "Skor 80 ke atas: Kuat. 60 ke atas: Sedang. 35 ke atas: Lemah. Di bawah itu: Tidak bisa disimpulkan." },
     { teks: "Skor ini menilai rancangan pengukuranmu, bukan bagus atau jeleknya hasil. Mengakui faktor luar memang mengurangi skor, tetapi laporanmu jadi jujur." },
     { judul: "Yang dinilai dosen", teks: "Lihat tombol Rubrik penilaian. Lima indikatornya dicek dari isianmu. Indikator A3 butuh skor kelayakan klaim 35 atau lebih." },
-    { judul: "Tersimpan di mana", teks: "Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export jawaban, lalu Import jawaban di perangkat baru." }
+    { judul: "Tersimpan di mana", teks: "Progres tersimpan di browser ini. Kalau kamu menekan Masuk di bagian atas halaman, progresmu juga tersimpan di server untuk dosen dan bisa dilanjutkan di perangkat lain. Tanpa Masuk, untuk pindah HP atau laptop pakai Export jawaban, lalu Import jawaban di perangkat baru." }
   ];
 }
 var PANDUAN = {
@@ -952,5 +952,6 @@ el("btnReset").onclick = function () {
 go(S.step || 1);
 
 </script>
+<script src="../progres/progres.js"></script>
 </body>
 </html>

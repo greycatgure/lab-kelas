@@ -222,7 +222,7 @@ var KantorMap = (function () {
     ["Nilai", "Kantor tidak memberi nilai. Nilai datang dari tiap lab, dan aturannya ada di tombol Cara bermain di lab itu."],
     ["Kemajuan", "Papan kemajuan di resepsionis menampilkan kemajuanmu di semua lab. Angkanya dibaca dari tiap lab."],
     ["Tugas", "Papan tugas menampilkan tugas minggu ini dari dosen. Tanda yang kamu beri hanya catatan untukmu, bukan nilai."],
-    ["Tersimpan di mana", "Semua tersimpan di perangkat ini saja. Untuk pindah HP atau laptop, pakai tombol Export di tiap lab."]
+    ["Tersimpan di mana", "Semua tersimpan di perangkat ini. Kalau kamu menekan Masuk di sebuah lab, kemajuanmu juga tersimpan untuk dosen."]
   ];
 
   /* ---- Where files are ---------------------------------------------------

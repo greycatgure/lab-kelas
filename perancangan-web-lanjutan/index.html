@@ -311,7 +311,7 @@ function aturanKode() {
       isi: TANTANGAN.map(function (t) { var b = BADGES.filter(function (x) { return x.id === t.badge; })[0]; return b ? b.t + ": Tantangan " + t.no : ""; }).filter(Boolean)
         .concat(BADGES.filter(function (x) { return x.id === "bersih"; }).map(function (x) { return x.t + ": semua butir lolos dalam dua uji, tanpa petunjuk lengkap, di salah satu Tantangan 1 sampai " + biasa + "."; })) },
     { judul: "Tantangan terkunci", teks: "Tantangan berikutnya terbuka setelah tantangan sebelumnya diuji, berapa pun nilainya." },
-    { judul: "Tersimpan di mana", teks: "Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export jawaban, lalu Import jawaban di perangkat baru." }
+    { judul: "Tersimpan di mana", teks: "Progres tersimpan di browser ini. Kalau kamu menekan Masuk di bagian atas halaman, progresmu juga tersimpan di server untuk dosen dan bisa dilanjutkan di perangkat lain. Tanpa Masuk, untuk pindah HP atau laptop pakai Export jawaban, lalu Import jawaban di perangkat baru." }
   ];
 }
 var PANDUAN = {
@@ -1790,5 +1790,6 @@ el("btnReset").onclick = function () {
 if (S.nama || Object.keys(S.m).length) { paintRail(); go(S.cur || TANTANGAN[0].id); } else pembuka();
 
 </script>
+<script src="../progres/progres.js"></script>
 </body>
 </html>

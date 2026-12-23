@@ -392,7 +392,7 @@ function aturanTigaEngine() {
     { judul: "Level", teks: "Level naik saat total XP mencapai angka ini:", isi: LEVELS.map(function (l) { return l.at + " XP: " + l.t; }) },
     { judul: "Badge", teks: "Tiap badge punya satu syarat:", isi: BADGES.map(function (b) { return b.t + ": " + b.how; }) },
     { judul: "Misi terkunci", teks: "Misi berikutnya terbuka setelah misi sebelumnya dinilai, berapa pun nilainya." },
-    { judul: "Tersimpan di mana", teks: "Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export jawaban, lalu Import jawaban di perangkat baru." }
+    { judul: "Tersimpan di mana", teks: "Progres tersimpan di browser ini. Kalau kamu menekan Masuk di bagian atas halaman, progresmu juga tersimpan di server untuk dosen dan bisa dilanjutkan di perangkat lain. Tanpa Masuk, untuk pindah HP atau laptop pakai Export jawaban, lalu Import jawaban di perangkat baru." }
   ];
 }
 function teksRaporTigaEngine() {
@@ -1671,5 +1671,6 @@ el("btnReset").onclick = function () {
 if (S.brand) { paintRail(); go(firstOpen()); } else onboard();
 
 </script>
+<script src="../progres/progres.js"></script>
 </body>
 </html>

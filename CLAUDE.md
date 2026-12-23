@@ -30,6 +30,14 @@ words stay in its own page. A lab must stay fully playable, and give exactly
 the same marks, when the kit cannot be loaded. The kit never shows the answer
 key. `node lab-kit/tests.js` checks all of this.
 
+A fourth exception, for saving progress (decided on 23 Dec 2026; guide in
+`progres/README.md`): a lab may load `../progres/progres.js`, by one line just
+before `</body>`. It saves the student's progress in the MySQL database on the
+hosting. Every new lab joins in this way. A lab must stay fully playable, and
+keep its own save on the device, without it. The database login lives on the
+hosting outside the public folder, never in this repo. `node progres/tests.js`
+checks this.
+
 ## Structure
 
 - Each lab lives in its own folder with a single `index.html`
@@ -65,6 +73,8 @@ key. `node lab-kit/tests.js` checks all of this.
 
 ## Student results
 
-- Student results are saved to a Google Sheet.
+- Progress in every lab is saved to the database through Progres Lab
+  (`progres/`). Agensi Kata, Agensi Pemasaran and Ruang Mesin also keep their
+  class results in a Google Sheet.
 - Progress is also kept on the student's device (`localStorage`) so a lab can
   be resumed; keep that working, and keep the export/import buttons.

@@ -1282,7 +1282,7 @@ function aturanKas() {
     { judul: "Reputasi", teks: "Reputasi mulai dari 100. Naik 2 tiap pembayaran yang benar. Turun 18 kalau pengeluaran sah ditolak, 15 kalau orang yang harus dibayar menunggu terlalu lama, dan 5 kalau uang yang dibayar kurang." },
     { teks: "Kalau reputasi turun di bawah 40, kamu mendapat surat peringatan." },
     { judul: "Badge", teks: "Badge diberikan di akhir minggu, saat rapor dibuka.", isi: BADGES.map(function (b) { return b.t + ": " + b.d + "."; }) },
-    { judul: "Tersimpan di mana", teks: "Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export, lalu Import di perangkat baru." }
+    { judul: "Tersimpan di mana", teks: "Progres tersimpan di browser ini. Kalau kamu menekan Masuk di bagian atas halaman, progresmu juga tersimpan di server untuk dosen dan bisa dilanjutkan di perangkat lain. Tanpa Masuk, untuk pindah HP atau laptop pakai Export, lalu Import di perangkat baru." }
   ];
 }
 var PANDUAN = {
@@ -1475,5 +1475,6 @@ paintHud();
 jalur();
 
 </script>
+<script src="../progres/progres.js"></script>
 </body>
 </html>

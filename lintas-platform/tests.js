@@ -181,7 +181,7 @@ test("dashboard variety: across play styles each team meets more than one weakes
 test("page: canonical, Indonesian, no outside scripts, and Export/Import jawaban in the menu", function () {
   ok(/<link rel="canonical" href="https:\/\/bertliussaza\.me\/lab\/lintas-platform\/">/.test(page), "canonical");
   ok(/<html lang="id">/.test(page), "lang id");
-  ok(!/<script[^>]+src=/i.test(page), "outside script");
+  ok(!/<script[^>]+src=(?!"\.\.\/progres\/progres\.js")/i.test(page), "outside script");
   ok(page.indexOf("Export jawaban") > 0 && page.indexOf("Import jawaban") > 0 && page.indexOf("Copy semua teks") > 0, "export/import");
 });
 

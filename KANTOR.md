@@ -1192,7 +1192,7 @@ take turns on one button.
 | Tugas | Heading | Cara bermain |
 | Papan tugas menampilkan tugas minggu ini dari dosen. Tanda yang kamu beri hanya catatan untukmu, bukan nilai. | Under Tugas | Cara bermain |
 | Tersimpan di mana | Heading | Cara bermain |
-| Semua tersimpan di perangkat ini saja. Untuk pindah HP atau laptop, pakai tombol Export di tiap lab. | Under Tersimpan di mana | Cara bermain |
+| Semua tersimpan di perangkat ini. Kalau kamu menekan Masuk di sebuah lab, kemajuanmu juga tersimpan untuk dosen. | Under Tersimpan di mana | Cara bermain |
 | Tutup | Read out for the ✕ of a pop-up | Every pop-up |
 | Masuk | Over the front door | Street |
 | Ke jalan | Over the same door, from inside | Reception |

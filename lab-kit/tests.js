@@ -171,7 +171,7 @@
   function usesKitProperly(page, what) {
     equal((page.match(/<script src="\.\.\/lab-kit\/kit\.js"><\/script>/g) || []).length, 1, what + ": the one line that loads the kit");
     ok(page.indexOf('<script src="../lab-kit/kit.js"></script>') < page.lastIndexOf("<script>"), what + ": the kit is loaded after the lab's own script");
-    ok(!/<script[^>]+src="(?!\.\.\/lab-kit\/kit\.js")/.test(page), what + ": another file is loaded");
+    ok(!/<script[^>]+src="(?!\.\.\/lab-kit\/kit\.js"|\.\.\/progres\/progres\.js")/.test(page), what + ": another file is loaded");
     labScript(page).split("\n").forEach(function (line) {
       if (/^\s*(\/\/|\/\*|\*)/.test(line) || line.indexOf("LabKit.") < 0) return;
       ok(/window\.LabKit/.test(line), what + ": a call of the kit that is not guarded: " + line.trim());

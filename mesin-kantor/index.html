@@ -1225,7 +1225,7 @@ function aturanMesin() {
       isi: ["Tiap surat memotong 12 poin.", "Satu surat: nilai paling tinggi 89. Dua surat: paling tinggi 74. Tiga surat: kamu diberhentikan."] },
     { judul: "Predikat", isi: ["A, 90 ke atas: Pengurus Mesin Teladan", "B, 75 ke atas: Pengurus Mesin Andal", "C, 60 ke atas: Masih Perlu Menghitung", "D, di bawah 60: Ulangi Tahun Ini"] },
     { judul: "Badge", isi: BADGES.map(function (b) { return b.t + ": " + b.d + "."; }) },
-    { judul: "Tersimpan di mana", teks: "Semua tersimpan di browser ini saja. Untuk pindah HP atau laptop, pakai Export, lalu Import di perangkat baru." }
+    { judul: "Tersimpan di mana", teks: "Progres tersimpan di browser ini. Kalau kamu menekan Masuk di bagian atas halaman, progresmu juga tersimpan di server untuk dosen dan bisa dilanjutkan di perangkat lain. Tanpa Masuk, untuk pindah HP atau laptop pakai Export, lalu Import di perangkat baru." }
   ];
 }
 var PANDUAN = {
@@ -1337,5 +1337,6 @@ el("btnReset").onclick = function () {
 jalur();
 kirimAntre();
 </script>
+<script src="../progres/progres.js"></script>
 </body>
 </html>

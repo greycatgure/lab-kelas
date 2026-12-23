@@ -292,7 +292,7 @@ function tautan(u, label) { return '<a href="' + esc(u) + '" target="_blank" rel
 /* 0. Mulai */
 function mulai() {
   var h = '<div class="k">Untuk website satu halaman di Netlify</div><h2>Bawa website kalian ke Google</h2><p class="lead">Website sudah di Netlify tapi belum muncul di Google? Buka file HTML kalian di sini. Kita perbaiki satu langkah satu layar, lalu terbitkan, laporkan ke Google, dan ukur hasilnya.</p>';
-  h += '<div class="card"><label class="drop" for="fl"><b>Seret file HTML ke sini, atau ketuk untuk memilih</b><span class="small mut">Biasanya bernama index.html. File hanya dibaca di HP atau laptop ini, tidak dikirim ke mana pun.</span><input type="file" id="fl" accept=".html,.htm,text/html"></label>';
+  h += '<div class="card"><label class="drop" for="fl"><b>Seret file HTML ke sini, atau ketuk untuk memilih</b><span class="small mut">Biasanya bernama index.html. File hanya dibaca di HP atau laptop ini, tidak dikirim ke mana pun. Kalau kamu Masuk, yang tersimpan untuk dosen hanya nomor langkahmu.</span><input type="file" id="fl" accept=".html,.htm,text/html"></label>';
   h += '<details style="margin-top:12px"><summary class="small" style="cursor:pointer;font-weight:700">Tidak bisa memilih file? Tempel kodenya di sini</summary><textarea class="code" id="tp" placeholder="Tempel seluruh isi file HTML kalian"></textarea><button class="btn alt" id="tpb" type="button" style="margin-top:8px">Pakai kode ini</button></details></div>';
   h += '<div class="card"><b>Lima bagian</b><div class="parts">' +
     '<div><b class="n">A</b><span><b>Perbaiki file.</b> Nama file, judul, deskripsi, H1, keterangan gambar, isi halaman, dan ukuran file.</span></div>' +
@@ -585,5 +585,6 @@ $("mnu").onclick = function () {
 S = awal(); var lama = muat(); if (lama && lama.html && lama.langkah) S = lama; gambar();
 })();
 </script>
+<script src="../progres/progres.js"></script>
 </body>
 </html>
