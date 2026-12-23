@@ -1074,6 +1074,7 @@ function missionShell(m, taskHTML) {
     taskHTML + "</div>";
 }
 function go(id) {
+  if (!S.brand) { onboard(); return; }   // no mission works without a brand
   cur = id;
   var m = missionById(id);
   if (!m) return;
