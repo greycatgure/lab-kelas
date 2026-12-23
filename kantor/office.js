@@ -448,7 +448,10 @@ var KantorOffice = (function () {
       keepStory();
       var asked = null;
       try { asked = sessionStorage.getItem(M.GUEST.later); } catch (e) { asked = "1"; }
-      if (!arrived && !asked && !sheet && !(online ? account() : guest())) guestBook(); else if (arrived && sheet) showQuest(); else playStory();
+      if (!arrived && !asked && !sheet && !(online ? account() : guest())) guestBook(); else if (arrived && sheet) {
+        var at = sheetFor && M.room(sheetFor);
+        if (at && at.lab) popup(labCard(at), true);         // now that the story is known, somebody may be asking for this
+      } else playStory();
       if (arrived && C.adegan(story, forStory, "").some(function (s) { return s.id !== "prolog"; })) { story.lihat.prolog = 1; playStory(); }
     });
   }
