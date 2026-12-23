@@ -43,8 +43,10 @@ checks this.
 - Each lab lives in its own folder with a single `index.html`
   (e.g. `hitung-kios/index.html`).
 - Every lab is linked from the root menu page, `index.html`. To add one, add an
-  entry to the `LABS` array there (the `DAFTAR LAB` block) and a row to the
-  table in `README.md`.
+  entry to `LABS_LAIN` there (in the `DAFTAR LAB` block; `LABS` itself is for
+  labs that have a room in Kantor Lab Bisnis) and a row to the table in
+  `README.md`. The menu groups the cards by `mk` (mata kuliah). No class codes,
+  program names or campus name on any page.
 
 ## Language
 

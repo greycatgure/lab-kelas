@@ -9,12 +9,20 @@ terbuka, dan menyimpan kemajuan di perangkat mahasiswa masing-masing.
 | `copywriting-seo/` | Lab Tiga Engine | Copywriting dan SEO |
 | `analitik-prepost/` | Lab Analitik & Pre-Post | Copywriting dan SEO |
 | `pemasaran-digital/` | Studio UMKM | Pemasaran Digital |
-| `perancangan-web/` | Ruang Rancang | Perancangan Web |
-| `perancangan-web-lanjutan/` | Studio Kode | Perancangan Web |
+| `perancangan-web/` | Ruang Rancang | Desain Website |
+| `perancangan-web-lanjutan/` | Studio Kode | Desain Website |
 | `kesekretariatan/` | Meja Sekretaris | Kesekretariatan 2 |
 | `kas-kecil/` | Laci Kas Kecil | Kesekretariatan 2 |
 | `kewirausahaan/` | Ruang Usaha | Manajemen dan Kewirausahaan |
 | `hitung-kios/` | Hitung Kios | Manajemen dan Kewirausahaan |
+| `agensi-kata/` | Agensi Kata | Copywriting dan SEO |
+| `lintas-platform/` | Studio Lintas | Copywriting dan SEO |
+| `agensi-pemasaran/` | Agensi Pemasaran | Pemasaran Digital |
+| `revisi-wix/` | Revisi Mockup ke Wix | Desain Website |
+| `website-claude/` | Website bareng Claude | Desain Website |
+| `misi-terindeks/` | Misi Terindeks | Desain Website |
+| `detektif-deploy/` | Detektif Deploy | Desain Website |
+| `mesin-kantor/` | Ruang Mesin | Kesekretariatan 2 |
 
 Halaman `index.html` di akar adalah menu yang menautkan seluruh lab.
 

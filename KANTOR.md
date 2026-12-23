@@ -1169,7 +1169,7 @@ take turns on one button.
 | On screen | When | Where |
 | --- | --- | --- |
 | Kantor Lab Bisnis | The name of the office: heading of the card; top bar until the guest book is signed | Menu page, top bar |
-| Semua lab di bawah juga bisa dibuka dari kantor 3D. Kamu mulai di jalan depan kantor, masuk lewat pintu, lalu berjalan ke ruangan lab. Ketuk lantai untuk berjalan. | What the office is and how to move | Menu page, the card |
+| Sebagian besar lab di bawah juga bisa dibuka dari kantor 3D. Kamu mulai di jalan depan kantor, masuk lewat pintu, lalu berjalan ke ruangan lab. Ketuk lantai untuk berjalan. | What the office is and how to move | Menu page, the card |
 | Masuk ke Kantor Lab Bisnis | The button that starts the office | Menu page, the card |
 | Perlu internet dan sekitar 1,5 MB data saat pertama dibuka. Menu di bawah tetap bisa dipakai. | Before the office was asked for | Menu page, under the button |
 | Memuat kantor 3D… (n) dari (jumlah) | While the first files arrive; on the menu page without the numbers | Menu page, office |
@@ -1199,11 +1199,11 @@ take turns on one button.
 | Ke sana | Walks the avatar to that lab's room | Both boards |
 | Resepsionis | The room's name; small line over its pop-ups | Reception |
 | Buku tamu | The book on the counter, and its pop-up | Reception |
-| Tulis namamu, supaya papan di resepsionis menampilkan tugas dan kemajuan untuk kelasmu. Isinya hanya disimpan di perangkat ini. | What the guest book is for | Buku tamu |
+| Tulis namamu, supaya papan di resepsionis menampilkan tugas dan kemajuan untuk mata kuliahmu. Isinya hanya disimpan di perangkat ini. | What the guest book is for | Buku tamu |
 | Nama | Field | Buku tamu |
 | NPM | Field | Buku tamu |
-| Kelas | Field | Buku tamu |
-| Semua kelas | The choice for "no class"; under the student's name when no class is chosen | Buku tamu, top bar |
+| Mata kuliah | Field | Buku tamu |
+| Semua mata kuliah | The choice for "no class"; under the student's name when no class is chosen | Buku tamu, top bar |
 | Pilih tokohmu | Over the six avatar pictures | Buku tamu |
 | Tokoh (n) | Read out for each avatar picture | Buku tamu |
 | Simpan | Signs the book | Buku tamu |
@@ -1215,13 +1215,13 @@ take turns on one button.
 | Selamat datang, (nama). | After signing | Buku tamu |
 | Namamu sudah dicatat. Papan tugas dan papan kemajuan ada di sisi kanan resepsionis. | After signing | Buku tamu |
 | Papan tugas | The board, and its pop-up | Reception |
-| Tugas minggu ini untuk kelas (kelas). Beri tanda kalau sudah kamu kerjakan. | A class is chosen and has tasks | Papan tugas |
-| Tugas minggu ini, semua kelas. Beri tanda kalau sudah kamu kerjakan. | No class chosen | Papan tugas |
+| Tugas minggu ini untuk (kelas). Beri tanda kalau sudah kamu kerjakan. | A class is chosen and has tasks | Papan tugas |
+| Tugas minggu ini, semua mata kuliah. Beri tanda kalau sudah kamu kerjakan. | No class chosen | Papan tugas |
 | Belum ada tugas untuk minggu ini. | No task for this week | Papan tugas |
 | Sudah dikerjakan: (lab) | Read out for a task's tick box | Papan tugas, menu page |
 | sampai (tanggal) (bulan) | A task's last day. The months: Jan, Feb, Mar, Apr, Mei, Jun, Jul, Agu, Sep, Okt, Nov, Des | Papan tugas, menu page |
 | Papan kemajuan | The board, and its pop-up | Reception |
-| Kemajuanmu di perangkat ini, untuk kelas (kelas). Di HP atau laptop lain, isinya bisa berbeda. | A class is chosen | Papan kemajuan |
+| Kemajuanmu di perangkat ini, untuk (kelas). Di HP atau laptop lain, isinya bisa berbeda. | A class is chosen | Papan kemajuan |
 | Kemajuanmu di perangkat ini. Di HP atau laptop lain, isinya bisa berbeda. | No class chosen, or after Lihat semua lab | Papan kemajuan |
 | Lihat semua lab | Shows the labs of the other classes too | Papan kemajuan |
 | (n) dari (jumlah) | Read out for a progress bar | Papan kemajuan |

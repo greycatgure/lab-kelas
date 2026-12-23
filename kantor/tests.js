@@ -470,8 +470,15 @@
   }
   var MENU = text("index.html");
 
-  test("menu: the page still draws one card per lab, in the order of DAFTAR LAB, each a link to its folder", function () {
-    var page = runMenu(MENU, {}), labs = menuLabs();
+  test("menu: the page draws one card per game, grouped by mata kuliah, each a link to its folder; no class code or program", function () {
+    var page = runMenu(MENU, {}), semua = JSON.parse(JSON.stringify(page.page.SEMUA)), mks = [], labs = [];
+    semua.forEach(function (l) { if (mks.indexOf(l.mk) < 0) mks.push(l.mk); });
+    mks.forEach(function (mk) { labs = labs.concat(semua.filter(function (l) { return l.mk === mk; })); });
+    equal((page.labs.match(/<h3 class="grp"/g) || []).length, 5, "one heading per mata kuliah");
+    fs.readdirSync(path.join(__dirname, "..")).forEach(function (d) {
+      if (["website-ke-google"].indexOf(d) < 0 && fs.existsSync(path.join(__dirname, "..", d, "index.html"))) ok(semua.some(function (l) { return l.path === d + "/"; }), d + " is not in the menu");
+    });
+    ok(!/\b\d[A-Z]{2,3}\b|D3 |STr |Politeknik|Polsri|Administrasi Bisnis|Teknik Komputer/.test(MENU), "a class code, a program or the campus is on the menu");
     var links = page.labs.match(/<a class="lab"[^>]*href="[^"]*"/g) || [];
     equal(links.map(function (l) { return /href="([^"]*)"/.exec(l)[1]; }), labs.map(function (l) { return l.path; }), "links");
     equal((page.labs.match(/<h2>[^<]*<\/h2>/g) || []).map(function (h) { return h.slice(4, -5); }), labs.map(function (l) { return l.nm; }), "names");
@@ -1246,7 +1253,7 @@
           { ok: true, value: { v: 1, nama: "Sari Dewi", npm: "0612", kelas: CLASSES[0], avatar: KantorMap.AVATARS[3] } }, "a good entry");
     equal(KantorMap.signGuest({ nama: "Sari", kelas: "kelas lain", avatar: "character-female-c" }, CLASSES).value,
           { v: 1, nama: "Sari", npm: "", kelas: "", avatar: KantorMap.AVATAR }, "a class the menu does not have, an avatar that is not one of the six");
-    ok(CLASSES.length === 5 && CLASSES[0] === "5BDB · STr Bisnis Digital", "the classes of the menu: " + JSON.stringify(CLASSES));
+    ok(CLASSES.length === 5 && CLASSES[0] === "Copywriting dan SEO", "the classes of the menu: " + JSON.stringify(CLASSES));
   });
   test("guest book: what is saved is read back; anything else means nobody has signed", function () {
     var saved = JSON.stringify(KantorMap.signGuest({ nama: "Sari", npm: "0612", kelas: CLASSES[1], avatar: KantorMap.AVATARS[2] }, CLASSES).value);

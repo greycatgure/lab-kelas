@@ -200,7 +200,8 @@ var KantorOffice = (function () {
   var avatarName = M.AVATAR, wanted = null;
 
   function stored(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
-  function guest() { return M.guest(stored(M.GUEST.key)); }
+  // A class that has left the menu since the visitor signed counts as none chosen.
+  function guest() { var g = M.guest(stored(M.GUEST.key)); if (g && g.kelas && classes().indexOf(g.kelas) < 0) g.kelas = ""; return g; }
   // The classes of the menu, each once, in the menu's order.
   function classes() {
     var out = [];
@@ -210,7 +211,7 @@ var KantorOffice = (function () {
   function showWho() {
     var g = guest();
     whoName.textContent = g ? g.nama : "Kantor Lab Bisnis";
-    whoLine.textContent = g ? g.kelas || "Semua kelas" : "Tamu";
+    whoLine.textContent = g ? g.kelas || "Semua mata kuliah" : "Tamu";
   }
   // How far the student is in a lab, read from what that lab keeps on the device.
   function progressOf(lab) {
@@ -260,7 +261,7 @@ var KantorOffice = (function () {
     nama.type = "text"; nama.maxLength = 60; nama.autocomplete = "name"; nama.value = found.nama;
     npm.type = "text"; npm.maxLength = 20; npm.inputMode = "numeric"; npm.autocomplete = "off"; npm.value = found.npm;
     [""].concat(classes()).forEach(function (k) {
-      var o = el("option", "", k || "Semua kelas");
+      var o = el("option", "", k || "Semua mata kuliah");
       o.value = k;
       kelas.appendChild(o);
     });
@@ -285,12 +286,12 @@ var KantorOffice = (function () {
     err.setAttribute("role", "alert");
     body.appendChild(field("Nama", nama));
     body.appendChild(field("NPM", npm));
-    body.appendChild(field("Kelas", kelas));
+    body.appendChild(field("Mata kuliah", kelas));
     body.appendChild(el("p", "kt-small", "Pilih tokohmu"));
     body.appendChild(av);
     body.appendChild(err);
     popup({ top: true, kicker: "Resepsionis", title: "Buku tamu",
-            text: "Tulis namamu, supaya papan di resepsionis menampilkan tugas dan kemajuan untuk kelasmu. Isinya hanya disimpan di perangkat ini.",
+            text: "Tulis namamu, supaya papan di resepsionis menampilkan tugas dan kemajuan untuk mata kuliahmu. Isinya hanya disimpan di perangkat ini.",
             body: body,
             second: { label: g ? "Batal" : "Nanti saja", run: function () { popup(null); } },
             action: { label: "Simpan", run: function () {
@@ -344,7 +345,7 @@ var KantorOffice = (function () {
       body.appendChild(r);
     });
     popup({ kicker: "Resepsionis", title: "Papan kemajuan",
-            text: "Kemajuanmu di perangkat ini" + (kelas ? ", untuk kelas " + kelas : "") + ". Di HP atau laptop lain, isinya bisa berbeda.",
+            text: "Kemajuanmu di perangkat ini" + (kelas ? ", untuk " + kelas : "") + ". Di HP atau laptop lain, isinya bisa berbeda.",
             body: body, second: kelas ? { label: "Lihat semua lab", run: function () { progressBoard(true); } } : null });
   }
   function ticks() {
@@ -371,7 +372,7 @@ var KantorOffice = (function () {
       body.appendChild(r);
     });
     popup({ kicker: "Resepsionis", title: "Papan tugas",
-            text: list.length ? "Tugas minggu ini" + (kelas ? " untuk kelas " + kelas : ", semua kelas") + ". Beri tanda kalau sudah kamu kerjakan."
+            text: list.length ? "Tugas minggu ini" + (kelas ? " untuk " + kelas : ", semua mata kuliah") + ". Beri tanda kalau sudah kamu kerjakan."
                               : "Belum ada tugas untuk minggu ini.",
             body: list.length ? body : null });
   }
@@ -1205,7 +1206,7 @@ var KantorOffice = (function () {
     // The wing's words are in map.js for as long as Agensi Pemasaran is not in the menu.
     var lab = labOf(room) || room.card;
     if (!lab) return null;
-    return { room: room.id, kicker: plain(lab.mk + (lab.kelas ? " \u00b7 " + lab.kelas : "")), title: plain(lab.nm), text: plain(lab.desc),
+    return { room: room.id, kicker: plain(lab.mk + (lab.kelas && lab.kelas !== lab.mk ? " \u00b7 " + lab.kelas : "")), title: plain(lab.nm), text: plain(lab.desc),
              small: lab.soon ? "Segera" : lab.meta ? plain(lab.meta) : "",
              note: room.wing && !lab.soon ? "Dibuka di halaman sendiri. Untuk kembali ke kantor, tekan tombol Kembali di HP." : "",
              progress: progressOf(room.lab) ? "Kemajuanmu di perangkat ini: " + progressOf(room.lab).line : "",

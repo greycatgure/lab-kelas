@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lab Kelas — Simulasi Belajar Bisnis · Bertliussaza</title>
-<meta name="description" content="Kumpulan lab dan simulasi kelas: copywriting dan SEO, pemasaran digital, perancangan web, kesekretariatan, serta kewirausahaan.">
+<meta name="description" content="Kumpulan lab dan simulasi kelas: copywriting dan SEO, pemasaran digital, desain website, kesekretariatan, serta kewirausahaan.">
 <style>
 :root{
   --paper:#F1F2EC; --card:#FBFBF7; --ink:#17202B; --ink-soft:#4A5563; --rule:#CDD1C2;
@@ -28,8 +28,12 @@ header .sub{font-family:var(--mono); font-size:.74rem; color:#9AA69B; margin-top
 header p{color:#C9D0C6; margin:16px 0 0; max-width:58ch; font-size:1.02rem}
 
 main{max-width:880px; margin:0 auto; padding:30px 22px 70px}
-.grp{font-family:var(--sans); font-size:1.02rem; color:var(--ink-soft); margin:26px 0 10px; padding-bottom:5px; border-bottom:1px solid var(--rule)}
-.grp:first-child{margin-top:0}
+.grp{font-family:var(--sans); font-size:1.35rem; color:var(--ink); margin:34px 0 12px; scroll-margin-top:12px; padding-bottom:5px; border-bottom:1px solid var(--rule)}
+@media (min-width:800px){.labs{grid-template-columns:1fr 1fr}}
+.loncat{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 6px}
+.loncat a{font-family:var(--sans); font-weight:700; font-size:.98rem; min-height:44px; display:inline-flex; align-items:center; gap:8px; padding:6px 14px; background:var(--card); border:1px solid var(--rule); border-radius:4px; text-decoration:none}
+.loncat a:hover{border-color:var(--ink)}
+.loncat b{font-weight:400; color:var(--ink-soft)}
 .labs{display:grid; gap:13px}
 .lab{display:block; background:var(--card); border:1px solid var(--rule); border-left:5px solid var(--c); border-radius:4px; padding:17px 19px; text-decoration:none}
 .lab:hover{border-color:var(--ink); border-left-color:var(--c)}
@@ -76,14 +80,14 @@ footer p{max-width:62ch}
 <body>
 <header><div class="in">
   <h1>Lab Kelas</h1>
-  <div class="sub">simulasi belajar &middot; administrasi bisnis &amp; teknik komputer</div>
+  <div class="sub">simulasi belajar &middot; dikelompokkan per mata kuliah</div>
   <p>Alat latihan untuk dipakai di kelas dan di rumah. Semuanya berjalan di browser &mdash; tidak perlu memasang apa pun, dan pekerjaanmu tersimpan di perangkatmu. Tekan Masuk di dalam lab supaya progresmu juga tersimpan untuk dosen.</p>
 </div></header>
 
 <main>
   <section class="kantor" aria-labelledby="kantor-judul">
     <h2 id="kantor-judul">Kantor Lab Bisnis</h2>
-    <p>Semua lab di bawah juga bisa dibuka dari kantor 3D. Kamu mulai di jalan depan kantor, masuk lewat pintu, lalu berjalan ke ruangan lab. Ketuk lantai untuk berjalan.</p>
+    <p>Sebagian besar lab di bawah juga bisa dibuka dari kantor 3D. Kamu mulai di jalan depan kantor, masuk lewat pintu, lalu berjalan ke ruangan lab. Ketuk lantai untuk berjalan.</p>
     <button type="button" id="kantor-masuk">Masuk ke Kantor Lab Bisnis</button>
     <p class="kecil" id="kantor-pesan" role="status">Perlu internet dan sekitar 1,5 MB data saat pertama dibuka. Menu di bawah tetap bisa dipakai.</p>
   </section>
@@ -120,8 +124,9 @@ footer p{max-width:62ch}
    2. Salin satu blok { ... } di bawah, ubah isinya, simpan.
 
    path  : nama folder, harus diakhiri garis miring
-   grup  : judul kelompok; kartu dikelompokkan mengikuti urutan pertama muncul
-   mk    : mata kuliah  |  kelas: kelas atau program (boleh "")
+   mk    : mata kuliah; kartu dikelompokkan per mata kuliah
+   kelas : sama dengan mk. Dipakai buku tamu di kantor untuk memilih tugas.
+           Jangan tulis kode kelas, program, atau nama kampus di sini.
    c     : warna garis kiri
    warn  : peringatan yang tampil di kartu (boleh dihapus)
    soon  : true kalau belum diunggah (kartu redup dan tidak bisa diklik)
@@ -130,8 +135,7 @@ var LABS = [
   {
     path: "copywriting-seo/",
     nm: "Lab Tiga Engine",
-    mk: "Copywriting dan SEO", kelas: "5BDB \u00b7 STr Bisnis Digital",
-    grup: "Administrasi Bisnis",
+    mk: "Copywriting dan SEO", kelas: "Copywriting dan SEO",
     c: "#7B2D7A",
     desc: "Sepuluh misi menulis yang dinilai tiga engine sekaligus: search engine 2004, answer engine 2019, dan generative engine 2026. Satu teks, tiga penilaian yang tidak sepakat.",
     meta: "10 misi \u00b7 SEO, framework copywriting, AEO, GEO"
@@ -139,8 +143,7 @@ var LABS = [
   {
     path: "analitik-prepost/",
     nm: "Lab Analitik &amp; Pre-Post",
-    mk: "Copywriting dan SEO", kelas: "5BDB \u00b7 STr Bisnis Digital",
-    grup: "Administrasi Bisnis",
+    mk: "Copywriting dan SEO", kelas: "Copywriting dan SEO",
     c: "#1B6B4A",
     desc: "Masukkan angka asli dari X Analytics, Google Search Console, atau analitik blog. Alat ini menghitung metriknya, menunjukkan indikator yang lemah, lalu menguji apakah klaim perbaikanmu boleh ditulis.",
     meta: "4 tahap \u00b7 Sub-CPMK 4 \u2014 analitik performa dan uji pre-post"
@@ -148,8 +151,7 @@ var LABS = [
   {
     path: "pemasaran-digital/",
     nm: "Studio UMKM",
-    mk: "Pemasaran Digital", kelas: "3NF \u00b7 D3 Administrasi Bisnis",
-    grup: "Administrasi Bisnis",
+    mk: "Pemasaran Digital", kelas: "Pemasaran Digital",
     c: "#2547C8",
     desc: "Satu mitra UMKM diikuti selama 16 minggu: brief merek, company profile, buyer persona, kalender konten, produksi visual, publikasi dan analitik, konten website, sampai kampanye email.",
     meta: "10 misi \u00b7 minggu 1\u201316 \u00b7 ada panel dosen"
@@ -157,8 +159,7 @@ var LABS = [
   {
     path: "perancangan-web/",
     nm: "Ruang Rancang",
-    mk: "Perancangan Web", kelas: "5NB \u00b7 D3 Administrasi Bisnis",
-    grup: "Administrasi Bisnis",
+    mk: "Desain Website", kelas: "Desain Website",
     c: "#0F6070",
     desc: "Delapan keputusan membangun website mitra: cara kerja website, antarmuka yang terbaca, markah yang bersih, tampilan dan perilaku, pemilihan alat, situs multi-halaman, proyek mitra, sampai pengujian dan penyerahan.",
     meta: "8 misi \u00b7 pertemuan 1\u20137 dan 9\u201315"
@@ -166,8 +167,7 @@ var LABS = [
   {
     path: "perancangan-web-lanjutan/",
     nm: "Studio Kode",
-    mk: "Perancangan Web", kelas: "5NB \u00b7 D3 Administrasi Bisnis",
-    grup: "Administrasi Bisnis",
+    mk: "Desain Website", kelas: "Desain Website",
     c: "#0A4652",
     desc: "Tingkat lanjut: mahasiswa menulis HTML dan CSS sendiri dengan pratinjau langsung, lalu halaman yang mereka tulis diuji sungguhan \u2014 struktur, kontras, ukuran tombol, dan tata letak di lebar 360 dan 1280 piksel.",
     meta: "10 tantangan \u00b7 berakhir dengan situs tiga halaman yang bisa diterbitkan sendiri"
@@ -175,8 +175,7 @@ var LABS = [
   {
     path: "kesekretariatan/",
     nm: "Meja Sekretaris",
-    mk: "Kesekretariatan 2", kelas: "D3 Administrasi Bisnis",
-    grup: "Administrasi Bisnis",
+    mk: "Kesekretariatan 2", kelas: "Kesekretariatan 2",
     c: "#B4700E",
     desc: "Tujuh pekerjaan di meja sekretaris: memilih sumber informasi, merencanakan perjalanan dinas, menutup kas kecil dengan metode imprest dan fluktuasi, memilih layanan bank, menata ruang kerja, mengusulkan mesin kantor, dan menentukan dokumen kegiatan bisnis.",
     meta: "7 tugas \u00b7 Sub-CPMK 1\u20137 \u00b7 bobot mengikuti RPS"
@@ -184,8 +183,7 @@ var LABS = [
   {
     path: "kas-kecil/",
     nm: "Laci Kas Kecil",
-    mk: "Kesekretariatan 2", kelas: "D3 Administrasi Bisnis",
-    grup: "Administrasi Bisnis",
+    mk: "Kesekretariatan 2", kelas: "Kesekretariatan 2",
     c: "#8C5709",
     desc: "Seminggu memegang laci kas kecil PT Maju Bersama. Dua puluh orang datang membawa nota, kuitansi cacat, dan permintaan pinjam \u2014 termasuk atasanmu sendiri. Hitung uangnya sendiri, hadapi pemeriksaan mendadak Rabu dan pemeriksaan Jumat. Tiga Surat Peringatan, kamu diberhentikan.",
     meta: "20 permintaan diacak tiap minggu \u00b7 metode imprest Rp3.000.000 \u00b7 SP1\u2013SP3"
@@ -193,8 +191,7 @@ var LABS = [
   {
     path: "kewirausahaan/",
     nm: "Ruang Usaha",
-    mk: "Manajemen dan Kewirausahaan", kelas: "D3 Teknik Komputer",
-    grup: "Teknik Komputer",
+    mk: "Manajemen dan Kewirausahaan", kelas: "Manajemen dan Kewirausahaan",
     c: "#8C3A2B",
     desc: "Sepuluh keputusan membangun usaha berbasis komputer: memisahkan mitos dari kenyataan, membaca masalah jadi peluang, menguji asumsi dengan usaha terbatas, menghitung titik pulang pokok, menyelaraskan strategi pemasaran, dan menyusun Business Model Canvas.",
     meta: "10 misi \u00b7 Sub-CPMK 1\u201310"
@@ -202,13 +199,42 @@ var LABS = [
   {
     path: "hitung-kios/",
     nm: "Hitung Kios",
-    mk: "Manajemen dan Kewirausahaan", kelas: "D3 Teknik Komputer",
-    grup: "Teknik Komputer",
+    mk: "Manajemen dan Kewirausahaan", kelas: "Manajemen dan Kewirausahaan",
     c: "#6E2C21",
     desc: "Enam ronde pendek tentang titik pulang pokok. Susun rumus dari kartu-kartu angka, hitung (ada kalkulatornya), lalu buktikan di kios: pelanggan datang dan hitungannya pas. Satu gagasan baru setiap ronde, dari margin kontribusi sampai memilih KUR atau pinjol."
     , meta: "6 ronde \u00b7 bintang 1\u20133 \u00b7 angka diacak setiap mengulang"
   }
 ];
+
+/* Permainan yang belum punya ruangan di Kantor Lab Bisnis. Isinya sama seperti di
+   atas; begitu ruangannya ada di kantor/map.js, pindahkan ke LABS. */
+var LABS_LAIN = [
+  { path: "agensi-kata/", nm: "Agensi Kata", mk: "Copywriting dan SEO", c: "#7B2D7A",
+    desc: "Jadi agensi SEO dan copywriting: pitch ke klien, riset kata kunci, tulis artikel, lalu baca laporan seperti Search Console.",
+    meta: "3 ronde \u00b7 sendiri atau bersama tim di kelas" },
+  { path: "lintas-platform/", nm: "Studio Lintas", mk: "Copywriting dan SEO", c: "#7B2D7A",
+    desc: "Satu artikel, satu utas Threads, satu tautan afiliasi. Susun pillar content, lalu uji tulisan kalian di simulasi.",
+    meta: "Dimainkan bersama tim" },
+  { path: "agensi-pemasaran/", nm: "Agensi Pemasaran", mk: "Pemasaran Digital", c: "#2547C8",
+    desc: "Jadi agensi untuk Kopi Senja. Rebut pembeli dari tim lain dan jaga klien tetap senang.",
+    meta: "8 minggu \u00b7 bersama tim di kelas" },
+  { path: "revisi-wix/", nm: "Revisi Mockup ke Wix", mk: "Desain Website", c: "#0F6070",
+    desc: "Perbaiki mockup dengan enam prinsip desain di Canva, lalu bangun di Wix langkah demi langkah.",
+    meta: "Dimainkan bersama kelompok" },
+  { path: "website-claude/", nm: "Website bareng Claude", mk: "Desain Website", c: "#0F6070",
+    desc: "Tulis prompt yang jelas, revisi bertahap, lalu online-kan website UMKM kelompokmu.",
+    meta: "Dimainkan bersama kelompok" },
+  { path: "misi-terindeks/", nm: "Misi Terindeks", mk: "Desain Website", c: "#0F6070",
+    desc: "Situs di Netlify belum muncul di Google? Buka index.html kalian, perbaiki langkah demi langkah, lalu unduh file yang siap diunggah ulang.",
+    meta: "17 langkah \u00b7 pakai file kalian sendiri" },
+  { path: "detektif-deploy/", nm: "Detektif Deploy", mk: "Desain Website", c: "#0F6070",
+    desc: "File sudah dikirim, tapi situs belum berubah. Lacak jalurnya dari laptop sampai HP pengunjung, lalu perbaiki sebelum kelas mulai.",
+    meta: "Kasus nyata dari situs ini" },
+  { path: "mesin-kantor/", nm: "Ruang Mesin", mk: "Kesekretariatan 2", c: "#8C5709",
+    desc: "Setahun mengurus mesin kantor: baca volume, bandingkan beli, sewa, dan jasa luar, lalu hitung biaya totalnya.",
+    meta: "Ada papan skor" }
+];
+var SEMUA = LABS.concat(LABS_LAIN);
 
 /* =======================================================================
    PAPAN TUGAS
@@ -218,15 +244,15 @@ var LABS = [
 
    MENAMBAH TUGAS: salin satu blok { ... } ke dalam TUGAS, ubah isinya.
 
-   kelas  : kelas yang mendapat tugas, ditulis seperti awal tulisan kelas
-            di DAFTAR LAB, misalnya "5BDB". "" berarti semua kelas.
+   kelas  : mata kuliah yang mendapat tugas, ditulis sama dengan mk di
+            DAFTAR LAB. "" berarti semua mata kuliah.
    mulai  : hari pertama tugas tampil, ditulis "TTTT-BB-HH"
    sampai : hari terakhir tugas tampil, ditulis "TTTT-BB-HH"
    lab    : folder lab, sama dengan path di DAFTAR LAB
    teks   : apa yang harus dikerjakan
 
    Contoh:
-     { kelas: "5BDB", mulai: "2026-10-12", sampai: "2026-10-18",
+     { kelas: "Copywriting dan SEO", mulai: "2026-10-12", sampai: "2026-10-18",
        lab: "copywriting-seo/",
        teks: "Selesaikan Misi 4 dan 5. Kumpulkan lewat Export jawaban." },
 
@@ -248,9 +274,8 @@ function tugasUntuk(kelas, hari) {
   for (var i = 0; i < TUGAS.length; i++) {
     var t = TUGAS[i], k = String(t.kelas || "").replace(/\s+/g, " ").trim().toLowerCase(), lab = null;
     if (!t.mulai || !t.sampai || hari < t.mulai || hari > t.sampai) continue;
-    // "5BDB" cocok dengan kelas "5BDB \u00b7 STr Bisnis Digital"
     if (kelas && k && kelas !== k && kelas.indexOf(k + " ") !== 0) continue;
-    for (var j = 0; j < LABS.length; j++) if (LABS[j].path === t.lab) lab = LABS[j];
+    for (var j = 0; j < SEMUA.length; j++) if (SEMUA[j].path === t.lab) lab = SEMUA[j];
     if (!lab) continue;
     var kunci = [t.kelas, t.mulai, t.sampai, t.lab, t.teks].join("|"), sidik = 5381;
     for (var c = 0; c < kunci.length; c++) sidik = ((sidik * 33) ^ kunci.charCodeAt(c)) >>> 0;
@@ -291,27 +316,28 @@ gambarTugas();
   function esc(s) {
     return String(s == null ? "" : s).replace(/&(?!amp;|rarr;|mdash;|nbsp;|#)/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
-  var out = "", grup = null, open = false;
-  for (var i = 0; i < LABS.length; i++) {
-    var L = LABS[i];
-    if (L.grup !== grup) {
-      if (open) out += "</div>";
-      grup = L.grup;
-      out += '<h3 class="grp">' + esc(grup) + '</h3><div class="labs">';
-      open = true;
+  var out = "", grup = [], loncat = "";
+  for (var i = 0; i < SEMUA.length; i++) if (grup.indexOf(SEMUA[i].mk) < 0) grup.push(SEMUA[i].mk);
+  for (var g = 0; g < grup.length; g++) {
+    var id = grup[g].toLowerCase().replace(/[^a-z0-9]+/g, "-"), isi = "", n = 0;
+    for (i = 0; i < SEMUA.length; i++) {
+      var L = SEMUA[i];
+      if (L.mk !== grup[g]) continue;
+      n++;
+      var inner =
+        "<h2>" + L.nm + "</h2>" +
+        '<p class="desc">' + esc(L.desc) + "</p>" +
+        (L.meta ? '<div class="meta">' + esc(L.meta) + "</div>" : "") +
+        (L.warn ? '<p class="warn">' + L.warn + "</p>" : "") +
+        '<span class="open">' + (L.soon ? "Segera" : "Buka lab &rarr;") + "</span>";
+      isi += L.soon
+        ? '<div class="lab soon" style="--c:' + L.c + '">' + inner + "</div>"
+        : '<a class="lab" style="--c:' + L.c + '" href="' + esc(L.path) + '">' + inner + "</a>";
     }
-    var inner =
-      '<div class="mk">' + esc(L.mk) + (L.kelas ? " &middot; " + esc(L.kelas) : "") + "</div>" +
-      "<h2>" + L.nm + "</h2>" +
-      '<p class="desc">' + esc(L.desc) + "</p>" +
-      (L.meta ? '<div class="meta">' + esc(L.meta) + "</div>" : "") +
-      (L.warn ? '<p class="warn">' + L.warn + "</p>" : "") +
-      '<span class="open">' + (L.soon ? "Segera" : "Buka lab &rarr;") + "</span>";
-    out += L.soon
-      ? '<div class="lab soon" style="--c:' + L.c + '">' + inner + "</div>"
-      : '<a class="lab" style="--c:' + L.c + '" href="' + esc(L.path) + '">' + inner + "</a>";
+    loncat += '<a href="#' + id + '">' + esc(grup[g]) + " <b>" + n + "</b></a>";
+    out += '<h3 class="grp" id="' + id + '">' + esc(grup[g]) + '</h3><div class="labs">' + isi + "</div>";
   }
-  if (open) out += "</div>";
+  out = '<nav class="loncat" aria-label="Mata kuliah">' + loncat + "</nav>" + out;
   document.getElementById("labs").innerHTML = out;
 })();
 
