@@ -200,7 +200,7 @@
   test("budget: the limits of section 8.4", function () {
     var L = KantorMap.LIMITS, MB = 1024 * 1024;
     equal([L.firstLoad, L.street, L.reception, L.room, L.building, L.sounds], [3 * MB, 3 * MB, 500 * 1024, 400 * 1024, 6 * MB, 150 * 1024], "sizes");
-    equal([L.calls, L.callsWhole, L.characters], [350, 150, 6], "draw calls and characters");
+    equal([L.calls, L.callsWhole, L.characters], [350, 150, 11], "draw calls and characters");
   });
   test("budget: the outside scripts are the two that Agensi Pemasaran uses, with the same integrity checks", function () {
     var agensi = text("agensi-pemasaran/index.html");
@@ -699,7 +699,7 @@
     equal(l.first.slice().sort(), ["cash-register", "character-female-a", "city/building-e", "city/detail-awning-wide", "city/detail-parasol-a", "city/low-detail-building-d",
           "city/low-detail-building-e", "city/low-detail-building-f", "city/low-detail-building-k", "city/low-detail-building-n", "city/low-detail-building-wide-a",
           "display-bread", "food/bag", "food/cup-coffee", "freezers-standing", "nature/hedge", "nature/tree", "tableRound"], "models of the first load: the street and the kiosk's stall");
-    equal(l.later, ["character-employee", "car/sedan"], "arriving a moment later: the kiosk's seller and the cars");
+    equal(l.later, ["character-employee", "people/character-male-b", "car/sedan"], "arriving a moment later: Bu Wati, Pak Darto and the cars");
     ok(l.first.indexOf("car/sedan") < 0, "a car is in the first load");
     var b = budget(loadFiles(), diskSize);
     ok(b.first > 1024 * 1024 && b.first < 1.8 * 1024 * 1024, "the first load is " + Math.round(b.first / 1024) + " KB");
@@ -860,7 +860,7 @@
     var book = all.filter(function (p) { return p.model === "books"; })[0], desks = all.filter(function (p) { return p.model === "desk"; });
     ok(desks.some(function (d) { return book.x > d.rect[0] && book.x < d.rect[1] && book.z > d.rect[2] && book.z < d.rect[3] && Math.abs(book.y - d.height) < 0.02; }), "the guest book is not on a desk");
     var who = KantorMap.persons("gedung").filter(function (p) { return p.zone === "resepsionis"; });
-    equal(who.length, 1, "people in reception");
+    equal(who.map(function (p) { return p.who; }), ["sinta", "hadi"], "people in reception");
     ok(desks.some(function (d) { return who[0].z < d.rect[2] && who[0].x > d.rect[0] && who[0].x < d.rect[1]; }), "the receptionist is not behind the desk");
     equal(KantorMap.boards("gedung").filter(function (b) { return b.room === "resepsionis"; }).map(function (b) { return b.picture; }), ["tugas", "kemajuan"], "its boards");
   });
@@ -1322,7 +1322,7 @@
     });
     equal(KantorMap.guest(JSON.stringify({ v: 1, nama: "Sari", avatar: "tidak-ada" })).avatar, KantorMap.AVATAR, "an avatar that no longer exists");
   });
-  test("guest book: six avatars, each with its model and a small picture, none of them anybody else in the building", function () {
+  test("guest book: six avatars, each with its model and a small picture", function () {
     equal(KantorMap.AVATARS.length, 6, "avatars");
     equal(KantorMap.AVATARS[0], KantorMap.AVATAR, "the first is the one a visitor has before choosing");
     var others = [];
@@ -1331,7 +1331,6 @@
     KantorMap.AVATARS.forEach(function (a) {
       ok(fs.existsSync(path.join(ROOT, KantorMap.file(a))), "no model for " + a);
       ok(diskSize(KantorMap.avatarPicture(a)) < 3 * 1024, "the picture of " + a + " is not small");
-      ok(others.indexOf(a) < 0, a + " is also somebody who works in the building");
       equal(filesOf([a])[1], "agensi-pemasaran/assets/Textures/colormap.png", "the picture file used by " + a);
       biggest = Math.max(biggest, diskSize(KantorMap.file(a)));
     });
@@ -1563,7 +1562,7 @@
     ok(!b.problems.length, b.problems.join("; "));
     Object.keys(b.rooms).forEach(function (id) { ok(b.rooms[id] > 20 * 1024, id + " adds almost nothing: " + sizes.join(", ")); });
     ok(b.building < 5 * 1024 * 1024, "the whole building is " + Math.round(b.building / 1024) + " KB: " + sizes.join(", "));
-    ok(b.pool > 200 * 1024 && b.pool < 400 * 1024, "the three colleagues are " + Math.round(b.pool / 1024) + " KB");
+    ok(b.pool > 200 * 1024 && b.pool < 800 * 1024, "the people of the lab rooms are " + Math.round(b.pool / 1024) + " KB");
   });
 
   /* ---- Through the wing's door: the two offices join up ------------------------- */
@@ -1781,19 +1780,19 @@
     ok(diskSize("kantor/assets/car/sedan.glb") < 200 * 1024 && diskSize("kantor/assets/car/Textures/colormap.png") < 20 * 1024, "the car's files are heavier than planned");
   });
 
+  var Cerita = require("./cerita.js");
   /* ---- Task 29: the pool of colleagues -------------------------------------------------- */
 
-  test("colleagues: three figures for the whole building, and with them never more than six character files", function () {
-    equal(KantorMap.POOL.length, 3, "colleagues in the pool");
-    var fixed = [];
-    SCENE_IDS.forEach(function (id) { KantorMap.persons(id).forEach(function (p) { fixed.push(p.model); }); });
-    equal(fixed.sort(), ["character-employee", "character-female-c"], "people with a place of their own: the kiosk's seller and the receptionist");
-    KantorMap.POOL.forEach(function (m) {
-      ok(fixed.indexOf(m) < 0 && KantorMap.AVATARS.indexOf(m) < 0, m + " is also somebody else in the building");
-      ok(fs.existsSync(path.join(ROOT, KantorMap.file(m))) && KantorMap.OWN.indexOf(m) < 0, m + " is not one of the files Agensi Pemasaran ships");
-    });
-    equal(1 + fixed.length + KantorMap.POOL.length, KantorMap.LIMITS.characters, "one avatar, two people in place, three colleagues");
-    equal(KantorMap.loads().pool, KantorMap.POOL, "the pool in the list of loads");
+  test("people: everybody has a name, a place and a figure, and every lab room has one person of its own", function () {
+    var all = [];
+    SCENE_IDS.forEach(function (id) { KantorMap.folk(id).forEach(function (f) { all.push(f); ok(Cerita.ORANG[f.who], f.who + " has no name"); equal(Cerita.ORANG[f.who][3], f.room, f.who + " is somewhere else in the story"); }); });
+    equal(all.map(function (f) { return f.who; }).sort(), Object.keys(Cerita.ORANG).sort(), "people in the picture and people with a name");
+    equal(all.length, 21, "people");
+    SCENE_IDS.forEach(function (id) { KantorMap.SCENES[id].rooms.forEach(function (r) { ok(all.some(function (f) { return f.room === r.id; }), "nobody in " + r.id); }); });
+    var figures = all.map(function (f) { return f.model; }).filter(function (m, i, l) { return l.indexOf(m) === i; });
+    figures.forEach(function (m) { ok(fs.existsSync(path.join(ROOT, KantorMap.file(m))), "no file for " + m); });
+    Object.keys(KantorMap.TWINS).forEach(function (a) { ok(KantorMap.AVATARS.indexOf(a) >= 0 && KantorMap.TWINS[a] !== a && KantorMap.allModels().concat(KantorMap.AVATARS).indexOf(KantorMap.TWINS[a]) >= 0, "the other look of " + a); });
+    KantorMap.POOL.forEach(function (m) { ok(KantorMap.AVATARS.indexOf(m) < 0 || KantorMap.TWINS[m], m + " could meet itself"); });
   });
   test("colleagues: every lab room of the building has a seat for one, on a chair that is already there", function () {
     var seated = 0;
@@ -1812,13 +1811,61 @@
     equal(seated, 9, "rooms with a seat: eight labs and the wing");
     ok(!KantorMap.SCENES.jalan.rooms[0].colleague, "the kiosk has its own seller");
   });
-  test("colleagues: lent to the nearest furnished rooms, one room each, fetched last and one at a time", function () {
+  test("people: only the nearest are drawn, and their files come last and one at a time", function () {
     var c = /function colleagues\(st\) \{[\s\S]*?\n  \}\n/.exec(OFFICE)[0];
-    ok(/\.sort\(function \(a, b\) \{ return a\.d - b\.d; \}\)\.slice\(0, M\.POOL\.length\)/.test(c), "not the nearest rooms, or more rooms than colleagues");
-    ok(/if \(pool\.some\(function \(c\) \{ return c\.room === id; \}\)\) return;/.test(c), "a room could get two colleagues");
-    ok(/if \(c\.room && rooms\.indexOf\(c\.room\) < 0\) \{ c\.room = null;/.test(c), "a colleague is not freed when the avatar moves on");
-    ok(/!poolBusy && !poolGaveUp && !aheadBusy && !waking/.test(c) && /var name = M\.POOL\[pool\.length\];/.test(c), "colleagues are fetched while rooms are, or several at once");
-    ok(/poolGaveUp = true;/.test(c), "a colleague that cannot be fetched is asked for again and again");
+    ok(KantorMap.SHOWN === 4 && /\}\)\.slice\(0, M\.SHOWN\);/.test(c), "not the nearest few");
+    ok(/if \(folkBusy \|\| folkGaveUp\[look\] \|\| aheadBusy \|\| waking\) return;/.test(c), "people are fetched while rooms are, or several at once, or again and again");
+    ok(/M\.TWINS\[f\.model\]/.test(c), "a student could meet their own figure");
+  });
+
+  /* ---- Teka-teki (section 16) ------------------------------------------------------------ */
+
+  test("riddles: one round through everybody, never to somebody beside the giver only, and each game is meant once", function () {
+    var seen = [], at = "sinta";
+    for (var n = 0; n < Cerita.TEKA.length; n++) { seen.push(at); at = Cerita.tekaMilik(at).jawab; }
+    equal([at, seen.slice().sort()], ["sinta", Object.keys(Cerita.ORANG).sort()], "the round");
+    Cerita.TEKA.forEach(function (t) { ok(Cerita.pemberi(t.jawab) !== t.jawab && Cerita.ORANG[Cerita.pemberi(t.jawab)][3] !== Cerita.ORANG[t.jawab][3], t.jawab + " is in the giver's own room"); });
+  });
+  test("riddles: a riddle and its clue never say the name of the one who is meant, nor of the game", function () {
+    var labs = allLabs();
+    Cerita.TEKA.forEach(function (t) {
+      var name = Cerita.ORANG[t.jawab][0].replace(/^(Bu|Pak|Mas) /, ""), room = Cerita.ORANG[t.jawab][3], lab = labs.filter(function (l) { return l.path === room + "/"; })[0];
+      ok(!wholeWord(name).test(t.teks + " " + t.petunjuk), t.jawab + " is named");
+      if (lab) ok((t.teks + t.petunjuk).indexOf(lab.nm) < 0, lab.nm + " is named");
+    });
+  });
+  test("riddles: guessing, clues, caps and hats", function () {
+    var s = Cerita.buka(null);
+    equal(Cerita.tebak(s, "tari"), null, "without a riddle");
+    s.teka = { jawab: "tari", salah: 0, petunjuk: 0 };
+    equal([Cerita.tebak(s, "hadi").benar, s.teka.salah], [false, 1], "a wrong guess");
+    equal([Cerita.tebak(s, "tari").emas, s.cap.tari, s.teka], [false, 1, null], "found after a wrong guess");
+    s.teka = { jawab: "rizal", salah: 0, petunjuk: 0 };
+    ok(Cerita.tebak(s, "rizal").emas && s.cap.rizal === 2, "found at once");
+    s.teka = { jawab: "wati", salah: 0, petunjuk: 1 };
+    var r = Cerita.tebak(s, "wati");
+    equal([r.emas, r.topi.id, s.topi], [false, "pesta", "pesta"], "the third cap brings a hat");
+    equal(Cerita.buka(JSON.stringify(s)), s, "kept and read back");
+    equal(Cerita.buka('{"v":1,"cap":{"siapa":2,"tari":7},"teka":{"jawab":"siapa"},"topi":"mahkota"}').cap, { tari: 1 }, "somebody unknown");
+    equal(Cerita.buka('{"v":1,"topi":"mahkota"}').topi, "", "a hat that was not earned");
+    var b = Cerita.buka('{"v":1,"cap":{"tari":2,"yoga":1},"teka":{"jawab":"rizal"}}'), g = Cerita.gabung(b, s);
+    equal([g.cap, g.teka], [{ tari: 2, yoga: 1, rizal: 2, wati: 1 }, null], "two devices");
+    equal(Cerita.TOPI[Cerita.TOPI.length - 1].butuh, Cerita.TEKA.length, "the last hat");
+    equal(Cerita.ringkas(Cerita.keadaan(s, function () { return null; }, ""), 0, 3), "Cerita 0 dari 18 pekerjaan, 3 dari 21 teka-teki", "what the lecturer reads");
+  });
+  test("riddles: short sentences in the office's own words, no dashes", function () {
+    var out = [];
+    Object.keys(Cerita.ORANG).forEach(function (k) { ok(Cerita.ORANG[k][4].length >= 3, k + " has too little to say"); out = out.concat(Cerita.ORANG[k][4]); });
+    Cerita.TEKA.forEach(function (t) { out.push(t.teks, t.petunjuk, t.bukti); });
+    Object.keys(Cerita.KATA).forEach(function (k) { out = out.concat(Cerita.KATA[k]); });
+    out.forEach(function (x) {
+      x.split(/[.?!]\s+/).forEach(function (z) { ok(z.split(/\s+/).length <= 15, "too long: " + z); });
+      ok(!/[\u2013\u2014]/.test(x), "a dash: " + x);
+      docTable("14.1 One word per thing").forEach(function (row) { row[2].split(/,\s*/).forEach(function (w) { ok(!wholeWord(w).test(x), "\"" + w + "\" in: " + x); }); });
+    });
+  });
+  test("way out: the office, the menu page and every game's menu lead back to the website", function () {
+    ok(/home\.href = "\.\.\/";/.test(OFFICE) && /<a class="situs" href="\.\.\/">/.test(MENU) && /"Website Bertliussaza"\); a\.href = "\.\.\/\.\.\/";/.test(text("lab-kit/tema.js")), "a way back is missing");
   });
 
   /* ---- Task 44: words on screen -----------------------------------------------------------
@@ -1971,7 +2018,6 @@
 
   /* ---- The story (section 15) ---------------------------------------------------------- */
 
-  var Cerita = require("./cerita.js");
   function sudah(list) { return function (lab) { return list.indexOf(lab) >= 0 ? { done: 99, total: 100 } : null; }; }
 
   test("story: every game of the menu has one job, in the bab of its own mata kuliah", function () {
@@ -2004,9 +2050,9 @@
     equal(Cerita.ringkas(k, 2), "Cerita 18 dari 18 pekerjaan, 5 bab selesai, 2 tugas ditandai", "what the lecturer reads");
   });
   test("story: a damaged note is a fresh start, and two devices add up", function () {
-    [null, "", "{", "[]", "5", "{\"v\":2,\"lihat\":{\"prolog\":1}}", "{\"v\":1,\"lihat\":7}"].forEach(function (x) { equal(Cerita.buka(x), { v: 1, lihat: {}, lewat: {}, hari: "", mk: "" }, String(x)); });
+    [null, "", "{", "[]", "5", "{\"v\":2,\"lihat\":{\"prolog\":1}}", "{\"v\":1,\"lihat\":7}"].forEach(function (x) { equal(Cerita.buka(x), { v: 1, cap: {}, teka: null, topi: "", lihat: {}, lewat: {}, hari: "", mk: "" }, String(x)); });
     var a = Cerita.buka('{"v":1,"lihat":{"prolog":1},"hari":"2026-12-20"}'), b = Cerita.buka('{"v":1,"lihat":{"kas-kecil/":1},"lewat":{"x":1},"hari":"2026-12-22","mk":"Desain Website"}');
-    equal(Cerita.gabung(a, b), { v: 1, lihat: { prolog: 1, "kas-kecil/": 1 }, lewat: { x: 1 }, hari: "2026-12-22", mk: "Desain Website" }, "both");
+    equal(Cerita.gabung(a, b), { v: 1, cap: {}, teka: null, topi: "", lihat: { prolog: 1, "kas-kecil/": 1 }, lewat: { x: 1 }, hari: "2026-12-22", mk: "Desain Website" }, "both");
   });
   test("story: short sentences in the office's own words", function () {
     var out = [];
@@ -2039,14 +2085,14 @@
 
   test("feedback: Cara bermain says how the office works, from a button that is always there", function () {
     var how = KantorMap.HOW;
-    equal(how.map(function (h) { return h[0]; }), ["Berjalan", "Lab", "Cerita", "Nilai", "Kemajuan", "Tugas", "Tersimpan di mana"], "what Cara bermain covers");
+    equal(how.map(function (h) { return h[0]; }), ["Berjalan", "Lab", "Cerita", "Teka-teki", "Nilai", "Kemajuan", "Tugas", "Tersimpan di mana"], "what Cara bermain covers");
     how.forEach(function (h) { ok(h[1].split(/[.?!]\s+/).length <= 2 && h[1].length < 130, "too much under " + h[0]); });
-    ok(/side\.appendChild\(button\("Cara bermain", howTo\)\);/.test(OFFICE), "no button for it over the picture");
+    ok(/\[viewBtn, soundBtn, button\("Cara bermain", howTo\)\]\.forEach/.test(OFFICE), "no button for it over the picture");
     var fn = /function howTo\(\) \{[\s\S]*?\n  \}\n/.exec(OFFICE)[0];
     ok(/M\.HOW\.forEach/.test(fn) && /popup\(\{ kicker: "Kantor Lab Bisnis", title: "Cara bermain", body: body \}\);/.test(fn), "the pop-up does not show the list of the map");
     ok(text("agensi-pemasaran/index.html").indexOf("Cara bermain") >= 0, "Agensi Pemasaran calls its own by another name");
     // The office gives no marks: it must not promise any.
-    ok(/Kantor tidak memberi nilai\./.test(how[3][1]), "where marks come from is not said");
+    ok(/Kantor tidak memberi nilai\./.test(how[4][1]), "where marks come from is not said");
   });
   test("feedback: back from a lab, the card says what the visit changed, or what that lab counts as a step", function () {
     Object.keys(SAVES).forEach(function (lab) {
@@ -2121,7 +2167,7 @@
   /* Lab Analitik & Pre-Post uses the shared kit since 15 Oct 2026 (PANDUAN.md, task 23): its
      tests are in lab-kit/tests.js. */
   test("labs: every lab has Cara bermain, as the office says", function () {
-    ok(/aturannya ada di tombol Cara bermain di lab itu/.test(KantorMap.HOW[3][1]), "the office no longer points to the labs' own Cara bermain");
+    ok(/aturannya ada di tombol Cara bermain di lab itu/.test(KantorMap.HOW[4][1]), "the office no longer points to the labs' own Cara bermain");
     menuLabs().forEach(function (l) {
       if (l.soon) return;
       var page = text(l.path + "index.html");

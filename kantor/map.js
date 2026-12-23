@@ -20,7 +20,7 @@ var KantorMap = (function () {
     sounds: 150 * KB,
     calls: 350,             // things drawn per frame while following the avatar
     callsWhole: 150,        // and with the whole office in view
-    characters: 6           // character files in memory
+    characters: 11           // character files in memory
   };
 
   /* The two outside scripts, the same files with the same integrity checks as
@@ -220,6 +220,7 @@ var KantorMap = (function () {
     ["Berjalan", "Ketuk lantai untuk berjalan. Ketuk benda bertanda biru untuk membukanya."],
     ["Lab", "Masuk ke sebuah ruangan, lalu pilih Buka lab. Lift di ujung koridor menuju lantai 2."],
     ["Cerita", "Tombol Cerita menunjukkan siapa yang menunggumu. Semua lab tetap bisa dibuka kapan saja."],
+    ["Teka-teki", "Ketuk orang untuk mengobrol dan minta teka-teki. Cari siapa yang dimaksud, lalu kumpulkan capnya."],
     ["Nilai", "Kantor tidak memberi nilai. Nilai datang dari tiap lab, dan aturannya ada di tombol Cara bermain di lab itu."],
     ["Kemajuan", "Papan kemajuan di resepsionis menampilkan kemajuanmu di semua lab. Angkanya dibaca dari tiap lab."],
     ["Tugas", "Papan tugas menampilkan tugas minggu ini dari dosen. Tanda yang kamu beri hanya catatan untukmu, bukan nilai."],
@@ -328,13 +329,34 @@ var KantorMap = (function () {
   var AVATARS = ["character-female-a", "people/character-female-b", "people/character-female-d",
                  "people/character-male-b", "people/character-male-d", "people/character-male-f"];
   function avatarPicture(name) { return HERE + "avatars/" + name.split("/").pop() + ".png"; }
-  /* The pool of colleagues (KANTOR.md, section 5): three figures, lent to the
-     rooms nearest the avatar. A room says where its colleague sits with
-     `colleague: [x, z, turn, animation, y]`, always on a chair that is already
-     there, so that nobody new is in the way. With the avatar, the
-     receptionist and the kiosk's seller that makes six character files at
-     most. They are fetched last of all, one at a time. */
-  var POOL = ["character-male-a", "character-male-c", "character-male-e"];
+  /* The people of the lab rooms (KANTOR.md, section 16): one in each, always the same
+     one, on a chair that is already there: `colleague: [x, z, turn, animation, y]`.
+     FIGURES says who (cerita.js, ORANG) and how they look. Only the nearest SHOWN are
+     drawn, and a figure is fetched when the student comes near, one at a time.
+     TWINS: how somebody looks when the student has chosen that very figure. */
+  var FIGURES = {
+    "copywriting-seo": ["tari", "people/character-female-d"],
+    "analitik-prepost": ["nadia", "people/character-female-b"],
+    "pemasaran-digital": ["bima", "character-male-e"],
+    "perancangan-web": ["raka", "character-male-a"],
+    "perancangan-web-lanjutan": ["galih", "people/character-male-f"],
+    "sayap": ["seno", "people/character-male-b"],
+    "kas-kecil": ["dewi", "people/character-female-d"],
+    "kesekretariatan": ["lina", "people/character-female-b"],
+    "kewirausahaan": ["yoga", "character-male-e"],
+    "agensi-kata": ["putri", "people/character-female-b"],
+    "lintas-platform": ["arif", "character-male-a"],
+    "revisi-wix": ["maya", "people/character-female-d"],
+    "website-claude": ["fajar", "character-male-e"],
+    "denah-berskala": ["joko", "people/character-male-b"],
+    "mesin-kantor": ["rizal", "people/character-male-f"],
+    "misi-terindeks": ["intan", "character-female-c"],
+    "detektif-deploy": ["surya", "character-male-c"]
+  };
+  var TWINS = { "people/character-female-b": "character-female-a", "people/character-female-d": "character-female-a", "people/character-male-b": "people/character-male-d",
+                "people/character-male-d": "people/character-male-b", "people/character-male-f": "character-male-a" };
+  var SHOWN = 4;
+  var POOL = Object.keys(FIGURES).map(function (r) { return FIGURES[r][1]; }).filter(function (m, i, all) { return all.indexOf(m) === i; });
   var PERSON = 0.8, SPEED = 2.3;         // how tall a person is, and how fast the avatar walks
 
   /* ---- What each load needs ----------------------------------------------
@@ -463,7 +485,7 @@ var KantorMap = (function () {
           things: [ ["freezers-standing", -1.3, -1.1, 0, 0, 1.0], ["cash-register", -0.15, -0.75, 0, 0, 1.0], ["display-bread", 0.85, -1.05, 0, 0, 1.0],
                     ["food/bag", -0.72, -1.28, 10, 0, "h0.3"], ["city/detail-parasol-a", 1.6, -1.0, 0, 0, "h1.4"], ["tableRound", 1.6, -1.0, 0, 0, "w0.6"],
                     ["food/cup-coffee", 1.55, -0.95, 20, 0.28, "h0.11"] ],
-          people: [ ["character-employee", -0.15, -1.3, 0, "idle"] ],
+          people: [ ["character-employee", -0.15, -1.3, 0, "idle", 0, "wati"], ["people/character-male-b", 1.5, 0.15, -25, "idle", 0, "darto"] ],
           // The price board stands over the fridge; the parasol is in the back corner, where it hides nothing from the camera.
           boards: [ { picture: "bep", x: -1.3, z: -1.44, w: 0.9, h: 0.45, base: 1.0 } ],
           stations: [ { id: "kios", lab: true, at: [-0.15, -0.75], stand: [-0.15, 0.1], label: "Kios", height: 0.75 } ] }
@@ -624,7 +646,7 @@ var KantorMap = (function () {
                     ["pottedPlant", -4.55, -2.1, 0, 0, 1.5], ["lampRoundFloor", -1.85, -2.15, 0, 0, 1.2],
                     ["benchCushion", -4.62, 1.1, 90, 0, 1.4], ["benchCushion", -4.62, 1.66, 90, 0, 1.4],
                     ["loungeSofa", 4.3, 1.3, -90, 0, 1.3], ["tableCoffee", 3.4, 1.3, 90], ["pottedPlant", 4.5, 2.2, 0, 0, 1.3] ],
-          people: [ ["character-female-c", -3.45, -1.9, 0, "idle"] ],
+          people: [ ["character-female-c", -3.45, -1.9, 0, "idle", 0, "sinta"], ["people/character-male-d", 1.0, -1.75, 10, "idle", 0, "hadi"] ],
           boards: [ { picture: "tugas", x: 2.5, z: -2.3, w: 1.3, h: 0.85, base: 0.5 }, { picture: "kemajuan", x: 4.0, z: -2.3, w: 1.3, h: 0.85, base: 0.5 } ],
           stations: [ { id: "buku-tamu", at: [-1.98, -1.3], stand: [-1.98, -0.65], label: "Buku tamu", height: 0.62 },
                       { id: "papan-tugas", at: [2.5, -2.3], stand: [2.5, -1.5], label: "Papan tugas", height: 1.42, tap: [1.4, 0.4] },
@@ -897,8 +919,17 @@ var KantorMap = (function () {
     zones(sceneId).forEach(function (r) {
       var o = r === s.hall ? [0, 0] : middle(r.rect);
       (r.people || []).forEach(function (p) {
-        out.push({ zone: r.id, model: p[0], x: p[1] + o[0], z: p[2] + o[1], turn: p[3] || 0, clip: p[4] || "idle", y: p[5] || 0 });
+        out.push({ zone: r.id, model: p[0], x: p[1] + o[0], z: p[2] + o[1], turn: p[3] || 0, clip: p[4] || "idle", y: p[5] || 0, who: p[6] || "" });
       });
+    });
+    return out;
+  }
+  // Everybody one can talk to in a scene, those with a place of their own and those of the lab rooms: { who, room, model, x, y, z, turn, clip, seat }
+  function folk(sceneId) {
+    var out = persons(sceneId).map(function (p) { return { who: p.who, room: p.zone, model: p.model, x: p.x, y: p.y, z: p.z, turn: p.turn, clip: p.clip, seat: false }; });
+    SCENES[sceneId].rooms.forEach(function (r) {
+      var c = r.colleague, f = FIGURES[r.id], o = middle(r.rect);
+      if (c && f) out.push({ who: f[0], room: r.id, model: f[1], x: o[0] + c[0], y: c[4] || 0, z: o[1] + c[1], turn: c[2], clip: c[3] || "idle", seat: true });
     });
     return out;
   }
@@ -1109,7 +1140,7 @@ var KantorMap = (function () {
              x: cx, z: cz, free: free, nearest: nearest, clear: clear, route: route };
   }
 
-  var api = { LIMITS: LIMITS, SCRIPTS: SCRIPTS, PAGE: PAGE, OWN: OWN, file: file, address: address, loads: loads, packs: packs, packOf: packOf, packFile: packFile,
+  var api = { FIGURES: FIGURES, TWINS: TWINS, SHOWN: SHOWN, folk: folk, LIMITS: LIMITS, SCRIPTS: SCRIPTS, PAGE: PAGE, OWN: OWN, file: file, address: address, loads: loads, packs: packs, packOf: packOf, packFile: packFile,
               SIZES: SIZES, AVATAR: AVATAR, PERSON: PERSON, SPEED: SPEED, everything: everything, persons: persons, placed: placed, blocks: blocksOf, middle: middle, allModels: allModels, boards: boards, stations: stations, TOP: TOP,
               SCENES: SCENES, scene: scene, zones: zones, room: room, zoneOf: zoneOf, inside: inside, openings: openings,
               RADIUS: RADIUS, CELL: CELL, floor: floor, SOUND: SOUND, walls: walls, WALL: WALL, signs: signs, shapes: shapes, BACK: BACK, MUSIC: MUSIC, SOUNDS: SOUNDS,

@@ -192,7 +192,7 @@
         tb(t, "Ya, lanjut", "tm-bahaya", function () { tutup(); x.klik(); }); tb(t, "Batal", "tm-tutup", buka).focus();
       });
     });
-    if (!dalam) { var a = el("a", "tm-b", "Semua permainan"); a.href = "../"; s.appendChild(a); }
+    if (!dalam) { var a = el("a", "tm-b", "Semua permainan"); a.href = "../"; s.appendChild(a); a = el("a", "tm-b", "Website Bertliussaza"); a.href = "../../"; s.appendChild(a); }
     tb(s, "Tutup", "tm-tutup", tutup); s.querySelector("button,a").focus();
   }
 

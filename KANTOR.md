@@ -1198,6 +1198,12 @@ take turns on one button.
 | Kantor 3D terlalu berat untuk HP ini, jadi dimatikan. Pakai menu di bawah. | The office closed itself on a slow phone | Menu page, under the button |
 | Tamu | Under the office's name until the guest book is signed | Top bar |
 | Menu biasa | Closes the office and shows the menu page | Top bar |
+| ← Website | Leaves for the lecturer's website | Top bar |
+| Kembali ke website Bertliussaza | Read out for ← Website | Top bar |
+| Teka-teki | Heading; the button that opens the Buku cap | Cara bermain, button over the picture |
+| Lainnya / Lebih sedikit | On a phone, the other buttons wait behind this one | Button over the picture |
+| Ketuk orang untuk mengobrol dan minta teka-teki. Cari siapa yang dimaksud, lalu kumpulkan capnya. | Under Teka-teki | Cara bermain |
+| (n) dari (jumlah) orang sudah kamu temukan. Cap emas: (n). | How far the student is | Buku cap |
 | Lihat seluruh kantor / Ikuti tokoh | The whole office in view, or the camera on the avatar | Button over the picture |
 | Suara: mati / Suara: nyala | The switch for sounds and music | Button over the picture |
 | Perabot belum termuat · Coba lagi | A room's furniture could not be fetched | Button over the picture |
@@ -1438,3 +1444,31 @@ eight games that came later. It uses only models the ground floor has.
 
 **The way back.** Every game opened as its own page has a link to its room,
 `../#kantor=folder`. Agensi Pemasaran has it in its own top bar.
+
+## 16. People and riddles (added 24 Dec 2026, asked for by the lecturer)
+
+This section goes over section 5 (three nameless colleagues).
+
+**People.** Twenty-one, each with a name, a task and three things to say
+(`cerita.js`, `ORANG`). Two at the kiosk, two in reception, one in every lab room
+(`map.js`, `FIGURES` and `colleague`; `folk()` lists them all). A room always has
+the same person. The four nearest are drawn; a figure is fetched when the student
+comes near, one at a time. Somebody who would look like the student's own figure
+gets another look (`TWINS`). A tap on a person walks the student's figure up to them.
+
+**Riddles** (`TEKA`). One round through everybody: whoever is found gives the next
+riddle, and any person can be the start. A riddle is about a game and means the
+person in that game's room; three mean somebody without a game. The student carries
+one riddle at a time and answers by walking to a person and saying "Kamu
+jawabannya!". There is no list to choose from.
+
+- A wrong guess costs nothing but the gold cap, and brings a clue: another floor,
+  or how near.
+- Petunjuk gives one written clue, also at the price of the gold cap.
+- The one who is found says in a sentence what the game teaches, and opens its lab.
+- 3, 9, 15 and 21 caps bring a hat for the student's figure.
+- Caps are not marks. The lecturer sees only how many ("5 dari 21 teka-teki").
+
+Kept in the story's own note (`cap`, `teka`, `topi`), so it travels with the
+account. The words of the riddles and their buttons are in `cerita.js` (`KATA`).
+A new game needs a person in `ORANG` and `FIGURES`, and a riddle in `TEKA`.

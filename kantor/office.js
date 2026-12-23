@@ -33,7 +33,7 @@ var KantorOffice = (function () {
     return { start: function () { return new Promise(function (go, no) { if (tried) no(new Error("old page")); }); }, close: function () {}, isOpen: function () { return false; } };
   }
   var opts = null, root = null, view = null, msg = null;
-  var whole = false, viewBtn = null, soundBtn = null, retryBtn = null, cover = null, whoName = null, whoLine = null, signBtn = null;
+  var whole = false, viewBtn = null, soundBtn = null, retryBtn = null, cover = null, whoName = null, whoLine = null, signBtn = null, topBar = null, sideBox = null;
 
   /* ---- The page around the picture --------------------------------------- */
 
@@ -123,7 +123,25 @@ var KantorOffice = (function () {
     ".kt .kt-bar i{background:#1f7a45}" +
     ".kt .kt-labbar{height:54px}" +
     ".kt .kt-labbar .kt-btn{height:42px; margin-left:8px; border:2px solid #ffd23f; border-radius:10px; background:#ffd23f}" +
-    ".kt .kt-tag{border-radius:8px; padding:3px 8px}";
+    ".kt .kt-tag{border-radius:8px; padding:3px 8px}" +
+    ".kt-lain{display:none}" +
+    "@media (max-width:600px){.kt-lain{display:block} .kt-side:not(.buka) .kt-jarang{display:none}}" +
+    ".kt .kt-tag.kt-orang{z-index:2; background:#ffd23f; color:#121212; border:2px solid #121212; border-radius:99px; padding:2px 9px}" +
+    ".kt .kt-tag.kt-kenal{background:#b9f45c}" +
+    ".kt .kt-top a.kt-btn{display:flex; align-items:center; margin-left:-6px; background:#ffd23f; border-color:#ffd23f; color:#121212; text-decoration:none}" +
+    "@media (max-width:430px){.kt .kt-top.tamu .kt-who{display:none} .kt .kt-top.tamu{justify-content:space-between}}" +
+    ".kt .kt-quest.teka{background:#fff1b8}" +
+    ".kt-caps{display:grid; grid-template-columns:repeat(auto-fill,minmax(64px,1fr)); gap:8px 4px; margin:0 0 12px; text-align:center; font-size:.78rem; font-weight:600}" +
+    ".kt-caps i{display:block; width:46px; height:46px; margin:0 auto 2px; border:2px dashed #a39d8f; border-radius:50%; font-style:normal; font-weight:800; font-size:1.15rem; line-height:42px; color:#6b665e}" +
+    ".kt-caps .ada i{border:2px solid #121212; color:#fff}" +
+    ".kt-caps .emas i{box-shadow:0 0 0 3px #ffd23f,0 0 0 5px #121212}" +
+    ".kt-topi{display:flex; flex-wrap:wrap; gap:6px}" +
+    ".kt .kt-topi .kt-btn[aria-pressed=\"true\"]{background:#ffd23f}" +
+    ".kt .kt-topi .kt-btn:disabled{border-style:dashed; color:#6b665e; cursor:default}" +
+    ".kt-pesta{position:absolute; left:0; top:0; right:0; bottom:0; z-index:4; overflow:hidden; pointer-events:none}" +
+    ".kt-pesta i{position:absolute; top:-20px; width:9px; height:15px; animation:kt-jatuh 1.9s linear forwards}" +
+    "@keyframes kt-jatuh{to{transform:translateY(105vh) rotate(720deg)}}" +
+    "@media (prefers-reduced-motion:reduce){.kt-pesta{display:none}}";
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -148,7 +166,11 @@ var KantorOffice = (function () {
     root = el("div", "kt");
     root.setAttribute("role", "dialog");
     root.setAttribute("aria-label", "Kantor Lab Bisnis");
-    var top = el("div", "kt-top"), who = el("div", "kt-who");
+    var top = el("div", "kt-top"), who = el("div", "kt-who"), home = el("a", "kt-btn", "\u2190 Website");
+    home.href = "../";
+    home.setAttribute("aria-label", "Kembali ke website Bertliussaza");
+    top.appendChild(home);
+    topBar = top;
     whoName = el("b");
     whoLine = el("span");
     who.appendChild(whoName);
@@ -174,10 +196,14 @@ var KantorOffice = (function () {
       tune();
     });
     showSound();
-    side.appendChild(viewBtn);
-    side.appendChild(soundBtn);
     side.appendChild(button("Cerita", function () { if (!talking) storyBook(); }));
-    side.appendChild(button("Cara bermain", howTo));
+    side.appendChild(button("Teka-teki", function () { if (!talking) capBook(); }));
+    // On a phone these wait behind one button, so that they do not cover the people.
+    var more = button("Lainnya", function () { more.textContent = side.classList.toggle("buka") ? "Lebih sedikit" : "Lainnya"; });
+    more.className += " kt-lain";
+    [viewBtn, soundBtn, button("Cara bermain", howTo)].forEach(function (b) { b.className += " kt-jarang"; side.appendChild(b); });
+    side.appendChild(more);
+    sideBox = side;
     // Shown only when the furniture of the room the avatar is in, or of the walkway, could not be fetched.
     retryBtn = button("Perabot belum termuat \u00b7 Coba lagi", retry);
     retryBtn.style.display = "none";
@@ -190,7 +216,7 @@ var KantorOffice = (function () {
     line.appendChild(el("b"));
     line.appendChild(el("span"));
     quest.appendChild(line);
-    quest.appendChild(button("Ke sana", function () { var k = storyNow().kini; if (k) goThere(k.kerja.lab); }));
+    quest.appendChild(button("Ke sana", function () { if (story.teka) { readRiddle(); return; } var k = storyNow().kini; if (k) goThere(k.kerja.lab); }));
     view.appendChild(quest);
     cover = el("div", "kt-cover");
     view.appendChild(cover);
@@ -225,7 +251,7 @@ var KantorOffice = (function () {
     x.setAttribute("aria-label", "Tutup");
     x.onclick = c.shut || function () { popup(null); };
     sheet.appendChild(x);
-    if (c.face) { var f = el("div", "kt-face", c.face.nama.replace(/^(Bu|Pak) /, "").charAt(0)); f.style.background = c.face.warna; f.setAttribute("aria-hidden", "true"); sheet.appendChild(f); }
+    if (c.face) { var f = el("div", "kt-face", c.face.nama.replace(/^(Bu|Pak|Mas) /, "").charAt(0)); f.style.background = c.face.warna; f.setAttribute("aria-hidden", "true"); sheet.appendChild(f); }
     if (c.kicker) sheet.appendChild(el("p", "kt-kick", c.kicker));
     sheet.appendChild(el("h2", "", c.title));
     if (c.quote) sheet.appendChild(el("p", "kt-quote", c.quote));
@@ -268,6 +294,7 @@ var KantorOffice = (function () {
     whoName.textContent = g ? g.nama : "Kantor Lab Bisnis";
     whoLine.textContent = g ? g.kelas || "Semua mata kuliah" : "Tamu";
     if (signBtn) signBtn.style.display = online && !account() ? "" : "none";
+    if (topBar) topBar.classList.toggle("tamu", online && !account());
   }
   // How far the student is in a lab, read from what that lab keeps on the device.
   function progressOf(lab) {
@@ -303,6 +330,7 @@ var KantorOffice = (function () {
       avatar.group.position.copy(old.position);
       avatar.group.rotation.y = old.rotation.y;
       avatar.play(walking ? "walk" : "idle");
+      wearHat();
       stage.remove(old);
       stage.add(avatar.group);
     }, function () { /* it could not be fetched: the avatar stays as it is */ });
@@ -377,9 +405,11 @@ var KantorOffice = (function () {
     story.hari = today();
     try { localStorage.setItem(C.KUNCI, JSON.stringify(story)); } catch (e) { /* private mode: the story starts over next time */ }
     var k = storyNow();
-    if (P && P.lapor) P.lapor({ selesai: k.beres, total: k.total, ringkas: C.ringkas(k, Object.keys(ticks()).length), tuntas: k.tamat });
+    if (P && P.lapor) P.lapor({ selesai: k.beres, total: k.total, ringkas: C.ringkas(k, Object.keys(ticks()).length, C.jumlahCap(story)), tuntas: k.tamat });
     showQuest();
     growKiosk();
+    badges();
+    wearHat();
   }
   function person(id) { var o = C.ORANG[id]; return { nama: o[0], tugas: o[1], warna: o[2] }; }
   function goThere(lab) { var r = roomOf(lab); if (r) goTo(r.id); }
@@ -409,9 +439,16 @@ var KantorOffice = (function () {
   }
   function showQuest() {
     if (!quest) return;
-    var k = storyNow(), now1 = k.kini, on = storyReady && !!now1 && !sheet && !labEl && !talking && !whole;
+    var k = storyNow(), now1 = k.kini, on = storyReady && !!(now1 || story.teka) && !sheet && !labEl && !talking && !whole;
     quest.style.display = on ? "" : "none";
     if (!on) return;
+    quest.classList.toggle("teka", !!story.teka);
+    quest.querySelector("button").textContent = story.teka ? C.KATA.baca : "Ke sana";
+    if (story.teka) {
+      quest.querySelector("b").textContent = C.KATA.dari + person(C.pemberi(story.teka.jawab)).nama;
+      quest.querySelector("span").textContent = C.teka(story.teka.jawab).teks;
+      return;
+    }
     var o = person(now1.kerja.siapa), lab = labAt(now1.kerja.lab);
     quest.querySelector("b").textContent = o.nama + " menunggumu";
     quest.querySelector("span").textContent = lab ? plain(lab.nm) : now1.kerja.dapat;
@@ -435,6 +472,179 @@ var KantorOffice = (function () {
     popup({ kicker: "Kios Bu Wati", title: "Buku cerita", text: k.tamat ? "Semua pekerjaan selesai. Kios Bu Wati tetap di tempatnya." : k.beres + " dari " + k.total + " pekerjaan selesai. Semua lab boleh dibuka kapan saja.",
             body: body, action: k.kini ? { label: "Pekerjaan berikutnya", run: function () { goThere(k.kini.kerja.lab); } } : null });
   }
+  /* ---- The people, and their riddles (cerita.js, TEKA; KANTOR.md, section 16) -----
+     Everybody in the office can be tapped: the student's figure walks up to them,
+     and they talk. Each gives a riddle that means somebody else. Carrying one, the
+     student goes to whoever it might be and says so; a wrong guess brings a clue,
+     warmer or colder. Whoever is found gives a cap, and has the next riddle. */
+  var chats = {}, folk = {}, folkBusy = false, folkGaveUp = {}, hat = null, hatOn = "";
+
+  // Is this person in the picture just now?
+  function there(f) {
+    if (!now) return false;
+    if (f.seat) { var c = folk[f.who]; return !!c && c.group.visible && c.group.parent === now.group; }
+    var zn = now.zones[f.room];
+    return !!zn && zn.state === "awake" && !!zn.group && zn.group.visible;
+  }
+  function figureOf(f) { return f.seat ? folk[f.who] : (now.zones[f.room].people || []).filter(function (c) { return c.who === f.who; })[0]; }
+  // Their name over their head: with "?" while they have a riddle to give, green once the student has found them.
+  function badges() {
+    Object.keys(built).forEach(function (id) {
+      built[id].labels.forEach(function (l) {
+        if (!l.who) return;
+        var own = C.tekaMilik(l.who), gives = storyReady && !story.teka && !story.cap[own.jawab];
+        l.el.textContent = person(l.who).nama + (gives ? " ?" : "");
+        l.el.className = "kt-tag kt-orang" + (story.cap[l.who] ? " kt-kenal" : "");
+      });
+    });
+  }
+  // Walk up to somebody: the free spot beside them that the student's figure can reach.
+  function meet(f) {
+    var p = avatar.group.position, best1 = null;
+    [0.6, 0.8, 1.0, 1.3, 1.7].some(function (r) {
+      var spots = [];
+      for (var k = 0; k < 16; k++) {
+        var x = f.x + Math.sin(k * Math.PI / 8) * r, z = f.z + Math.cos(k * Math.PI / 8) * r;
+        if (M.zoneOf(now.id, x, z) === f.room && now.floor.free(x, z)) spots.push([x, z, (x - p.x) * (x - p.x) + (z - p.z) * (z - p.z)]);
+      }
+      spots.sort(function (a, b) { return a[2] - b[2]; });
+      return spots.some(function (q) {
+        var way = now.floor.route(p.x, p.z, q[0], q[1]), end = way.length ? way[way.length - 1] : [p.x, p.z];
+        if (Math.abs(end[0] - q[0]) + Math.abs(end[1] - q[1]) > 0.5) return false;
+        best1 = q;
+        return true;
+      });
+    });
+    if (!best1) { chat(f); return; }
+    walkTo(best1[0], best1[1], function () { face(f.x, f.z); chat(f); });
+  }
+  function greet(f, clip) {
+    var c = figureOf(f), p = avatar.group.position;
+    if (!c || f.seat) return;
+    c.group.rotation.y = Math.atan2(p.x - f.x, p.z - f.z);
+    c.play(clip || "emote-yes");
+    setTimeout(function () { c.play("idle"); }, 1400);
+  }
+  function say(f, c) {
+    var o = person(f.who), ruang = M.room(f.room);
+    c.face = o; c.kicker = o.tugas; c.title = c.title || o.nama; c.room = f.room;
+    if (c.lab && ruang && ruang.lab && labOf(ruang) && !labOf(ruang).soon) c.second = { label: "Buka lab", run: function () { openLab(ruang, labOf(ruang)); } };
+    popup(c, c.quiet);
+  }
+  function chat(f, quiet) {
+    var K = C.KATA, own = C.tekaMilik(f.who), lines = C.ORANG[f.who][4], n = chats[f.who] = (chats[f.who] === undefined ? -1 : chats[f.who]) + 1;
+    var more = { label: K.ngobrol, run: function () { chat(f, true); } }, c = { text: lines[n % lines.length], quiet: quiet };
+    if (!quiet) greet(f);
+    if (story.teka && C.pemberi(story.teka.jawab) === f.who) { readRiddle(); return; }
+    if (story.teka && story.cap[f.who]) { c.small = K.ketemu; c.action = more; }
+    else if (story.teka) { c.small = K.bawa; c.second = more; c.action = { label: K.jawab, run: function () { guess(f); } }; }
+    else if (storyReady && !story.cap[own.jawab]) { c.second = more; c.action = { label: K.minta, run: function () { take(own); } }; }
+    else { c.action = more; c.lab = true; }
+    say(f, c);
+  }
+  function take(t) { story.teka = { jawab: t.jawab, salah: 0, petunjuk: 0 }; keepStory(); readRiddle(); }
+  function readRiddle() {
+    var K = C.KATA, a = story.teka, t = C.teka(a.jawab), giver = person(C.pemberi(a.jawab));
+    popup({ face: giver, kicker: K.dari + giver.nama, title: K.judul, quote: t.teks, small: a.petunjuk ? K.petunjuk + ": " + t.petunjuk : "",
+            second: a.petunjuk ? { label: K.lepas, run: function () { story.teka = null; keepStory(); popup(null); } }
+                               : { label: K.petunjuk, run: function () { a.petunjuk = 1; keepStory(); readRiddle(); } },
+            action: { label: K.cari, run: function () { popup(null); } } });
+  }
+  // Where the one who is meant stands: another floor, or how far on this one.
+  function warmth(f, jawab) {
+    var K = C.KATA, goal = M.folk(now.id).filter(function (x) { return x.who === jawab; })[0];
+    if (!goal) return K.lantai;
+    var d = Math.sqrt((goal.x - f.x) * (goal.x - f.x) + (goal.z - f.z) * (goal.z - f.z));
+    return d < 6.5 ? K.panas : d < 13 ? K.hangat : K.dingin;
+  }
+  function guess(f) {
+    var K = C.KATA, jawab = story.teka.jawab, r = C.tebak(story, f.who);
+    keepStory();
+    if (!r.benar) {
+      sound("salah");
+      var n = story.teka.salah;
+      say(f, { text: K.salah[(n - 1) % K.salah.length], small: warmth(f, jawab), quiet: true, second: { label: K.petunjuk, run: function () { story.teka.petunjuk = 1; keepStory(); readRiddle(); } },
+               action: { label: K.lagi, run: function () { popup(null); } } });
+      return;
+    }
+    sound("selesai");
+    party();
+    greet(f);
+    avatar.play("emote-yes");
+    setTimeout(function () { if (avatar && !path.length) avatar.play("idle"); }, 1400);
+    var own = C.tekaMilik(f.who), all = C.jumlahCap(story) === C.TEKA.length;
+    say(f, { title: K.betul + person(f.who).nama + "!", text: C.teka(f.who).bukti, quiet: true, lab: true,
+             small: (all ? K.habis : r.emas ? K.emas : K.biasa) + (r.topi ? " " + K.topi + r.topi.nama + ". " + K.pakai : ""),
+             action: story.cap[own.jawab] ? { label: K.buku, run: capBook } : { label: K.berikut, run: function () { take(own); } } });
+  }
+  function party() {
+    var p = el("div", "kt-pesta"), colours = ["#b9f45c", "#ff86c8", "#ffd23f", "#7aa2ff"];
+    p.setAttribute("aria-hidden", "true");
+    for (var k = 0; k < 36; k++) {
+      var i = el("i");
+      i.style.left = (Math.random() * 100).toFixed(1) + "%";
+      i.style.background = colours[k % 4];
+      i.style.animationDelay = (Math.random() * 0.5).toFixed(2) + "s";
+      p.appendChild(i);
+    }
+    view.appendChild(p);
+    setTimeout(function () { if (p.parentNode) p.parentNode.removeChild(p); }, 2600);
+  }
+  // Every cap, the hats, and the nearest person with a riddle.
+  function capBook() {
+    var K = C.KATA, body = el("div", "kt-body"), grid = el("div", "kt-caps"), hats = el("div", "kt-topi"), n = C.jumlahCap(story), gold = 0;
+    C.TEKA.forEach(function (t) {
+      var got = story.cap[t.jawab], o = person(t.jawab), d = el("div", got ? "ada" + (got === 2 ? " emas" : "") : ""), i = el("i", "", got ? o.nama.replace(/^(Bu|Pak|Mas) /, "").charAt(0) : "?");
+      if (got) i.style.background = o.warna;
+      if (got === 2) gold++;
+      d.appendChild(i);
+      d.appendChild(el("span", "", got ? o.nama : ""));
+      grid.appendChild(d);
+    });
+    body.appendChild(grid);
+    [{ id: "", nama: K.tanpa, butuh: 0 }].concat(C.TOPI).forEach(function (x) {
+      var b = button(x.nama + (n < x.butuh ? " \u00b7 " + x.butuh + K.cap : ""), function () { story.topi = x.id; keepStory(); capBook(); });
+      b.disabled = n < x.butuh;
+      b.setAttribute("aria-pressed", String(story.topi === x.id));
+      hats.appendChild(b);
+    });
+    body.appendChild(hats);
+    var next = nearest();
+    popup({ kicker: "Kantor Lab Bisnis", title: K.buku, text: n + " dari " + C.TEKA.length + " orang sudah kamu temukan. Cap emas: " + gold + ".",
+            small: n === C.TEKA.length ? K.habis : story.teka ? "" : next ? K.isi : K.kosong, body: body,
+            action: story.teka ? { label: K.baca, run: readRiddle } : next ? { label: K.terdekat, run: function () { popup(null); if (whole) setWhole(false); if (there(next)) meet(next); else goTo(next.room); } } : null });
+  }
+  function nearest() {
+    if (!avatar || !now) return null;
+    var p = avatar.group.position;
+    return M.folk(now.id).filter(function (f) { return !story.cap[C.tekaMilik(f.who).jawab]; }).sort(function (a, b) {
+      return (a.x - p.x) * (a.x - p.x) + (a.z - p.z) * (a.z - p.z) - (b.x - p.x) * (b.x - p.x) - (b.z - p.z) * (b.z - p.z);
+    })[0] || null;
+  }
+  // The hat the student has chosen, made of plain shapes, on the head of their figure.
+  function wearHat() {
+    if (!avatar) return;
+    var head = null;
+    avatar.group.traverse(function (o) { if (o.isBone && o.name === "head") head = o; });
+    if (hat && hat.parent === avatar.group && hatOn === story.topi) return;
+    if (hat && hat.parent) hat.parent.remove(hat);
+    hat = null; hatOn = story.topi;
+    if (!story.topi || !head) return;
+    var g = new THREE.Group(), size = 1 / avatar.group.scale.x;
+    function part(shape, colour, y) { var m = new THREE.Mesh(shape, new THREE.MeshLambertMaterial({ color: colour })); m.position.y = y; g.add(m); return m; }
+    if (story.topi === "pesta") { part(new THREE.ConeGeometry(0.13, 0.26, 14), 0xff86c8, 0.13); part(new THREE.SphereGeometry(0.035, 8, 6), 0xffd23f, 0.27); }
+    if (story.topi === "detektif") { part(new THREE.CylinderGeometry(0.24, 0.24, 0.025, 18), 0x6B4F2C, 0.01); part(new THREE.CylinderGeometry(0.13, 0.15, 0.13, 18), 0x6B4F2C, 0.08); part(new THREE.CylinderGeometry(0.152, 0.155, 0.03, 18), 0x121212, 0.035); }
+    if (story.topi === "toga") { part(new THREE.CylinderGeometry(0.14, 0.15, 0.08, 14), 0x121212, 0.04); part(new THREE.BoxGeometry(0.36, 0.02, 0.36), 0x121212, 0.09).rotation.y = Math.PI / 4; part(new THREE.BoxGeometry(0.02, 0.12, 0.02), 0xffd23f, 0.03).position.set(0.17, 0.04, 0.12); }
+    if (story.topi === "mahkota") {
+      part(new THREE.CylinderGeometry(0.16, 0.15, 0.07, 18), 0xffc61a, 0.035);
+      for (var k = 0; k < 6; k++) { var a = k * Math.PI / 3; part(new THREE.ConeGeometry(0.035, 0.09, 6), 0xffc61a, 0.11).position.set(Math.sin(a) * 0.135, 0.11, Math.cos(a) * 0.135); }
+    }
+    g.scale.setScalar(size);
+    g.position.y = M.PERSON * size - 0.02 * size;
+    hat = g;
+    avatar.group.add(g);
+  }
+
   // The kiosk on the street gets something new for every bab that is done.
   var grown = null;
   function growKiosk() {
@@ -1172,8 +1382,19 @@ var KantorOffice = (function () {
     m.position.y = 0.03;
     return m;
   }
+  function twin(scene) {
+    var copy = scene.clone(true), from = [], to = [];
+    scene.traverse(function (o) { from.push(o); });
+    copy.traverse(function (o) { to.push(o); });
+    to.forEach(function (o, k) {
+      if (!o.isSkinnedMesh) return;
+      var s = from[k];
+      o.bind(new THREE.Skeleton(s.skeleton.bones.map(function (b) { return to[from.indexOf(b)]; }), s.skeleton.boneInverses), s.bindMatrix);
+    });
+    return copy;
+  }
   function character(name) {
-    var gltf = lib[name], inner = gltf.scene, height = 0;
+    var gltf = lib[name], inner = twin(gltf.scene), height = 0;
     inner.traverse(function (o) {
       if (o.isMesh) {
         o.frustumCulled = false;
@@ -1301,6 +1522,11 @@ var KantorOffice = (function () {
       tapBox(st, t.tap[0], t.height + 0.3, t.tap[1], t.at[0], t.at[1], { station: t });
       pin(st, t.at[0], t.pin, t.at[1], t.label, t.room);
     });
+    // The people: a place to tap and a name over the head. What they need to be seen is another matter (there()).
+    M.folk(id).forEach(function (f) {
+      tapBox(st, 0.7, f.y + 0.95, 0.7, f.x, f.z, { person: f });
+      st.labels.push({ text: person(f.who).nama, cls: " kt-orang", who: f.who, folk: f, zone: f.room, at: new THREE.Vector3(f.x, f.y + (f.seat ? 0.82 : 0.98), f.z) });
+    });
     // The rooms' names.
     sc.rooms.forEach(function (r) {
       var mid = M.middle(r.rect), outerNorth = r.walls !== false && M.zoneOf(id, mid[0], r.rect[1] - 0.5) === null;
@@ -1340,54 +1566,37 @@ var KantorOffice = (function () {
   function peopleOf(st) {
     var out = [];
     Object.keys(st.zones).forEach(function (key) { var zn = st.zones[key]; if (zn.state === "awake" && zn.group.visible) out = out.concat(zn.people); });
-    if (st.id !== "jalan") pool.forEach(function (c) { if (c.room && c.char.group.visible) out.push(c.char); });
+    Object.keys(folk).forEach(function (who) { var c = folk[who]; if (c.group.visible && c.group.parent === st.group) out.push(c); });
     return out;
   }
 
-  /* ---- Colleagues (KANTOR.md, section 5) ---------------------------------------
-     Three figures share the whole building. Each sits in one of the furnished
-     lab rooms nearest the avatar, on a chair that is already there; when the
-     avatar moves on, they turn up in the rooms it comes to. Their files are
-     fetched last of all, one at a time, and the building is complete without
-     them. */
-  var pool = [], poolBusy = false, poolGaveUp = false;
-
+  /* ---- The people of the lab rooms (KANTOR.md, section 16) ------------------------
+     Every lab room has somebody of its own, on a chair that is already there
+     (map.js, folk). The nearest few are drawn. Their files are fetched last of
+     all, one at a time, and the building is complete without them. */
   function colleagues(st) {
     if (st.id === "jalan" || !avatar) return;
     var p = avatar.group.position;
-    // The furnished rooms that have a seat for a colleague, nearest first.
-    var rooms = M.SCENES[st.id].rooms.filter(function (r) { return r.colleague && st.zones[r.id].state === "awake"; }).map(function (r) {
-      var mid = M.middle(r.rect);
-      return { id: r.id, d: (mid[0] - p.x) * (mid[0] - p.x) + (mid[1] - p.z) * (mid[1] - p.z) };
-    }).sort(function (a, b) { return a.d - b.d; }).slice(0, M.POOL.length).map(function (r) { return r.id; });
-    pool.forEach(function (c) { if (c.room && rooms.indexOf(c.room) < 0) { c.room = null; c.char.group.visible = false; } });
-    rooms.forEach(function (id) {
-      if (pool.some(function (c) { return c.room === id; })) return;
-      var free = pool.filter(function (c) { return !c.room; })[0];
-      if (!free) return;
-      var room = M.room(id), o = M.middle(room.rect), seat = room.colleague;
-      free.room = id;
-      if (free.char.group.parent !== st.group) st.group.add(free.char.group);
-      free.char.group.position.set(o[0] + seat[0], seat[4] || 0, o[1] + seat[1]);
-      free.char.group.rotation.y = seat[2] * Math.PI / 180;
-      free.char.play(seat[3] || "idle");
-    });
-    // In the whole-office view a room drawn as a shell shows nobody.
-    pool.forEach(function (c) { if (c.room && st.zones[c.room]) c.char.group.visible = !!st.zones[c.room].group && st.zones[c.room].group.visible; });
-    // One more colleague is fetched when a room is waiting for one and nothing else is being fetched.
+    var near = M.folk(st.id).filter(function (f) { return f.seat && st.zones[f.room].state === "awake" && st.zones[f.room].group.visible; }).sort(function (a, b) {
+      return (a.x - p.x) * (a.x - p.x) + (a.z - p.z) * (a.z - p.z) - (b.x - p.x) * (b.x - p.x) - (b.z - p.z) * (b.z - p.z);
+    }).slice(0, M.SHOWN);
+    Object.keys(folk).forEach(function (who) { folk[who].group.visible = near.some(function (f) { return f.who === who; }); });
     var waking = Object.keys(st.zones).some(function (key) { return st.zones[key].state === "waking"; });
-    if (pool.length < M.POOL.length && rooms.length > pool.length && !poolBusy && !poolGaveUp && !aheadBusy && !waking) {
-      var name = M.POOL[pool.length];
-      poolBusy = true;
-      model(name).then(function () {
-        poolBusy = false;
-        if (built[st.id] !== st) return;
-        var ch = character(name);
-        ch.group.visible = false;
-        st.group.add(ch.group);
-        pool.push({ char: ch, room: null });
-      }, function () { poolBusy = false; poolGaveUp = true; });         // no colleagues this time; the building is whole without them
-    }
+    near.forEach(function (f) {
+      if (folk[f.who]) return;
+      var look = f.model === avatarName ? M.TWINS[f.model] || f.model : f.model;
+      if (!lib[look]) {
+        if (folkBusy || folkGaveUp[look] || aheadBusy || waking) return;
+        folkBusy = true;
+        model(look).then(function () { folkBusy = false; if (now) colleagues(now); }, function () { folkBusy = false; folkGaveUp[look] = true; });      // nobody there this time; the room is whole without them
+        return;
+      }
+      var c = folk[f.who] = character(look);
+      c.group.position.set(f.x, f.y, f.z);
+      c.group.rotation.y = f.turn * Math.PI / 180;
+      c.play(f.clip);
+      st.group.add(c.group);
+    });
   }
 
   // Put one zone's furniture in: its models have all arrived.
@@ -1416,6 +1625,7 @@ var KantorOffice = (function () {
       c.group.rotation.y = p.turn * Math.PI / 180;
       c.play(p.clip);
       c.fidget = p.clip !== "sit";
+      c.who = p.who;
       g.add(c.group);
       zn.people.push(c);
       if (c.fidget) {
@@ -1520,6 +1730,7 @@ var KantorOffice = (function () {
     popup(null);
     if (now) { stage.remove(now.group); view.removeChild(now.tags); }
     now = built[id] || (built[id] = build(id));
+    badges();
     stage.add(now.group);
     view.insertBefore(now.tags, renderer.domElement.nextSibling);
     stage.background = new THREE.Color(M.SCENES[id].sky);
@@ -1787,13 +1998,16 @@ var KantorOffice = (function () {
     point.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     point.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     ray.setFromCamera(point, camera);
-    var hit = ray.intersectObjects(now.taps.concat([now.ground]))[0];
+    var hits = ray.intersectObjects(now.taps.filter(function (o) { return !o.userData.person || there(o.userData.person); }).concat([now.ground]));
+    var hit = hits.filter(function (h) { return h.object.userData.person; })[0] || hits[0];
     if (!hit) return;
+    var somebody = hit.object.userData && hit.object.userData.person;
     var exit = hit.object.userData && hit.object.userData.exit, station = hit.object.userData && hit.object.userData.station;
     if (whole) setWhole(false);
     popup(null);
     wanted = null;
-    if (station) {
+    if (somebody) meet(somebody);
+    else if (station) {
       walkTo(station.stand[0], station.stand[1], function () { face(station.at[0], station.at[1]); use(station); });
     } else if (exit) {
       // The other scene's models are asked for now, while the avatar is still walking to the door.
@@ -1845,14 +2059,17 @@ var KantorOffice = (function () {
   // The labels: the names of the other rooms, and what can be tapped where the
   // avatar is. With the whole scene in view: every room's name.
   function place() {
-    var w = view.clientWidth, h = view.clientHeight, v = new THREE.Vector3();
-    now.labels.forEach(function (l) {
-      var show = whole ? !!l.room : (l.room ? l.room !== zone : l.zone === zone);
+    var w = view.clientWidth, h = view.clientHeight, v = new THREE.Vector3(), names = [], sideW = sideBox ? sideBox.offsetWidth + 34 : 0, sideH = sideBox ? sideBox.offsetHeight + 22 : 0;
+    // The people's names first; another label that would lie over one moves up.
+    now.labels.slice().sort(function (a, b) { return (b.folk ? 1 : 0) - (a.folk ? 1 : 0); }).forEach(function (l) {
+      var show = whole ? !!l.room : l.folk ? l.zone === zone && there(l.folk) : (l.room ? l.room !== zone : l.zone === zone);
       if (show) {
         v.copy(l.at).project(camera);
         var x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h;
-        show = v.z < 1 && x > -20 && x < w + 20 && y > 16 && y < h && !(y < 118 && x < 190);      // not on top of the buttons
+        show = v.z < 1 && x > -20 && x < w + 20 && y > 16 && y < h && !(y < sideH && x < sideW);      // not on top of the buttons
         // A label just past the edge is pulled back in, not cut off.
+        if (show && l.folk) names.push([x, y]);
+        else if (show && names.some(function (n) { return Math.abs(n[0] - x) < 84 && Math.abs(n[1] - y) < 25; })) y -= 27;
         if (show) { l.el.style.left = Math.max(48, Math.min(w - 48, x)).toFixed(1) + "px"; l.el.style.top = y.toFixed(1) + "px"; }
       }
       l.el.style.display = show ? "" : "none";
@@ -1991,7 +2208,7 @@ var KantorOffice = (function () {
     DIR = new THREE.Vector3(7.5, 6.9, 7.5).normalize();
     ray = new THREE.Raycaster();
     point = new THREE.Vector2();
-    lastW = 0; lastH = 0; inset = 0; built = {}; now = null; aheadBusy = false; aheadDone = {}; pool = []; poolBusy = false; poolGaveUp = false;
+    lastW = 0; lastH = 0; inset = 0; built = {}; now = null; aheadBusy = false; aheadDone = {}; folk = {}; hat = null; folkBusy = false; folkGaveUp = {};
     renderer.domElement.addEventListener("click", tap);
     renderer.domElement.addEventListener("webglcontextlost", lostPicture);
     speed = { scene: null, warm: 0, frames: 0, time: 0, judged: {} };
@@ -2066,14 +2283,15 @@ var KantorOffice = (function () {
       out.sounds = { loaded: Object.keys(buffers).sort(), played: JSON.parse(JSON.stringify(played)) };
       out.music = { sound: audio ? audio.state : null, time: audio ? audio.currentTime : null, wanted: wantsMusic(), player: player ? player.state() : null };
       out.guest = root ? guest() : null; out.avatar = avatarName; out.strip = whoName ? [whoName.textContent, whoLine.textContent] : null;
-      out.goTo = goTo;
+      out.goTo = goTo; out.story = story;
+      out.meet = function (who) { var f = M.folk(now.id).filter(function (x) { return x.who === who; })[0]; if (f) { popup(null); meet(f); } return !!f; };
       if (!renderer || !avatar || !now) return out;
       var rect = renderer.domElement.getBoundingClientRect();
       out.scene = now.id; out.zone = zone; out.whole = whole;
       out.x = avatar.group.position.x; out.z = avatar.group.position.z;
       out.walking = path.length > 0;
       out.busy = busy; out.furnished = has(now, zone); out.paused = paused;
-      out.colleagues = pool.map(function (c) { return c.room; });
+      out.colleagues = Object.keys(folk).filter(function (who) { return folk[who].group.visible; });
       out.car = now.traffic ? { x: now.traffic.x, waiting: now.traffic.wait > 0 } : null;
       out.retry = retryBtn ? retryBtn.style.display !== "none" : false; out.judged = Object.keys(speed.judged);
       out.zones = {}; Object.keys(now.zones).forEach(function (key) { out.zones[key] = now.zones[key].state + (now.zones[key].group && !now.zones[key].group.visible ? " (hidden)" : ""); });
