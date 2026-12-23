@@ -33,7 +33,7 @@ var KantorMap = (function () {
       sri: "sha384-fljlqkjWlmSFjkESkQvm77heIZpoWmXEOzlCA7kOpGUH+95Zk0yGfQieWM2q136E", bytes: 96550 }
   ];
   // The page's own files that the office needs, from the root of the repo.
-  var PAGE = ["index.html", "kantor/map.js", "kantor/office.js"];
+  var PAGE = ["index.html", "kantor/map.js", "kantor/cerita.js", "kantor/office.js"];
 
   /* What the device remembers about sound. It is Agensi Pemasaran's own
      setting, so that one switch serves both offices (KANTOR.md, section 9). */
@@ -218,11 +218,12 @@ var KantorMap = (function () {
      each lab keeps. "Cara bermain" is what Agensi Pemasaran calls its own. */
   var HOW = [
     ["Berjalan", "Ketuk lantai untuk berjalan. Ketuk benda bertanda biru untuk membukanya."],
-    ["Lab", "Tiap ruangan punya satu lab. Masuk ke ruangan itu, lalu pilih Buka lab."],
+    ["Lab", "Masuk ke sebuah ruangan, lalu pilih Buka lab. Lift di ujung koridor menuju lantai 2."],
+    ["Cerita", "Tombol Cerita menunjukkan siapa yang menunggumu. Semua lab tetap bisa dibuka kapan saja."],
     ["Nilai", "Kantor tidak memberi nilai. Nilai datang dari tiap lab, dan aturannya ada di tombol Cara bermain di lab itu."],
     ["Kemajuan", "Papan kemajuan di resepsionis menampilkan kemajuanmu di semua lab. Angkanya dibaca dari tiap lab."],
     ["Tugas", "Papan tugas menampilkan tugas minggu ini dari dosen. Tanda yang kamu beri hanya catatan untukmu, bukan nilai."],
-    ["Tersimpan di mana", "Semua tersimpan di perangkat ini. Kalau kamu menekan Masuk di sebuah lab, kemajuanmu juga tersimpan untuk dosen."]
+    ["Tersimpan di mana", "Semua tersimpan di perangkat ini. Kalau kamu masuk lewat buku tamu, dosen juga bisa melihatnya."]
   ];
 
   /* ---- Where files are ---------------------------------------------------
@@ -351,6 +352,7 @@ var KantorMap = (function () {
     SCENES.gedung.rooms.forEach(function (r) {
       if (r.id !== "resepsionis") out.rooms[r.id] = unique(of("gedung", function (z) { return z === r.id; }));
     });
+    out.atas = unique(of("lantai2", function () { return true; }));
     return out;
   }
 
@@ -366,6 +368,7 @@ var KantorMap = (function () {
     function put(id, list) { list.forEach(function (m) { if (!taken[m] && !person(m)) { taken[m] = true; out[id].push(m); } }); }
     put("jalan", l.first); put("nanti", l.later); put("gedung", l.reception);
     Object.keys(l.rooms).forEach(function (r) { put("gedung", l.rooms[r]); });
+    put("gedung", l.atas);
     allModels().concat(AVATARS, POOL).filter(person).forEach(function (m) { out["tokoh-" + m.split("/").pop()] = [m]; });
     return out;
   }
@@ -501,7 +504,10 @@ var KantorMap = (function () {
       hall: { id: "koridor", rect: [-17.5, -1, 12.5, 1], floor: 0xCFC7B3,
               things: [ ["bench", -7.5, -0.74, 180, 0, 1.4], ["pottedPlant", -2.5, -0.72, 0, 0, 1.3], ["bench", 2.5, -0.74, 180, 0, 1.4],
                         ["pottedPlant", 7.5, -0.72, 0, 0, 1.3], ["trashcan", 4.4, 0.74, 0, 0, 1.0], ["pottedPlant", -16.9, -0.6, 0, 0, 1.5],
-                        ["lampSquareFloor", 12.0, -0.72, 0, 0, 1.4], ["rugRectangle", -2.5, 0, 0, 0, 1.1] ] },
+                        ["lampSquareFloor", 12.0, -0.72, 0, 0, 1.4], ["rugRectangle", -2.5, 0, 0, 0, 1.1] ],
+              // The lift, on the outer wall over the wing: a frame, two doors and a small light.
+              shapes: [ [-15.62, -14.38, 0, 1.12, -0.97, -0.93, 0x59616E], [-15.52, -15.01, 0, 1.03, -0.94, -0.9, 0xAEB7BD], [-14.99, -14.48, 0, 1.03, -0.94, -0.9, 0xAEB7BD],
+                        [-15.08, -14.92, 1.05, 1.1, -0.94, -0.9, 0xF2C14E] ] },
       rooms: [
         { id: "copywriting-seo", lab: "copywriting-seo/", rect: [-12.5, -6, -7.5, -1], floor: 0xCDB9CE,
           doors: [ { side: "s", at: -10, width: 1, to: "koridor" } ],
@@ -648,7 +654,109 @@ var KantorMap = (function () {
       ],
       outside: [], flats: [], signs: [],
       start: [-2.5, 5.55],
-      exits: [ { id: "pintu", at: [-2.5, 6], stand: [-2.5, 5.55], to: "jalan", label: "Ke jalan", height: 0.3 } ]
+      exits: [ { id: "pintu", at: [-2.5, 6], stand: [-2.5, 5.55], to: "jalan", label: "Ke jalan", height: 0.3 },
+               { id: "lift", at: [-15, -1], stand: [-15, -0.35], to: "lantai2", label: "Ke lantai 2", height: 1.1 } ]
+    },
+    /* Lantai 2, over the lift: the games that came after the building was drawn
+       (23 Dec 2026). Built from the furniture the ground floor already uses, so
+       that a phone downloads nothing more for it.
+
+          −13     −10       −5        0        5       10
+                   ┌────────┬────────┬────────┬────────┐  −6
+           lift    │Agensi  │Studio  │Revisi  │Website │
+         ┌── ══ ───┤Kata    │Lintas  │Wix     │Claude  │
+         │        koridor                              │  −1 to 1
+         └─────────┬────────┬────────┬────────┬────────┤
+                   │Denah   │Ruang   │Misi    │Detektif│
+                   │        │Mesin   │        │Deploy  │
+                   └────────┴────────┴────────┴────────┘   6 */
+    lantai2: {
+      id: "lantai2", name: "Lantai 2", sky: 0xD5DDE2, ground: 0xAEBBC2, look: 3.6,
+      hall: { id: "koridor2", rect: [-13, -1, 10, 1], floor: 0xC9CDC4,
+              things: [ ["bench", -5, -0.74, 180, 0, 1.4], ["pottedPlant", 0, -0.72, 0, 0, 1.3], ["bench", 5, -0.74, 180, 0, 1.4], ["pottedPlant", -12.5, 0.55, 0, 0, 1.4],
+                        ["trashcan", 0.1, 0.74, 0, 0, 1.0], ["rugRectangle", -2.5, 0, 0, 0, 1.1], ["lampSquareFloor", 9.5, 0.72, 0, 0, 1.4] ],
+              shapes: [ [-12.12, -10.88, 0, 1.12, -0.97, -0.93, 0x59616E], [-12.02, -11.51, 0, 1.03, -0.94, -0.9, 0xAEB7BD], [-11.49, -10.98, 0, 1.03, -0.94, -0.9, 0xAEB7BD],
+                        [-11.58, -11.42, 1.05, 1.1, -0.94, -0.9, 0xF2C14E] ] },
+      rooms: [
+        // Agensi Kata, where clients are pitched to: a long table, a wall with the brief and the ranking.
+        { id: "agensi-kata", lab: "agensi-kata/", rect: [-10, -6, -5, -1], floor: 0xD3C0D4,
+          doors: [ { side: "s", at: -7.5, width: 1, to: "koridor2" } ],
+          signs: [ ["kertas", -1.3, 0.88, -2.44, 1.3, 0.8, 0, { title: "BRIEF KLIEN", kind: "tempel" }], ["grafik", 0.5, 0.85, -2.44, 1.4, 0.8, 0, { title: "PERINGKAT", bars: [0.95, 0.7, 0.55, 0.4], colour: "#7B2D7A" }] ],
+          things: [ ["rugRectangle", 0, 0.1, 0, 0, 1.2], ["tableCross", 0, 0.1, 0, 0, "w1.4"], ["laptop", -0.3, 0.05, 20, 0.58, "w0.3"], ["laptop", 0.35, 0.15, 200, 0.58, "w0.3"],
+                    ["chairCushion", -0.35, -0.7, 0, 0, "h0.62"], ["chairCushion", 0.35, -0.7, 0, 0, "h0.62"], ["chairCushion", -1.05, 0.1, 90, 0, "h0.62"], ["chairCushion", 1.05, 0.1, -90, 0, "h0.62"],
+                    ["bookcaseOpen", 2.2, -1.2, -90, 0, 1.4], ["bookcaseOpen", -2.2, 1.0, 90, 0, 1.4], ["pottedPlant", 2.15, 2.0, 0, 0, 1.4] ],
+          colleague: [-1.05, 0.1, 90, "sit", 0.1],
+          stations: [ { id: "meja-klien", lab: true, at: [0, 0.1], stand: [0, 0.9], label: "Meja klien", height: 0.75 } ] },
+        // Studio Lintas: one story on three screens.
+        { id: "lintas-platform", lab: "lintas-platform/", rect: [-5, -6, 0, -1], floor: 0xC6BEDB,
+          doors: [ { side: "s", at: -2.5, width: 1, to: "koridor2" } ],
+          signs: [ ["layar", -1.5, 0.82, -2.44, 1.25, 0.72, 0, { title: "ARTIKEL", colour: "#1B6B4A" }], ["layar", 0, 0.82, -2.44, 1.25, 0.72, 0, { title: "THREADS", colour: "#17202B" }],
+                   ["layar", 1.5, 0.82, -2.44, 1.25, 0.72, 0, { title: "AFILIASI", colour: "#B4700E" }] ],
+          things: [ ["rugRound", 0, 0.3, 0, 0, 2.0], ["tableRound", 0, 0.3, 0, 0, "w0.9"], ["laptop", -0.1, 0.25, 30, 0.42, "w0.3"], ["food/cup-coffee", 0.25, 0.4, 0, 0.42, "h0.11"],
+                    ["chairCushion", 0, -0.55, 0, 0, "h0.56"], ["chairCushion", -0.85, 0.3, 90, 0, "h0.56"], ["chairCushion", 0.85, 0.3, -90, 0, "h0.56"],
+                    ["bookcaseOpenLow", -2.2, -0.9, 90, 0, 1.4], ["pottedPlant", 2.15, 2.0, 0, 0, 1.4], ["lampSquareFloor", 2.2, -1.4, 0, 0, 1.4] ],
+          colleague: [0.85, 0.3, -90, "sit", 0.1],
+          stations: [ { id: "meja-tim", lab: true, at: [0, 0.3], stand: [0, 1.15], label: "Meja tim", height: 0.65 } ] },
+        // Revisi Mockup ke Wix: the first sketch and the better one side by side.
+        { id: "revisi-wix", lab: "revisi-wix/", rect: [0, -6, 5, -1], floor: 0xB7D0CB,
+          doors: [ { side: "s", at: 2.5, width: 1, to: "koridor2" } ],
+          signs: [ ["kertas", -1.2, 0.88, -2.44, 1.1, 0.8, 0, { title: "MOCKUP 1", kind: "wireframe" }], ["kertas", 0.2, 0.88, -2.44, 1.1, 0.8, 0, { title: "MOCKUP 2", kind: "wireframe2" }],
+                   ["kertas", 1.6, 0.88, -2.44, 1.1, 0.8, 0, { title: "6 PRINSIP", kind: "tempel" }] ],
+          things: [ ["rugSquare", -0.25, -1.3, 0, 0, 1.5], ["desk", -1.3, 0.3, 0, 0, 1.25], ["computerScreen", -1.3, 0.22, 0, TOP, 1.2], ["computerKeyboard", -1.3, 0.45, 0, TOP, "w0.35"],
+                    ["chairDesk", -1.3, 0.95, 180, 0, 1.1], ["desk", 1.2, 0.3, 0, 0, 1.25], ["computerScreen", 1.2, 0.22, 0, TOP, 1.2], ["computerKeyboard", 1.2, 0.45, 0, TOP, "w0.35"],
+                    ["chairDesk", 1.2, 0.95, 180, 0, 1.1], ["pottedPlant", -2.15, -2.05, 0, 0, 1.4], ["bookcaseOpenLow", 2.2, -1.2, -90, 0, 1.4] ],
+          colleague: [1.2, 0.95, 180, "sit", 0.1],
+          stations: [ { id: "papan-mockup", lab: true, at: [0.2, -2.38], stand: [0.2, -1.7], label: "Papan mockup", height: 1.3, tap: [2.6, 0.5] } ] },
+        // Website bareng Claude: rows of desks and the prompt on the wall.
+        { id: "website-claude", lab: "website-claude/", rect: [5, -6, 10, -1], floor: 0xD9C6B4,
+          doors: [ { side: "s", at: 7.5, width: 1, to: "koridor2" } ],
+          signs: [ ["layar", -0.9, 0.85, -2.44, 1.5, 0.78, 0, { title: "PROMPT", colour: "#8C3A2B" }], ["layar", 0.95, 0.85, -2.44, 1.5, 0.78, 0, { title: "HASIL", colour: "#0F6070" }] ],
+          things: [ ["rugSquare", 0.9, 0.3, 0, 0, 1.4], ["desk", -1.5, -1.35, 0, 0, 1.25], ["desk", -0.58, -1.35, 0, 0, 1.25], ["laptop", -1.5, -1.3, 0, TOP, "w0.3"], ["laptop", -0.58, -1.3, 0, TOP, "w0.3"],
+                    ["chairDesk", -1.5, -0.7, 180, 0, 1.1], ["chairDesk", -0.58, -0.7, 180, 0, 1.1], ["desk", -1.5, 0.55, 0, 0, 1.25], ["desk", -0.58, 0.55, 0, 0, 1.25],
+                    ["laptop", -1.5, 0.6, 0, TOP, "w0.3"], ["laptop", -0.58, 0.6, 0, TOP, "w0.3"], ["chairDesk", -1.5, 1.2, 180, 0, 1.1], ["loungeChair", 1.9, -0.6, -90, 0, 1.1], ["pottedPlant", 2.15, 2.0, 0, 0, 1.4] ],
+          colleague: [-1.5, -0.7, 180, "sit", 0.1],
+          stations: [ { id: "meja-prompt", lab: true, at: [-0.58, 0.55], stand: [-0.58, 1.25], label: "Meja prompt", height: 0.85 } ] },
+        // Lab Denah Berskala: a drawing table, and the plan on a board.
+        { id: "denah-berskala", lab: "denah-berskala/", rect: [-10, 1, -5, 6], floor: 0xDDD2B0,
+          doors: [ { side: "n", at: -9, width: 1, to: "koridor2" } ],
+          things: [ ["rugRounded", 0.2, 0.4, 0, 0, 1.4], ["tableCross", 0.2, 0.4, 0, 0, "w1.4"], ["books", 0.55, 0.5, -15, 0.58, 1.6], ["laptop", -0.1, 0.35, 20, 0.58, "w0.3"],
+                    ["chairCushion", 0.2, -0.4, 0, 0, "h0.62"], ["chairCushion", 1.25, 0.4, -90, 0, "h0.62"], ["bookcaseClosedWide", 2.25, -0.9, -90, 0, 1.2],
+                    ["cardboardBoxClosed", 2.1, 1.9, 10, 0, 1.3], ["pottedPlant", -2.15, 2.15, 0, 0, 1.4] ],
+          boards: [ { picture: "kertas", opts: { title: "DENAH 1 : 50", kind: "peta" }, x: 0.9, z: -2.32, w: 1.7, h: 0.95, base: 0.42 } ],
+          colleague: [1.25, 0.4, -90, "sit", 0.1],
+          stations: [ { id: "meja-gambar", lab: true, at: [0.2, 0.4], stand: [0.2, 1.2], label: "Meja gambar", height: 0.75 } ] },
+        // Ruang Mesin: two copiers (made of boxes) and the costs on a board.
+        { id: "mesin-kantor", lab: "mesin-kantor/", rect: [-5, 1, 0, 6], floor: 0xD4C9BD,
+          doors: [ { side: "n", at: -4, width: 1, to: "koridor2" } ],
+          things: [ ["rugRectangle", 0.5, 0.95, 0, 0, 1.1], ["desk", -1.9, 0.9, 90, 0, 1.25], ["laptop", -1.9, 0.75, 90, TOP, "w0.3"], ["chairDesk", -1.3, 0.9, -90, 0, 1.1],
+                    ["cardboardBoxClosed", 2.1, 1.5, 15, 0, 1.3], ["cardboardBoxClosed", 2.1, 1.95, -10, 0, 1.0], ["trashcan", 2.2, 0.6, 0, 0, 1.0], ["pottedPlant", -2.15, 2.15, 0, 0, 1.4] ],
+          boards: [ { picture: "grafik", opts: { title: "BIAYA PER LEMBAR", bars: [0.9, 0.65, 0.5, 0.75], colour: "#8C5709" }, x: 1.2, z: -2.32, w: 1.5, h: 0.85, base: 0.5 } ],
+          shapes: [ [0.0, 0.7, 0, 0.6, -0.45, 0.1, 0xE4E6DE], [-0.02, 0.72, 0.6, 0.66, -0.47, 0.12, 0x59616E], [-0.12, 0.02, 0.33, 0.36, -0.35, 0.0, 0xFBFBF7],
+                    [1.1, 1.8, 0, 0.8, -0.45, 0.1, 0xCED6DA], [1.08, 1.82, 0.8, 0.86, -0.47, 0.12, 0x2B3440] ],
+          colleague: [-1.3, 0.9, -90, "sit", 0.1],
+          stations: [ { id: "mesin-fotokopi", lab: true, at: [0.35, -0.18], stand: [0.35, 0.6], label: "Mesin fotokopi", height: 0.7 } ] },
+        // Misi Terindeks: the way to Google, and a desk for the student's own file.
+        { id: "misi-terindeks", lab: "misi-terindeks/", rect: [0, 1, 5, 6], floor: 0xB9CBD6,
+          doors: [ { side: "n", at: 1, width: 1, to: "koridor2" } ],
+          things: [ ["rugSquare", 0.3, 0.9, 0, 0, 1.4], ["desk", -0.15, 0.3, 0, 0, 1.25], ["desk", 0.77, 0.3, 0, 0, 1.25], ["computerScreen", -0.15, 0.22, 0, TOP, 1.2], ["computerScreen", 0.77, 0.22, 0, TOP, 1.2],
+                    ["computerKeyboard", -0.15, 0.45, 0, TOP, "w0.35"], ["computerKeyboard", 0.77, 0.45, 0, TOP, "w0.35"], ["chairDesk", 0.77, 0.95, 180, 0, 1.1],
+                    ["bookcaseOpen", 2.2, 0.6, -90, 0, 1.4], ["pottedPlant", 2.15, 2.15, 0, 0, 1.4], ["lampRoundFloor", -2.2, 1.9, 0, 0, 1.2] ],
+          boards: [ { picture: "layar", opts: { title: "site:", colour: "#0F6070" }, x: 0.6, z: -2.32, w: 1.2, h: 0.8, base: 0.5 },
+                    { picture: "grafik", opts: { title: "TERINDEKS", bars: [0.15, 0.35, 0.6, 0.9], colour: "#1B6B4A" }, x: 1.85, z: -2.32, w: 1.0, h: 0.8, base: 0.5 } ],
+          colleague: [0.77, 0.95, 180, "sit", 0.1],
+          stations: [ { id: "meja-indeks", lab: true, at: [-0.15, 0.3], stand: [-0.15, 1.0], label: "Meja indeks", height: 0.85 } ] },
+        // Detektif Deploy: the case board, and an armchair to think in.
+        { id: "detektif-deploy", lab: "detektif-deploy/", rect: [5, 1, 10, 6], floor: 0xBFC3CF,
+          doors: [ { side: "n", at: 6, width: 1, to: "koridor2" } ],
+          things: [ ["rugRound", 0.4, 0.9, 0, 0, 1.8], ["tableCoffee", 0.4, 0.9, 0], ["laptop", 0.3, 0.85, 200, 0.23, "w0.3"], ["loungeChair", 1.75, 0.9, -90, 0, 1.1], ["chairCushion", 0.4, 1.75, 180, 0, "h0.56"],
+                    ["bookcaseClosedWide", -2.25, 0.8, 90, 0, 1.2], ["lampRoundFloor", 2.2, -0.3, 0, 0, 1.2], ["pottedPlant", 2.15, 2.15, 0, 0, 1.4], ["cardboardBoxClosed", -2.05, 2.1, 10, 0, 1.2] ],
+          boards: [ { picture: "kertas", opts: { title: "PAPAN KASUS", kind: "tempel" }, x: 0.9, z: -2.32, w: 1.9, h: 0.95, base: 0.42 } ],
+          colleague: [1.75, 0.9, -90, "sit", 0.1],
+          stations: [ { id: "papan-kasus", lab: true, at: [0.9, -2.32], stand: [0.9, -1.5], label: "Papan kasus", height: 1.4, tap: [2.0, 0.4] } ] }
+      ],
+      outside: [], flats: [], signs: [],
+      start: [-11.5, -0.35],
+      exits: [ { id: "lift", at: [-11.5, -1], stand: [-11.5, -0.35], to: "gedung", label: "Ke lantai 1", height: 1.1 } ]
     }
   };
 
@@ -806,6 +914,7 @@ var KantorMap = (function () {
   }
   // A scene's rooms, each with where its own coordinates start.
   function withOrigin(sceneId, each) {
+    each(SCENES[sceneId].hall, [0, 0]);
     SCENES[sceneId].rooms.forEach(function (r) { each(r, middle(r.rect)); });
   }
   // The standing boards of a scene: { room, picture, x, z, w, h, base }

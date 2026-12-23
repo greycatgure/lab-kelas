@@ -1180,8 +1180,6 @@ of this section: change a word on screen and the table must change with it.
 | The student's class | kelas | rombel, kelompok |
 | Touching the floor to walk | ketuk | klik, sentuh, tap |
 
-"Tekan" is used once, for the phone's own Back button, which is pressed and
-not touched on the picture.
 
 ### 14.2 Every text the office shows
 
@@ -1207,7 +1205,9 @@ take turns on one button.
 | Berjalan | Heading | Cara bermain |
 | Ketuk lantai untuk berjalan. Ketuk benda bertanda biru untuk membukanya. | Under Berjalan | Cara bermain |
 | Lab | Heading | Cara bermain |
-| Tiap ruangan punya satu lab. Masuk ke ruangan itu, lalu pilih Buka lab. | Under Lab | Cara bermain |
+| Masuk ke sebuah ruangan, lalu pilih Buka lab. Lift di ujung koridor menuju lantai 2. | Under Lab | Cara bermain |
+| Cerita | Heading; the button that opens the Buku cerita | Cara bermain, button over the picture |
+| Tombol Cerita menunjukkan siapa yang menunggumu. Semua lab tetap bisa dibuka kapan saja. | Under Cerita | Cara bermain |
 | Nilai | Heading | Cara bermain |
 | Kantor tidak memberi nilai. Nilai datang dari tiap lab, dan aturannya ada di tombol Cara bermain di lab itu. | Under Nilai | Cara bermain |
 | Kemajuan | Heading | Cara bermain |
@@ -1215,7 +1215,7 @@ take turns on one button.
 | Tugas | Heading | Cara bermain |
 | Papan tugas menampilkan tugas minggu ini dari dosen. Tanda yang kamu beri hanya catatan untukmu, bukan nilai. | Under Tugas | Cara bermain |
 | Tersimpan di mana | Heading | Cara bermain |
-| Semua tersimpan di perangkat ini. Kalau kamu menekan Masuk di sebuah lab, kemajuanmu juga tersimpan untuk dosen. | Under Tersimpan di mana | Cara bermain |
+| Semua tersimpan di perangkat ini. Kalau kamu masuk lewat buku tamu, dosen juga bisa melihatnya. | Under Tersimpan di mana | Cara bermain |
 | Tutup | Read out for the ✕ of a pop-up | Every pop-up |
 | Masuk | Over the front door | Street |
 | Ke jalan | Over the same door, from inside | Reception |
@@ -1223,7 +1223,7 @@ take turns on one button.
 | Resepsionis | The room's name; small line over its pop-ups | Reception |
 | Buku tamu | The book on the counter, and its pop-up | Reception |
 | Tulis namamu, supaya papan di resepsionis menampilkan tugas dan kemajuan untuk mata kuliahmu. Isinya hanya disimpan di perangkat ini. | What the guest book is for | Buku tamu |
-| Nama | Field | Buku tamu |
+| Nama lengkap | Field | Buku tamu |
 | NPM | Field | Buku tamu |
 | Mata kuliah | Field | Buku tamu |
 | Semua mata kuliah | The choice for "no class"; under the student's name when no class is chosen | Buku tamu, top bar |
@@ -1251,7 +1251,7 @@ take turns on one button.
 | Buka lab | Opens the lab of the room | Lab card |
 | Segera | A lab the menu marks as not open yet | Lab card |
 | Kemajuanmu di perangkat ini: (kemajuan) | The student's progress in this lab, in the words below | Lab card |
-| Dibuka di halaman sendiri. Untuk kembali ke kantor, tekan tombol Kembali di HP. | Only on the card of Agensi Pemasaran | Lab card |
+| Dibuka di halaman sendiri. Tombol Kantor di atas membawamu kembali ke sini. | Only on the card of Agensi Pemasaran | Lab card |
 | Sebelum kamu buka lab: (kemajuan). | Back from a lab that saved something new: the line from before | Lab card |
 | Belum ada yang berubah. Satu misi dihitung setelah jawabanmu diperiksa. | Back from a lab with nothing new: Lab Tiga Engine, Ruang Rancang, Ruang Usaha | Lab card |
 | Belum ada yang berubah. Satu tugas dihitung setelah jawabanmu diperiksa. | The same: Meja Sekretaris | Lab card |
@@ -1309,6 +1309,58 @@ take turns on one button.
 | KALENDER | Board | Meja Sekretaris |
 | PETA DINAS | Board | Meja Sekretaris |
 | BUSINESS MODEL CANVAS | Board | Ruang Usaha |
+| Kelas | Field, only the first time | Buku tamu |
+| PIN 6 angka | Field, when the database answers | Buku tamu |
+| Daftar | Signs the book for the first time | Buku tamu |
+| Sudah punya PIN? Masuk / Baru pertama kali? Daftar | Switches between the two forms | Buku tamu |
+| Masuk sekali, dan kemajuanmu di semua lab tersimpan untuk dosen. Tanpa masuk, dosen tidak bisa melihatnya. | What the guest book is for, when the database answers | Buku tamu |
+| Kamu masuk sebagai (nama). Kemajuanmu tersimpan untuk dosen. | Already signed in | Buku tamu |
+| Keluar | Signs out on this device | Buku tamu |
+| Kemajuanmu di semua lab sekarang tersimpan untuk dosen, dan bisa dilanjutkan di perangkat lain. | After signing in | Buku tamu |
+| Perangkat ini dipakai (nama) | Somebody else's games are still on the device | Buku tamu |
+| Kemajuan (nama) masih ada di perangkat ini. Kosongkan dulu supaya tidak tercatat atas namamu. Yang sudah tersimpan di akunnya tidak ikut terhapus. | The same | Buku tamu |
+| Kosongkan dan masuk | The same | Buku tamu |
+| Tidak tersambung. Periksa internetmu, lalu coba lagi. | The database could not be reached | Buku tamu |
+| Lanjut | The next line of a scene, or on after signing in | Cerita, Buku tamu |
+| Lewati | Skips the rest of a scene | Cerita |
+| Masuk ke buku cerita: (barang). | The last line of a job that is done | Cerita |
+| Bab selesai: (bab). | The last line of a bab | Cerita |
+| Tamat. | The last line of the story | Cerita |
+| (nama) menunggumu | Who asks for the next job | Strip below the picture, Buku cerita |
+| Buku cerita | Every job of the story | Pop-up |
+| Kios Bu Wati | Small line over Buku cerita | Pop-up |
+| (n) dari (jumlah) pekerjaan selesai. Semua lab boleh dibuka kapan saja. | How far the story is | Buku cerita |
+| Semua pekerjaan selesai. Kios Bu Wati tetap di tempatnya. | The story has ended | Buku cerita |
+| Dilewati dulu / Lewati dulu | A job that was put off, and the button for it | Buku cerita |
+| · dimainkan bersama kelas | A job that needs the lecturer's class | Buku cerita |
+| Pekerjaan berikutnya | Walks to the next job | Buku cerita |
+| Kemajuanmu di semua perangkat, untuk (kelas). | Signed in | Papan kemajuan |
+| · di perangkat lain | After a lab's line that comes from another device | Papan kemajuan |
+| Kemajuanmu di perangkat lain: (kemajuan) | The student is further on another device | Lab card |
+| Ke lantai 2 / Ke lantai 1 | The lift | Koridor, lantai 2 |
+| Meja klien | The thing to tap | Agensi Kata |
+| Meja tim | The thing to tap | Studio Lintas |
+| Papan mockup | The thing to tap | Revisi Mockup ke Wix |
+| Meja prompt | The thing to tap | Website bareng Claude |
+| Meja gambar | The thing to tap | Lab Denah Berskala |
+| Mesin fotokopi | The thing to tap | Ruang Mesin |
+| Meja indeks | The thing to tap | Misi Terindeks |
+| Papan kasus | The thing to tap | Detektif Deploy |
+| BRIEF KLIEN | Sheet on the wall | Agensi Kata |
+| PERINGKAT | Chart on the wall | Agensi Kata |
+| ARTIKEL | Screen on the wall | Studio Lintas |
+| THREADS | Screen on the wall | Studio Lintas |
+| AFILIASI | Screen on the wall | Studio Lintas |
+| MOCKUP 1 | Sheet on the wall | Revisi Mockup ke Wix |
+| MOCKUP 2 | Sheet on the wall | Revisi Mockup ke Wix |
+| 6 PRINSIP | Sheet on the wall | Revisi Mockup ke Wix |
+| PROMPT | Screen on the wall | Website bareng Claude |
+| HASIL | Screen on the wall | Website bareng Claude |
+| DENAH 1 : 50 | Board | Lab Denah Berskala |
+| BIAYA PER LEMBAR | Board | Ruang Mesin |
+| site: | Board | Misi Terindeks |
+| TERINDEKS | Board | Misi Terindeks |
+| PAPAN KASUS | Board | Detektif Deploy |
 
 ### 14.3 Names taken from elsewhere
 
@@ -1327,6 +1379,14 @@ menu gives in `DAFTAR LAB`:
 | `kas-kecil/` | Laci Kas Kecil |
 | `kewirausahaan/` | Ruang Usaha |
 | `hitung-kios/` | Hitung Kios |
+| `agensi-kata/` | Agensi Kata |
+| `lintas-platform/` | Studio Lintas |
+| `revisi-wix/` | Revisi Mockup ke Wix |
+| `website-claude/` | Website bareng Claude |
+| `misi-terindeks/` | Misi Terindeks |
+| `detektif-deploy/` | Detektif Deploy |
+| `denah-berskala/` | Lab Denah Berskala |
+| `mesin-kantor/` | Ruang Mesin |
 
 The card's other lines (the course, the class, the description and the small
 line) are the menu's too. The wing is not in the menu, so its name and card
@@ -1344,3 +1404,37 @@ class in the top bar are what the student wrote in the guest book.
 
 Left as it is, on purpose: the nine labs say "ketuk", "tekan" and "klik" for
 the same touch, each in its own way. Stage 1 does not change a lab.
+
+---
+
+## 15. Story, sign-in and lantai 2 (added 23 Dec 2026, asked for by the lecturer)
+
+This section goes over earlier ones where they differ (no accounts, nine labs,
+two scenes).
+
+**The story** (`cerita.js`). The student is a new magang. Bu Wati's kiosk in front
+of the office may lose its place; every part of the office has one way to help.
+Five bab, one for each mata kuliah; eighteen jobs, one for each game. The bab of
+the student's own mata kuliah comes first.
+
+- Nothing is locked. The lecturer decides what is played, not the story.
+- A job is done after a few steps of its game (`cukup`), not the whole game, so
+  that a game of a whole semester does not stop the story. The numbers come from
+  the game's own save.
+- A job can be put off (Lewati dulu), because Agensi Pemasaran needs a class.
+- Finished bab show on the street: something new stands at the kiosk.
+- A student who has played before does not get a scene for everything at once.
+
+**Sign-in.** The guest book is the sign-in of Progres Lab (`progres/`): NPM and a
+PIN of six digits. It is asked for once a visit and may be refused. Without the
+database (offline, or the copy on GitHub) the book works as it did before.
+Loaded with `data-lab="kantor"`, `progres.js` shows no strip of its own and keeps
+the office's save (story and ticked tasks) as the entry `kantor`.
+
+**Boards.** Signed in, Papan kemajuan shows the furthest progress of any device.
+
+**Lantai 2.** A third scene over a lift at the west end of the corridor, with the
+eight games that came later. It uses only models the ground floor has.
+
+**The way back.** Every game opened as its own page has a link to its room,
+`../#kantor=folder`. Agensi Pemasaran has it in its own top bar.

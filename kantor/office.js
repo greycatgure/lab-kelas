@@ -21,9 +21,9 @@
 var KantorOffice = (function () {
   "use strict";
 
-  var M = window.KantorMap;
+  var M = window.KantorMap, C = window.KantorCerita;
   var opts = null, root = null, view = null, msg = null;
-  var whole = false, viewBtn = null, soundBtn = null, retryBtn = null, cover = null, whoName = null, whoLine = null;
+  var whole = false, viewBtn = null, soundBtn = null, retryBtn = null, cover = null, whoName = null, whoLine = null, signBtn = null;
 
   /* ---- The page around the picture --------------------------------------- */
 
@@ -53,6 +53,17 @@ var KantorOffice = (function () {
     ".kt-sheet .kt-x{position:absolute; right:4px; top:4px; min-width:44px; min-height:44px; padding:0; border:0; background:none; font:inherit; font-size:1.5rem; line-height:1; color:#17202B; cursor:pointer}" +
     ".kt-go{display:block; width:100%; min-height:48px; margin-top:4px; padding:8px 14px; font:inherit; font-weight:700; font-size:1.05rem; background:#17202B; color:#fff; border:0; border-radius:6px; cursor:pointer}" +
     ".kt-sheet.kt-up{top:8px; bottom:auto}" +
+    ".kt-sheet.kt-up .kt-body{max-height:56vh}" +
+    ".kt-face{float:left; width:44px; height:44px; margin:0 10px 4px 0; border-radius:50%; color:#fff; font-weight:700; font-size:1.3rem; line-height:44px; text-align:center}" +
+    ".kt-sheet h3.kt-bab{margin:14px 0 0; font-size:1.05rem}" +
+    ".kt-body>h3.kt-bab:first-child{margin-top:0}" +
+    ".kt-link{display:block; min-height:44px; margin:-4px 0 6px; padding:0; border:0; background:none; font:inherit; font-size:.95rem; font-weight:700; color:#2547C8; text-decoration:underline; cursor:pointer}" +
+    ".kt-sheet p.kt-quote{padding:8px 12px; background:#F4EFE0; border-left:3px solid #F2C14E; border-radius:3px; color:#17202B}" +
+    ".kt-quest{position:absolute; left:8px; right:8px; bottom:8px; z-index:2; max-width:460px; margin:0 auto; display:flex; align-items:center; gap:10px; padding:6px 6px 6px 14px; background:rgba(23,32,43,.94); color:#fff; border-radius:10px}" +
+    ".kt-quest>div{flex:1; min-width:0}" +
+    ".kt-quest b,.kt-quest span{display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}" +
+    ".kt-quest span{font-size:.88rem; color:#C9D0C6}" +
+    ".kt-quest .kt-btn{background:#F2C14E; border:0; font-weight:700}" +
     ".kt-body{max-height:44vh; overflow:auto; -webkit-overflow-scrolling:touch; margin:0 -4px 10px; padding:0 4px}" +
     ".kt-f{display:block; margin:0 0 10px; font-size:.88rem; color:#4A5563}" +
     ".kt-f input,.kt-f select{display:block; width:100%; min-height:44px; margin-top:3px; padding:8px 10px; font:inherit; font-size:16px; color:#17202B; background:#fff; border:1px solid #8E9685; border-radius:5px}" +
@@ -116,6 +127,9 @@ var KantorOffice = (function () {
     who.appendChild(whoLine);
     showWho();
     top.appendChild(who);
+    signBtn = button("Masuk", function () { if (!talking) guestBook(); });
+    signBtn.style.display = "none";
+    top.appendChild(signBtn);
     top.appendChild(button("Menu biasa", function () { close("menu"); }));
     view = el("div", "kt-view");
     msg = el("p", "kt-msg");
@@ -134,12 +148,22 @@ var KantorOffice = (function () {
     showSound();
     side.appendChild(viewBtn);
     side.appendChild(soundBtn);
+    side.appendChild(button("Cerita", function () { if (!talking) storyBook(); }));
     side.appendChild(button("Cara bermain", howTo));
     // Shown only when the furniture of the room the avatar is in, or of the walkway, could not be fetched.
     retryBtn = button("Perabot belum termuat \u00b7 Coba lagi", retry);
     retryBtn.style.display = "none";
     side.appendChild(retryBtn);
     view.appendChild(side);
+    // Below the picture: who is waiting for the student, and the way there.
+    quest = el("div", "kt-quest");
+    quest.style.display = "none";
+    var line = el("div");
+    line.appendChild(el("b"));
+    line.appendChild(el("span"));
+    quest.appendChild(line);
+    quest.appendChild(button("Ke sana", function () { var k = storyNow().kini; if (k) goThere(k.kerja.lab); }));
+    view.appendChild(quest);
     cover = el("div", "kt-cover");
     view.appendChild(cover);
     root.appendChild(top);
@@ -164,17 +188,19 @@ var KantorOffice = (function () {
     if (sheet) { view.removeChild(sheet); sheet = null; }
     sheetFor = c ? c.room || null : null;
     sheetUp = !!(c && c.top);
-    if (!c || !view) return;
+    if (!c || !view) { showQuest(); return; }
     sheet = el("div", "kt-sheet" + (c.top ? " kt-up" : ""));
     sheet.setAttribute("role", "region");
     sheet.setAttribute("aria-label", c.title);
     var x = el("button", "kt-x", "\u00d7");
     x.type = "button";
     x.setAttribute("aria-label", "Tutup");
-    x.onclick = function () { popup(null); };
+    x.onclick = c.shut || function () { popup(null); };
     sheet.appendChild(x);
+    if (c.face) { var f = el("div", "kt-face", c.face.nama.replace(/^(Bu|Pak) /, "").charAt(0)); f.style.background = c.face.warna; f.setAttribute("aria-hidden", "true"); sheet.appendChild(f); }
     if (c.kicker) sheet.appendChild(el("p", "kt-kick", c.kicker));
     sheet.appendChild(el("h2", "", c.title));
+    if (c.quote) sheet.appendChild(el("p", "kt-quote", c.quote));
     if (c.text) sheet.appendChild(el("p", "", c.text));
     if (c.small) sheet.appendChild(el("p", "kt-small", c.small));
     if (c.note) sheet.appendChild(el("p", "kt-small", c.note));
@@ -191,6 +217,7 @@ var KantorOffice = (function () {
     });
     if (buttons.firstChild) sheet.appendChild(buttons);
     view.appendChild(sheet);
+    showQuest();
   }
 
   /* ---- The guest book, and what the device remembers -------------------------
@@ -212,11 +239,16 @@ var KantorOffice = (function () {
     var g = guest();
     whoName.textContent = g ? g.nama : "Kantor Lab Bisnis";
     whoLine.textContent = g ? g.kelas || "Semua mata kuliah" : "Tamu";
+    if (signBtn) signBtn.style.display = online && !account() ? "" : "none";
   }
   // How far the student is in a lab, read from what that lab keeps on the device.
   function progressOf(lab) {
     var p = M.PROGRESS[lab];
-    return p ? M.progress(lab, stored(p.key)) : null;
+    if (p) return M.progress(lab, stored(p.key));
+    // The newer games are read by Progres Lab, which knows every game's save.
+    var r = P && P.baca ? P.baca(lab.replace(/\/$/, "")) : null;
+    if (!P) return null;
+    return r ? { state: r.status, done: r.selesai, total: r.total, line: r.ringkas, nama: "", npm: "" } : { state: "belum", done: 0, total: 0, line: "Belum mulai", nama: "", npm: "" };
   }
   // A name the student has already given to one of the labs, to start the guest book with.
   function nameFromLabs() {
@@ -253,13 +285,174 @@ var KantorOffice = (function () {
     l.appendChild(input);
     return l;
   }
+  /* ---- Who is signed in (KANTOR.md, section 6.1) ------------------------------
+     The guest book is the sign-in for every game: NPM and a PIN, kept by Progres
+     Lab (progres/progres.js) in the database. Without the database (no internet,
+     or the copy on GitHub) the book is what it was before: a name on this device.
+     progres.js does all the sending; this file only asks it things. */
+  var P = null, online = false, asking = null, remote = {}, story = C.buka(""), storyReady = false;
+
+  function account() { return P && online ? P.akun() : null; }
+  function connect() {
+    if (asking) return asking;
+    asking = (window.Progres ? Promise.resolve() : ownScript("progres/progres.js", { "data-lab": "kantor", "data-kunci": C.KUNCI, "data-ikut": M.TICKS })).then(function () {
+      P = window.Progres || null;
+      return P && P.siap ? P.siap() : false;
+    }).then(function (ok) { online = !!ok; return online; }, function () { asking = null; return false; });
+    return asking;
+  }
+  function saveGuest(v) { try { localStorage.setItem(M.GUEST.key, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  /* The name on the top bar is that of the account. Somebody may have signed in or
+     out inside a game: the office looks again whenever it comes back to the front. */
+  function sync() {
+    var a = account(), g = guest();
+    if (a && (!g || g.nama !== a.nama || g.npm !== a.npm)) saveGuest({ v: 1, nama: a.nama, npm: a.npm, kelas: g ? g.kelas : "", avatar: g ? g.avatar : avatarName });
+    if (whoName) showWho();
+  }
+  // What the database knows: the progress of every game, and the office's own save of another device.
+  function pull() {
+    if (!account()) return Promise.resolve();
+    return Promise.all([
+      P.lihat().then(function (r) { remote = r || {}; }, function () { /* the board shows this device only */ }),
+      P.ambil().then(function (k) {
+        if (!k) return;
+        story = C.gabung(story, C.buka(k[C.KUNCI]));
+        var d = ticks(), more = {};
+        try { more = JSON.parse(k[M.TICKS]) || {}; } catch (e) { more = {}; }
+        Object.keys(more).forEach(function (id) { if (more[id]) d[id] = true; });
+        try { localStorage.setItem(M.TICKS, JSON.stringify(d)); } catch (e) { /* private mode */ }
+      })
+    ]).then(keepStory);
+  }
+  /* How far the student is in a game, on whichever device it is furthest:
+     { state, done, total, line }, with lain: true when that is another device. */
+  function best(lab) {
+    var here = progressOf(lab), far = remote[lab.replace(/\/$/, "")];
+    if (far && far.total && (!here || here.state === "belum" || far.selesai > here.done))
+      return { state: far.status === "selesai" ? "selesai" : "jalan", done: far.selesai, total: far.total, line: far.ringkas, lain: !!far.lain };
+    return here;
+  }
+
+  /* ---- The story (kantor/cerita.js; KANTOR.md, section 15) ---------------------
+     Shown over the picture: scenes in which people of the office speak, a strip
+     that says who is waiting, and the Buku cerita with every job. */
+  var quest = null, talking = false;
+
+  function forStory(lab) { var p = best(lab); return p && p.state !== "belum" && p.state !== "rusak" ? p : null; }
+  function storyNow() { var g = guest(); return C.keadaan(story, forStory, g ? g.kelas : ""); }
+  function today() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  // Kept on the device, and told to the lecturer's database when somebody is signed in.
+  function keepStory() {
+    var g = guest();
+    if (g && !g.kelas && classes().indexOf(story.mk) >= 0) { g.v = 1; g.kelas = story.mk; saveGuest(g); showWho(); }      // chosen on another device
+    else if (g && g.kelas) story.mk = g.kelas;
+    story.hari = today();
+    try { localStorage.setItem(C.KUNCI, JSON.stringify(story)); } catch (e) { /* private mode: the story starts over next time */ }
+    var k = storyNow();
+    if (P && P.lapor) P.lapor({ selesai: k.beres, total: k.total, ringkas: C.ringkas(k, Object.keys(ticks()).length), tuntas: k.tamat });
+    showQuest();
+    growKiosk();
+  }
+  function person(id) { var o = C.ORANG[id]; return { nama: o[0], tugas: o[1], warna: o[2] }; }
+  function goThere(lab) { var r = roomOf(lab); if (r) goTo(r.id); }
+
+  // One scene, line by line. then() runs at its end, also when it is skipped.
+  function talk(s, then) {
+    var k = 0;
+    talking = true;
+    function end() { talking = false; popup(null); then(); }
+    function line() {
+      var b = s.baris[k], o = person(b[0]), last = k === s.baris.length - 1;
+      popup({ face: o, kicker: o.tugas, title: o.nama, text: b[1],
+              small: last && s.dapat ? "Masuk ke buku cerita: " + s.dapat + "." : last && s.bab ? "Bab selesai: " + s.bab.nama + "." : last && s.id === "tamat" ? "Tamat." : "",
+              shut: end,
+              second: last ? null : { label: "Lewati", run: end },
+              action: { label: last ? "Tutup" : "Lanjut", run: function () { if (last) end(); else { k++; line(); } } } }, k > 0);
+      if (last && (s.dapat || s.bab)) sound("selesai");
+    }
+    line();
+  }
+  // Every scene that is due, one after another; afterwards the strip says what comes next.
+  function playStory() {
+    if (!storyReady || talking || labEl || !root || !renderer) return;
+    var g = guest(), s = C.adegan(story, forStory, g ? g.kelas : "")[0];
+    if (!s) { showQuest(); return; }
+    talk(s, function () { story.lihat[s.id] = 1; keepStory(); playStory(); });
+  }
+  function showQuest() {
+    if (!quest) return;
+    var k = storyNow(), now1 = k.kini, on = storyReady && !!now1 && !sheet && !labEl && !talking && !whole;
+    quest.style.display = on ? "" : "none";
+    if (!on) return;
+    var o = person(now1.kerja.siapa), lab = labAt(now1.kerja.lab);
+    quest.querySelector("b").textContent = o.nama + " menunggumu";
+    quest.querySelector("span").textContent = lab ? plain(lab.nm) : now1.kerja.dapat;
+  }
+  function labAt(path) { return ((opts && opts.labs) || []).filter(function (l) { return l.path === path; })[0] || null; }
+  function storyBook() {
+    var k = storyNow(), body = el("div", "kt-body");
+    k.bab.forEach(function (b) {
+      body.appendChild(el("h3", "kt-bab", b.bab.nama + (b.beres ? " \u2713" : "")));
+      body.appendChild(el("p", "kt-small", b.bab.mk));
+      b.kerja.forEach(function (x) {
+        var now1 = !!k.kini && k.kini.kerja === x.kerja, lab = labAt(x.kerja.lab), r = el("div", "kt-row"), t = el("div", "kt-rt");
+        t.appendChild(el("b", "", (x.beres ? "\u2713 " + x.kerja.dapat : lab ? plain(lab.nm) : x.kerja.dapat)));
+        t.appendChild(el("span", "", x.beres ? (lab ? plain(lab.nm) : "") : x.lewat ? "Dilewati dulu" : person(x.kerja.siapa).nama + (now1 ? " menunggumu" : "") + (x.kerja.kelas ? " \u00b7 dimainkan bersama kelas" : "")));
+        r.appendChild(t);
+        if (now1) r.appendChild(button("Lewati dulu", function () { story.lewat[x.kerja.lab] = 1; keepStory(); storyBook(); }));
+        r.appendChild(button("Ke sana", function () { if (story.lewat[x.kerja.lab]) { delete story.lewat[x.kerja.lab]; keepStory(); } goThere(x.kerja.lab); }));
+        body.appendChild(r);
+      });
+    });
+    popup({ kicker: "Kios Bu Wati", title: "Buku cerita", text: k.tamat ? "Semua pekerjaan selesai. Kios Bu Wati tetap di tempatnya." : k.beres + " dari " + k.total + " pekerjaan selesai. Semua lab boleh dibuka kapan saja.",
+            body: body, action: k.kini ? { label: "Pekerjaan berikutnya", run: function () { goThere(k.kini.kerja.lab); } } : null });
+  }
+  // The kiosk on the street gets something new for every bab that is done.
+  var grown = null;
+  function growKiosk() {
+    var st = built.jalan;
+    if (!st || !renderer || !has(st, "hitung-kios")) return;
+    var done = storyNow().bab.filter(function (b) { return b.beres; }).map(function (b) { return b.bab.mk; }).sort().join("|");
+    if (grown && grown.st === st && grown.done === done) return;
+    if (grown) grown.st.group.remove(grown.group);
+    var still = new THREE.Group(), g = new THREE.Group();
+    (done ? done.split("|") : []).forEach(function (mk) {
+      var k = C.KIOS[mk] || {};
+      (k.things || []).forEach(function (t) { if (lib[t[0]]) still.add(piece(M.placed(t, [0, 0], "hitung-kios"))); });
+      (k.signs || []).forEach(function (s) { var m = picture(s[0], s[4], s[5], s[7]); m.position.set(s[1], s[2], s[3]); g.add(m); });
+    });
+    g.add(joined(still));
+    st.group.add(g);
+    grown = { st: st, done: done, group: g };
+  }
+  /* The start of a visit: who is there, then the story. arrived: the student came
+     back from a game or by an address that names a lab, whose card is showing. */
+  function begin(arrived) {
+    var mine = root;
+    story = C.buka(stored(C.KUNCI));
+    connect().then(function () { sync(); return pull(); }).then(null, function () { /* the office goes on alone */ }).then(function () {
+      if (root !== mine) return;
+      storyReady = true;
+      // The first visit of a student who has played before: what is done goes into the book without a scene for each.
+      if (!story.lihat.prolog) C.adegan(story, forStory, "").forEach(function (s) { if (s.id !== "prolog" && s.id !== "tamat") story.lihat[s.id] = 1; });
+      keepStory();
+      var asked = null;
+      try { asked = sessionStorage.getItem(M.GUEST.later); } catch (e) { asked = "1"; }
+      if (!arrived && !asked && !sheet && !(online ? account() : guest())) guestBook(); else if (arrived && sheet) showQuest(); else playStory();
+      if (arrived && C.adegan(story, forStory, "").some(function (s) { return s.id !== "prolog"; })) { story.lihat.prolog = 1; playStory(); }
+    });
+  }
+
+  /* ---- The guest book, filled in ------------------------------------------------ */
   function guestBook() {
     // Asked once a visit: after this, reception does not bring the book out by itself again.
     try { sessionStorage.setItem(M.GUEST.later, "1"); } catch (e) { /* private mode */ }
-    var g = guest(), found = g || nameFromLabs(), pick = g ? g.avatar : avatarName;
-    var body = el("div", "kt-body"), nama = el("input"), npm = el("input"), kelas = el("select"), av = el("div", "kt-av"), err = el("p", "kt-err");
+    var g = guest(), a = account(), found = g || nameFromLabs(), pick = g ? g.avatar : avatarName, fresh = !stored("progres-lab.v1") || !g;
+    var body = el("div", "kt-body"), nama = el("input"), npm = el("input"), pin = el("input"), kls = el("input"), kelas = el("select"), av = el("div", "kt-av"), err = el("p", "kt-err");
     nama.type = "text"; nama.maxLength = 60; nama.autocomplete = "name"; nama.value = found.nama;
-    npm.type = "text"; npm.maxLength = 20; npm.inputMode = "numeric"; npm.autocomplete = "off"; npm.value = found.npm;
+    npm.type = "text"; npm.maxLength = 20; npm.autocomplete = "username"; npm.value = found.npm;
+    pin.type = "password"; pin.maxLength = 6; pin.inputMode = "numeric"; pin.autocomplete = "current-password";
+    kls.type = "text"; kls.maxLength = 30; kls.autocomplete = "off";
     [""].concat(classes()).forEach(function (k) {
       var o = el("option", "", k || "Semua mata kuliah");
       o.value = k;
@@ -284,27 +477,73 @@ var KantorOffice = (function () {
       av.appendChild(b);
     });
     err.setAttribute("role", "alert");
-    body.appendChild(field("Nama", nama));
-    body.appendChild(field("NPM", npm));
+    var fNama = field("Nama lengkap", nama), fKls = field("Kelas", kls), swap = button("", function () { mode(!fresh); });
+    swap.className = "kt-link";
+    // fresh: the first time (name and class are asked for); otherwise NPM and PIN are enough.
+    function mode(on) {
+      fresh = on;
+      if (online && !a) { fNama.style.display = fKls.style.display = fresh ? "" : "none"; swap.textContent = fresh ? "Sudah punya PIN? Masuk" : "Baru pertama kali? Daftar"; var go = sheet && sheet.querySelector(".kt-go:not(.kt-alt)"); if (go) go.textContent = fresh ? "Daftar" : "Masuk"; }
+      err.textContent = "";
+    }
     body.appendChild(field("Mata kuliah", kelas));
+    if (!a) {
+      body.appendChild(field("NPM", npm));
+      if (online) body.appendChild(field("PIN 6 angka", pin));
+      body.appendChild(fNama);
+      if (online) { body.appendChild(fKls); body.appendChild(swap); }
+    }
     body.appendChild(el("p", "kt-small", "Pilih tokohmu"));
     body.appendChild(av);
     body.appendChild(err);
+
+    function refuse(t) { err.textContent = t; sound("salah"); err.scrollIntoView({ block: "nearest" }); }
+    function signed(entry) {
+      var r = M.signGuest(entry, classes());
+      if (!r.ok) { refuse(r.error); return; }
+      if (!saveGuest(r.value)) { refuse("Browser menolak menyimpan. Pakai tab biasa, jangan Private atau Incognito."); return; }
+      showWho();
+      setAvatar(r.value.avatar);
+      sound("tamu");
+      var mine = root;
+      pull().then(null, function () { /* later */ }).then(function () {
+        if (root !== mine) return;
+        keepStory();
+        popup({ kicker: "Buku tamu", title: "Selamat datang, " + r.value.nama + ".",
+                text: account() ? "Kemajuanmu di semua lab sekarang tersimpan untuk dosen, dan bisa dilanjutkan di perangkat lain." : "Namamu sudah dicatat. Papan tugas dan papan kemajuan ada di sisi kanan resepsionis.",
+                shut: function () { popup(null); playStory(); },
+                action: { label: "Lanjut", run: function () { popup(null); playStory(); } } }, true);
+      });
+    }
+    function entry(who) { return { nama: who.nama, npm: who.npm, kelas: kelas.value, avatar: pick }; }
+    function enterBook() {
+      if (!online || a) { signed(entry(a || { nama: nama.value, npm: npm.value })); return; }
+      var go = sheet.querySelector(".kt-go:not(.kt-alt)"), isi = { npm: npm.value, pin: pin.value.trim(), daftar: fresh };
+      if (fresh) { isi.nama = nama.value; isi.kelas = kls.value; }
+      go.disabled = true;
+      P.masuk(isi).then(function (h) {
+        go.disabled = false;
+        if (!h.campur) { signed(entry(h.akun)); return; }
+        // Somebody else's games are still on this device: they must not be counted for the new student.
+        popup({ kicker: "Buku tamu", title: "Perangkat ini dipakai " + h.campur,
+                text: "Kemajuan " + h.campur + " masih ada di perangkat ini. Kosongkan dulu supaya tidak tercatat atas namamu. Yang sudah tersimpan di akunnya tidak ikut terhapus.",
+                second: { label: "Batal", run: function () { h.batal(); popup(null); } },
+                action: { label: "Kosongkan dan masuk", run: function () { h.lanjut(); remote = {}; story = C.buka(""); signed(entry(h.akun)); } } });
+      }, function (e) {
+        go.disabled = false;
+        if (e.jenis === "daftar") mode(true);
+        refuse(e.dariServer ? e.message : "Tidak tersambung. Periksa internetmu, lalu coba lagi.");
+      });
+    }
     popup({ top: true, kicker: "Resepsionis", title: "Buku tamu",
-            text: "Tulis namamu, supaya papan di resepsionis menampilkan tugas dan kemajuan untuk mata kuliahmu. Isinya hanya disimpan di perangkat ini.",
+            text: a ? "Kamu masuk sebagai " + a.nama + ". Kemajuanmu tersimpan untuk dosen."
+                : online ? "Masuk sekali, dan kemajuanmu di semua lab tersimpan untuk dosen. Tanpa masuk, dosen tidak bisa melihatnya."
+                : "Tulis namamu, supaya papan di resepsionis menampilkan tugas dan kemajuan untuk mata kuliahmu. Isinya hanya disimpan di perangkat ini.",
             body: body,
-            second: { label: g ? "Batal" : "Nanti saja", run: function () { popup(null); } },
-            action: { label: "Simpan", run: function () {
-              var r = M.signGuest({ nama: nama.value, npm: npm.value, kelas: kelas.value, avatar: pick }, classes());
-              if (!r.ok) { err.textContent = r.error; sound("salah"); nama.focus(); return; }
-              try { localStorage.setItem(M.GUEST.key, JSON.stringify(r.value)); }
-              catch (e) { err.textContent = "Browser menolak menyimpan. Pakai tab biasa, jangan Private atau Incognito."; return; }
-              showWho();
-              setAvatar(r.value.avatar);
-              sound("tamu");
-              popup({ kicker: "Resepsionis", title: "Selamat datang, " + r.value.nama + ".",
-                      text: "Namamu sudah dicatat. Papan tugas dan papan kemajuan ada di sisi kanan resepsionis." }, true);
-            } } });
+            shut: function () { popup(null); playStory(); },
+            second: a ? { label: "Keluar", run: function () { P.keluar().then(function () { remote = {}; showWho(); popup(null); }); } }
+                      : { label: g && !online ? "Batal" : "Nanti saja", run: function () { popup(null); playStory(); } },
+            action: { label: online && !a ? "Masuk" : "Simpan", run: enterBook } });
+    mode(fresh);
   }
 
   /* Cara bermain: how the office works, from the button over the picture. */
@@ -329,11 +568,11 @@ var KantorOffice = (function () {
   function progressBoard(all) {
     var g = guest(), kelas = !all && g ? g.kelas : "", body = el("div", "kt-body");
     ((opts && opts.labs) || []).forEach(function (lab) {
-      var p = progressOf(lab.path), room = roomOf(lab.path);
+      var p = best(lab.path), room = roomOf(lab.path);
       if (lab.soon || !p || !room || (kelas && plain(lab.kelas || "") !== kelas)) return;
       var r = el("div", "kt-row"), t = el("div", "kt-rt"), bar = el("div", "kt-bar"), fill = el("i");
       t.appendChild(el("b", "", plain(lab.nm)));
-      t.appendChild(el("span", "", p.line));
+      t.appendChild(el("span", "", p.line + (p.lain ? " \u00b7 di perangkat lain" : "")));
       fill.style.width = Math.round(100 * p.done / (p.total || 1)) + "%";
       fill.style.background = lab.c;
       bar.setAttribute("role", "img");
@@ -345,7 +584,8 @@ var KantorOffice = (function () {
       body.appendChild(r);
     });
     popup({ kicker: "Resepsionis", title: "Papan kemajuan",
-            text: "Kemajuanmu di perangkat ini" + (kelas ? ", untuk " + kelas : "") + ". Di HP atau laptop lain, isinya bisa berbeda.",
+            text: account() ? "Kemajuanmu di semua perangkat" + (kelas ? ", untuk " + kelas : "") + "."
+                            : "Kemajuanmu di perangkat ini" + (kelas ? ", untuk " + kelas : "") + ". Di HP atau laptop lain, isinya bisa berbeda.",
             body: body, second: kelas ? { label: "Lihat semua lab", run: function () { progressBoard(true); } } : null });
   }
   function ticks() {
@@ -362,6 +602,7 @@ var KantorOffice = (function () {
         var d = ticks();
         if (box.checked) { d[t.id] = true; sound("selesai"); } else delete d[t.id];
         try { localStorage.setItem(M.TICKS, JSON.stringify(d)); } catch (e) { /* private mode: the tick is not kept */ }
+        keepStory();
       };
       text.appendChild(el("b", "", plain(t.nama)));
       text.appendChild(el("span", "", t.teks));
@@ -384,7 +625,8 @@ var KantorOffice = (function () {
     popup(null);
     if (whole) setWhole(false);
     if (room.scene !== now.id) {
-      var exit = M.SCENES[now.id].exits.filter(function (e) { return e.to === room.scene; })[0];
+      // Street, ground floor, lantai 2: from one end to the other the way leads through the building.
+      var exits = M.SCENES[now.id].exits, exit = exits.filter(function (e) { return e.to === room.scene; })[0] || exits.filter(function (e) { return e.to === "gedung"; })[0];
       if (!exit) return;
       wanted = roomId;
       prefetch(exit.to);
@@ -403,11 +645,12 @@ var KantorOffice = (function () {
   function setWhole(on) {
     whole = on;
     viewBtn.textContent = whole ? "Ikuti tokoh" : "Lihat seluruh kantor";
+    showQuest();
     if (!now) return;
     now.labels.forEach(function (l) {
       if (!l.room) return;
-      var room = M.room(l.room), p = whole && room && room.lab ? progressOf(room.lab) : null;
-      l.el.textContent = l.text + (p && p.state !== "rusak" ? " \u00b7 " + p.done + " dari " + p.total : "");
+      var room = M.room(l.room), p = whole && room && room.lab ? best(room.lab) : null;
+      l.el.textContent = l.text + (p && p.state !== "rusak" && p.total ? " \u00b7 " + p.done + " dari " + p.total : "");
     });
     if (avatar) rouse(now, avatar.group.position.x, avatar.group.position.z);
   }
@@ -433,10 +676,11 @@ var KantorOffice = (function () {
     try { var p = audio.resume(); if (p && p.catch) p.catch(function () { /* not yet: the next touch tries again */ }); } catch (e) { /* the same */ }
   }
   // This building's own script, from its own folder.
-  function ownScript(url) {
+  function ownScript(url, attributes) {
     return new Promise(function (resolve, reject) {
       var s = document.createElement("script");
       s.src = url;
+      Object.keys(attributes || {}).forEach(function (k) { s.setAttribute(k, attributes[k]); });
       s.onload = resolve;
       s.onerror = function () { reject(new Error(url)); };
       document.head.appendChild(s);
@@ -535,7 +779,7 @@ var KantorOffice = (function () {
     endMusic();
     stop();
     document.body.removeChild(root);
-    root = null; view = null; msg = null; viewBtn = null; soundBtn = null; retryBtn = null; cover = null; sheet = null; whoName = null; whoLine = null;
+    root = null; view = null; msg = null; viewBtn = null; soundBtn = null; retryBtn = null; cover = null; sheet = null; whoName = null; whoLine = null; signBtn = null; quest = null; talking = false; storyReady = false; grown = null;
     document.documentElement.className = document.documentElement.className.replace(/ ?\bkt-on\b/g, "");
     if (opts && opts.tutup) opts.tutup(reason);
   }
@@ -997,7 +1241,7 @@ var KantorOffice = (function () {
       });
     });
     // The front door, in the open south side: a mat and two posts.
-    if (id === "gedung") sc.exits.forEach(function (e) {
+    if (id === "gedung") sc.exits.filter(function (e) { return e.to === "jalan"; }).forEach(function (e) {
       rects.push([e.at[0] - 1, e.at[1] - 0.75, e.at[0] + 1, e.at[1] - 0.08, 0x59616E]);
       [-1, 1].forEach(function (end) { solid.push([e.at[0] + end * 1.08 - 0.09, e.at[0] + end * 1.08 + 0.09, 0, 1.25, e.at[1] - 0.17, e.at[1] + 0.01, 0x17202B]); });
     });
@@ -1065,7 +1309,7 @@ var KantorOffice = (function () {
   function peopleOf(st) {
     var out = [];
     Object.keys(st.zones).forEach(function (key) { var zn = st.zones[key]; if (zn.state === "awake" && zn.group.visible) out = out.concat(zn.people); });
-    if (st.id === "gedung") pool.forEach(function (c) { if (c.room && c.char.group.visible) out.push(c.char); });
+    if (st.id !== "jalan") pool.forEach(function (c) { if (c.room && c.char.group.visible) out.push(c.char); });
     return out;
   }
 
@@ -1078,10 +1322,10 @@ var KantorOffice = (function () {
   var pool = [], poolBusy = false, poolGaveUp = false;
 
   function colleagues(st) {
-    if (st.id !== "gedung" || !avatar) return;
+    if (st.id === "jalan" || !avatar) return;
     var p = avatar.group.position;
     // The furnished rooms that have a seat for a colleague, nearest first.
-    var rooms = M.SCENES.gedung.rooms.filter(function (r) { return r.colleague && st.zones[r.id].state === "awake"; }).map(function (r) {
+    var rooms = M.SCENES[st.id].rooms.filter(function (r) { return r.colleague && st.zones[r.id].state === "awake"; }).map(function (r) {
       var mid = M.middle(r.rect);
       return { id: r.id, d: (mid[0] - p.x) * (mid[0] - p.x) + (mid[1] - p.z) * (mid[1] - p.z) };
     }).sort(function (a, b) { return a.d - b.d; }).slice(0, M.POOL.length).map(function (r) { return r.id; });
@@ -1092,12 +1336,13 @@ var KantorOffice = (function () {
       if (!free) return;
       var room = M.room(id), o = M.middle(room.rect), seat = room.colleague;
       free.room = id;
+      if (free.char.group.parent !== st.group) st.group.add(free.char.group);
       free.char.group.position.set(o[0] + seat[0], seat[4] || 0, o[1] + seat[1]);
       free.char.group.rotation.y = seat[2] * Math.PI / 180;
       free.char.play(seat[3] || "idle");
     });
     // In the whole-office view a room drawn as a shell shows nobody.
-    pool.forEach(function (c) { if (c.room) c.char.group.visible = !!st.zones[c.room].group && st.zones[c.room].group.visible; });
+    pool.forEach(function (c) { if (c.room && st.zones[c.room]) c.char.group.visible = !!st.zones[c.room].group && st.zones[c.room].group.visible; });
     // One more colleague is fetched when a room is waiting for one and nothing else is being fetched.
     var waking = Object.keys(st.zones).some(function (key) { return st.zones[key].state === "waking"; });
     if (pool.length < M.POOL.length && rooms.length > pool.length && !poolBusy && !poolGaveUp && !aheadBusy && !waking) {
@@ -1105,7 +1350,7 @@ var KantorOffice = (function () {
       poolBusy = true;
       model(name).then(function () {
         poolBusy = false;
-        if (built.gedung !== st) return;
+        if (built[st.id] !== st) return;
         var ch = character(name);
         ch.group.visible = false;
         st.group.add(ch.group);
@@ -1157,6 +1402,7 @@ var KantorOffice = (function () {
     zn.group = g;
     zn.state = "awake";
     st.group.add(g);
+    if (key === "hitung-kios" && storyReady) growKiosk();
     // The way now goes round this furniture too.
     st.floor = M.floor(st.id, M.blocks(st.id, function (z) { return has(st, z); }));
     // Furniture may have landed where the avatar stands: it steps aside.
@@ -1232,7 +1478,7 @@ var KantorOffice = (function () {
   }
   // Before going through a door: ask for what will be awake on the other side, while the avatar is still walking.
   function prefetch(id) {
-    var at = M.SCENES[id].exits[0].stand, want = M.wanted(id, at[0], at[1], wanted);
+    var exits = M.SCENES[id].exits, at = (exits.filter(function (e) { return now && e.to === now.id; })[0] || exits[0]).stand, want = M.wanted(id, at[0], at[1], wanted);
     zoneKeys(id).forEach(function (key) {
       if (key === "luar" || want[key] === "wake") models(M.zoneModels(id, zoneOfKey(key))).catch(function () { /* that room stays a shell */ });
     });
@@ -1318,10 +1564,12 @@ var KantorOffice = (function () {
     // The wing's words are in map.js for as long as Agensi Pemasaran is not in the menu.
     var lab = labOf(room) || room.card;
     if (!lab) return null;
-    return { room: room.id, kicker: plain(lab.mk + (lab.kelas && lab.kelas !== lab.mk ? " \u00b7 " + lab.kelas : "")), title: plain(lab.nm), text: plain(lab.desc),
+    // Somebody of the office asks for it, as long as the story still needs it.
+    var job = C.kerjaDari(room.lab), asks = job && storyReady && !C.beres(job, forStory) ? person(job.siapa) : null, p = best(room.lab);
+    return { room: room.id, quote: asks ? asks.nama + ": \u201c" + job.minta.join(" ") + "\u201d" : "", kicker: plain(lab.mk + (lab.kelas && lab.kelas !== lab.mk ? " \u00b7 " + lab.kelas : "")), title: plain(lab.nm), text: asks ? "" : plain(lab.desc),
              small: lab.soon ? "Segera" : lab.meta ? plain(lab.meta) : "",
-             note: room.wing && !lab.soon ? "Dibuka di halaman sendiri. Untuk kembali ke kantor, tekan tombol Kembali di HP." : "",
-             progress: progressOf(room.lab) ? "Kemajuanmu di perangkat ini: " + progressOf(room.lab).line : "",
+             note: room.wing && !lab.soon ? "Dibuka di halaman sendiri. Tombol Kantor di atas membawamu kembali ke sini." : "",
+             progress: p ? (p.lain ? "Kemajuanmu di perangkat lain: " : "Kemajuanmu di perangkat ini: ") + p.line : "",
              back: back || "",          // back from the lab: what the visit changed, or why nothing did
              action: lab.soon ? null : { label: "Buka lab", run: function () { openLab(room, lab); } } };
   }
@@ -1386,6 +1634,9 @@ var KantorOffice = (function () {
     if (room && room.lab) popup(labCard(room, back), true);
     var go = sheet && sheet.querySelector(".kt-go:not(.kt-alt)");
     if (go) go.focus();
+    // What was done in the lab moves the story on, and somebody may have signed in there.
+    sync();
+    if (storyReady) { keepStory(); playStory(); }
   }
   function wentBack() { closeLab(true); }
   /* ---- Leaving for the wing, and coming back ---------------------------------
@@ -1463,6 +1714,8 @@ var KantorOffice = (function () {
     if (lost) { location.reload(); return; }       // the picture did not survive: start anew, and the note says where
     try { sessionStorage.removeItem(M.BACK.key); } catch (x) { /* nothing to take away */ }
     prev = performance.now();
+    sync();
+    if (storyReady) { keepStory(); playStory(); }
     // It was left dark, on the way out of the door: it comes in again.
     busy = false;
     if (avatar) avatar.play("idle");
@@ -1472,10 +1725,11 @@ var KantorOffice = (function () {
   // The avatar has come into another room, or out into the hall.
   function entered(id) {
     var room = M.room(id), card = room && room.lab ? labCard(room) : null;
+    if (talking) return;
     if (card) popup(card);
     else if (sheetFor) popup(null);          // the card of the room just left
     // Reception brings out the guest book for someone who has not signed, once a visit.
-    if (id === "resepsionis" && !sheet && !guest()) {
+    if (id === "resepsionis" && storyReady && !sheet && !(online ? account() : guest())) {
       var asked = null;
       try { asked = sessionStorage.getItem(M.GUEST.later); } catch (e) { asked = "1"; }
       if (!asked) guestBook();
@@ -1497,7 +1751,7 @@ var KantorOffice = (function () {
 
   var ray = null, point = null;
   function tap(e) {
-    if (!avatar || !now || busy) return;
+    if (!avatar || !now || busy || talking) return;
     var rect = renderer.domElement.getBoundingClientRect();
     point.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     point.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -1760,9 +2014,10 @@ var KantorOffice = (function () {
       if (root !== mine) return false;            // closed while loading
       init();
       // Coming back from a lab's own page goes first; otherwise an address that names a lab starts at that lab's room.
-      if (!comeBack() && opts.ke) startIn(roomOf(opts.ke));
+      var arrived = comeBack() || (!!opts.ke && startIn(roomOf(opts.ke)));
       msg.textContent = "";
       dark(false);
+      begin(arrived);
       // The inside of the building comes along quietly, so that the door opens at once.
       setTimeout(function () { if (root === mine) pack("gedung").catch(function () { /* asked for again at the door */ }); }, 1500);
       return true;

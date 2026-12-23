@@ -47,7 +47,7 @@ function wanted() {
   var map = read("kantor/map.js").toString("utf8").replace(/\/\*MARKS\*\/[\s\S]*?\/\*END-MARKS\*\//, function () { return "/*MARKS*/" + JSON.stringify(marks) + "/*END-MARKS*/"; });
   out["kantor/map.js"] = Buffer.from(map);
   out["index.html"] = Buffer.from(read("index.html").toString("utf8").replace(/var BERKAS = \[[^\]]*\];/, function () {
-    return 'var BERKAS = ["kantor/map.js?v=' + mark(out["kantor/map.js"]) + '", "kantor/office.js?v=' + mark(read("kantor/office.js")) + '"];';
+    return 'var BERKAS = ["kantor/map.js?v=' + mark(out["kantor/map.js"]) + '", "kantor/cerita.js?v=' + mark(read("kantor/cerita.js")) + '", "kantor/office.js?v=' + mark(read("kantor/office.js")) + '"];';
   }));
   // Agensi Pemasaran loads its whole office at once: one pack.
   var page = read("agensi-pemasaran/index.html").toString("utf8"), list = JSON.parse(/\/\*ASSETS\*\/([\s\S]*?)\/\*END-ASSETS\*\//.exec(page)[1]);

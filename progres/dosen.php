@@ -91,19 +91,34 @@ $di = []; $v = [];
 if ($kelas !== '') { $di[] = 'kelas = ?'; $v[] = $kelas; }
 if ($cari !== '') { $di[] = '(nama LIKE ? OR npm LIKE ?)'; $s = '%' . addcslashes($cari, '%_\\') . '%'; array_push($v, $s, $s); }
 $orang = q('SELECT id, npm, nama, kelas, web_umkm, web_pribadi, pin IS NOT NULL AS berpin, dibuat FROM mahasiswa' . ($di ? ' WHERE ' . implode(' AND ', $di) : '') . ' ORDER BY kelas, nama', $v)->fetchAll();
+/* Where a student stands: "belum" (no game touched), "macet" (a game begun, nothing for MACET_HARI days), "jalan", "tuntas" (every game begun is finished). */
+const MACET_HARI = 7;
+$kini = strtotime((string) q('SELECT NOW()')->fetchColumn());
+$hariLalu = fn(?string $t): ?int => $t ? (int) floor(($kini - strtotime($t)) / 86400) : null;
+$lama = fn(?int $h): string => $h === null ? '' : ($h <= 0 ? 'hari ini' : ($h === 1 ? 'kemarin' : "$h hari lalu"));
 $prog = []; $lab = [];
 foreach (q('SELECT mahasiswa_id, lab, status, selesai, total, skor, ringkas, terbaik_selesai, terbaik_skor, mulai, diperbarui, tuntas FROM progres') as $r) { $prog[$r['mahasiswa_id']][$r['lab']] = $r; }
+$ada = []; $terakhir = [];
+foreach ($orang as $m) {
+    $main = array_filter($prog[$m['id']] ?? [], fn($l) => $l !== KANTOR, ARRAY_FILTER_USE_KEY);
+    $h = $hariLalu(max(array_column($prog[$m['id']] ?? [], 'diperbarui') ?: [null])); $terakhir[$m['id']] = $h;
+    $buka = array_filter($main, fn($r) => $r['status'] !== 'selesai');
+    $ada[$m['id']] = !$main ? 'belum' : (!$buka ? 'tuntas' : ($h > MACET_HARI ? 'macet' : 'jalan'));
+}
+$semuaOrang = $orang; $saring = in_array($_GET['ada'] ?? '', ['belum', 'macet', 'jalan', 'tuntas'], true) ? $_GET['ada'] : '';
+if ($saring !== '') $orang = array_values(array_filter($orang, fn($m) => $ada[$m['id']] === $saring));
+const KATA_ADA = ['belum' => 'Belum mulai', 'macet' => 'Macet', 'jalan' => 'Sedang jalan', 'tuntas' => 'Selesai semua yang dibuka'];
 foreach ($orang as $m) foreach ($prog[$m['id']] ?? [] as $l => $r) { $lab[$l]['main'] = ($lab[$l]['main'] ?? 0) + 1; $lab[$l]['tuntas'] = ($lab[$l]['tuntas'] ?? 0) + ($r['tuntas'] ? 1 : 0); }
 foreach ($lab as $l => $_) $lab[$l]['nama'] = namaLab($l);
-uasort($lab, fn($a, $b) => strcasecmp($a['nama'], $b['nama']));
+uksort($lab, fn($a, $b) => [$a !== KANTOR, strtolower($lab[$a]['nama'])] <=> [$b !== KANTOR, strtolower($lab[$b]['nama'])]);
 $semuaKelas = q("SELECT DISTINCT kelas FROM mahasiswa WHERE kelas <> '' ORDER BY kelas")->fetchAll(PDO::FETCH_COLUMN);
 
 if (isset($_GET['excel'])) {
-    $a = [array_merge(['NPM', 'Nama', 'Kelas', 'Website UMKM', 'Website pribadi', 'Permainan dimainkan', 'Permainan selesai'], array_column($lab, 'nama'))]; $b = [['NPM', 'Nama', 'Kelas', 'Permainan', 'Sudah pernah selesai', 'Bagian selesai (terbanyak)', 'Dari', 'Skor terakhir', 'Skor terbaik', 'Keterangan terakhir', 'Mulai', 'Terakhir main', 'Selesai pertama kali']];
+    $a = [array_merge(['NPM', 'Nama', 'Kelas', 'Website UMKM', 'Website pribadi', 'Keadaan', 'Permainan dimainkan', 'Permainan selesai'], array_column($lab, 'nama'))]; $b = [['NPM', 'Nama', 'Kelas', 'Permainan', 'Sudah pernah selesai', 'Bagian selesai (terbanyak)', 'Dari', 'Skor terakhir', 'Skor terbaik', 'Keterangan terakhir', 'Mulai', 'Terakhir main', 'Selesai pertama kali']];
     $int = fn($x) => $x === null ? '' : (int) $x;
     foreach ($orang as $m) {
         $p = $prog[$m['id']] ?? [];
-        $a[] = array_merge([$m['npm'], $m['nama'], $m['kelas'], $m['web_umkm'], $m['web_pribadi'], count($p), count(array_filter($p, fn($r) => $r['tuntas']))], array_map(fn($l) => isset($p[$l]) ? $p[$l]['ringkas'] : '', array_keys($lab)));
+        $a[] = array_merge([$m['npm'], $m['nama'], $m['kelas'], $m['web_umkm'], $m['web_pribadi'], KATA_ADA[$ada[$m['id']]], count(array_diff_key($p, [KANTOR => 1])), count(array_filter(array_diff_key($p, [KANTOR => 1]), fn($r) => $r['tuntas']))], array_map(fn($l) => isset($p[$l]) ? $p[$l]['ringkas'] : '', array_keys($lab)));
         foreach (array_keys($lab) as $l) if (isset($p[$l])) { $r = $p[$l]; $b[] = [$m['npm'], $m['nama'], $m['kelas'], $lab[$l]['nama'], $r['tuntas'] ? 'Ya' : 'Belum', (int) $r['terbaik_selesai'], (int) $r['total'], $int($r['skor']), $int($r['terbaik_skor']), $r['ringkas'], tgl($r['mulai']), tgl($r['diperbarui']), tgl($r['tuntas'])]; }
     }
     $isi = xlsx(['Mahasiswa' => $a, 'Rincian' => $b]);
@@ -123,7 +138,9 @@ main{max-width:1240px;margin:0 auto;padding:20px 16px 60px}h1{font-size:28px;mar
 input,select,textarea{font:inherit;padding:9px 11px;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);max-width:100%}textarea{width:100%;min-height:110px;font:13px/1.45 ui-monospace,Consolas,monospace}
 button,.btn{font:700 15px/1.2 inherit;font-family:inherit;font-weight:700;min-height:44px;padding:0 16px;border:2px solid var(--ink);border-radius:10px;background:var(--ink);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}.btn.l{background:#b9f45c;color:var(--ink)}button.k{background:#fff;color:var(--ink);font-size:14px;min-height:40px}
 .gulir{overflow-x:auto;background:#fff;border:2px solid var(--ink);border-radius:14px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:9px 10px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}th{background:#faf8f2;font-size:13px;white-space:nowrap}
-tbody tr:last-child td{border-bottom:0}.n{min-width:170px;font-weight:700}.g{min-width:150px}.ok{color:#1f7a45;font-weight:700}form{margin:0}.dua{display:flex;gap:10px;flex-wrap:wrap}details{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:12px 16px;margin-top:20px}summary{font-weight:700;cursor:pointer;min-height:28px}
+tbody tr:last-child td{border-bottom:0}.n{min-width:170px;font-weight:700}.g{min-width:150px}.kartu{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.kartu a{flex:1 1 150px;background:#fff;border:2px solid var(--ink);border-left-width:10px;border-radius:14px;padding:10px 14px;color:var(--ink);text-decoration:none;font-size:14px;line-height:1.3}.kartu b{display:block;font-size:28px;line-height:1.1}.kartu .pilih{background:#fff3c4}
+.kartu .belum{border-left-color:#8a8579}.kartu .macet{border-left-color:#c2410c}.kartu .jalan{border-left-color:#1a4fd6}.kartu .tuntas{border-left-color:#1f7a45}td.macet b{color:#c2410c}td.belum b{color:#5f5a52}td.jalan b{color:#1a4fd6}td.tuntas b{color:#1f7a45}
+.gar{display:block;height:6px;margin-top:5px;background:#e9e5da;border-radius:3px;overflow:hidden}.gar i{display:block;height:100%;background:#1f7a45}.ok{color:#1f7a45;font-weight:700}form{margin:0}.dua{display:flex;gap:10px;flex-wrap:wrap}details{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:12px 16px;margin-top:20px}summary{font-weight:700;cursor:pointer;min-height:28px}
 </style></head><body><main>
 <?php if ($kabar !== '') echo '<div class="kabar" role="status">' . e($kabar) . '</div>';
 if ($satu && ($m = q('SELECT * FROM mahasiswa WHERE id = ?', [$satu])->fetch())): ?>
@@ -139,12 +156,20 @@ if (empty($prog[$satu])) echo '<tr><td colspan="5">Belum ada permainan yang terc
 <?php else: ?>
 <h1>Progres mahasiswa</h1><p class="mut"><?= count($orang) ?> mahasiswa. Skor dihitung di perangkat mahasiswa, jadi pakai untuk melihat partisipasi dan latihan.</p>
 <form class="bar" method="get"><label>Kelas<select name="kelas"><option value="">Semua</option><?php foreach ($semuaKelas as $k) echo '<option' . ($k === $kelas ? ' selected' : '') . '>' . e($k) . '</option>'; ?></select></label>
-<label>Nama atau NPM<input name="cari" value="<?= e($cari) ?>"></label><button>Tampilkan</button><a class="btn l" href="<?= e($url(['kelas' => $kelas, 'cari' => $cari, 'excel' => 1])) ?>">Unduh Excel</a></form>
-<?php if ($lab): ?><h2>Per permainan</h2><div class="gulir"><table><thead><tr><th>Permainan</th><th>Sudah main</th><th>Sudah selesai</th></tr></thead><tbody><?php foreach ($lab as $l) echo '<tr><td class="n">' . e($l['nama']) . "</td><td>{$l['main']}</td><td>{$l['tuntas']}</td></tr>"; ?></tbody></table></div><?php endif ?>
-<h2>Per mahasiswa</h2><div class="gulir"><table><thead><tr><th>Nama</th><th>NPM</th><th>Kelas</th><th>Website UMKM</th><th>Website pribadi</th><?php foreach ($lab as $l) echo '<th>' . e($l['nama']) . '</th>'; ?></tr></thead><tbody>
-<?php foreach ($orang as $m) { echo '<tr><td class="n"><a href="dosen.php?id=' . $m['id'] . '">' . e($m['nama']) . '</a>' . ($m['berpin'] ? '' : '<br><span class="mut">belum masuk</span>') . '</td><td>' . e($m['npm']) . '</td><td>' . e($m['kelas']) . '</td><td>' . $link($m['web_umkm']) . '</td><td>' . $link($m['web_pribadi']) . '</td>';
-  foreach ($lab as $l => $_) { $r = $prog[$m['id']][$l] ?? null; echo '<td class="g">' . ($r ? ($r['tuntas'] ? '<span class="ok">Selesai</span><br>' : '') . e($r['ringkas']) : '') . '</td>'; } echo '</tr>'; }
-if (!$orang) echo '<tr><td colspan="5">Belum ada mahasiswa. Mereka muncul di sini setelah menekan Masuk di salah satu permainan.</td></tr>'; ?></tbody></table></div>
+<label>Keadaan<select name="ada"><option value="">Semua</option><?php foreach (KATA_ADA as $k => $v2) echo '<option value="' . $k . '"' . ($k === $saring ? ' selected' : '') . '>' . e($v2) . '</option>'; ?></select></label>
+<label>Nama atau NPM<input name="cari" value="<?= e($cari) ?>"></label><button>Tampilkan</button><a class="btn l" href="<?= e($url(['kelas' => $kelas, 'cari' => $cari, 'ada' => $saring, 'excel' => 1])) ?>">Unduh Excel</a></form>
+<?php if ($semuaOrang): $hit = array_count_values($ada) + ['belum' => 0, 'macet' => 0, 'jalan' => 0, 'tuntas' => 0]; ?>
+<div class="kartu"><?php foreach (['belum' => 'belum mulai', 'macet' => 'macet, tidak ada kemajuan ' . MACET_HARI . ' hari', 'jalan' => 'sedang jalan', 'tuntas' => 'selesai semua yang dibuka'] as $k => $kata) echo '<a class="' . $k . ($k === $saring ? ' pilih' : '') . '" href="' . e($url(['kelas' => $kelas, 'cari' => $cari, 'ada' => $k === $saring ? '' : $k])) . '"><b>' . $hit[$k] . '</b> ' . e($kata) . '</a>'; ?></div>
+<h2>Per kelas</h2><div class="gulir"><table><thead><tr><th>Kelas</th><th>Mahasiswa</th><th>Belum mulai</th><th>Macet</th><th>Main minggu ini</th><th>Rata-rata permainan dibuka</th><th>Rata-rata selesai</th></tr></thead><tbody>
+<?php $kel = []; foreach ($semuaOrang as $m) { $k = $m['kelas'] ?: 'Tanpa kelas'; $p = array_diff_key($prog[$m['id']] ?? [], [KANTOR => 1]); $kel[$k] ??= [0, 0, 0, 0, 0, 0]; $kel[$k][0]++; $kel[$k][1] += $ada[$m['id']] === 'belum' ? 1 : 0; $kel[$k][2] += $ada[$m['id']] === 'macet' ? 1 : 0;
+  $kel[$k][3] += $terakhir[$m['id']] !== null && $terakhir[$m['id']] < 7 ? 1 : 0; $kel[$k][4] += count($p); $kel[$k][5] += count(array_filter($p, fn($r) => $r['tuntas'])); }
+foreach ($kel as $k => $c) echo '<tr><td class="n"><a href="' . e($url(['kelas' => $k === 'Tanpa kelas' ? '' : $k])) . '">' . e($k) . "</a></td><td>$c[0]</td><td>$c[1]</td><td>$c[2]</td><td>$c[3]</td><td>" . str_replace('.', ',', (string) round($c[4] / $c[0], 1)) . '</td><td>' . str_replace('.', ',', (string) round($c[5] / $c[0], 1)) . '</td></tr>'; ?></tbody></table></div><?php endif ?>
+<?php if ($lab): ?><h2>Per permainan</h2><div class="gulir"><table><thead><tr><th>Permainan</th><th>Sudah main</th><th>Sudah selesai</th><th>Rata-rata kemajuan</th></tr></thead><tbody><?php foreach ($lab as $kode => $l) { if ($kode === KANTOR) continue; $rata = []; foreach ($orang as $m) if (isset($prog[$m['id']][$kode]) && $prog[$m['id']][$kode]['total']) $rata[] = 100 * $prog[$m['id']][$kode]['terbaik_selesai'] / $prog[$m['id']][$kode]['total'];
+  echo '<tr><td class="n">' . e($l['nama']) . "</td><td>{$l['main']}</td><td>{$l['tuntas']}</td><td>" . ($rata ? round(array_sum($rata) / count($rata)) . '%' : '') . '</td></tr>'; } ?></tbody></table></div><?php endif ?>
+<h2>Per mahasiswa</h2><div class="gulir"><table><thead><tr><th>Nama</th><th>Keadaan</th><th>NPM</th><th>Kelas</th><th>Website UMKM</th><th>Website pribadi</th><?php foreach ($lab as $l) echo '<th>' . e($l['nama']) . '</th>'; ?></tr></thead><tbody>
+<?php foreach ($orang as $m) { echo '<tr><td class="n"><a href="dosen.php?id=' . $m['id'] . '">' . e($m['nama']) . '</a>' . ($m['berpin'] ? '' : '<br><span class="mut">belum masuk</span>') . '</td><td class="' . $ada[$m['id']] . '"><b>' . e(KATA_ADA[$ada[$m['id']]]) . '</b>' . ($terakhir[$m['id']] === null ? '' : '<br><span class="mut">' . e($lama($terakhir[$m['id']])) . '</span>') . '</td><td>' . e($m['npm']) . '</td><td>' . e($m['kelas']) . '</td><td>' . $link($m['web_umkm']) . '</td><td>' . $link($m['web_pribadi']) . '</td>';
+  foreach ($lab as $l => $_) { $r = $prog[$m['id']][$l] ?? null; echo '<td class="g">' . ($r ? ($r['tuntas'] ? '<span class="ok">Selesai</span><br>' : '') . e($r['ringkas']) . ($r['total'] ? '<span class="gar"><i style="width:' . min(100, (int) round(100 * $r['selesai'] / $r['total'])) . '%"></i></span>' : '') : '') . '</td>'; } echo '</tr>'; }
+if (!$orang) echo '<tr><td colspan="6">' . ($semuaOrang ? 'Tidak ada mahasiswa dengan pilihan ini.' : 'Belum ada mahasiswa. Mereka muncul di sini setelah masuk di Kantor Lab Bisnis atau di salah satu permainan.') . '</td></tr>'; ?></tbody></table></div>
 <details><summary>Impor jawaban Google Form</summary><p style="margin-top:8px">Di Google Form buka <b>Responses</b>, lalu <b>Download responses (.csv)</b>. File .zip dibuka dulu. Data yang sudah ada tidak dihapus.</p>
 <form method="post" enctype="multipart/form-data" action="dosen.php"><?php wp_nonce_field('progres-lab') ?><input type="hidden" name="aksi" value="impor"><p><input type="file" name="csv" accept=".csv,text/csv" aria-label="File CSV"></p><p class="mut">Atau tempel dari Google Sheet, termasuk baris judul:</p><textarea name="teks" aria-label="Isi tabel"></textarea><p><button>Impor</button></p></form></details>
 <?php endif ?></main><script>document.querySelectorAll("[data-tanya]").forEach(function(f){f.onsubmit=function(){return confirm(f.dataset.tanya)}})</script></body></html>

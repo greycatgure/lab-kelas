@@ -117,14 +117,19 @@
     API = new URL("api.php", skrip.src).href;
     LAB = (root.location.pathname.replace(/index\.html$/, "").match(/([a-z0-9-]+)\/$/) || [])[1];
   } catch (e) { return; }
+  var KANTOR = "kantor", diKantor = skrip.getAttribute("data-lab") === KANTOR;      // loaded by the 3D office on the menu page
+  if (diKantor) LAB = KANTOR;
   if (!LAB || !/^https?:$/.test(root.location.protocol)) return;
   // A new game names its own save on the script line; no reader is needed when it calls Progres.lapor().
-  if (skrip.getAttribute("data-kunci")) BACA[LAB] = { kunci: skrip.getAttribute("data-kunci"), baca: function () { return null; } };
+  if (skrip.getAttribute("data-kunci")) BACA[LAB] = { kunci: skrip.getAttribute("data-kunci"), ikut: (skrip.getAttribute("data-ikut") || "").split(" ").filter(Boolean), baca: function () { return null; } };
+  // Inside the office a game is in a frame, and the office itself says who is signed in.
+  var bingkai = false;
+  try { bingkai = root.parent !== root && !!root.parent.KantorOffice; } catch (e) { bingkai = false; }
 
   var CATATAN = "progres-lab.v1", diLapor = null, sibuk = false, hidup = false, pesan = "";
   function baca(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
   function tulis(k, v) { try { if (v === null) root.localStorage.removeItem(k); else root.localStorage.setItem(k, v); return true; } catch (e) { return false; } }
-  function catatan() { var c = null; try { c = JSON.parse(baca(CATATAN)); } catch (e) { c = null; } return c && typeof c === "object" ? { akun: c.akun || null, milik: c.milik || null, kirim: c.kirim || {}, lapor: c.lapor || {}, alat: c.alat || acak() } : { akun: null, milik: null, kirim: {}, lapor: {}, alat: acak() }; }
+  function catatan() { var c = null; try { c = JSON.parse(baca(CATATAN)); } catch (e) { c = null; } return c && typeof c === "object" ? { akun: c.akun || null, milik: c.milik || null, kirim: c.kirim || {}, lapor: c.lapor || {}, kunci: c.kunci || {}, alat: c.alat || acak() } : { akun: null, milik: null, kirim: {}, lapor: {}, kunci: {}, alat: acak() }; }
   function acak() { var a = new Uint8Array(8); root.crypto.getRandomValues(a); return Array.prototype.map.call(a, function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); }
   function ubah(f) { var c = catatan(); f(c); tulis(CATATAN, JSON.stringify(c)); return c; }
 
@@ -135,14 +140,23 @@
       .then(function (j) { if (j.ok) return j; var e = new Error(j.pesan || "Gagal"); e.jenis = j.jenis; e.dariServer = true; throw e; });
   }
 
-  // What a game has on this device now: its summary and its save (the game's own key and the kit's record of it).
+  /* Where a game keeps its save. A game that reports by itself (Progres.lapor) is
+     only known on its own page, so its keys are noted for the other pages. */
+  function tempat(lab, c) { return BACA[lab] || (c.kunci[lab] ? { kunci: c.kunci[lab][0], ikut: c.kunci[lab].slice(1) } : null); }
+  function kunciDari(b) { return [b.kunci, "labkit." + b.kunci].concat(b.ikut || []); }
+  // What a game has on this device now: its summary and its save (the game's own key, the kit's record of it, and what goes with it).
   function keadaan(lab, c) {
-    var b = BACA[lab], m = b ? baca(b.kunci) : null, r = (c.lapor && c.lapor[lab]) || ringkasan(lab, m), data = null;
-    if (!r) return null;
-    if (b && m !== null && !b.tanpaData) { var k = {}; k[b.kunci] = m; var kit = baca("labkit." + b.kunci); if (kit !== null) k["labkit." + b.kunci] = kit; data = JSON.stringify({ v: 1, k: k }); }
+    var b = tempat(lab, c), m = b ? baca(b.kunci) : null, r = (c.lapor && c.lapor[lab]) || ringkasan(lab, m), data = null;
+    if (!r || (!b && lab !== LAB)) return null;
+    if (b && m !== null && !b.tanpaData) { var k = {}; kunciDari(b).forEach(function (x) { var v = baca(x); if (v !== null) k[x] = v; }); data = JSON.stringify({ v: 1, k: k }); }
     return { r: r, data: data, sidik: sidik(JSON.stringify(r) + "|" + (data || "")) };
   }
   function semuaLab(c) { var o = {}; Object.keys(BACA).concat(Object.keys(c.lapor)).forEach(function (l) { o[l] = 1; }); return Object.keys(o); }
+  function kosongkan() {
+    var c = catatan();
+    semuaLab(c).forEach(function (l) { var b = tempat(l, c); if (b) kunciDari(b).forEach(function (x) { tulis(x, null); }); });
+    ubah(function (x) { x.lapor = {}; x.kunci = {}; });
+  }
 
   // Sends whatever changed, one game after another. Failing is fine: it is tried again later.
   function kirim(cepat) {
@@ -182,7 +196,7 @@
     var c = catatan();
     return panggil("ambil", { token: c.akun.token, lab: LAB }).then(function (j) {
       var d = JSON.parse(j.data), b = BACA[LAB];
-      Object.keys(d.k).forEach(function (k) { if (k === b.kunci || k === "labkit." + b.kunci) tulis(k, d.k[k]); });
+      Object.keys(d.k).forEach(function (k) { if (kunciDari(b).indexOf(k) >= 0) tulis(k, d.k[k]); });
       ubah(function (x) { var k = keadaan(LAB, x); x.kirim[LAB] = { s: k ? k.sidik : "", v: j.versi }; });
       tahan = true; root.location.reload();
     });
@@ -198,19 +212,25 @@
     var g = el("style"); g.textContent =
       ":host{all:initial;display:block;position:relative;z-index:12}@media print{:host{display:none}}*{box-sizing:border-box;font-family:Inter,'Segoe UI',system-ui,Roboto,Arial,sans-serif}" +
       ".b{display:flex;gap:6px 12px;align-items:center;justify-content:center;background:#17202b;color:#fff;font-size:14px;line-height:1.35;padding:6px 14px}.b b{font-weight:700}" +
-      "button{font-size:15px;font-weight:700;border-radius:10px;border:0;min-height:44px;padding:0 16px;cursor:pointer;background:#b9f45c;color:#121212}.b button{font-size:14px;min-height:40px;flex:none}.b button.p{padding:0 6px}button.p{background:transparent;color:inherit;text-decoration:underline}" +
+      "button{font-size:15px;font-weight:700;border-radius:10px;border:0;min-height:44px;padding:0 16px;cursor:pointer;background:#b9f45c;color:#121212}.b a{color:#b9f45c;font-weight:700;font-size:14px;text-decoration:none;min-height:40px;display:flex;align-items:center;flex:none}.b span{flex:0 1 auto;min-width:0}a:focus-visible{outline:3px solid #7aa2ff;outline-offset:2px}.b button{font-size:14px;min-height:40px;flex:none}.b button.p{padding:0 6px}button.p{background:transparent;color:inherit;text-decoration:underline}" +
       "button:focus-visible,input:focus-visible{outline:3px solid #7aa2ff;outline-offset:2px}button:disabled{opacity:.5}" +
       ".m{position:fixed;inset:0;z-index:2147483000;background:rgba(18,18,18,.6);display:flex;align-items:center;justify-content:center;padding:14px}.s{background:#fff;color:#17202b;border-radius:18px;padding:20px;width:100%;max-width:420px;max-height:92vh;overflow:auto;font-size:16px;line-height:1.5}" +
       ".s h2{font-size:21px;margin:0 0 6px;line-height:1.2}.s p{margin:0 0 10px}.s label{display:block;font-weight:700;margin:12px 0 4px;font-size:15px}.s input{width:100%;font-size:16px;padding:11px 12px;border:2px solid #17202b;border-radius:10px;background:#fff;color:#17202b}" +
       ".r{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.g{color:#b4232c;font-weight:700;min-height:24px;margin-top:10px}.k{font-size:14px;color:#5c5a55}";
     akar.appendChild(g); akar.appendChild(el("div", "", "b")); akar.appendChild(el("div", "", "w"));
     doc.body.insertBefore(tuan, doc.body.firstChild);
+    root.addEventListener("resize", tinggi);
     // Keys typed in the form must not reach the game's shortcuts.
     ["keydown", "keyup", "keypress"].forEach(function (t) { tuan.addEventListener(t, function (e) { e.stopPropagation(); }); });
   }
+  // How high the strip is, for a game that fills the whole screen and has to start below it.
+  function tinggi() { doc.documentElement.style.setProperty("--progres-lab", tuan.offsetHeight + "px"); }
   function gambar() {
     if (!akar) return;
+    root.setTimeout(tinggi, 0);
     var b = akar.querySelector(".b"), c = catatan(); b.textContent = "";
+    b.style.display = bingkai && c.akun && !pesan ? "none" : "";
+    if (!bingkai && !doc.querySelector(".pulang")) { var pulang = el("a", "\u2190 Kantor"); pulang.href = "../#kantor=" + LAB; b.appendChild(pulang); }
     if (!c.akun) { b.appendChild(el("span", "Simpan progresmu untuk dosen dan perangkat lain.")); b.appendChild(tombol("Masuk", function () { formulir(); })); return; }
     var t = el("span", pesan ? pesan + " " : "Progres tersimpan atas nama "); if (!pesan) t.appendChild(el("b", c.akun.nama));
     b.appendChild(t); b.appendChild(tombol("Keluar", keluar, "p"));
@@ -218,17 +238,22 @@
   function lembar(judul, isi) {
     var w = akar.querySelector(".w"), dulu = doc.activeElement; w.textContent = "";
     var m = el("div", "", "m"), s = el("div", "", "s"); s.setAttribute("role", "dialog"); s.setAttribute("aria-modal", "true"); s.setAttribute("aria-label", judul);
-    s.appendChild(el("h2", judul)); isi.forEach(function (x) { s.appendChild(x); }); m.appendChild(s); w.appendChild(m);
+    s.appendChild(el("h2", judul)); isi.forEach(function (x) { s.appendChild(x); }); m.appendChild(s); w.appendChild(m); tuan.style.zIndex = "2147483000";      // over whatever the game itself has open
     m.onkeydown = function (e) { if (e.key === "Escape") tutup(); };
     s.tutup = function () { try { dulu.focus(); } catch (e) { /* gone */ } };
     var f = s.querySelector("input,button"); if (f) f.focus();
     return s;
   }
-  function tutup() { akar.querySelector(".w").textContent = ""; }
+  function tutup() { akar.querySelector(".w").textContent = ""; tuan.style.zIndex = ""; }
   function baris(anak) { var r = el("div", "", "r"); anak.forEach(function (a) { r.appendChild(a); }); return r; }
   function kotak(nama, id, o) { var l = el("label", nama); l.htmlFor = id; var i = el("input"); i.id = id; Object.keys(o).forEach(function (k) { i.setAttribute(k, o[k]); }); return [l, i]; }
 
+  // Asked once a visit in every game: a student who says "Nanti saja" plays on, and is asked again next time.
+  var NANTI = "progres-lab.nanti." + LAB;
+  function sudahDitanya() { try { return root.sessionStorage.getItem(NANTI) === "1"; } catch (e) { return true; } }
+  function nanti() { try { root.sessionStorage.setItem(NANTI, "1"); } catch (e) { /* private mode */ } }
   function formulir() {
+    nanti();
     var f = el("form"), salah = el("p", "", "g"); salah.setAttribute("role", "alert");
     var npm = kotak("NPM", "npm", { autocomplete: "username", autocapitalize: "characters", maxlength: 30, required: "" });
     var pin = kotak("PIN 6 angka", "pin", { type: "password", inputmode: "numeric", maxlength: 6, autocomplete: "current-password", required: "" });
@@ -239,7 +264,7 @@
     var ket = el("p", "", "k");
     function mode(daftar) {
       baru.hidden = !daftar; ya.textContent = daftar ? "Daftar" : "Masuk"; ganti.textContent = daftar ? "Sudah punya PIN? Masuk" : "Baru pertama kali? Daftar";
-      ket.textContent = daftar ? "Buat PIN 6 angka yang mudah kamu ingat, dan jangan pakai PIN bank atau HP. " + KATA : KATA; salah.textContent = "";
+      ket.textContent = daftar ? "Buat PIN 6 angka yang mudah kamu ingat, dan jangan pakai PIN bank atau HP. " + KATA : KATA + " Tanpa masuk, kamu tetap bisa main, tapi dosen tidak bisa melihat progresmu."; salah.textContent = "";
     }
     npm.forEach(function (x) { f.appendChild(x); }); f.appendChild(baru); pin.forEach(function (x) { f.appendChild(x); });
     f.appendChild(salah); f.appendChild(baris([ya, tombol("Nanti saja", tutup, "p")])); f.appendChild(ganti); f.appendChild(ket); mode(!catatan().milik);
@@ -248,9 +273,9 @@
       var isi = { npm: npm[1].value, pin: pin[1].value.trim(), daftar: !baru.hidden };
       if (!baru.hidden) { isi.nama = nama[1].value; isi.kelas = kelas[1].value; }
       ya.disabled = true;
-      panggil("masuk", isi).then(function (j) {
-        ya.disabled = false; var c = catatan();
-        if (c.milik && c.milik.npm !== j.npm && Object.keys(BACA).some(function (l) { return keadaan(l, c); })) campur(j, c.milik); else terima(j);
+      masuk(isi).then(function (h) {
+        ya.disabled = false;
+        if (h.campur) campur(h); else { tutup(); gambar(); cekLain().then(function (t) { if (!t) kirim(); }); }
       }, function (x) {
         ya.disabled = false; if (x.jenis === "daftar") mode(true);
         salah.textContent = x.dariServer ? x.message : "Tidak tersambung. Cek internet, lalu coba lagi.";
@@ -259,22 +284,32 @@
     lembar("Simpan progres", [f]);
   }
   function terima(j) {
-    ubah(function (c) { if (!c.milik || c.milik.npm !== j.npm) c.kirim = {}; c.akun = { token: j.token, npm: j.npm, nama: j.nama }; c.milik = { npm: j.npm, nama: j.nama }; });
-    tutup(); gambar(); cekLain().then(function (t) { if (!t) kirim(); });
+    ubah(function (c) {
+      if (!c.milik || c.milik.npm !== j.npm) c.kirim = {};
+      c.akun = { token: j.token, npm: j.npm, nama: j.nama, kelas: j.kelas || "" }; c.milik = { npm: j.npm, nama: j.nama };
+    });
   }
-  // Someone else played here before: their save must not be recorded under the new name.
-  function campur(j, milik) {
-    lembar("Perangkat ini dipakai " + milik.nama, [
-      el("p", "Progres permainan " + milik.nama + " masih ada di perangkat ini. Kosongkan dulu supaya tidak tercatat atas namamu."),
-      el("p", "Progres yang sudah tersimpan di akun " + milik.nama + " tidak ikut terhapus.", "k"),
-      baris([tombol("Kosongkan dan masuk", function () {
-        Object.keys(BACA).forEach(function (l) { tulis(BACA[l].kunci, null); tulis("labkit." + BACA[l].kunci, null); });
-        ubah(function (c) { c.lapor = {}; }); terima(j); tahan = true; root.location.reload();
-      }), tombol("Batal", function () { panggil("keluar", { token: j.token }).catch(function () {}); tutup(); }, "p")])
+  /* Signs in or registers. Resolves with { akun }, or, when somebody else's games
+     are still on this device, with { campur: their name, akun, lanjut(), batal() }:
+     their save must not be recorded under the new name. */
+  function masuk(isi) {
+    return panggil("masuk", isi).then(function (j) {
+      var c = catatan(), akun = { npm: j.npm, nama: j.nama, kelas: j.kelas || "", baru: !!j.baru };
+      if (c.milik && c.milik.npm !== j.npm && semuaLab(c).some(function (l) { return keadaan(l, c); }))
+        return { campur: c.milik.nama, akun: akun, lanjut: function () { kosongkan(); terima(j); }, batal: function () { panggil("keluar", { token: j.token }).catch(function () {}); } };
+      terima(j);
+      return { akun: akun };
+    });
+  }
+  function campur(h) {
+    lembar("Perangkat ini dipakai " + h.campur, [
+      el("p", "Progres permainan " + h.campur + " masih ada di perangkat ini. Kosongkan dulu supaya tidak tercatat atas namamu."),
+      el("p", "Progres yang sudah tersimpan di akun " + h.campur + " tidak ikut terhapus.", "k"),
+      baris([tombol("Kosongkan dan masuk", function () { h.lanjut(); tahan = true; root.location.reload(); }), tombol("Batal", function () { h.batal(); tutup(); }, "p")])
     ]);
   }
   function keluar() {
-    kirim().then(function () {
+    return kirim().then(function () {
       var c = catatan(); if (c.akun) panggil("keluar", { token: c.akun.token }).catch(function () {});
       ubah(function (x) { x.akun = null; }); pesan = ""; gambar();
     });
@@ -289,21 +324,52 @@
   }
 
   /* For new games: Progres.lapor({ selesai: 2, total: 5, skor: 40, ringkas: "2 dari 5 level", tuntas: false }) */
-  root.Progres = { lapor: function (o) {
-    if (!o || typeof o !== "object") return;
-    var t = Math.max(0, n(o.total)), a = batas(n(o.selesai), 0, t);
-    ubah(function (c) { c.lapor[LAB] = hasil(a, t, typeof o.skor === "number" ? o.skor : null, String(o.ringkas || a + " dari " + t), o.tuntas === undefined ? t > 0 && a >= t : !!o.tuntas); });
-    kirim();
-  } };
+  var siap = null;
+  root.Progres = {
+    lapor: function (o) {
+      if (!o || typeof o !== "object") return;
+      var t = Math.max(0, n(o.total)), a = batas(n(o.selesai), 0, t);
+      ubah(function (c) {
+        c.lapor[LAB] = hasil(a, t, typeof o.skor === "number" ? o.skor : null, String(o.ringkas || a + " dari " + t), o.tuntas === undefined ? t > 0 && a >= t : !!o.tuntas);
+        if (BACA[LAB] && skrip.getAttribute("data-kunci")) c.kunci[LAB] = [BACA[LAB].kunci].concat(BACA[LAB].ikut || []);
+      });
+      kirim();
+    },
+    /* For the office (kantor/office.js), which has a sign-in of its own:
+       siap()     true when the database answers
+       akun()     { npm, nama, kelas } of whoever is signed in, or null
+       baca(lab)  a game's progress on this device: { status, selesai, total, skor, ringkas }, or null
+       lihat()    the progress in the database, for every game: { lab: { selesai, total, ringkas, … } }
+       ambil()    the office's own save from the database (its keys and their texts), or null */
+    siap: function () { return siap || Promise.resolve(false); },
+    akun: function () { var a = catatan().akun; return a ? { npm: a.npm, nama: a.nama, kelas: a.kelas || "" } : null; },
+    masuk: masuk, keluar: keluar, kirim: function () { return kirim(); },
+    baca: function (lab) { var k = keadaan(lab, catatan()); return k ? k.r : null; },
+    lihat: function () { var c = catatan(); return c.akun ? panggil("lihat", { token: c.akun.token, alat: c.alat }).then(function (j) { return j.lab; }) : Promise.resolve({}); },
+    ambil: function () {
+      var c = catatan();
+      return c.akun ? panggil("ambil", { token: c.akun.token, lab: LAB }).then(function (j) {
+        ubah(function (x) { x.kirim[LAB] = { s: "", v: j.versi }; });       // seen: what this device sends next is newer
+        return JSON.parse(j.data).k;
+      }, function () { return null; }) : Promise.resolve(null);
+    }
+  };
 
   function mulai() {
-    panggil("hidup").then(function () {
-      hidup = true; pasang(); gambar();
-      cekLain().then(function (t) { if (!t) kirim(); });
-      root.setInterval(function () { if (!doc.hidden && !akar.querySelector(".m")) kirim(); }, 20000 + Math.random() * 8000);   // slow and spread out: the hosting takes few requests a second from one Wi-Fi
-      root.addEventListener("pagehide", function () { if (!tahan && !akar.querySelector(".m")) kirim(true); });
-      doc.addEventListener("visibilitychange", function () { if (doc.hidden && !tahan && !akar.querySelector(".m")) kirim(true); });
-    }, function () { /* no server here (the GitHub copy, or offline): the game goes on alone */ });
+    siap = panggil("hidup").then(function () {
+      hidup = true;
+      function terbuka() { return !!akar && !!akar.querySelector(".m"); }
+      if (diKantor) kirim();
+      else {
+        pasang(); gambar();
+        cekLain().then(function (t) { if (!t) kirim(); });
+        if (!catatan().akun && !sudahDitanya()) formulir();
+      }
+      root.setInterval(function () { if (!doc.hidden && !terbuka()) kirim(); }, 20000 + Math.random() * 8000);   // slow and spread out: the hosting takes few requests a second from one Wi-Fi
+      root.addEventListener("pagehide", function () { if (!tahan && !terbuka()) kirim(true); });
+      doc.addEventListener("visibilitychange", function () { if (doc.hidden && !tahan && !terbuka()) kirim(true); });
+      return true;
+    }, function () { return false; /* no server here (the GitHub copy, or offline): the game goes on alone */ });
   }
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", mulai); else mulai();
 })(typeof window !== "undefined" ? window : this);

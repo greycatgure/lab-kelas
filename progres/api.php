@@ -24,7 +24,7 @@ function masuk(array $in): void {
             tolak('PIN salah untuk NPM ini. Lupa PIN? Minta dosen menghapusnya.', 403);
         }
         q('UPDATE mahasiswa SET gagal = 0, jeda_sampai = NULL WHERE id = ?', [$m['id']]);
-        $id = (int) $m['id']; $nama = $m['nama']; $baru = false;
+        $id = (int) $m['id']; $nama = $m['nama']; $kelas = $m['kelas']; $baru = false;
     } else {
         $nama = teks($in['nama'] ?? '', 120); $kelas = strtoupper(teks($in['kelas'] ?? '', 30));
         if (mb_strlen($nama) < 3 || $kelas === '') {
@@ -42,7 +42,7 @@ function masuk(array $in): void {
     $token = bin2hex(random_bytes(32));
     q('INSERT INTO sesi (token, mahasiswa_id) VALUES (?, ?)', [hash('sha256', $token), $id]);
     q('DELETE FROM sesi WHERE dipakai < NOW() - INTERVAL ' . SESI_HARI . ' DAY');
-    jawab(['ok' => true, 'token' => $token, 'npm' => $npm, 'nama' => $nama, 'baru' => $baru]);
+    jawab(['ok' => true, 'token' => $token, 'npm' => $npm, 'nama' => $nama, 'kelas' => $kelas, 'baru' => $baru]);
 }
 function siapa(array $in): int {
     $t = is_string($in['token'] ?? null) ? $in['token'] : '';
@@ -56,8 +56,8 @@ function siapa(array $in): int {
 function alat(array $in): string { return is_string($in['alat'] ?? null) && preg_match('/^[0-9a-f]{16}$/', $in['alat']) ? $in['alat'] : ''; }
 function daftarVersi(int $id, string $alat): array {
     $o = [];
-    foreach (q('SELECT lab, versi, alat, ringkas, status, data IS NOT NULL AS ada FROM progres WHERE mahasiswa_id = ?', [$id]) as $r)
-        $o[$r['lab']] = ['versi' => (int) $r['versi'], 'ringkas' => $r['ringkas'], 'status' => $r['status'], 'ada' => (bool) $r['ada'], 'lain' => $r['alat'] !== $alat];
+    foreach (q('SELECT lab, versi, alat, ringkas, status, selesai, total, skor, data IS NOT NULL AS ada FROM progres WHERE mahasiswa_id = ?', [$id]) as $r)
+        $o[$r['lab']] = ['versi' => (int) $r['versi'], 'ringkas' => $r['ringkas'], 'status' => $r['status'], 'selesai' => (int) $r['selesai'], 'total' => (int) $r['total'], 'skor' => $r['skor'] === null ? null : (int) $r['skor'], 'ada' => (bool) $r['ada'], 'lain' => $r['alat'] !== $alat];
     return $o;
 }
 function simpan(int $id, array $in): void {

@@ -111,16 +111,18 @@ function tautan($v): string {
 }
 function bulat($v, int $min, int $maks): ?int { return is_int($v) || is_float($v) ? max($min, min($maks, (int) round($v))) : null; }
 /* A game is any folder next to this one that holds an index.html. A new game needs no change here. */
+const KANTOR = 'kantor';           // the 3D office on the menu page: not a game, but its visits, tasks and story are kept too
 function labAda(string $lab): bool {
-    return (bool) preg_match('/^[a-z0-9][a-z0-9-]{1,58}$/', $lab) && !in_array($lab, ['progres', 'lab-kit', 'kantor', 'papan-skor'], true)
+    if ($lab === KANTOR) return true;
+    return (bool) preg_match('/^[a-z0-9][a-z0-9-]{1,58}$/', $lab) && !in_array($lab, ['progres', 'lab-kit', 'papan-skor'], true)
         && is_file(dirname(__DIR__) . "/$lab/index.html");
 }
 /* The game's name, from its own page title: "Studio Lintas: ..." gives "Studio Lintas". */
 function namaLab(string $lab): string {
     static $m = [];
     if (isset($m[$lab])) return $m[$lab];
-    $nama = '';
-    if (labAda($lab)) {
+    $nama = $lab === KANTOR ? 'Kantor Lab Bisnis' : '';
+    if ($nama === '' && labAda($lab)) {
         $h = (string) file_get_contents(dirname(__DIR__) . "/$lab/index.html", false, null, 0, 6000);
         if (preg_match('~<title>(.*?)</title>~is', $h, $t)) $nama = trim((string) preg_split('/\s*(:|\||\x{2014}|\x{2013}|\x{00B7}| - )\s*/u', html_entity_decode($t[1], ENT_QUOTES, 'UTF-8'))[0]);
     }

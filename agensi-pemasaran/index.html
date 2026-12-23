@@ -25,6 +25,9 @@ button{font-size:1rem; color:inherit; cursor:pointer; -webkit-tap-highlight-colo
 
 /* ---- Top bar ---- */
 .top{position:sticky; top:0; z-index:10; background:var(--ink); color:#E7EAE2; padding:8px 14px 9px; padding-top:calc(8px + env(safe-area-inset-top))}
+.top .row1{display:flex; align-items:center; gap:10px; margin-bottom:4px}
+.top .row1 .who{flex:1; min-width:0}
+.pulang{flex:none; display:inline-flex; align-items:center; min-height:40px; padding:0 12px; font-family:var(--sans); font-weight:700; font-size:.92rem; color:#17202B; background:#F2C14E; border-radius:6px; text-decoration:none}
 .top .who{font-family:var(--mono); font-size:.68rem; color:#9AA69B; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .stats{display:flex; gap:6px; margin-top:4px}
 .stat{flex:1 1 0; min-width:0}
@@ -144,7 +147,7 @@ nav .dot.plain{border-style:dashed}
 .tag3d.room{background:rgba(251,251,247,.92); color:var(--ink); border:1px solid #8E9685}
 
 /* ---- Game view: the office fills the screen, everything else pops up over it ---- */
-#app.game{position:fixed; left:0; top:0; right:0; bottom:0; display:flex; flex-direction:column}
+#app.game{position:fixed; left:0; top:var(--progres-lab,0px); right:0; bottom:0; display:flex; flex-direction:column}
 #app.game .top{position:static; flex:0 0 auto}
 #app.game nav{position:static; flex:0 0 auto}
 #stage{flex:1 1 auto; position:relative; min-height:0; overflow:hidden; background:#D5D9CE}
@@ -1836,7 +1839,23 @@ nav .dot.plain{border-style:dashed}
         changed = true;
       }
       if (changed || quiet !== true) render();
+      lapor();
     });
+  }
+  /* The team's results for the lecturer's database (Progres Lab, progres/): the
+     week, the rank and Kepuasan klien. The class code and the names stay out. */
+  var dilapor = "";
+  function lapor() {
+    var s = A.state, w = (A.results && A.results.weeks) || [], end = A.results && A.results.end;
+    if (!window.Progres || !s || store.demo) return;
+    var last = w[w.length - 1], mine = last && last.ranking ? last.ranking.filter(function (r) { return r.own; })[0] : null, selesai = s.kelas.status === "selesai";
+    var o = { selesai: Math.min(w.length, s.kelas.mingguTotal), total: s.kelas.mingguTotal, skor: s.tim.kepuasan, tuntas: selesai,
+              ringkas: (/^tim\b/i.test(s.tim.nama) ? "" : "Tim ") + s.tim.nama + ", " + (w.length ? "minggu " + w.length + " dari " + s.kelas.mingguTotal : "belum ada minggu yang ditutup") +
+                       (end ? ", peringkat akhir " + end.rank : mine ? ", peringkat " + mine.rank + " dari " + last.ranking.length : "") + ", kepuasan klien " + s.tim.kepuasan };
+    var kini = JSON.stringify(o);
+    if (kini === dilapor) return;
+    dilapor = kini;
+    window.Progres.lapor(o);
   }
   // Send one change, then read everything again. If the server cannot be
   // reached, what the student chose stays on screen with a button to try again.
@@ -1865,7 +1884,7 @@ nav .dot.plain{border-style:dashed}
 
   function renderJoin() {
     app.innerHTML =
-      '<div class="join"><h1>Agensi Pemasaran</h1>' +
+      '<div class="join">' + pulang() + '<h1 style="margin-top:14px">Agensi Pemasaran</h1>' +
       '<div class="sub">pemasaran digital &middot; simulasi 8 minggu</div>' +
       "<p>Timmu adalah agensi pemasaran digital. Klienmu <b>Kopi Senja</b>. Setiap minggu timmu membuat lima keputusan, lalu melihat hasilnya di pasar yang sama dengan tim lain.</p>" +
       (A.notice ? '<div class="alert" role="alert">' + esc(A.notice) + "</div>" : "") +
@@ -1898,9 +1917,12 @@ nav .dot.plain{border-style:dashed}
     return !!d[field];
   }
 
+  /* The way back to Kantor Lab Bisnis, the 3D office this game is a wing of. It
+     starts there at this game's door. */
+  function pulang() { return '<a class="pulang" href="../#kantor=agensi-pemasaran">\u2190 Kantor</a>'; }
   function topBar() {
     var s = A.state;
-    return '<header class="top"><div class="who">' + esc(s.tim.nama) + " &middot; " + esc(s.saya) + " &middot; kelas " + esc(s.kelas.kode) + "</div>" +
+    return '<header class="top"><div class="row1">' + pulang() + '<div class="who">' + esc(s.tim.nama) + " &middot; " + esc(s.saya) + " &middot; kelas " + esc(s.kelas.kode) + "</div></div>" +
       '<div class="stats">' +
       '<div class="stat"><div class="l">Minggu</div><div class="v" id="stat-week">' +
         (s.kelas.status === "selesai" ? "Selesai" : s.kelas.minggu + " dari " + s.kelas.mingguTotal) + "</div></div>" +

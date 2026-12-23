@@ -44,6 +44,11 @@
     if (from < 0 || to < 0) throw new Error("DAFTAR LAB was not found in index.html");
     return vm.runInNewContext("(" + page.slice(from + "var LABS = ".length, to + 2) + ")");
   }
+  // Every game of the menu, also those of LABS_LAIN, whose rooms are on lantai 2.
+  function allLabs() {
+    var page = text("index.html"), from = page.indexOf("var LABS_LAIN = ["), to = page.indexOf("\n];", from);
+    return menuLabs().concat(Array.prototype.slice.call(vm.runInNewContext("(" + page.slice(from + "var LABS_LAIN = ".length, to + 2) + ")")));
+  }
   function sha(buffer) { return crypto.createHash("sha256").update(buffer).digest("hex"); }
   function recorded() {
     return text(SUMS).split("\n").filter(function (l) { return l.trim(); }).map(function (l) {
@@ -240,8 +245,8 @@
     return Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1e-9 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1e-9;
   }
 
-  test("map: two scenes, the street and the building", function () {
-    equal(SCENE_IDS, ["jalan", "gedung"], "scenes");
+  test("map: three scenes: the street, the building, and lantai 2 over the lift", function () {
+    equal(SCENE_IDS, ["jalan", "gedung", "lantai2"], "scenes");
     equal([KantorMap.SCENES.jalan.hall.id, KantorMap.SCENES.gedung.hall.id], ["trotoar", "koridor"], "their walkways");
   });
   test("map: rooms are 5 × 5, Resepsionis is 10 × 5, the corridor is 2 deep, the building 25 wide and 12 deep plus the wing", function () {
@@ -278,49 +283,74 @@
       KantorMap.openings(s).forEach(function (o) {
         var r = KantorMap.room(o.room), from = o.alongX ? r.rect[0] : r.rect[1], to = o.alongX ? r.rect[2] : r.rect[3], at = o.alongX ? o.x : o.z;
         ok(at - o.half >= from - 1e-9 && at + o.half <= to + 1e-9, "the door of " + o.room + " is wider than its wall");
-        ok(["koridor", "trotoar", "resepsionis"].indexOf(o.to) >= 0, "the door of " + o.room + " leads to " + o.to);
+        ok(["koridor", "trotoar", "resepsionis", "koridor2"].indexOf(o.to) >= 0, "the door of " + o.room + " leads to " + o.to);
         equal(KantorMap.zoneOf(s, o.beyond[0], o.beyond[1]), o.to, "what is behind the door of " + o.room);
         ok(o.to !== o.room, o.room + " opens onto itself");
         seen++;
       });
     });
     ok(allRooms().every(function (r) { return r.doors && r.doors.length >= 1; }), "a room without a door");
-    equal(seen, 11, "doors: ten rooms on the corridor or reception, and the kiosk on the pavement");
+    equal(seen, 19, "doors: ten rooms on the corridor or reception, eight on lantai 2, and the kiosk on the pavement");
   });
   test("map: every lab of DAFTAR LAB has exactly one room", function () {
     menuLabs().forEach(function (l) {
       equal(allRooms().filter(function (r) { return r.lab === l.path; }).length, 1, "rooms for " + l.path);
     });
   });
-  test("map: every room that opens a lab is in DAFTAR LAB, except the wing of Agensi Pemasaran (not in the menu yet)", function () {
-    var menu = menuLabs().map(function (l) { return l.path; });
-    var notInMenu = allRooms().filter(function (r) { return r.lab && menu.indexOf(r.lab) < 0; });
-    // When Agensi Pemasaran joins the menu this fails, on purpose: take `card` out of the wing in map.js then, so the menu is the one source.
-    equal(notInMenu.map(function (r) { return [r.id, r.lab, !!r.wing]; }), [["sayap", "agensi-pemasaran/", true]], "rooms whose lab is not in the menu");
-    equal(allRooms().filter(function (r) { return r.card; }).map(function (r) { return r.id; }), notInMenu.map(function (r) { return r.id; }), "rooms that carry their own card text");
-    allRooms().forEach(function (r) {
-      if (r.lab) ok(fs.existsSync(path.join(ROOT, r.lab, "index.html")), "no lab at " + r.lab);
-    });
+  test("map: every game of the menu has one room, and every room opens a game of the menu", function () {
+    var menu = allLabs().map(function (l) { return l.path; }), rooms = allRooms().filter(function (r) { return r.lab; });
+    equal(rooms.map(function (r) { return r.lab; }).sort(), menu.slice().sort(), "rooms and games");
+    rooms.forEach(function (r) { ok(fs.existsSync(path.join(ROOT, r.lab, "index.html")), "no lab at " + r.lab); });
+    equal(rooms.filter(function (r) { return r.wing; }).map(function (r) { return r.id; }), ["sayap"], "the one game that opens as its own page");
     equal(allRooms().filter(function (r) { return !r.lab; }).map(function (r) { return r.id; }), ["resepsionis"], "rooms that open no lab");
-    equal(allRooms().length, 11, "rooms: nine labs, the wing and reception");
+    equal(KantorMap.SCENES.lantai2.rooms.length, 8, "rooms on lantai 2");
+    ok(text("index.html").indexOf("KantorOffice.start({ labs: SEMUA,") >= 0 && /if \(!l\.kelas\) l\.kelas = l\.mk;/.test(text("index.html")), "the office is not given every game, each with its mata kuliah");
   });
   test("map: Hitung Kios is on the street, every other room is in the building", function () {
     equal(KantorMap.SCENES.jalan.rooms.map(function (r) { return r.id; }), ["hitung-kios"], "on the street");
     equal(KantorMap.room("hitung-kios").scene, "jalan", "scene of the kiosk");
     equal(KantorMap.room("kas-kecil").scene, "gedung", "scene of Laci Kas Kecil");
   });
-  test("map: the street's door leads into the building and the front door leads back; one stands inside to use them", function () {
+  test("map: every door between scenes leads back again; one stands inside to use it; the lift joins the building and lantai 2", function () {
+    equal(SCENE_IDS.map(function (s) { return KantorMap.SCENES[s].exits.map(function (e) { return e.to; }); }), [["gedung"], ["jalan", "lantai2"], ["gedung"]], "where the exits lead");
     SCENE_IDS.forEach(function (s) {
-      var sc = KantorMap.SCENES[s];
-      equal(sc.exits.length, 1, "exits of " + s);
-      var e = sc.exits[0], other = KantorMap.SCENES[e.to];
-      ok(other && other.exits[0].to === s, s + " leads to " + e.to + ", which does not lead back");
-      ok(KantorMap.zoneOf(s, e.stand[0], e.stand[1]), "the place to stand at the door of " + s + " is outside");
+      var sc = KantorMap.SCENES[s], f = KantorMap.floor(s);
+      sc.exits.forEach(function (e) {
+        equal(KantorMap.SCENES[e.to].exits.filter(function (x) { return x.to === s; }).length, 1, "the way back from " + e.to + " to " + s);
+        ok(KantorMap.zoneOf(s, e.stand[0], e.stand[1]) && f.free(e.stand[0], e.stand[1]), "the place to stand at the door of " + s + " to " + e.to);
+        var way = f.route(sc.start[0], sc.start[1], e.stand[0], e.stand[1]), end = way && way.length ? way[way.length - 1] : sc.start;
+        ok(Math.abs(end[0] - e.stand[0]) < 0.3 && Math.abs(end[1] - e.stand[1]) < 0.3, "no way to the door from " + s + " to " + e.to);
+      });
       ok(KantorMap.zoneOf(s, sc.start[0], sc.start[1]), "the start of " + s + " is outside");
     });
     equal(KantorMap.zoneOf("jalan", KantorMap.SCENES.jalan.start[0], KantorMap.SCENES.jalan.start[1]), "trotoar", "students start on the pavement");
     equal(KantorMap.zoneOf("gedung", KantorMap.SCENES.gedung.exits[0].stand[0], KantorMap.SCENES.gedung.exits[0].stand[1]), "resepsionis", "the front door is in reception");
   });
+  test("lantai 2: rooms of 5 × 5 on a corridor 2 deep, no overlap, nothing in a doorway, no sealed corners, room to walk", function () {
+    var s = "lantai2", S = KantorMap.SCENES[s], f = KantorMap.floor(s), got = reachable(s), f0 = KantorMap.floor(s, []), empty = {};
+    equal(S.hall.rect[3] - S.hall.rect[1], 2, "the corridor's depth");
+    S.rooms.forEach(function (r, i) {
+      equal([r.rect[2] - r.rect[0], r.rect[3] - r.rect[1]], [5, 5], r.id);
+      S.rooms.slice(i + 1).forEach(function (o) { ok(!overlap(r.rect, o.rect), r.id + " and " + o.id + " overlap"); });
+      ok(!overlap(r.rect, S.hall.rect), r.id + " lies over the corridor");
+    });
+    KantorMap.everything(s).forEach(function (p) {
+      var r = KantorMap.room(p.zone).rect;
+      ok(p.rect[0] >= r[0] - 0.02 && p.rect[1] <= r[2] + 0.02 && p.rect[2] >= r[1] - 0.02 && p.rect[3] <= r[3] + 0.02, p.model + " sticks out of " + p.zone);
+    });
+    KantorMap.openings(s).forEach(function (o) {
+      [o.beyond, [o.x, o.z], [2 * o.x - o.beyond[0], 2 * o.z - o.beyond[1]]].forEach(function (p) { ok(f.free(p[0], p[1]), "something stands in the door of " + o.room); });
+    });
+    for (var k = 0; k < f0.open.length; k++) if (f0.open[k]) { var id = KantorMap.zoneOf(s, f0.x(k % f0.cols), f0.z(Math.floor(k / f0.cols))); empty[id] = (empty[id] || 0) + 1; }
+    KantorMap.zones(s).forEach(function (z) {
+      ok(got[z.id][0] / got[z.id][1] >= 0.95, z.id + ": sealed corners\n" + drawRoom(s, z.id));
+      ok(got[z.id][1] / empty[z.id] >= 0.6, z.id + ": furniture leaves " + Math.round(100 * got[z.id][1] / empty[z.id]) + "% of the floor");
+    });
+    // It costs a phone nothing: every model is one the ground floor already uses.
+    var l = KantorMap.loads(), below = l.reception.concat([].concat.apply([], Object.keys(l.rooms).map(function (r) { return l.rooms[r]; })));
+    equal(l.atas.filter(function (m) { return below.indexOf(m) < 0; }), [], "models only lantai 2 uses");
+  });
+
   test("map: zoneOf", function () {
     equal([KantorMap.zoneOf("gedung", 0, 0), KantorMap.zoneOf("gedung", -10, 3.5), KantorMap.zoneOf("gedung", -15, 3), KantorMap.zoneOf("gedung", -15, -3),
            KantorMap.zoneOf("jalan", 7, 0), KantorMap.zoneOf("jalan", 0, 3)],
@@ -496,16 +526,16 @@
     ok(!/<script[^>]*\ssrc=/.test(MENU) && !/<link\s/.test(MENU) && !/<img\s/.test(MENU) && !/@import|url\(/.test(MENU), "the page loads a file by itself");
     ["three", ".glb", "cdnjs", "jsdelivr", "GLTF"].forEach(function (w) { ok(MENU.indexOf(w) < 0, "the menu page names " + w); });
   });
-  test("menu: pressing the button asks for the two files of the office side by side, map.js first in line, and nothing else", function () {
+  test("menu: pressing the button asks for the three files of the office side by side, map.js first in line, and nothing else", function () {
     var page = runMenu(MENU, {});
     page.click();
-    equal(page.asked, ["kantor/map.js", "kantor/office.js"], "files asked for");
+    equal(page.asked, ["kantor/map.js", "kantor/cerita.js", "kantor/office.js"], "files asked for");
     equal(page.pesan(), "Memuat kantor 3D…", "what the card says meanwhile");
     page.click();
-    equal(page.asked, ["kantor/map.js", "kantor/office.js"], "a second press while loading");
+    equal(page.asked, ["kantor/map.js", "kantor/cerita.js", "kantor/office.js"], "a second press while loading");
   });
   test("menu: the choice is remembered: after the office was entered, the page starts it by itself", function () {
-    equal(runMenu(MENU, { "kantor-lab-bisnis": "ya" }).asked, ["kantor/map.js", "kantor/office.js"], "files asked for");
+    equal(runMenu(MENU, { "kantor-lab-bisnis": "ya" }).asked, ["kantor/map.js", "kantor/cerita.js", "kantor/office.js"], "files asked for");
   });
   test("menu: the files the page asks for are the office's files in the budget", function () {
     var m = /var BERKAS = (\[[^\]]*\]);/.exec(MENU);
@@ -925,9 +955,9 @@
     });
   });
   test("lab card: every lab room has a thing or a doorway that shows it, and each room knows its lab", function () {
-    var menu = menuLabs().map(function (l) { return l.path; });
+    var menu = allLabs().map(function (l) { return l.path; });
     allRooms().forEach(function (r) {
-      if (!r.lab || r.wing) return;
+      if (!r.lab) return;
       ok(menu.indexOf(r.lab) >= 0, r.id + " opens " + r.lab + ", which the menu does not have");
     });
     KantorMap.stations("gedung").concat(KantorMap.stations("jalan")).forEach(function (t) {
@@ -1307,9 +1337,9 @@
     });
     equal(diskSize(KantorMap.file(KantorMap.AVATAR)), biggest, "the first load is counted with the biggest avatar");
   });
-  test("guest book: the office writes only its own three notes on the device, never a lab's save, and sends nothing", function () {
+  test("guest book: the office writes only its own four notes on the device, never a lab's save, and sends nothing itself: progres.js does", function () {
     var office = code("kantor/office.js");
-    equal((office.match(/localStorage\.setItem\(([^,]+),/g) || []).map(function (c) { return c.slice(21, -1); }).sort(), ["M.GUEST.key", "M.SOUND.key", "M.TICKS"], "what the office saves under");
+    equal((office.match(/localStorage\.setItem\(([^,]+),/g) || []).map(function (c) { return c.slice(21, -1); }).sort(), ["C.KUNCI", "M.GUEST.key", "M.SOUND.key", "M.TICKS", "M.TICKS"], "what the office saves under");
     equal((office.match(/sessionStorage\.setItem\(([^,]+),/g) || []).map(function (c) { return c.slice(23, -1); }).filter(function (k, i, all) { return all.indexOf(k) === i; }).sort(),
           ["M.BACK.key", "M.GUEST.later"], "what it notes for the tab");
     ok(!/localStorage\.(removeItem|clear)/.test(office), "the office deletes something from the device");
@@ -1321,9 +1351,9 @@
     ok(MENU.indexOf('KUNCI_TAMU = "' + KantorMap.GUEST.key + '"') >= 0 && MENU.indexOf('KUNCI_TUGAS = "' + KantorMap.TICKS + '"') >= 0, "the menu page and map.js name the notes differently");
   });
   test("guest book: reception brings it out once a visit, at the top of the screen, with Simpan and Nanti saja", function () {
-    ok(/if \(id === "resepsionis" && !sheet && !guest\(\)\)/.test(OFFICE) && /if \(!asked\) guestBook\(\);/.test(OFFICE), "reception does not ask an unsigned visitor");
+    ok(/if \(id === "resepsionis" && storyReady && !sheet && !\(online \? account\(\) : guest\(\)\)\)/.test(OFFICE) && /if \(!asked\) guestBook\(\);/.test(OFFICE), "reception does not ask an unsigned visitor");
     ok(/function guestBook\(\) \{[\s\S]{0,200}sessionStorage\.setItem\(M\.GUEST\.later, "1"\)/.test(OFFICE), "it would be brought out again and again");
-    ['popup({ top: true, kicker: "Resepsionis", title: "Buku tamu"', 'label: g ? "Batal" : "Nanti saja"', 'label: "Simpan"', 'if (t.id === "buku-tamu") { guestBook(); return; }'].forEach(function (w) {
+    ['popup({ top: true, kicker: "Resepsionis", title: "Buku tamu"', 'label: g && !online ? "Batal" : "Nanti saja"', 'label: online && !a ? "Masuk" : "Simpan"', 'if (t.id === "buku-tamu") { guestBook(); return; }'].forEach(function (w) {
       ok(OFFICE.indexOf(w) >= 0, "not found in office.js: " + w);
     });
     ok(/\.kt-f input,\.kt-f select\{[^}]*min-height:44px[^}]*font-size:16px/.test(OFFICE), "the fields are small, or an iPhone would zoom in on them");
@@ -1398,9 +1428,9 @@
     });
   });
   test("boards: the office is handed the menu's tasks, shows each lab's progress, and can walk the avatar to a lab", function () {
-    ok(MENU.indexOf("KantorOffice.start({ labs: LABS, tugas: tugasUntuk, ke: tujuan, tutup: tutup })") >= 0, "the office is not given the tasks");
+    ok(MENU.indexOf("KantorOffice.start({ labs: SEMUA, tugas: tugasUntuk, ke: tujuan, tutup: tutup })") >= 0, "the office is not given the tasks");
     ['if (t.id === "papan-tugas") { taskBoard(); return; }', 'if (t.id === "papan-kemajuan") { progressBoard(false); return; }', 'button("Ke sana", function () { goTo(room.id); })',
-     '"Kemajuanmu di perangkat ini"', '"Belum ada tugas untuk minggu ini."', 'label: "Lihat semua lab"', '"Kemajuanmu di perangkat ini: " + progressOf(room.lab).line'].forEach(function (w) {
+     '"Kemajuanmu di perangkat ini"', '"Belum ada tugas untuk minggu ini."', 'label: "Lihat semua lab"', '"Kemajuanmu di perangkat ini: ") + p.line'].forEach(function (w) {
       ok(OFFICE.indexOf(w) >= 0, "not found in office.js: " + w);
     });
     ok(/if \(wanted\) goTo\(wanted\); else entered\(zone\);/.test(OFFICE), "Ke sana stops at the door to the other scene");
@@ -1464,7 +1494,9 @@
 
   var THINGS_TO_TAP = { "hitung-kios": ["kios", "Kios"], "copywriting-seo": ["meja-tulis", "Meja tulis"], "analitik-prepost": ["papan-data", "Papan data"],
                         "pemasaran-digital": ["meja-mitra", "Meja mitra"], "perancangan-web": ["meja-rancang", "Meja rancang"], "perancangan-web-lanjutan": ["meja-kode", "Meja kode"],
-                        "kesekretariatan": ["meja-sekretaris", "Meja sekretaris"], "kas-kecil": ["laci-kas", "Laci kas"], "kewirausahaan": ["meja-usaha", "Meja usaha"], "sayap": ["pintu-sayap", "Pintu Agensi"] };
+                        "kesekretariatan": ["meja-sekretaris", "Meja sekretaris"], "kas-kecil": ["laci-kas", "Laci kas"], "kewirausahaan": ["meja-usaha", "Meja usaha"], "sayap": ["pintu-sayap", "Pintu Agensi"],
+    "agensi-kata": ["meja-klien", "Meja klien"], "lintas-platform": ["meja-tim", "Meja tim"], "revisi-wix": ["papan-mockup", "Papan mockup"], "website-claude": ["meja-prompt", "Meja prompt"],
+    "denah-berskala": ["meja-gambar", "Meja gambar"], "mesin-kantor": ["mesin-fotokopi", "Mesin fotokopi"], "misi-terindeks": ["meja-indeks", "Meja indeks"], "detektif-deploy": ["papan-kasus", "Papan kasus"] };
 
   test("rooms: every lab's room has one thing to tap, which can be walked to and opens that room's lab", function () {
     allRooms().forEach(function (r) {
@@ -1604,7 +1636,7 @@
     ok(tutup.indexOf('ingat("tidak");') >= 0 && tutup.indexOf("PESAN[alasan]") >= 0, "after closing, the page would open the office again by itself");
     // The pretend menu page: the office is asked for, then closes as too slow.
     var page = runMenu(MENU, { "kantor-lab-bisnis": "ya" });
-    equal(page.asked, ["kantor/map.js", "kantor/office.js"], "the remembered choice starts the office");
+    equal(page.asked, ["kantor/map.js", "kantor/cerita.js", "kantor/office.js"], "the remembered choice starts the office");
   });
   test("slow: a room that could not be fetched offers Coba lagi, and a lost picture closes the office", function () {
     ['button("Perabot belum termuat \\u00b7 Coba lagi", retry)', 'now.zones[key].state === "failed") now.zones[key].state = "shell"', 'addEventListener("webglcontextlost", lostPicture)',
@@ -1616,15 +1648,15 @@
   /* ---- Task 34: the way out, and a way straight in --------------------------------- */
 
   test("straight in: an address ending in #kantor opens the office, whatever was remembered; any other address leaves the menu alone", function () {
-    equal(runMenu(MENU, {}, null, "#kantor").asked, ["kantor/map.js", "kantor/office.js"], "#kantor");
-    equal(runMenu(MENU, { "kantor-lab-bisnis": "tidak" }, null, "#kantor=kas-kecil").asked, ["kantor/map.js", "kantor/office.js"], "#kantor=kas-kecil, after Menu biasa was chosen");
+    equal(runMenu(MENU, {}, null, "#kantor").asked, ["kantor/map.js", "kantor/cerita.js", "kantor/office.js"], "#kantor");
+    equal(runMenu(MENU, { "kantor-lab-bisnis": "tidak" }, null, "#kantor=kas-kecil").asked, ["kantor/map.js", "kantor/cerita.js", "kantor/office.js"], "#kantor=kas-kecil, after Menu biasa was chosen");
     ["", "#", "#lab", "#kantor=", "#kantor=Kas Kecil", "#kantor=../x", "#kantor=kas-kecil/", "#xkantor"].forEach(function (h) {
       equal(runMenu(MENU, {}, null, h).asked, [], "the address ending in " + JSON.stringify(h));
     });
     ok(/var tujuan = alamat && alamat\[1\] \? alamat\[1\] \+ "\/" : "";/.test(MENU), "the lab named in the address is not handed on");
   });
   test("straight in: the office begins in the named lab's room with its card showing; coming back from a lab's own page goes first", function () {
-    ok(/if \(!comeBack\(\) && opts\.ke\) startIn\(roomOf\(opts\.ke\)\);/.test(OFFICE), "the named lab is not used, or it wins over coming back");
+    ok(/var arrived = comeBack\(\) \|\| \(!!opts\.ke && startIn\(roomOf\(opts\.ke\)\)\);/.test(OFFICE), "the named lab is not used, or it wins over coming back");
     var start = /function startIn\(room\) \{[\s\S]*?\n  \}\n/.exec(OFFICE)[0];
     ok(/enter\(room\.scene, t\.stand\[0\], t\.stand\[1\]\);/.test(start) && start.indexOf("entered(zone);") >= 0 && /if \(!t\) return false;/.test(start), "it does not begin at the room's thing to tap with the card, or breaks on a room without one");
     // Every lab of the menu can be named: its room has a thing to tap.
@@ -1681,7 +1713,7 @@
     ok(/function loadSounds\(\) \{\s*if \(soundsAsked \|\| !audio\) return;/.test(OFFICE) && /if \(wantsMusic\(\)\) wake\(\);\s*loadSounds\(\);/.test(OFFICE), "the sounds are asked for before a touch");
     [['root.addEventListener("click", clicked, true)', "a button"], ['if (c && !quiet) sound("kartu");', "a pop-up"], ['d[t.id] = true; sound("selesai");', "a task ticked"],
      ['sound("tamu");', "the guest book signed"], ['sound("buka");', "a lab opening"], ['sound(wentUp ? "selesai" : "tutup");', "coming back from a lab"],
-     ['sound("pintu");', "a door"], ['err.textContent = r.error; sound("salah");', "a refusal"], ['if (key === zone) sound("salah");', "a room that cannot be fetched"]].forEach(function (c) {
+     ['sound("pintu");', "a door"], ['err.textContent = t; sound("salah");', "a refusal"], ['if (key === zone) sound("salah");', "a room that cannot be fetched"]].forEach(function (c) {
       ok(OFFICE.indexOf(c[0]) >= 0, "no sound for " + c[1]);
     });
     equal((OFFICE.match(/sound\("pintu"\)/g) || []).length, 2, "doors with a sound: the front door and the wing's");
@@ -1826,12 +1858,12 @@
      (" dari ", ", untuk kelas "). The rest are names for the code itself.
      NOT_SHOWN: class names, parts of file names, and the two scenes' names,
      which are never put on screen. */
-  var NOT_SHOWN = [" st", " room", "Textures/", ".png", "Jalan", "Gedung"];
+  var NOT_SHOWN = [" st", " room", "Textures/", ".png", "Jalan", "Gedung", "Lantai 2"];
   function onScreen(t) {
     if (!/[A-Za-z]{2}/.test(t) || NOT_SHOWN.indexOf(t) >= 0) return false;
     if (/^(use strict|#[0-9A-Fa-f]{3,8}$|bold |px )/.test(t)) return false;
     if (/kt-|\.glb|\.wav|\.js|https?:|^[a-z]+(-[a-z0-9]+)+$/.test(t)) return false;
-    return /^[A-Z0-9←]/.test(t) || /^[ ,.:] ?[a-zA-Z]/.test(t);
+    return /^[A-Z0-9←]/.test(t) || /^[ ,.:] ?[a-zA-Z]/.test(t) || /^ \u00b7 [a-z]/.test(t) || t === "site:";
   }
   // What the menu page says about the office: the card, its four messages, and the list of tasks.
   function menuWords() {
@@ -1878,7 +1910,7 @@
     var gone = docWords().filter(function (entry) {
       var rest = entry;
       shown.forEach(function (t) { rest = rest.split(t).join(" "); });
-      return rest.replace(/\((n|jumlah|nama|kelas|lab|tanggal|bulan|kemajuan)\)/g, "").replace(/[\s·.,:]/g, "") !== "";
+      return rest.replace(/\((n|jumlah|nama|kelas|lab|tanggal|bulan|kemajuan|barang|bab)\)/g, "").replace(/[\s·.,:]/g, "") !== "";
     });
     equal(gone, [], "in the table but not in the code");
     ok(!shownWords().some(function (t) { return /Memuat kantor…|depan gedung/.test(t); }), "a wording the pass replaced is back");
@@ -1922,7 +1954,7 @@
   });
   test("words: a lab's room has no name of its own, so its name is the menu's; the table of names equals the menu", function () {
     var labs = {}, rooms = [], wing = null;
-    menuLabs().forEach(function (l) { if (!l.soon) labs[l.path] = l.nm.replace(/&amp;/g, "&"); });
+    allLabs().filter(function (l) { return l.path !== "agensi-pemasaran/"; }).forEach(function (l) { if (!l.soon) labs[l.path] = l.nm.replace(/&amp;/g, "&"); });
     Object.keys(KantorMap.SCENES).forEach(function (id) {
       KantorMap.zones(id).forEach(function (z) { if (z.wing) wing = z; else if (z.lab) rooms.push(z); });
     });
@@ -1937,6 +1969,69 @@
     equal([wing.name, wing.card.nm + " — " + wing.card.mk], ["Agensi Pemasaran", title], "the wing's name and card");
   });
 
+  /* ---- The story (section 15) ---------------------------------------------------------- */
+
+  var Cerita = require("./cerita.js");
+  function sudah(list) { return function (lab) { return list.indexOf(lab) >= 0 ? { done: 99, total: 100 } : null; }; }
+
+  test("story: every game of the menu has one job, in the bab of its own mata kuliah", function () {
+    equal(Cerita.semua().map(function (k) { return k.lab; }).sort(), allLabs().map(function (l) { return l.path; }).sort(), "jobs and games");
+    allLabs().forEach(function (l) { equal(Cerita.babDari(l.path).mk, l.mk, "the bab of " + l.nm); });
+    Cerita.semua().forEach(function (k) {
+      ok(Cerita.ORANG[k.siapa] && k.minta.length && k.hasil.length && k.dapat && k.cukup >= 1, "something is missing for " + k.lab);
+      var p = KantorMap.PROGRESS[k.lab];
+      if (p) ok(k.cukup <= p.total / 2, k.lab + ": the story waits for too much of the game");
+    });
+  });
+  test("story: it starts in the student's own bab, goes on when enough is done, and nothing is asked twice", function () {
+    var s = Cerita.buka(null), mk = "Desain Website";
+    equal(Cerita.keadaan(s, sudah([]), mk).kini.kerja.lab, "perancangan-web/", "the first job");
+    equal(Cerita.adegan(s, sudah([]), mk).map(function (x) { return x.id; }), ["prolog"], "the opening");
+    s.lihat.prolog = 1;
+    equal(Cerita.adegan(s, sudah(["perancangan-web/"]), mk).map(function (x) { return x.id; }), ["perancangan-web/"], "a job is done");
+    s.lihat["perancangan-web/"] = 1;
+    equal(Cerita.adegan(s, sudah(["perancangan-web/"]), mk), [], "shown again");
+    equal(Cerita.keadaan(s, sudah(["perancangan-web/"]), mk).kini.kerja.lab, "perancangan-web-lanjutan/", "the next job");
+    s.lewat["perancangan-web-lanjutan/"] = 1;
+    equal(Cerita.keadaan(s, sudah(["perancangan-web/"]), mk).kini.kerja.lab, "revisi-wix/", "a job put off");
+    ok(!Cerita.beres(Cerita.kerjaDari("hitung-kios/"), function () { return { done: 1, total: 6 }; }) && Cerita.beres(Cerita.kerjaDari("hitung-kios/"), function () { return { done: 2, total: 6 }; }), "when a job counts as done");
+  });
+  test("story: with everything done each bab closes and the story ends, whatever bab came first", function () {
+    var all = sudah(allLabs().map(function (l) { return l.path; })), ids = Cerita.adegan(Cerita.buka("{}"), all, "Pemasaran Digital").map(function (x) { return x.id; });
+    equal([ids[0], ids[ids.length - 1], ids.length], ["prolog", "tamat", 1 + 18 + 5 + 1], "scenes");
+    var k = Cerita.keadaan(Cerita.buka("{}"), all, "");
+    equal([k.beres, k.total, k.tamat, k.kini], [18, 18, true, null], "the end");
+    equal(Cerita.ringkas(k, 2), "Cerita 18 dari 18 pekerjaan, 5 bab selesai, 2 tugas ditandai", "what the lecturer reads");
+  });
+  test("story: a damaged note is a fresh start, and two devices add up", function () {
+    [null, "", "{", "[]", "5", "{\"v\":2,\"lihat\":{\"prolog\":1}}", "{\"v\":1,\"lihat\":7}"].forEach(function (x) { equal(Cerita.buka(x), { v: 1, lihat: {}, lewat: {}, hari: "", mk: "" }, String(x)); });
+    var a = Cerita.buka('{"v":1,"lihat":{"prolog":1},"hari":"2026-12-20"}'), b = Cerita.buka('{"v":1,"lihat":{"kas-kecil/":1},"lewat":{"x":1},"hari":"2026-12-22","mk":"Desain Website"}');
+    equal(Cerita.gabung(a, b), { v: 1, lihat: { prolog: 1, "kas-kecil/": 1 }, lewat: { x: 1 }, hari: "2026-12-22", mk: "Desain Website" }, "both");
+  });
+  test("story: short sentences in the office's own words", function () {
+    var out = [];
+    Cerita.PROLOG.concat(Cerita.TAMAT).forEach(function (b) { ok(Cerita.ORANG[b[0]], b[0]); out.push(b[1]); });
+    Cerita.BAB.forEach(function (b) { out.push(b.nama); b.tutup.forEach(function (x) { ok(Cerita.ORANG[x[0]], x[0]); out.push(x[1]); }); b.kerja.forEach(function (k) { out = out.concat(k.minta, k.hasil, [k.dapat]); }); });
+    out.forEach(function (x) {
+      x.split(/[.?!]\s+/).forEach(function (z) { ok(z.split(/\s+/).length <= 15, "too long: " + z); });
+      ok(!/[\u2013\u2014]/.test(x), "a dash: " + x);
+      docTable("14.1 One word per thing").forEach(function (row) { row[2].split(/,\s*/).forEach(function (w) { ok(!wholeWord(w).test(x), "\"" + w + "\" in: " + x); }); });
+    });
+    ok(!/Polsri|Politeknik|Lavojoy|Mas Aziz|Holly Polly|Roti Berkah/i.test(text("kantor/cerita.js")), "a real name that must not be used");
+  });
+  test("story: what grows at the kiosk stands in the street, for every bab, from models the street has", function () {
+    equal(Object.keys(Cerita.KIOS).sort(), Cerita.BAB.map(function (b) { return b.mk; }).sort(), "one for each bab");
+    var street = KantorMap.packs().jalan;
+    Object.keys(Cerita.KIOS).forEach(function (mk) { (Cerita.KIOS[mk].things || []).forEach(function (x) { ok(street.indexOf(x[0]) >= 0, x[0] + " is not in the street's pack"); }); });
+  });
+  test("sign-in: the office asks progres.js, and plays on without it", function () {
+    ok(/ownScript\("progres\/progres\.js", \{ "data-lab": "kantor", "data-kunci": C\.KUNCI, "data-ikut": M\.TICKS \}\)/.test(OFFICE), "progres.js is not loaded as the office's own");
+    ok(/function \(\) \{ asking = null; return false; \}/.test(OFFICE), "without progres.js the office would stop");
+    var P = text("progres/progres.js");
+    ["siap: function", "akun: function", "baca: function", "lihat: function", "ambil: function", "masuk: masuk, keluar: keluar"].forEach(function (w) { ok(P.indexOf(w) >= 0, "progres.js has no " + w); });
+    ok(text("agensi-pemasaran/index.html").indexOf('href="../#kantor=agensi-pemasaran"') >= 0 && P.indexOf('"../#kantor=" + LAB') >= 0, "a game without a way back to the office");
+  });
+
   /* ---- After the class trial: how it works, and why (tasks 49 and 50) ---------------------
      The students asked two things: how the game works, and why this or that
      happened. The office answers with Cara bermain, and with a line on a
@@ -1944,14 +2039,14 @@
 
   test("feedback: Cara bermain says how the office works, from a button that is always there", function () {
     var how = KantorMap.HOW;
-    equal(how.map(function (h) { return h[0]; }), ["Berjalan", "Lab", "Nilai", "Kemajuan", "Tugas", "Tersimpan di mana"], "what Cara bermain covers");
+    equal(how.map(function (h) { return h[0]; }), ["Berjalan", "Lab", "Cerita", "Nilai", "Kemajuan", "Tugas", "Tersimpan di mana"], "what Cara bermain covers");
     how.forEach(function (h) { ok(h[1].split(/[.?!]\s+/).length <= 2 && h[1].length < 130, "too much under " + h[0]); });
     ok(/side\.appendChild\(button\("Cara bermain", howTo\)\);/.test(OFFICE), "no button for it over the picture");
     var fn = /function howTo\(\) \{[\s\S]*?\n  \}\n/.exec(OFFICE)[0];
     ok(/M\.HOW\.forEach/.test(fn) && /popup\(\{ kicker: "Kantor Lab Bisnis", title: "Cara bermain", body: body \}\);/.test(fn), "the pop-up does not show the list of the map");
     ok(text("agensi-pemasaran/index.html").indexOf("Cara bermain") >= 0, "Agensi Pemasaran calls its own by another name");
     // The office gives no marks: it must not promise any.
-    ok(/Kantor tidak memberi nilai\./.test(how[2][1]), "where marks come from is not said");
+    ok(/Kantor tidak memberi nilai\./.test(how[3][1]), "where marks come from is not said");
   });
   test("feedback: back from a lab, the card says what the visit changed, or what that lab counts as a step", function () {
     Object.keys(SAVES).forEach(function (lab) {
@@ -2026,7 +2121,7 @@
   /* Lab Analitik & Pre-Post uses the shared kit since 15 Oct 2026 (PANDUAN.md, task 23): its
      tests are in lab-kit/tests.js. */
   test("labs: every lab has Cara bermain, as the office says", function () {
-    ok(/aturannya ada di tombol Cara bermain di lab itu/.test(KantorMap.HOW[2][1]), "the office no longer points to the labs' own Cara bermain");
+    ok(/aturannya ada di tombol Cara bermain di lab itu/.test(KantorMap.HOW[3][1]), "the office no longer points to the labs' own Cara bermain");
     menuLabs().forEach(function (l) {
       if (l.soon) return;
       var page = text(l.path + "index.html");

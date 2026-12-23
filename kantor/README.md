@@ -7,6 +7,7 @@ folder utama) lewat tombol **Masuk ke Kantor Lab Bisnis**. Rancangannya ada di
 | Berkas | Isi |
 | --- | --- |
 | `map.js` | Denah gedung sebagai data: ruangan, pintu, perabot, batas ukuran unduhan, dan cara tokoh berjalan. Tidak berisi gambar. |
+| `cerita.js` | Alur cerita yang menghubungkan semua permainan: tokoh, bab, pekerjaan, dan aturan kapan ceritanya lanjut. Kalimatnya boleh diubah di sini. |
 | `office.js` | Gambar 3D-nya: memuat model, berjalan, kamera, dan kotak yang muncul di atas gambar. |
 | `music.js` | Musik latar. Bukan rekaman: lagunya ditulis sebagai not, lalu dimainkan sendiri oleh halaman. Dimuat setelah sentuhan pertama, dan hanya kalau suara menyala. |
 | `tests.js` | Tes. Jalankan `node kantor/tests.js` dari folder utama. |
@@ -22,14 +23,16 @@ Setelah menambah atau membuang model di `map.js`, jalankan
 
 ## Yang disimpan di perangkat mahasiswa
 
-Kantor tidak punya akun dan tidak mengirim apa pun. Yang diingat hanya ada di
-perangkat mahasiswa:
+Mahasiswa masuk lewat buku tamu dengan NPM dan PIN (lihat `progres/README.md`).
+Kalau masuk, kemajuan, cerita, dan tanda tugas juga tersimpan di database. Yang
+diingat di perangkat mahasiswa:
 
 | Kunci | Isi |
 | --- | --- |
 | `kantor-lab-bisnis` | Pilihan terakhir: kantor atau menu biasa. |
 | `kantor-lab-bisnis-tamu` | Buku tamu: nama, NPM, kelas, dan tokoh yang dipilih. |
 | `kantor-lab-bisnis-tugas` | Tugas yang sudah diberi tanda oleh mahasiswa. |
+| `kantor-lab-bisnis-cerita` | Adegan cerita yang sudah dilihat dan pekerjaan yang dilewati. |
 | `agensi-pemasaran-suara` | Suara menyala atau mati (dipakai bersama Agensi Pemasaran). |
 
 Kemajuan tiap lab tetap disimpan oleh lab itu sendiri. Kantor hanya membacanya

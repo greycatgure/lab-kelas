@@ -31,6 +31,20 @@ Setiap kali pemain maju, laporkan progresnya:
 kalau tidak sama dengan `selesai` = `total`. Namanya di halaman dosen diambil
 dari `<title>`, sampai tanda titik dua.
 
+## Masuk
+
+Mahasiswa bisa masuk di dua tempat: buku tamu di Kantor Lab Bisnis, atau lembar
+yang muncul sekali tiap kunjungan di tiap permainan. "Nanti saja" selalu boleh.
+Sekali masuk di satu perangkat berlaku untuk semua permainan di perangkat itu.
+
+Kalau simpanan permainan memakai lebih dari satu kunci, tulis kunci tambahannya
+di `data-ikut`, dipisah spasi.
+
+## Halaman dosen
+
+Belum mulai: belum ada permainan yang dibuka. Macet: ada yang belum selesai, dan
+tidak ada kemajuan lebih dari 7 hari (`MACET_HARI` di `dosen.php`).
+
 ## Aturan
 
 - Permainan harus tetap bisa dimainkan penuh tanpa berkas ini.

@@ -238,6 +238,7 @@ var LABS_LAIN = [
     meta: "Ada papan skor" }
 ];
 var SEMUA = LABS.concat(LABS_LAIN);
+SEMUA.forEach(function (l) { if (!l.kelas) l.kelas = l.mk; });
 
 /* =======================================================================
    PAPAN TUGAS
@@ -359,7 +360,7 @@ gambarTugas();
    ======================================================================= */
 (function () {
   var KUNCI = "kantor-lab-bisnis";
-  var BERKAS = ["kantor/map.js?v=af52f15e88", "kantor/office.js?v=fd00c6c060"];
+  var BERKAS = ["kantor/map.js?v=fbe6476a8a", "kantor/cerita.js?v=8574b9c258", "kantor/office.js?v=c611867113"];
   var PESAN = {
     awal: "Perlu internet dan sekitar 1,5 MB data saat pertama dibuka. Menu di bawah tetap bisa dipakai.",
     muat: "Memuat kantor 3D\u2026",
@@ -401,7 +402,7 @@ gambarTugas();
     var siap = window.KantorOffice ? Promise.resolve() : Promise.all(BERKAS.map(muat));
     siap.then(function () {
       pesan.textContent = PESAN.awal;
-      return window.KantorOffice.start({ labs: LABS, tugas: tugasUntuk, ke: tujuan, tutup: tutup });
+      return window.KantorOffice.start({ labs: SEMUA, tugas: tugasUntuk, ke: tujuan, tutup: tutup });
     }).then(function (jalan) {
       if (jalan) ingat("ya");          // diingat hanya kalau kantornya benar-benar terbuka
     }).catch(function () { tutup("gagal"); });

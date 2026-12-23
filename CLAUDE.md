@@ -20,7 +20,9 @@ from `agensi-pemasaran/assets/`. The menu must keep working when any of that
 cannot be loaded, and the labs are opened as they are, unchanged. The limits
 (first load under 3 MB, and so on) are numbers in `kantor/map.js`;
 `node kantor/tests.js` checks all of this. Sound and music can be turned off
-by the student.
+by the student. The office ties the games together with a story (`kantor/cerita.js`,
+KANTOR.md section 15): a new game also needs a room in `kantor/map.js` and a job in
+`cerita.js`. After changing anything in `kantor/`, run `node kantor/tools/pack.js`.
 
 A third exception, for the shared kit (decided on 15 Oct 2026; plan in
 `PANDUAN.md`): a lab may load one file from outside its folder,
