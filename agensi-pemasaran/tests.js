@@ -1477,9 +1477,9 @@
       equal(models.sort(), listed, "assets/ holds the listed models and nothing else");
 
       var sounds = JSON.parse(/\/\*SOUNDS\*\/([\s\S]*?)\/\*END-SOUNDS\*\//.exec(PAGE)[1]);
-      equal(others.sort(), ["Textures/colormap.png", "city/Textures/colormap.png", "food/Textures/colormap.png"]
+      equal(others.sort(), ["Textures/colormap.png", "city/Textures/colormap.png", "food/Textures/colormap.png", "semua.txt"]
             .concat(sounds.map(function (n) { return "sounds/" + n + ".wav"; })).sort(),
-            "besides models: one texture per kit, and the sounds the page plays");
+            "besides models: one texture per kit, the pack with all models (kantor/tools/pack.js), and the sounds the page plays");
 
       // Every model a room, the corridor, the outside or a person uses must be in the list.
       var used = {};

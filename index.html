@@ -359,7 +359,7 @@ gambarTugas();
    ======================================================================= */
 (function () {
   var KUNCI = "kantor-lab-bisnis";
-  var BERKAS = ["kantor/map.js", "kantor/office.js"];
+  var BERKAS = ["kantor/map.js?v=af52f15e88", "kantor/office.js?v=fd00c6c060"];
   var PESAN = {
     awal: "Perlu internet dan sekitar 1,5 MB data saat pertama dibuka. Menu di bawah tetap bisa dipakai.",
     muat: "Memuat kantor 3D\u2026",
@@ -380,6 +380,7 @@ gambarTugas();
   function muat(src) {
     return new Promise(function (jadi, gagal) {
       var s = document.createElement("script");
+      s.async = false;          // diunduh bersamaan, dijalankan berurutan
       s.src = src;
       s.onload = jadi;
       s.onerror = function () { gagal(new Error(src)); };
@@ -397,7 +398,7 @@ gambarTugas();
     if (sibuk) return;
     sibuk = true;
     pesan.textContent = PESAN.muat;
-    var siap = window.KantorOffice ? Promise.resolve() : muat(BERKAS[0]).then(function () { return muat(BERKAS[1]); });
+    var siap = window.KantorOffice ? Promise.resolve() : Promise.all(BERKAS.map(muat));
     siap.then(function () {
       pesan.textContent = PESAN.awal;
       return window.KantorOffice.start({ labs: LABS, tugas: tugasUntuk, ke: tujuan, tutup: tutup });

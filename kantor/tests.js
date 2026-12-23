@@ -465,7 +465,8 @@
     };
     context.window = context;
     vm.runInNewContext(scripts.join("\n;\n"), context);
-    return { labs: node("labs").innerHTML, asked: asked, pesan: function () { return node("kantor-pesan").textContent; },
+    // An address ends in a mark of the file's content; the tests compare the files.
+    return { labs: node("labs").innerHTML, get asked() { return asked.map(function (f) { return String(f).split("?")[0]; }); }, pesan: function () { return node("kantor-pesan").textContent; },
              click: function () { node("kantor-masuk").onclick(); }, page: context, node: node, storage: storage };
   }
   var MENU = text("index.html");
@@ -495,21 +496,22 @@
     ok(!/<script[^>]*\ssrc=/.test(MENU) && !/<link\s/.test(MENU) && !/<img\s/.test(MENU) && !/@import|url\(/.test(MENU), "the page loads a file by itself");
     ["three", ".glb", "cdnjs", "jsdelivr", "GLTF"].forEach(function (w) { ok(MENU.indexOf(w) < 0, "the menu page names " + w); });
   });
-  test("menu: pressing the button asks for kantor/map.js first, and nothing else before it has arrived", function () {
+  test("menu: pressing the button asks for the two files of the office side by side, map.js first in line, and nothing else", function () {
     var page = runMenu(MENU, {});
     page.click();
-    equal(page.asked, ["kantor/map.js"], "files asked for");
+    equal(page.asked, ["kantor/map.js", "kantor/office.js"], "files asked for");
     equal(page.pesan(), "Memuat kantor 3D…", "what the card says meanwhile");
     page.click();
-    equal(page.asked, ["kantor/map.js"], "a second press while loading");
+    equal(page.asked, ["kantor/map.js", "kantor/office.js"], "a second press while loading");
   });
   test("menu: the choice is remembered: after the office was entered, the page starts it by itself", function () {
-    equal(runMenu(MENU, { "kantor-lab-bisnis": "ya" }).asked, ["kantor/map.js"], "files asked for");
+    equal(runMenu(MENU, { "kantor-lab-bisnis": "ya" }).asked, ["kantor/map.js", "kantor/office.js"], "files asked for");
   });
   test("menu: the files the page asks for are the office's files in the budget", function () {
     var m = /var BERKAS = (\[[^\]]*\]);/.exec(MENU);
     ok(m, "BERKAS was not found in index.html");
-    equal(["index.html"].concat(JSON.parse(m[1])), KantorMap.PAGE, "files");
+    equal(["index.html"].concat(JSON.parse(m[1]).map(function (f) { return f.split("?")[0]; })), KantorMap.PAGE, "files");
+    ok(/s\.async = false;/.test(MENU), "office.js could run before map.js");
   });
 
   /* ---- Task 10: loading -----------------------------------------------------
@@ -527,6 +529,33 @@
     ok(/s\.integrity = sri;/.test(OFFICE) && /s\.crossOrigin = "anonymous";/.test(OFFICE), "integrity or crossOrigin is not set on the script");
     equal((OFFICE.match(/loader\.load\(/g) || []).length, 1, "places where a model file is asked for");
     ok(/if \(!store\[url\]\)/.test(OFFICE), "the store is not asked first");
+  });
+  test("packs: every model is in exactly one pack, the packs are up to date, and what travels first is small", function () {
+    var packs = KantorMap.packs(), seen = {}, zlib = require("zlib");
+    Object.keys(packs).forEach(function (id) { packs[id].forEach(function (m) { ok(!seen[m], m + " is in two packs"); seen[m] = true; equal(KantorMap.packOf(m), id, m); }); });
+    KantorMap.allModels().concat(KantorMap.AVATARS, KantorMap.POOL).forEach(function (m) { ok(seen[m], m + " is in no pack"); });
+    equal(require("./tools/pack.js").stale(), [], "run node kantor/tools/pack.js; out of date");
+    function sent(id) { return zlib.gzipSync(read(KantorMap.packFile(id).split("?")[0])).length; }
+    var street = sent("jalan") + sent(KantorMap.packOf(KantorMap.AVATAR));
+    ok(street < 150 * 1024, "the street and the avatar are " + Math.round(street / 1024) + " KB on their way");
+    ok(sent("gedung") < 150 * 1024, "the inside is " + Math.round(sent("gedung") / 1024) + " KB on its way");
+  });
+  test("packs: the models are slim, and hold every animation the two offices play", function () {
+    var slim = require("./tools/slim.js"), agensi = text("agensi-pemasaran/index.html");
+    slim.files().forEach(function (f) { var b = read(f); ok(slim.slim(b).equals(b), f + " is not slim: run node kantor/tools/slim.js, then node kantor/tools/pack.js"); });
+    (OFFICE + agensi).replace(/\bplay\(([^;]*)\);/g, function (all, inside) {
+      inside.replace(/"([a-z-]+)"/g, function (a, clip) { if (/^(idle|walk|sit|sprint|jump|fall|crouch|drive|die|static|pick-up|emote-|holding-|interact-|attack-|wheelchair-)/.test(clip)) ok(slim.CLIPS.indexOf(clip) >= 0, clip + " is played but was taken out"); });
+      return all;
+    });
+    SCENE_IDS.forEach(function (s) { KantorMap.persons(s).forEach(function (p) { ok(slim.CLIPS.indexOf(p.clip) >= 0, p.clip); }); });
+    allRooms().forEach(function (r) { if (r.colleague) ok(slim.CLIPS.indexOf(r.colleague[3] || "idle") >= 0, r.colleague[3]); });
+  });
+  test("packs: a pack that cannot be loaded is not the end: the model comes from its own file", function () {
+    ok(/\}\)\.catch\(function \(\) \{\s*return new Promise\(function \(resolve, reject\) \{\s*loader\.load\(url, resolve/.test(OFFICE), "no way back to the .glb file");
+    ok(text("agensi-pemasaran/index.html").indexOf("ready, own); else own();") >= 0, "Agensi Pemasaran has no way back to its .glb files");
+  });
+  test("slow: a phone that is not quite smooth first gets fewer dots, and is judged again", function () {
+    ok(/< ROUGH && renderer\.getPixelRatio\(\) > 1\) \{\s*coarse = true;\s*renderer\.setPixelRatio\(1\);/.test(OFFICE), "no lighter picture before giving up");
   });
   test("loading: the hook for checks by script exists on a developer's machine only", function () {
     ok(/if \(\/\^\(localhost\|127\\\.0\\\.0\\\.1\)\$\/\.test\(location\.hostname\)\) \{\s*window\.kantorOffice =/.test(OFFICE), "window.kantorOffice is set without asking where the page runs");
@@ -837,7 +866,7 @@
   test("reception: with the corridor's furniture it adds less than 500 KB to the street's load", function () {
     var l = KantorMap.loads(), b = budget(loadFiles(), diskSize);
     ok(l.reception.indexOf("character-female-c") >= 0 && l.reception.indexOf("bench") >= 0, "reception's load misses the receptionist or the corridor's bench");
-    ok(b.reception > 250 * 1024 && b.reception < 500 * 1024, "reception adds " + Math.round(b.reception / 1024) + " KB");
+    ok(b.reception > 100 * 1024 && b.reception < 500 * 1024, "reception adds " + Math.round(b.reception / 1024) + " KB");
     ok(!b.problems.length, b.problems.join("; "));
   });
 
@@ -1287,8 +1316,8 @@
     var keys = Object.keys(KantorMap.PROGRESS).map(function (l) { return KantorMap.PROGRESS[l].key; });
     [KantorMap.GUEST.key, KantorMap.TICKS, KantorMap.SOUND.key].forEach(function (k) { ok(keys.indexOf(k) < 0, k + " is a lab's own key"); });
     ok(!/XMLHttpRequest|sendBeacon|WebSocket|EventSource|\.submit\(/.test(office), "the office can send something over the network");
-    // The one thing it fetches by hand is a sound file, by its address in map.js, and it sends nothing along.
-    equal(office.match(/\bfetch\([^)]*\)/g), ["fetch(M.SOUNDS[name])"], "what the office fetches");
+    // What it fetches by hand are sound files and packs of models, by their addresses in map.js, and it sends nothing along.
+    equal(office.match(/\bfetch\([^)]*\)/g).sort(), ["fetch(M.SOUNDS[name])", "fetch(M.packFile(id)"], "what the office fetches");
     ok(MENU.indexOf('KUNCI_TAMU = "' + KantorMap.GUEST.key + '"') >= 0 && MENU.indexOf('KUNCI_TUGAS = "' + KantorMap.TICKS + '"') >= 0, "the menu page and map.js name the notes differently");
   });
   test("guest book: reception brings it out once a visit, at the top of the screen, with Simpan and Nanti saja", function () {
@@ -1502,7 +1531,7 @@
     ok(!b.problems.length, b.problems.join("; "));
     Object.keys(b.rooms).forEach(function (id) { ok(b.rooms[id] > 20 * 1024, id + " adds almost nothing: " + sizes.join(", ")); });
     ok(b.building < 5 * 1024 * 1024, "the whole building is " + Math.round(b.building / 1024) + " KB: " + sizes.join(", "));
-    ok(b.pool > 600 * 1024 && b.pool < 800 * 1024, "the three colleagues are " + Math.round(b.pool / 1024) + " KB");
+    ok(b.pool > 200 * 1024 && b.pool < 400 * 1024, "the three colleagues are " + Math.round(b.pool / 1024) + " KB");
   });
 
   /* ---- Through the wing's door: the two offices join up ------------------------- */
@@ -1575,7 +1604,7 @@
     ok(tutup.indexOf('ingat("tidak");') >= 0 && tutup.indexOf("PESAN[alasan]") >= 0, "after closing, the page would open the office again by itself");
     // The pretend menu page: the office is asked for, then closes as too slow.
     var page = runMenu(MENU, { "kantor-lab-bisnis": "ya" });
-    equal(page.asked, ["kantor/map.js"], "the remembered choice starts the office");
+    equal(page.asked, ["kantor/map.js", "kantor/office.js"], "the remembered choice starts the office");
   });
   test("slow: a room that could not be fetched offers Coba lagi, and a lost picture closes the office", function () {
     ['button("Perabot belum termuat \\u00b7 Coba lagi", retry)', 'now.zones[key].state === "failed") now.zones[key].state = "shell"', 'addEventListener("webglcontextlost", lostPicture)',
@@ -1587,8 +1616,8 @@
   /* ---- Task 34: the way out, and a way straight in --------------------------------- */
 
   test("straight in: an address ending in #kantor opens the office, whatever was remembered; any other address leaves the menu alone", function () {
-    equal(runMenu(MENU, {}, null, "#kantor").asked, ["kantor/map.js"], "#kantor");
-    equal(runMenu(MENU, { "kantor-lab-bisnis": "tidak" }, null, "#kantor=kas-kecil").asked, ["kantor/map.js"], "#kantor=kas-kecil, after Menu biasa was chosen");
+    equal(runMenu(MENU, {}, null, "#kantor").asked, ["kantor/map.js", "kantor/office.js"], "#kantor");
+    equal(runMenu(MENU, { "kantor-lab-bisnis": "tidak" }, null, "#kantor=kas-kecil").asked, ["kantor/map.js", "kantor/office.js"], "#kantor=kas-kecil, after Menu biasa was chosen");
     ["", "#", "#lab", "#kantor=", "#kantor=Kas Kecil", "#kantor=../x", "#kantor=kas-kecil/", "#xkantor"].forEach(function (h) {
       equal(runMenu(MENU, {}, null, h).asked, [], "the address ending in " + JSON.stringify(h));
     });
@@ -1821,8 +1850,8 @@
   function shownWords() {
     var office = codeOf("kantor/office.js"), map = codeOf("kantor/map.js"), out = [];
     function add(t) { t = String(t).trim(); if (t && out.indexOf(t) < 0) out.push(t); }
-    quoted(office).filter(onScreen).forEach(add);
-    quoted(map).filter(onScreen).forEach(add);
+    quoted(office).filter(onScreen).filter(function (t) { return t !== "KLB1"; }).forEach(add);        // KLB1: the first letters of a pack
+    quoted(map.replace(/\/\*MARKS\*\/[\s\S]*?\/\*END-MARKS\*\//, "{}").replace(/var MARKS = \{[^}]*\};/, "")).filter(onScreen).filter(function (t) { return t !== ".txt?v="; }).forEach(add);
     // what a lab calls its steps and its points: missions("m", 10, "misi", "XP")
     map.replace(/missions\("\w", \d+, "([^"]+)", "([^"]+)"\)/g, function (all, thing, points) { add(thing); add(points); });
     // titles of screens and sheets on the walls, some of them numbers

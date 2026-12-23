@@ -475,6 +475,29 @@ as files (684 KB together), of which about 144 KB travels over the network.
 
 ---
 
+### 8.5 Packs (added 23 Dec 2026, because the office was slow to open)
+
+Measured on the site before: 3,3 seconds to the first picture on a laptop, 80
+files to walk inside, and every model sent uncompressed. Now:
+
+- `kantor/tools/slim.js` takes out of the model files what nobody sees (27 of
+  32 animations, tangents, unused picture places). Both offices use these files.
+- `kantor/tools/pack.js` puts the models in packs: `jalan`, `nanti`, `gedung`,
+  one per person, and `agensi-pemasaran/assets/semua.txt` for Agensi Pemasaran.
+  The names end in `.txt` because hosting compresses text and not `.glb`.
+- Every address ends in a mark of the content (`?v=…`), because the hosting lets
+  browsers keep files for a year.
+- The street opens as soon as the avatar is there; the inside of the building
+  comes along quietly afterwards.
+- Furniture with the same paint is drawn as one thing (`joined`), and the paint is
+  the plain kind (`repaint`).
+- Below 26 frames a second the picture is drawn with fewer dots before the
+  office gives up at 18.
+
+After changing a model, `map.js` or `office.js`: run `node kantor/tools/slim.js`,
+then `node kantor/tools/pack.js`. The tests fail when that was forgotten. The `.glb`
+files stay: they are the source, and the way out when a pack cannot be loaded.
+
 ## 9. Sounds
 
 All from Kenney Interface Sounds (CC0), converted from OGG to small WAV files

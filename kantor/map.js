@@ -354,6 +354,32 @@ var KantorMap = (function () {
     return out;
   }
 
+  /* ---- Packs --------------------------------------------------------------
+     The models travel in a few packs (kantor/tools/pack.js makes them): the
+     street, what comes to the street a moment later, everything inside the
+     building, and one pack per person. packs() says which models are in which;
+     MARKS is written by the tool and changes when a pack's content does. */
+  var MARKS = /*MARKS*/{"jalan":"90ce3bf658","nanti":"6947265c17","gedung":"5108f41c4e","tokoh-character-employee":"80d69b41f0","tokoh-character-female-a":"d00866b0df","tokoh-character-female-c":"02ef636525","tokoh-character-male-a":"85bb9b9691","tokoh-character-male-c":"617f1cb6eb","tokoh-character-male-e":"60c98f5686","tokoh-character-female-b":"7be9599205","tokoh-character-female-d":"21fc585607","tokoh-character-male-b":"7987a588f9","tokoh-character-male-d":"c983daa723","tokoh-character-male-f":"28124ba57f"}/*END-MARKS*/;
+  function person(m) { return /(^|\/)character-/.test(m); }
+  function packs() {
+    var l = loads(), out = { jalan: [], nanti: [], gedung: [] }, taken = {};
+    function put(id, list) { list.forEach(function (m) { if (!taken[m] && !person(m)) { taken[m] = true; out[id].push(m); } }); }
+    put("jalan", l.first); put("nanti", l.later); put("gedung", l.reception);
+    Object.keys(l.rooms).forEach(function (r) { put("gedung", l.rooms[r]); });
+    allModels().concat(AVATARS, POOL).filter(person).forEach(function (m) { out["tokoh-" + m.split("/").pop()] = [m]; });
+    return out;
+  }
+  var packIn = null;
+  function packOf(model) {
+    if (!packIn) {
+      packIn = {};
+      var all = packs();
+      Object.keys(all).forEach(function (id) { all[id].forEach(function (m) { packIn[m] = id; }); });
+    }
+    return packIn[model] || null;
+  }
+  function packFile(id) { return "kantor/paket/" + id + ".txt?v=" + (MARKS[id] || ""); }
+
   /* ---- The two scenes (KANTOR.md, section 4) -----------------------------
      x runs west to east, z north to south, as in Agensi Pemasaran's office.
      The camera looks from the south-east, so the south side is the open one.
@@ -974,7 +1000,7 @@ var KantorMap = (function () {
              x: cx, z: cz, free: free, nearest: nearest, clear: clear, route: route };
   }
 
-  var api = { LIMITS: LIMITS, SCRIPTS: SCRIPTS, PAGE: PAGE, OWN: OWN, file: file, address: address, loads: loads,
+  var api = { LIMITS: LIMITS, SCRIPTS: SCRIPTS, PAGE: PAGE, OWN: OWN, file: file, address: address, loads: loads, packs: packs, packOf: packOf, packFile: packFile,
               SIZES: SIZES, AVATAR: AVATAR, PERSON: PERSON, SPEED: SPEED, everything: everything, persons: persons, placed: placed, blocks: blocksOf, middle: middle, allModels: allModels, boards: boards, stations: stations, TOP: TOP,
               SCENES: SCENES, scene: scene, zones: zones, room: room, zoneOf: zoneOf, inside: inside, openings: openings,
               RADIUS: RADIUS, CELL: CELL, floor: floor, SOUND: SOUND, walls: walls, WALL: WALL, signs: signs, shapes: shapes, BACK: BACK, MUSIC: MUSIC, SOUNDS: SOUNDS,

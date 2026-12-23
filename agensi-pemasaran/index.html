@@ -903,6 +903,7 @@ nav .dot.plain{border-style:dashed}
       return new Promise(function (resolve, reject) {
         var s = document.createElement("script");
         s.src = url;
+        s.async = false;
         s.integrity = sri;
         s.crossOrigin = "anonymous";
         s.onload = resolve;
@@ -913,25 +914,62 @@ nav .dot.plain{border-style:dashed}
     }
     // progress(done, total) is called as the model files arrive.
     function load(progress) {
-      var first = window.THREE ? Promise.resolve() : script(THREE_URL, THREE_SRI);
-      return first.then(function () {
-        return window.THREE && THREE.GLTFLoader ? null : script(GLTF_URL, GLTF_SRI);
-      }).then(function () {
+      // Both scripts at once, run in this order; the pack of models travels at the same time.
+      var three = window.THREE ? null : script(THREE_URL, THREE_SRI);
+      var gltfScript = window.THREE && THREE.GLTFLoader ? null : script(GLTF_URL, GLTF_SRI);
+      return Promise.all([three, gltfScript, pack()]).then(function (got) {
         if (!window.THREE || !THREE.GLTFLoader) throw new Error("three");
+        THREE.Cache.enabled = true;              // a kit's picture, used by many models, is asked for once
         loader = loader || new THREE.GLTFLoader();
-        var missing = MODELS.filter(function (name) { return !lib[name]; }), done = 0;
-        return Promise.all(missing.map(function (name) {
+        var missing = MODELS.filter(function (name) { return !lib[name]; }), done = 0, files = got[2];
+        // From the pack: one after another, so that a kit's picture is asked for once and the page never freezes for long.
+        var turn = Promise.resolve();
+        return Promise.all(missing.map(function (name) { return files[name] ? (turn = turn.then(function () { return one(name); })) : one(name); }));
+        function one(name) {
           return new Promise(function (resolve, reject) {
-            // A name may hold a folder ("food/mug"): each kit keeps its own texture beside it.
-            loader.load("assets/" + name + ".glb", function (gltf) {
-              lib[name] = gltf;
+            function ready(gltf) {
+              lib[name] = repaint(gltf, name);
               done++;
               if (progress) progress(done, missing.length);
               resolve();
-            }, undefined, function () { reject(new Error(name)); });
+            }
+            // A name may hold a folder ("food/mug"): each kit keeps its own texture beside it.
+            function own() { loader.load("assets/" + name + ".glb", ready, undefined, function () { reject(new Error(name)); }); }
+            if (files[name]) loader.parse(files[name], ("assets/" + name).replace(/[^\/]+$/, ""), ready, own); else own();
           });
-        }));
+        }
       });
+    }
+    /* All models in one file (made by kantor/tools/pack.js): { name: its bytes }.
+       When it cannot be loaded, every model comes from its own file. */
+    var PACK = "assets/semua.txt?v=4bc940653c";
+    function pack() {
+      if (!window.fetch || !window.TextDecoder || MODELS.every(function (n) { return lib[n]; })) return Promise.resolve({});
+      return fetch(PACK, { cache: "force-cache" }).then(function (r) {
+        if (!r.ok) throw new Error("pack");
+        return r.arrayBuffer();
+      }).then(function (b) {
+        var text = new TextDecoder(), n = new DataView(b).getUint32(4, true), out = {};
+        if (text.decode(new Uint8Array(b, 0, 4)) !== "KLB1") throw new Error("pack");
+        JSON.parse(text.decode(new Uint8Array(b, 8, n))).forEach(function (e) { out[e[0]] = b.slice(8 + n + e[1], 8 + n + e[1] + e[2]); });
+        return out;
+      }).catch(function () { return {}; });
+    }
+    /* The kits ask for a costly kind of paint that none of them needs: nothing
+       in them shines. A plain one is given, shared by models of the same kit. */
+    var paints = {}, prints = {};
+    function repaint(gltf, name) {
+      var kit = name.indexOf("/") > 0 ? name.split("/")[0] : "";
+      gltf.scene.traverse(function (o) {
+        var m = o.isMesh && o.material;
+        if (!m || !m.isMeshStandardMaterial) return;
+        var c = m.color.clone().multiplyScalar(1 - (m.metalness || 0)), print = m.map ? kit + " " + m.map.magFilter + " " + m.map.minFilter : "";
+        if (print && !prints[print]) prints[print] = m.map;
+        var key = [print, c.getHex(), m.side, m.transparent, m.opacity, m.alphaTest, !!m.skinning].join("|");
+        o.material = paints[key] || (paints[key] = new THREE.MeshLambertMaterial({ map: print ? prints[print] : null, color: c, side: m.side,
+          transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, depthWrite: m.depthWrite, skinning: !!m.skinning }));
+      });
+      return gltf;
     }
 
     // The one thing the kit has no model for: a camera on a tripod, from boxes.

@@ -11,11 +11,14 @@ folder utama) lewat tombol **Masuk ke Kantor Lab Bisnis**. Rancangannya ada di
 | `music.js` | Musik latar. Bukan rekaman: lagunya ditulis sebagai not, lalu dimainkan sendiri oleh halaman. Dimuat setelah sentuhan pertama, dan hanya kalau suara menyala. |
 | `tests.js` | Tes. Jalankan `node kantor/tests.js` dari folder utama. |
 | `labs.sha256` | Sidik berkas sembilan lab, supaya ketahuan kalau ada lab yang berubah. Setelah sengaja mengubah lab: `node kantor/tests.js --record-labs nama-folder`, satu lab sekali jalan. |
+| `paket/` | Model 3D yang sudah digabung supaya cepat diunduh. Dibuat oleh `tools/pack.js`, jangan disunting. |
 | `tools/` | Alat bantu untuk yang mengembangkan: membaca ukuran model, dan mengubah suara dari paket Kenney menjadi WAV (`node kantor/tools/sounds.js`, lalu buka alamat yang ditampilkannya). Tidak dimuat di HP mahasiswa. |
 | `assets/` | Model 3D yang hanya dipakai kantor ini, dan enam gambar kecil untuk memilih tokoh. Model lain dipakai langsung dari `agensi-pemasaran/assets/`, jadi tidak diunduh dua kali. |
 
 Setelah menambah atau membuang model di `map.js`, jalankan
-`node kantor/tools/sizes.js`, lalu `node kantor/tests.js`.
+`node kantor/tools/sizes.js`, `node kantor/tools/slim.js`, lalu
+`node kantor/tests.js`. Setelah mengubah model, `map.js`, atau `office.js`, jalankan
+`node kantor/tools/pack.js` supaya paket di `paket/` dan alamatnya ikut baru.
 
 ## Yang disimpan di perangkat mahasiswa
 

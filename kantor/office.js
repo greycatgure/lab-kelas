@@ -552,6 +552,7 @@ var KantorOffice = (function () {
     return new Promise(function (resolve, reject) {
       var s = document.createElement("script");
       s.src = url;
+      s.async = false;
       s.integrity = sri;
       s.crossOrigin = "anonymous";
       s.onload = resolve;
@@ -560,27 +561,106 @@ var KantorOffice = (function () {
       setTimeout(function () { reject(new Error("script")); }, 25000);
     });
   }
+  /* Both at once: the browser fetches them side by side and runs them in this
+     order. Asked for once, whoever needs them. */
+  var kit = null;
   function scripts() {
-    var three = window.THREE ? Promise.resolve() : script(M.SCRIPTS[0].url, M.SCRIPTS[0].sri);
-    return three.then(function () {
-      return window.THREE && THREE.GLTFLoader ? null : script(M.SCRIPTS[1].url, M.SCRIPTS[1].sri);
-    }).then(function () {
-      if (!window.THREE || !THREE.GLTFLoader) throw new Error("three");
-    });
+    if (!kit) {
+      kit = Promise.all([
+        window.THREE ? null : script(M.SCRIPTS[0].url, M.SCRIPTS[0].sri),
+        window.THREE && THREE.GLTFLoader ? null : script(M.SCRIPTS[1].url, M.SCRIPTS[1].sri)
+      ]).then(function () {
+        if (!window.THREE || !THREE.GLTFLoader) throw new Error("three");
+      });
+      kit.catch(function () { kit = null; });
+    }
+    return kit;
   }
-  // One model, by name. The promise is kept, so a second call asks for nothing.
+
+  /* A pack of models (map.js, Packs): fetched once, and opened into
+     { name: the file's bytes }. The pictures in it get an address of their own,
+     so that the loader finds them without asking the network. */
+  var packs = {}, pictures = {};
+  function pack(id) {
+    if (!packs[id]) {
+      packs[id] = fetch(M.packFile(id), { cache: "force-cache" }).then(function (r) {
+        if (!r.ok) throw new Error(id);
+        return r.arrayBuffer();
+      }).then(function (b) {
+        var text = new TextDecoder(), n = new DataView(b).getUint32(4, true), out = {};
+        if (text.decode(new Uint8Array(b, 0, 4)) !== "KLB1") throw new Error(id);
+        JSON.parse(text.decode(new Uint8Array(b, 8, n))).forEach(function (e) {
+          var part = b.slice(8 + n + e[1], 8 + n + e[1] + e[2]);
+          if (!/\.png$/.test(e[0])) out[e[0]] = part;
+          else if (!pictures[e[0]]) pictures[e[0]] = URL.createObjectURL(new Blob([part], { type: "image/png" }));
+        });
+        return out;
+      });
+      packs[id].catch(function () { delete packs[id]; });
+    }
+    return packs[id];
+  }
+  // Work that would freeze the picture is cut into pieces: after 10 ms, let the phone draw first.
+  var since = 0, queue = Promise.resolve();
+  function breath() {
+    if (performance.now() - since < 10) return null;
+    return new Promise(function (go) { setTimeout(function () { since = performance.now(); go(); }, 0); });
+  }
+  function parse(bytes, folder) {
+    var mine = queue.then(breath).then(function () {
+      return new Promise(function (resolve, reject) { loader.parse(bytes, folder, resolve, reject); });
+    });
+    queue = mine.catch(function () { /* the next one goes on */ });
+    return mine;
+  }
+
+  /* The kits ask for a costly kind of paint that none of them needs: nothing in
+     them shines. Every model gets a plain one, and models with the same picture
+     share it, so that the phone prepares it once. */
+  var paints = {}, prints = {};
+  function repaint(gltf, folder) {
+    var pics = (gltf.parser && gltf.parser.json.images) || [];
+    if (pics.length > 1) return gltf;
+    function plainPaint(m) {
+      var c = m.color.clone().multiplyScalar(1 - (m.metalness || 0)), print = "";
+      if (m.map) {
+        print = M.address(folder + pics[0].uri) + " " + m.map.magFilter + " " + m.map.minFilter;
+        if (!prints[print]) prints[print] = m.map;
+      }
+      var key = [print, c.getHex(), m.side, m.transparent, m.opacity, m.alphaTest, !!m.skinning].join("|");
+      if (!paints[key]) paints[key] = new THREE.MeshLambertMaterial({ map: print ? prints[print] : null, color: c, side: m.side, transparent: m.transparent,
+        opacity: m.opacity, alphaTest: m.alphaTest, depthWrite: m.depthWrite, skinning: !!m.skinning });
+      return paints[key];
+    }
+    gltf.scene.traverse(function (o) {
+      if (o.isMesh && o.material.isMeshStandardMaterial) o.material = plainPaint(o.material);
+    });
+    return gltf;
+  }
+
+  /* One model, by name. The promise is kept, so a second call asks for nothing.
+     It comes from its pack; when that fails, from its own file. */
   function model(name) {
-    var url = M.file(name);
+    var url = M.file(name), folder = url.slice(0, url.lastIndexOf("/") + 1);
     if (!store[url]) {
-      store[url] = new Promise(function (resolve, reject) {
+      var packed = pack(M.packOf(name));       // on its way while the scripts are, too
+      packed.catch(function () { /* handled below */ });
+      store[url] = scripts().then(function () {
         if (!loader) {
           THREE.Cache.enabled = true;          // a kit's picture file, used by many models, is asked for once
           var manager = new THREE.LoadingManager();
-          manager.setURLModifier(M.address);
+          manager.setURLModifier(function (u) { var at = M.address(u); return pictures[at] || at; });
           loader = new THREE.GLTFLoader(manager);
         }
-        loader.load(url, function (gltf) { lib[name] = gltf; resolve(gltf); }, undefined, function () { reject(new Error(name)); });
-      });
+        return packed.then(function (files) {
+          if (!files[name]) throw new Error(name);
+          return parse(files[name], folder);
+        }).catch(function () {
+          return new Promise(function (resolve, reject) {
+            loader.load(url, resolve, undefined, function () { reject(new Error(name)); });
+          });
+        });
+      }).then(function (gltf) { lib[name] = repaint(gltf, folder); return lib[name]; });
       // A file that did not arrive may be asked for again later.
       store[url].catch(function () { delete store[url]; });
     }
@@ -646,6 +726,37 @@ var KantorOffice = (function () {
     g.rotation.y = p.turn * Math.PI / 180;
     g.position.set(p.x, p.y, p.z);
     return g;
+  }
+
+  /* Furniture never moves, so everything in a group that has the same paint is
+     put into one mesh: one thing to draw instead of fifty. */
+  function joined(group) {
+    var bins = {}, out = new THREE.Group(), v = new THREE.Vector3(), turn = new THREE.Matrix3();
+    group.updateMatrixWorld(true);
+    group.traverse(function (o) {
+      if (!o.isMesh) return;
+      var m = o.material, key = m.map ? m.uuid : ["warna", m.side, m.transparent, m.opacity].join("|");
+      var bin = bins[key] || (bins[key] = { like: m, pos: [], nor: [], more: [], idx: [], n: 0 });
+      var p = o.geometry.attributes.position, n = o.geometry.attributes.normal, u = o.geometry.attributes.uv, ix = o.geometry.index, i;
+      turn.getNormalMatrix(o.matrixWorld);
+      for (i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); bin.pos.push(v.x, v.y, v.z);
+        v.fromBufferAttribute(n, i).applyMatrix3(turn).normalize(); bin.nor.push(v.x, v.y, v.z);
+        if (m.map) bin.more.push(u.getX(i), u.getY(i)); else bin.more.push(m.color.r, m.color.g, m.color.b);
+      }
+      for (i = 0; i < (ix ? ix.count : p.count); i++) bin.idx.push((ix ? ix.getX(i) : i) + bin.n);
+      bin.n += p.count;
+    });
+    Object.keys(bins).forEach(function (key) {
+      var b = bins[key], g = new THREE.BufferGeometry(), m = b.like;
+      g.setAttribute("position", new THREE.Float32BufferAttribute(b.pos, 3));
+      g.setAttribute("normal", new THREE.Float32BufferAttribute(b.nor, 3));
+      g.setAttribute(m.map ? "uv" : "color", new THREE.Float32BufferAttribute(b.more, m.map ? 2 : 3));
+      g.setIndex(b.idx);
+      out.add(new THREE.Mesh(g, m.map ? m : new THREE.MeshLambertMaterial({ vertexColors: true, side: m.side,
+        transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite })));
+    });
+    return out;
   }
 
   /* Pictures for walls, drawn on a small canvas in the page (no image file). */
@@ -1005,8 +1116,9 @@ var KantorOffice = (function () {
 
   // Put one zone's furniture in: its models have all arrived.
   function furnishZone(st, key) {
-    var zoneId = zoneOfKey(key), zn = st.zones[key], g = new THREE.Group(), solid = [];
-    M.everything(st.id).forEach(function (p) { if (p.zone === zoneId) g.add(piece(p)); });
+    var zoneId = zoneOfKey(key), zn = st.zones[key], g = new THREE.Group(), still = new THREE.Group(), solid = [];
+    M.everything(st.id).forEach(function (p) { if (p.zone === zoneId) still.add(piece(p)); });
+    g.add(joined(still));
     // Standing boards: a dark frame on two legs, with a picture on its south face.
     M.boards(st.id).forEach(function (b) {
       if (b.room !== zoneId) return;
@@ -1499,7 +1611,7 @@ var KantorOffice = (function () {
      shown: over two seconds, after a short warm-up. Below 18 frames a second
      the office is too heavy for the phone: it closes, the menu says why, and
      the page does not open the office by itself again. */
-  var SLOW = 18, speed = { scene: null, warm: 0, frames: 0, time: 0, judged: {} };
+  var SLOW = 18, ROUGH = 26, coarse = false, speed = { scene: null, warm: 0, frames: 0, time: 0, judged: {} };
   function judge(real) {
     if (speed.scene !== now.id) { speed.scene = now.id; speed.warm = 0; speed.frames = 0; speed.time = 0; }
     if (speed.judged[now.id] || busy || real >= 1) return;        // a long gap is the page being away, not a slow phone
@@ -1508,6 +1620,13 @@ var KantorOffice = (function () {
     speed.frames++;
     speed.time += real;
     if (speed.time < 2) return;
+    // Not quite smooth: draw fewer dots first, and judge again.
+    if (speed.frames / speed.time < ROUGH && renderer.getPixelRatio() > 1) {
+      coarse = true;
+      renderer.setPixelRatio(1);
+      speed.warm = 0; speed.frames = 0; speed.time = 0;
+      return;
+    }
     speed.judged[now.id] = true;
     if (speed.frames / speed.time < SLOW) close("lambat");
   }
@@ -1562,7 +1681,7 @@ var KantorOffice = (function () {
 
   function init() {
     renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(coarse ? 1 : Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputEncoding = THREE.sRGBEncoding;
     view.insertBefore(renderer.domElement, view.firstChild);
 
@@ -1627,12 +1746,16 @@ var KantorOffice = (function () {
     wanted = null;
     // Coming back from Agensi Pemasaran, which went out dark: this page starts dark too, and comes in when the hall is there.
     if (noteWaiting()) dark(true);
-    var mine = root, first = M.loads().first.map(function (m) { return m === M.AVATAR ? avatarName : m; }), total = M.SCRIPTS.length + first.length;
-    function line(done) { if (root === mine) msg.textContent = "Memuat kantor 3D… " + done + " dari " + total; }
+    var mine = root, first = M.loads().first.map(function (m) { return m === M.AVATAR ? avatarName : m; }), total = 2 + first.length;
+    function line(done) { if (root === mine && !renderer) msg.textContent = "Memuat kantor 3D… " + done + " dari " + total; }
     line(0);
-    return scripts().then(function () {
-      line(M.SCRIPTS.length);
-      return models(first, function (done) { line(M.SCRIPTS.length + done); });
+    /* Everything is asked for at once. The street opens as soon as the student's
+       own figure is there; the buildings get a moment more to come with it, and
+       otherwise appear on the street when they arrive. */
+    var figure = model(avatarName);
+    var street = models(first.filter(function (m) { return m !== avatarName; }), function (done) { line(2 + done); }).catch(function () { /* the street offers Coba lagi */ });
+    return Promise.all([scripts(), figure]).then(function () {
+      return Promise.race([street, new Promise(function (go) { setTimeout(go, 700); })]);
     }).then(function () {
       if (root !== mine) return false;            // closed while loading
       init();
@@ -1640,6 +1763,8 @@ var KantorOffice = (function () {
       if (!comeBack() && opts.ke) startIn(roomOf(opts.ke));
       msg.textContent = "";
       dark(false);
+      // The inside of the building comes along quietly, so that the door opens at once.
+      setTimeout(function () { if (root === mine) pack("gedung").catch(function () { /* asked for again at the door */ }); }, 1500);
       return true;
     }).catch(function () {
       if (root === mine) close("gagal");
