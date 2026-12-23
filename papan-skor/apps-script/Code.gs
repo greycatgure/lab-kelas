@@ -107,7 +107,9 @@ function doPost(e) {
   var lock = Papan.menulis[body.action] ? LockService.getScriptLock() : null;
   try {
     if (lock) lock.waitLock(20000);
-    return json({ ok: true, data: Papan.handle(sheetDb(), body.action, body.params, { now: new Date().toISOString() }) });
+    var hasil = Papan.handle(sheetDb(), body.action, body.params, { now: new Date().toISOString() });
+    SpreadsheetApp.flush();   // write before the lock is let go, or two scores sent together land on the same row
+    return json({ ok: true, data: hasil });
   } catch (x) {
     return json({ ok: false, refused: !!x.refused, error: x.refused ? x.message : "Server bermasalah. Coba lagi sebentar." });
   } finally { if (lock) lock.releaseLock(); }

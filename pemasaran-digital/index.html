@@ -1351,11 +1351,11 @@ function htmlPanelDosen(){
   return `<h2>Panel dosen</h2>
   <p>Simulasi ini memetakan satu berbanding satu dengan RPS Pemasaran Digital. Setiap misi memakai bobot penilaian
   Sub-CPMK yang sama seperti di RPS, sehingga laporan akhir mahasiswa bisa dipakai sebagai bukti latihan sebelum tugas sesungguhnya.</p>
-  <table class="tbl">
+  <div style="overflow-x:auto"><table class="tbl">
     <thead><tr><th>Minggu</th><th>Sub-CPMK</th><th>Misi dalam permainan</th><th>Tugas RPS</th><th>Bobot</th></tr></thead>
     <tbody>${MISI.map(mi=>`<tr><td>${mi.minggu}</td><td>${mi.sub}</td><td>${esc(mi.judul)}</td><td>${esc(mi.tugas)}</td>
       <td>${BOBOT[mi.sub]?BOBOT[mi.sub]+"%":"50%"}</td></tr>`).join("")}</tbody>
-  </table>
+  </table></div>
   <h3>Cara memakai di kelas</h3>
   <ul>
     <li><b>Pemanasan praktikum (15 menit).</b> Mahasiswa mengerjakan misi minggu berjalan sebelum menyentuh akun mitra, lalu satu kelompok memaparkan alasan pilihannya.</li>

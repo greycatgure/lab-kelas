@@ -1516,7 +1516,7 @@
       }
       return { sheets: sheets, props: props, context: {
         console: { error: function () {} }, Logger: { log: function () {} },
-        SpreadsheetApp: { getActiveSpreadsheet: function () {
+        SpreadsheetApp: { flush: function () {}, getActiveSpreadsheet: function () {
           return { getSheetByName: function (n) { return sheets[n] || null; }, insertSheet: function (n) { sheets[n] = sheet(); return sheets[n]; } };
         } },
         PropertiesService: { getScriptProperties: function () {

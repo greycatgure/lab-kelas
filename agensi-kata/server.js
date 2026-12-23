@@ -107,6 +107,8 @@ var Server = (function () {
     needDosen(env, p);
     var k = getClass(db, p.kode); needOpen(k);
     if (k.tahap === "final") refuse("Permainan sudah selesai.");
+    // A second press, or a press on an old screen, must not skip a phase.
+    if (p.dari !== undefined && p.dari !== k.ronde + "|" + k.tahap) refuse("Tahap ini sudah ditutup. Halaman diperbarui.");
     var list = PHASES[Math.max(1, k.ronde)], i = list.indexOf(k.tahap);
     var from = k.tahap, to, ronde = k.ronde;
     if (k.tahap === "join") { ronde = 1; to = "bid"; }
@@ -285,6 +287,7 @@ var Server = (function () {
     var k = getClass(db, p.kode), R = Math.max(1, k.ronde), A = agencies(db, k.kode), S = members(db, k.kode);
     var T = rows(db, "Tulisan", k.kode, R), N = rows(db, "Nilai", k.kode, R), bids = rows(db, "Tawaran", k.kode, R), V = rows(db, "Pitch", k.kode, R);
     return {
+      now: env.now,
       kelas: { kode: k.kode, ronde: k.ronde, tahap: k.tahap, sampai: k.sampai, klien: k.klien, tutup: k.tutup },
       agensi: A.map(function (a) {
         return { agensi: a.agensi, kas: a.kas, rep: a.rep, alokasi: a.alokasi, hasil: a.hasil, email: a.email, tawaran: !!bids.filter(function (b) { return same(b.agensi, a.agensi); })[0], lead: lead(db, k.kode, a.agensi, R),
@@ -310,13 +313,11 @@ var Server = (function () {
   function join(db, p, env) {
     var k = getClass(db, p.kode), nama = txt(p.nama).replace(/\s+/g, " ");
     if (nama.length < 2 || nama.length > 40) refuse("Tulis nama lengkapmu (2–40 huruf).");
+    var S = db.get("Siswa"), me = S.filter(function (r) { return same(r.kelas, k.kode) && same(r.nama, nama); })[0];
+    // The same name comes back to the same seat, whatever agency was picked this time.
+    if (me) return { token: me.token, nama: me.nama, agensi: me.agensi, kembali: true };
     var ag = k.agensi.filter(function (a) { return same(a, p.agensi); })[0];
     if (!ag) refuse("Pilih agensimu dari daftar.");
-    var S = db.get("Siswa"), me = S.filter(function (r) { return same(r.kelas, k.kode) && same(r.nama, nama); })[0];
-    if (me) {
-      if (!same(me.agensi, ag)) refuse("Nama ini sudah masuk di agensi " + me.agensi + ".");
-      return { token: me.token, nama: me.nama, agensi: me.agensi };
-    }
     if (k.tahap === "final") refuse("Permainan kelas ini sudah selesai.");
     var token = (hash(k.kode + nama + env.now).toString(36) + hash(env.now + nama).toString(36)).slice(0, 14);
     S.push({ kelas: k.kode, nama: nama, agensi: ag, token: token, urut: S.filter(function (r) { return same(r.kelas, k.kode); }).length + 1, waktu: env.now });
@@ -352,7 +353,7 @@ var Server = (function () {
     }
     if (k.tahap === "review") {
       var mineN = rows(db, "Nilai", k.kode, R).filter(function (n) { return same(n.juri, s.nama); }), T = rows(db, "Tulisan", k.kode, R);
-      out.tugas = mineN.map(function (n) {
+      out.tugas = mineN.filter(function (n) { return T.some(function (x) { return same(x.nama, n.penulis); }); }).map(function (n) {
         var t = T.filter(function (x) { return same(x.nama, n.penulis); })[0], ag = A.filter(function (x) { return same(x.agensi, t.agensi); })[0];
         return { kode: code(k.seed + "w" + R, n.penulis), klien: t.klien, email: R === 3 && ag && ag.email ? { subj: ag.email.subj, body: ag.email.body } : null, post: parse(t.post, blankPost()), nilai: parse(n.nilai, {}) };
       });

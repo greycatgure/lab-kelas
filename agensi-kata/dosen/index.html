@@ -49,32 +49,42 @@ td.r,th.r{text-align:right}
 <script src="../data.js"></script>
 <script>
 {
-var SERVER_URL = "https://script.google.com/macros/s/AKfycbwxcNzvbyd-QD3jsJCB3JkG47xYqBtjCrY3EG2VaaagnTgkF_OHn_ZyiETHpxwkYwUb/exec";   // the same Apps Script address as in ../team.js; see ../README.md
-if (!SERVER_URL && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]api=1/.test(location.search)) SERVER_URL = "/api";
+// The class server on this hosting (../api.php). ?lama=1 opens the classes made before 23 Dec 2026, which are in the Google Sheet and need the old lecturer code.
+const LAMA = /[?&]lama=1/.test(location.search), LOKAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]api=1/.test(location.search);
+const SERVER_URL = LOKAL ? "/api" : LAMA ? "https://script.google.com/macros/s/AKfycbwxcNzvbyd-QD3jsJCB3JkG47xYqBtjCrY3EG2VaaagnTgkF_OHn_ZyiETHpxwkYwUb/exec" : "../api.php";
+const PAKAI_KODE = LAMA || LOKAL, SIMPAN = PAKAI_KODE ? "ak-dosen" : "ak-dosen-kunci";
 const D = window.GAME_DATA, app = document.getElementById("app");
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const brief = id => D.briefs.find(b => b.id === id) || {brand:id};
 const NAMES = {join:"Menunggu mahasiswa", bid:"Pitch", pj:"Juri pitch", shop:"Riset", write:"Menulis", review:"Juri artikel", report:"Laporan", email:"Email klien", final:"Selesai"};
 const FLOW = [["join",0]].concat(["bid","pj","shop","write","review","report"].map(t => [t,1]), ["bid","pj","shop","write","review","report"].map(t => [t,2]), ["email","shop","write","review","report"].map(t => [t,3]), [["final",3]]);
 let A = {kode: "", cls: null, d: null, offset: 0, poll: null, proj: false, confirm: false, manage: null};
-try { A.kode = sessionStorage.getItem("ak-dosen") || ""; } catch (e) {}
+try { A.kode = sessionStorage.getItem(SIMPAN) || ""; } catch (e) {}
 function toast(m){ const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2800); }
 function call(action, params){
-  if (!SERVER_URL) return Promise.reject(new Error("Alamat server belum diisi."));
   params = Object.assign({kodeDosen: A.kode}, params || {});
-  return fetch(SERVER_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action, params})}).then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.error || "Server bermasalah."); return j.data; });
+  return fetch(SERVER_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action, params})}).then(r => r.json()).catch(() => { throw Object.assign(new Error("Koneksi terputus. Mencoba lagi."), {putus: true}); })
+    .then(j => { if (j.ok) return j.data; if (j.jenis === "dosen") return kunci().then(() => call(action, Object.assign(params, {kodeDosen: A.kode}))); throw Object.assign(new Error(j.error || "Server bermasalah."), {putus: !j.refused, jenis: j.jenis}); });
 }
+// The WordPress sign-in is the lecturer's key; no separate code to remember.
+function kunci(){ return fetch("../../progres/masuk-dosen.php", {cache: "no-store"}).then(r => r.json()).then(j => { if (!j.ok) throw Object.assign(new Error("Masuk ke WordPress dulu."), {masuk: j.masuk}); A.kode = j.kunci; try { sessionStorage.setItem(SIMPAN, A.kode); } catch (e) {} }); }
 const fail = e => toast(e.message);
 
 function vLogin(){
   app.innerHTML = `<div class="card" style="max-width:480px;margin:40px auto"><h1 style="font-size:30px">Agensi Kata · Dosen</h1>
-   ${SERVER_URL ? "" : '<p class="mut">Alamat server belum diisi. Isi <b>SERVER_URL</b> di berkas ini dan di <code>team.js</code> (lihat README).</p>'}
-   <label for="kd">Kode dosen</label><input id="kd" type="password" autocomplete="current-password"><p><button class="btn" id="in" ${SERVER_URL ? "" : "disabled"}>Masuk</button></p></div>`;
-  document.getElementById("in").onclick = () => { A.kode = document.getElementById("kd").value.trim(); call("classes").then(list => { try { sessionStorage.setItem("ak-dosen", A.kode); } catch (e) {} vClasses(list); }).catch(fail); };
+   <label for="kd">Kode dosen</label><input id="kd" type="password" autocomplete="current-password"><p><button class="btn" id="in">Masuk</button></p></div>`;
+  document.getElementById("in").onclick = () => { A.kode = document.getElementById("kd").value.trim(); call("classes").then(list => { try { sessionStorage.setItem(SIMPAN, A.kode); } catch (e) {} vClasses(list); }).catch(fail); };
 }
+function vMasuk(e){
+  app.innerHTML = `<div class="card" style="max-width:520px;margin:40px auto"><h1 style="font-size:30px">Agensi Kata · Dosen</h1><p>${e && e.masuk ? "Halaman ini memakai login WordPress. Masuk dulu, lalu kembali ke sini." : "Server belum menjawab. Cek internet, lalu coba lagi."}</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap">${e && e.masuk ? `<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(e.masuk)}${e.masuk.includes("?") ? "&" : "?"}redirect_to=${encodeURIComponent(location.href)}">Masuk ke WordPress</a>` : ""}<button class="btn ghost" id="lagi">Coba lagi</button></div>
+   <p class="mut" style="margin:14px 0 0;font-size:14px">Kelas sebelum 23 Desember 2026: <a href="?lama=1">buka kelas lama di Google Sheet</a>.</p></div>`;
+  document.getElementById("lagi").onclick = buka;
+}
+function buka(){ return PAKAI_KODE ? (A.kode ? call("classes").then(vClasses).catch(() => vLogin()) : vLogin()) : (A.kode ? Promise.resolve() : kunci()).then(() => call("classes")).then(vClasses).catch(vMasuk); }
 function vClasses(list){
   clearInterval(A.poll); A.cls = null; A.manage = null; A.d = null;
-  app.innerHTML = `<h1 style="font-size:32px">Kelas Agensi Kata</h1>
+  app.innerHTML = `<h1 style="font-size:32px">Kelas Agensi Kata${LAMA ? " (Google Sheet)" : ""}</h1><p class="mut" style="margin:4px 0 14px">${LAMA ? 'Kelas yang dibuat sebelum 23 Desember 2026. <a href="./">Kembali ke kelas baru</a>' : '<a href="?lama=1">Kelas sebelum 23 Desember 2026</a>'}</p>
    <div class="grid"><div class="card"><h2 style="font-size:22px">Buat kelas baru</h2>
     <label for="kc">Kode kelas (opsional)</label><input id="kc" placeholder="contoh: UAS-SEO" style="text-transform:uppercase">
     <label>Nama 5 agensi mahasiswa</label>${[0,1,2,3,4].map(i => `<input data-ag="${i}" placeholder="Agensi ${i + 1}" style="margin-bottom:8px">`).join("")}
@@ -95,7 +105,7 @@ function classRows(list, empty){
 // Deleting is permanent, so the lecturer types the class code to confirm.
 function askDelete(kode, box, done){
   A.manage = "delete";
-  box.innerHTML = `<div class="confirm" style="margin-top:14px"><b>Hapus kelas ${esc(kode)} untuk selamanya?</b> Semua mahasiswa, tulisan, nilai juri dan hasil kelas ini dihapus dari Google Sheet dan tidak bisa dikembalikan. Ekspor nilai dan tulisan dulu kalau masih perlu.
+  box.innerHTML = `<div class="confirm" style="margin-top:14px"><b>Hapus kelas ${esc(kode)} untuk selamanya?</b> Semua mahasiswa, tulisan, nilai juri dan hasil kelas ini dihapus dan tidak bisa dikembalikan. Ekspor nilai dan tulisan dulu kalau masih perlu.
     <label for="delk" style="margin-top:10px">Ketik <b>${esc(kode)}</b> untuk mengonfirmasi</label><input id="delk" autocomplete="off" style="text-transform:uppercase">
     <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="delyes" disabled style="background:#d9381e;border-color:#d9381e">Hapus kelas</button><button class="btn ghost" id="delno">Batal</button></div></div>`;
   const inp = document.getElementById("delk"), yes = document.getElementById("delyes");
@@ -106,9 +116,9 @@ function askDelete(kode, box, done){
 }
 function openClass(kode){ A.cls = kode; A.confirm = false; A.manage = null; A.hold = false; refresh(true); clearInterval(A.poll); A.poll = setInterval(() => { if (!document.hidden) refresh(false); }, 5000); }
 function refresh(force){
-  call("dash", {kode: A.cls}).then(d => { A.offset = 0; const changed = !A.d || A.d.kelas.tahap !== d.kelas.tahap || A.d.kelas.ronde !== d.kelas.ronde; A.d = d; if (force || changed || (!A.confirm && !A.manage && !A.hold)) render(); }).catch(fail);
+  call("dash", {kode: A.cls}).then(d => { A.gagal = 0; A.offset = d.now ? Date.parse(d.now) - Date.now() : 0; const changed = !A.d || A.d.kelas.tahap !== d.kelas.tahap || A.d.kelas.ronde !== d.kelas.ronde; A.d = d; if (force || changed || (!A.confirm && !A.manage && !A.hold)) render(); }).catch(e => { A.gagal = (A.gagal || 0) + 1; if (force || !e.putus || A.gagal === 3) fail(e); if (e.masuk) { clearInterval(A.poll); vMasuk(e); } });
 }
-setInterval(() => { const el = document.getElementById("tmr"); if (!el || !A.d) return; const s = A.d.kelas.sampai; if (!s) { el.textContent = "–"; return; } const left = Math.floor((Date.parse(s) - Date.now()) / 1000); el.textContent = left < 0 ? "Waktu habis" : String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0"); el.style.color = left < 0 ? "#d9381e" : ""; }, 1000);
+setInterval(() => { const el = document.getElementById("tmr"); if (!el || !A.d) return; const s = A.d.kelas.sampai; if (!s) { el.textContent = "–"; return; } const left = Math.floor((Date.parse(s) - Date.now() - A.offset) / 1000); el.textContent = left < 0 ? "Waktu habis" : String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0"); el.style.color = left < 0 ? "#d9381e" : ""; }, 1000);
 
 function stepIndex(k){ return FLOW.findIndex(f => f[0] === k.tahap && (f[1] === k.ronde || (k.tahap === "join"))); }
 function render(){
@@ -141,7 +151,7 @@ function render(){
   document.getElementById("proj").onclick = () => { A.proj = true; render(); };
   document.getElementById("back").onclick = () => call("classes").then(vClasses).catch(fail);
   const nx = document.getElementById("nx"); if (nx) nx.onclick = () => { A.confirm = true; render(); };
-  const yes = document.getElementById("yes"); if (yes) yes.onclick = () => { yes.disabled = true; call("next", {kode: k.kode}).then(() => { A.confirm = false; refresh(true); }).catch(e => { A.confirm = false; fail(e); render(); }); };
+  const yes = document.getElementById("yes"); if (yes) yes.onclick = () => { yes.disabled = true; call("next", {kode: k.kode, dari: k.ronde + "|" + k.tahap}).then(() => { A.confirm = false; refresh(true); }).catch(e => { A.confirm = false; fail(e); refresh(true); }); };
   const no = document.getElementById("no"); if (no) no.onclick = () => { A.confirm = false; render(); };
   const ext = document.getElementById("ext"); if (ext) ext.onclick = () => call("extend", {kode: k.kode, menit: 2}).then(() => refresh(false)).catch(fail);
   const cl = document.getElementById("close"); if (cl) cl.onclick = () => { A.manage = "close"; render(); };
@@ -172,7 +182,7 @@ function showExport(x){
   box.innerHTML = blk("eg", "Nilai (" + x.nilai.length + " mahasiswa)", g, "agensi-kata-nilai.csv") + blk("et", "Semua tulisan (" + x.tulisan.length + ")", t, "agensi-kata-tulisan.csv");
   box.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => { const ta = document.getElementById(b.dataset.copy); ta.select(); (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).then(() => toast("Tersalin.")).catch(() => { try { document.execCommand("copy"); toast("Tersalin."); } catch (e) { toast("Pilih teks lalu salin manual."); } }); });
 }
-if (A.kode && SERVER_URL) call("classes").then(vClasses).catch(() => vLogin()); else vLogin();
+buka();
 }
 </script>
 </body>

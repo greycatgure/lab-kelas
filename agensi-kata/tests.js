@@ -38,7 +38,8 @@ test("students: 20 join their own agency; the same name gets the same session ba
   for (var i = 0; i < 20; i++) { var r = H("join", { kode: K, nama: "Mahasiswa " + (i + 1), agensi: AG[i % 5] }); tokens["Mahasiswa " + (i + 1)] = r.token; }
   var again = H("join", { kode: K, nama: "mahasiswa 1", agensi: AG[0] });
   ok(again.token === tokens["Mahasiswa 1"], "rejoin gives another token");
-  refused(function () { H("join", { kode: K, nama: "Mahasiswa 1", agensi: AG[1] }); }, "the same name in another agency");
+  var back = H("join", { kode: K, nama: "Mahasiswa 1", agensi: AG[1] });
+  ok(back.token === tokens["Mahasiswa 1"] && back.agensi === AG[0], "a student who picks another agency on the way back does not get their own seat");
   refused(function () { H("join", { kode: K, nama: "X Y", agensi: "Agensi Lain" }); }, "an agency not in the class");
   ok(db.raw.Siswa.length === 20, "students " + db.raw.Siswa.length);
 });

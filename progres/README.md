@@ -8,6 +8,7 @@ mengembalikannya kalau mereka pindah perangkat.
 | `progres.js` | Dimuat oleh tiap permainan: tombol Masuk, membaca progres, mengirimnya |
 | `api.php` | Menerima progres dari permainan |
 | `dosen.php` | Halaman dosen (memakai login admin WordPress) dan unduh Excel |
+| `masuk-dosen.php` | Memberi kunci 14 jam ke admin WordPress, dipakai halaman dosen Agensi Kata |
 | `lib.php`, `tabel.php` | Kode bersama dan pembuat tabel |
 | `tests.js` | `node progres/tests.js` |
 

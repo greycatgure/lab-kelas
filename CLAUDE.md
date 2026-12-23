@@ -74,7 +74,8 @@ checks this.
 ## Student results
 
 - Progress in every lab is saved to the database through Progres Lab
-  (`progres/`). Agensi Kata, Agensi Pemasaran and Ruang Mesin also keep their
-  class results in a Google Sheet.
+  (`progres/`). Agensi Kata keeps its class play in the same database
+  (`agensi-kata/api.php`). Agensi Pemasaran and Ruang Mesin keep their class
+  results in a Google Sheet.
 - Progress is also kept on the student's device (`localStorage`) so a lab can
   be resumed; keep that working, and keep the export/import buttons.

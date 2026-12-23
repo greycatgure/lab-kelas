@@ -115,6 +115,8 @@ function doPost(e) {
       now: new Date().toISOString()
     });
     db.flush();
+    // Without this the Sheet is written only after the lock is let go, and the next request reads old rows and erases this one.
+    SpreadsheetApp.flush();
     return json({ ok: true, data: data });
   } catch (err) {
     if (err && err.refused) return json({ ok: false, refused: true, error: err.message });

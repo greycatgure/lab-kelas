@@ -84,7 +84,16 @@ function pasangTabel(): void {
     db()->exec("CREATE TABLE IF NOT EXISTS batas (
         kunci CHAR(64) NOT NULL, jam INT UNSIGNED NOT NULL, n INT UNSIGNED NOT NULL DEFAULT 1,
         PRIMARY KEY (kunci, jam))$e");
+    /* Agensi Kata, class play: every student, article, mark and so on is one row (agensi-kata/api.php). */
+    db()->exec("CREATE TABLE IF NOT EXISTS ak_baris (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        kelas CHAR(40) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, tab VARCHAR(10) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, kunci CHAR(40) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+        isi MEDIUMTEXT NOT NULL, waktu TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY satu (kelas, tab, kunci))$e");
+    db()->exec("CREATE TABLE IF NOT EXISTS sesi_dosen (token CHAR(64) PRIMARY KEY, sampai DATETIME NOT NULL)$e");
 }
+/* A key that masuk-dosen.php gave out. */
+function dosenSah($t): bool { return is_string($t) && preg_match('/^[0-9a-f]{64}$/', $t) && (bool) q('SELECT 1 FROM sesi_dosen WHERE token = ? AND sampai > NOW()', [hash('sha256', $t)])->fetchColumn(); }
 
 /* ---- Cleaning what comes in ---- */
 function teks($v, int $maks): string {

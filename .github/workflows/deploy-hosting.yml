@@ -45,6 +45,8 @@ jobs:
         run: node misi-terindeks/tests.js
       - name: Detektif Deploy tests
         run: node detektif-deploy/tests.js
+      - name: Agensi Kata tests
+        run: for f in agensi-kata/*.php; do php -l "$f" || exit 1; done && node agensi-kata/tests.js && node agensi-kata/tes-php.js 10
       - name: Progres Lab tests
         run: node progres/tests.js && for f in progres/*.php; do php -l "$f"; done && bash -n server/tarik.sh && bash -n server/pasang.sh
 

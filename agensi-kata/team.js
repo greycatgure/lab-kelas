@@ -3,24 +3,42 @@
    class's state every few seconds and shows the screen for the current phase. */
 (function () {
   "use strict";
-  var SERVER_URL = "https://script.google.com/macros/s/AKfycbwxcNzvbyd-QD3jsJCB3JkG47xYqBtjCrY3EG2VaaagnTgkF_OHn_ZyiETHpxwkYwUb/exec";   // Apps Script web-app address; see README.md
-  if (!SERVER_URL && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]api=1/.test(location.search)) SERVER_URL = "/api";
+  // The class server is api.php beside this file. Classes made before 23 Dec 2026 are still in the Google Sheet; a class that api.php does not know is looked for there.
+  var SERVER_URL = new URL("api.php", document.currentScript.src).href;
+  var SERVER_LAMA = "https://script.google.com/macros/s/AKfycbwxcNzvbyd-QD3jsJCB3JkG47xYqBtjCrY3EG2VaaagnTgkF_OHn_ZyiETHpxwkYwUb/exec";
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]api=1/.test(location.search)) SERVER_URL = "/api";
   var A = window.AK, D = window.GAME_DATA, E = window.ENGINE, app = document.getElementById("app");
   var esc = A.esc, fmt = A.fmt, pct = A.pct, toast = A.toast, brief = A.brief;
-  var KEY = "agensi-kata-tim", T = { sess: null, st: null, key: "", offset: 0, poll: null, saveT: null, draft: null, busy: false };
+  var KEY = "agensi-kata-tim", LAST = "agensi-kata-terakhir", T = { sess: null, st: null, key: "", offset: 0, poll: null, saveT: null, draft: null, busy: false, again: false, gagal: 0, putus: false, flush: null };
   var STEPS12 = [["bid", "Pitch"], ["pj", "Juri pitch"], ["shop", "Riset"], ["write", "Tulis"], ["review", "Juri"], ["report", "Laporan"]];
   var STEPS3 = [["email", "Email klien"], ["shop", "Riset"], ["write", "Revisi"], ["review", "Juri"], ["report", "Laporan"]];
 
-  function call(action, params) {
-    if (!SERVER_URL) return Promise.reject(new Error("Mode tim belum aktif: alamat server belum diisi oleh dosen."));
-    return fetch(SERVER_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: action, params: params }) })
-      .then(function (r) { return r.json(); })
-      .then(function (j) { if (!j.ok) throw new Error(j.error || "Server bermasalah."); return j.data; });
+  /* Every failure says which kind it is: putus (no answer: try again) or jenis
+     (the server refused: sesi, kelas, tutup, tahap...). A request that hangs is
+     given up after 15 seconds, so that one lost answer never stops the game. */
+  function call(action, params, opt) {
+    opt = opt || {};
+    var lama = opt.lama !== undefined ? opt.lama : !!(T.sess && T.sess.lama), ctl = window.AbortController ? new AbortController() : null;
+    var t = ctl && setTimeout(function () { ctl.abort(); }, lama ? 30000 : 15000), body = JSON.stringify({ action: action, params: params });
+    return fetch(lama ? SERVER_LAMA : SERVER_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: body, signal: ctl ? ctl.signal : undefined, keepalive: !!opt.keepalive && body.length < 60000 })
+      .then(function (r) { return r.json(); }).catch(function () { var e = new Error("Koneksi terputus. Cek internet, lalu coba lagi."); e.putus = true; throw e; })
+      .then(function (j) {
+        clearTimeout(t);
+        if (j.ok) return j.data;
+        var e = new Error(j.error || "Server sedang sibuk."); e.putus = !j.refused;
+        e.jenis = j.jenis || (/Sesi tidak dikenali/.test(e.message) ? "sesi" : /Kode kelas tidak ditemukan/.test(e.message) ? "kelas" : /sudah ditutup oleh dosen/.test(e.message) && !/Tahap/.test(e.message) ? "tutup" : /Tahap ini/.test(e.message) ? "tahap" : "");
+        throw e;
+      }).catch(function (e) { clearTimeout(t); throw e; });
+  }
+  // For everything a student sends: a lost connection is tried again, twice, before saying so.
+  function kirim(action, params) {
+    var n = 0;
+    return (function coba() { return call(action, params).catch(function (e) { if (!e.putus || ++n > 2) throw e; return new Promise(function (r) { setTimeout(r, 1200 * n); }).then(coba); }); })();
   }
   function auth(extra) { var o = { kode: T.sess.kode, token: T.sess.token }; for (var k in extra) o[k] = extra[k]; return o; }
   function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
   function keep() { try { localStorage.setItem(KEY, JSON.stringify(T.sess)); } catch (e) {} }
-  function fail(e) { toast(e.message || "Koneksi bermasalah. Coba lagi."); }
+  function fail(e) { toast(e.message || "Koneksi bermasalah. Coba lagi."); if (e.jenis === "tahap" || e.jenis === "sesi" || e.jenis === "tutup") refresh(true); }
 
   /* ---- join ------------------------------------------------------------- */
   function open() {
@@ -29,37 +47,90 @@
     if (T.sess && T.sess.token) return start();
     vJoin();
   }
+  function terakhir() { try { return JSON.parse(localStorage.getItem(LAST)) || {}; } catch (e) { return {}; } }
   function vJoin(info) {
-    bar(null);
-    app.innerHTML = '<div class="card" style="max-width:560px;margin:0 auto"><h2 style="font-size:28px">Main tim di kelas</h2>' +
-      (SERVER_URL ? "" : '<p class="mut">Mode tim belum aktif di halaman ini. Dosen perlu mengisi alamat server (lihat README).</p>') +
-      '<div class="field"><label for="tk">Kode kelas</label><input id="tk" autocomplete="off" style="text-transform:uppercase" value="' + esc(info ? info.kode : "") + '"></div>' +
-      (info ? '<div class="field"><label for="tag">Agensimu</label><select id="tag" style="min-height:48px;border:2px solid var(--ink);border-radius:12px;padding:0 12px;background:var(--paper);font-size:16px">' + info.agensi.map(function (a) { return "<option>" + esc(a) + "</option>"; }).join("") + '</select></div>' +
-        '<div class="field"><label for="tn2">Nama lengkap</label><input id="tn2" maxlength="40" autocomplete="name"></div>' : "") +
-      '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="tgo">' + (info ? "Masuk" : "Cari kelas") + '</button><button class="btn ghost" id="tback">Kembali</button></div></div>';
-    document.getElementById("tback").onclick = function () { window.TEAM_ON = false; A.home(); };
-    document.getElementById("tgo").onclick = function () {
-      var kode = document.getElementById("tk").value.trim().toUpperCase();
-      if (!info) return call("classInfo", { kode: kode }).then(function (i) { vJoin(i); }).catch(fail);
-      call("join", { kode: kode, nama: document.getElementById("tn2").value, agensi: document.getElementById("tag").value }).then(function (r) {
-        T.sess = { kode: kode, token: r.token, nama: r.nama, agensi: r.agensi }; keep(); start();
-      }).catch(fail);
+    bar(null); var akhir = terakhir();
+    app.innerHTML = '<form class="card" id="tf" style="max-width:560px;margin:0 auto"><h2 style="font-size:28px">Main tim di kelas</h2>' +
+      '<div class="field"><label for="tk">Kode kelas</label><input id="tk" autocomplete="off" style="text-transform:uppercase"' + (info ? " readonly" : "") + ' value="' + esc(info ? info.kode : akhir.kode || "") + '"></div>' +
+      (info ? '<div class="field"><label for="tn2">Nama lengkap</label><input id="tn2" maxlength="40" autocomplete="name" value="' + esc(same(akhir.kode, info.kode) ? akhir.nama : "") + '"><span class="hint">Pernah masuk kelas ini? Tulis nama yang sama. Kamu kembali ke agensi dan tulisanmu yang tadi.</span></div>' +
+        '<div class="field"><label for="tag">Agensimu</label><select id="tag" style="min-height:48px;border:2px solid var(--ink);border-radius:12px;padding:0 12px;background:var(--paper);color:var(--ink);font-size:16px"><option value="">Pilih agensi</option>' + info.agensi.map(function (a) { return '<option value="' + esc(a) + '"' + (same(akhir.kode, info.kode) && same(akhir.agensi, a) ? " selected" : "") + ">" + esc(a) + "</option>"; }).join("") + "</select></div>" : "") +
+      '<p id="tsalah" role="alert" style="color:#b4232c;font-weight:700;margin:0 0 10px"></p>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="tgo">' + (info ? "Masuk" : "Cari kelas") + '</button><button class="btn ghost" id="tback" type="button">Kembali</button></div></form>';
+    var go = document.getElementById("tgo"), salah = function (e) { go.disabled = false; document.getElementById("tsalah").textContent = e.message; };
+    document.getElementById("tback").onclick = function () { if (info) return vJoin(); window.TEAM_ON = false; A.home(); };
+    document.getElementById("tf").onsubmit = function (ev) {
+      ev.preventDefault(); var kode = document.getElementById("tk").value.trim().toUpperCase(); if (go.disabled) return;
+      if (!kode) return salah(new Error("Tulis kode kelas dari dosen."));
+      go.disabled = true; document.getElementById("tsalah").textContent = "";
+      if (!info) return void cari(kode).then(function (i) { vJoin(i); }).catch(salah);
+      var nama = document.getElementById("tn2").value.trim(), agensi = document.getElementById("tag").value;
+      call("join", { kode: kode, nama: nama, agensi: agensi }, { lama: !!info.lama }).then(function (r) {
+        masuk(kode, r, !!info.lama); if (agensi && !same(agensi, r.agensi)) toast("Kamu sudah terdaftar di agensi " + r.agensi + ". Kamu kembali ke sana.");
+        start();
+      }).catch(salah);
     };
   }
-  function start() { refresh(true); clearInterval(T.poll); T.poll = setInterval(function () { if (!document.hidden) refresh(false); }, 6000); }
-  function leave() { clearInterval(T.poll); T.sess = null; try { localStorage.removeItem(KEY); } catch (e) {} window.TEAM_ON = false; A.home(); }
+  function same(a, b) { return String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase(); }
+  function cari(kode) {
+    return call("classInfo", { kode: kode }, { lama: false }).catch(function (e) {
+      if (e.jenis !== "kelas") throw e;
+      return call("classInfo", { kode: kode }, { lama: true }).then(function (i) { i.lama = true; return i; }, function (x) { throw x.jenis === "tutup" ? x : e; });
+    });
+  }
+  function masuk(kode, r, lama) {
+    T.sess = { kode: kode, token: r.token, nama: r.nama, agensi: r.agensi, lama: lama }; keep();
+    try { localStorage.setItem(LAST, JSON.stringify({ kode: kode, nama: r.nama, agensi: r.agensi })); } catch (e) {}
+  }
+  function start() { T.gagal = 0; T.putus = false; if (!T.st) kabar("Menyambung ke kelas " + T.sess.kode, "Tunggu sebentar."); refresh(true); clearInterval(T.poll); T.poll = setInterval(function () { if (!document.hidden) refresh(false); }, 5000); }
+  function leave() { clearInterval(T.poll); if (T.flush) T.flush(); T.sess = null; T.st = null; T.key = ""; try { localStorage.removeItem(KEY); } catch (e) {} window.TEAM_ON = false; A.home(); }
+  // A plain message instead of a class screen. The page goes on asking the server, so the game comes back by itself.
+  function kabar(judul, isi, keluar) {
+    T.key = "";
+    app.innerHTML = '<div class="card" style="max-width:560px;margin:0 auto"><h2 style="font-size:26px">' + esc(judul) + '</h2><p role="status">' + esc(isi) + '</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="klagi">Coba sekarang</button>' + (keluar ? '<button class="btn ghost" id="kout">Masuk kelas lain</button>' : "") + "</div></div>";
+    document.getElementById("klagi").onclick = function () { refresh(true); };
+    if (keluar) document.getElementById("kout").onclick = function () { clearInterval(T.poll); T.sess = null; T.st = null; try { localStorage.removeItem(KEY); } catch (e) {} vJoin(); };
+  }
+  function pita(on) {   // a strip while the connection is gone; the screen and what was typed stay
+    var p = document.getElementById("putus");
+    if (on && !p) { p = document.createElement("div"); p.id = "putus"; p.setAttribute("role", "status"); p.style.cssText = "position:sticky;top:0;z-index:30;background:#ffd23f;color:#121212;padding:8px 14px;font-weight:700;text-align:center"; p.textContent = "Koneksi terputus. Menyambung lagi, tulisanmu aman di perangkat ini."; app.parentNode.insertBefore(p, app); }
+    if (!on && p) p.remove();
+  }
 
   function refresh(force) {
-    if (T.busy) return;
-    T.busy = true;
+    if (!T.sess) return;
+    if (T.busy) { T.again = T.again || !!force; return; }
+    T.busy = true; var sess = T.sess;
     call("state", auth({})).then(function (s) {
-      T.busy = false;
-      if (!window.TEAM_ON) return;   // the student opened the menu while this request was on its way T.offset = Date.parse(s.now) - Date.now();
+      T.busy = false; T.gagal = 0; pita(false);
+      if (!window.TEAM_ON || T.sess !== sess) return;   // the student opened the menu or left while this was on its way
+      if (T.again) { T.again = false; force = true; }
+      T.offset = Date.parse(s.now) - Date.now();
       var key = s.ronde + "|" + s.tahap + "|" + (s.isLead ? 1 : 0), changed = key !== T.key, prev = T.st;
       T.st = s; bar(s);
-      if (force || changed) { T.key = key; T.draft = null; render(); window.scrollTo(0, 0); }
-      else if (s.tahap === "shop" || s.tahap === "join" || (s.tahap === "bid" && !s.isLead) || s.tahap === "report") { if (JSON.stringify(prev) !== JSON.stringify(s)) render(); }
-    }).catch(function (e) { T.busy = false; if (/Sesi tidak dikenali|Kode kelas tidak ditemukan|sudah ditutup/.test(e.message)) { toast(e.message); leave(); } });
+      if (changed || (force && s.tahap !== "write")) { T.key = key; T.draft = null; T.flush = null; clearTimeout(T.saveT); render(); if (changed) window.scrollTo(0, 0); lapor(s); }
+      else if (s.tahap === "shop" || s.tahap === "join" || (s.tahap === "bid" && !s.isLead) || s.tahap === "report") { var x = function (o) { return JSON.stringify(Object.assign({}, o, { now: 0 })); }; if (x(prev) !== x(s)) render(); }
+    }).catch(function (e) {
+      T.busy = false; if (!window.TEAM_ON || T.sess !== sess) return;
+      if (e.jenis === "sesi") return balik(sess);
+      pita(false);
+      if (e.jenis === "tutup") { if (T.st || T.key !== "tutup") { T.st = null; bar(null); kabar("Kelas " + sess.kode + " sedang ditutup", "Dosen menutup kelas ini. Kalau dibuka lagi, halaman ini kembali sendiri.", true); T.key = "tutup"; } return; }
+      // Joined before the move to the new server: that class may still be in the Google Sheet.
+      if (e.jenis === "kelas" && sess.lama === undefined) { sess.lama = true; keep(); return refresh(true); }
+      if (e.jenis === "kelas") { T.st = null; bar(null); return kabar("Kelas " + sess.kode + " tidak ditemukan", "Kelas ini sudah dihapus, atau kodenya berubah. Tanyakan kode yang baru ke dosen.", true); }
+      T.gagal++; if (T.st) { if (T.gagal > 1) pita(true); } else kabar("Belum tersambung ke kelas " + sess.kode, "Server belum menjawab. Halaman ini mencoba lagi setiap 5 detik.", true);
+    });
+  }
+  // The server does not know this device's key any more: take the seat back by name, without asking the student.
+  function balik(sess) {
+    T.busy = true;
+    call("join", { kode: sess.kode, nama: sess.nama, agensi: sess.agensi }).then(function (r) { T.busy = false; if (T.sess !== sess) return; masuk(sess.kode, r, !!sess.lama); refresh(true); })
+      .catch(function (e) { T.busy = false; if (T.sess !== sess || !window.TEAM_ON) return; T.st = null; bar(null); kabar("Belum bisa masuk lagi", e.message, true); });
+  }
+  // Tells Progres Lab how far this student is in the class game.
+  function lapor(s) {
+    if (!window.Progres || !s.ronde) return;
+    var g = s.nilai, h = s.hasil, sudah = s.tahap === "final" ? 3 : s.tahap === "report" ? s.ronde : s.ronde - 1;
+    window.Progres.lapor({ selesai: sudah, total: 3, skor: g ? g.akhir : h ? Math.round((h.S + h.Q) / 2) : undefined, tuntas: s.tahap === "final", ringkas: "Kelas " + s.kelas + ", agensi " + s.agensi + ", " + sudah + " dari 3 ronde" + (g ? ", nilai akhir " + g.akhir : h ? ", SEO " + h.S + ", juri " + h.Q : "") });
   }
 
   /* ---- top bar ------------------------------------------------------------ */
@@ -85,6 +156,7 @@
   /* ---- screens ------------------------------------------------------------- */
   function render() {
     var s = T.st;
+    if (s.tahap !== "write") T.flush = null;
     ({ join: vWait, bid: vBid, pj: vPj, shop: vShop, write: vWrite, review: vReview, report: vReport, email: vEmail, final: vFinal })[s.tahap]();
   }
   function head(title, sub) { return '<h2 style="font-size:clamp(24px,3.4vw,34px)">' + title + "</h2>" + (sub ? '<p class="mut">' + sub + "</p>" : ""); }
@@ -117,7 +189,7 @@
       var hint = function () { var b = brief(document.getElementById("bk").value); document.getElementById("bfh").textContent = "Anggaran klien Rp" + b.fee[0] + "–" + b.fee[1] + " jt."; };
       document.getElementById("bk").onchange = hint; hint();
       document.getElementById("bs").onclick = function () {
-        call("bid", auth({ klien: document.getElementById("bk").value, fee: +document.getElementById("bf").value, pitch: document.getElementById("bp").value })).then(function () { toast("Penawaran terkirim."); T.key = ""; refresh(false); }).catch(fail);
+        kirim("bid", auth({ klien: document.getElementById("bk").value, fee: +document.getElementById("bf").value, pitch: document.getElementById("bp").value })).then(function () { toast("Penawaran terkirim."); T.key = ""; refresh(false); }).catch(fail);
       };
     }
   }
@@ -134,7 +206,7 @@
       el.onclick = function () {
         var p = s.pitches[+el.dataset.i]; p.jawab[el.dataset.q] = el.dataset.v;
         el.parentElement.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === el); });
-        call("vote", auth({ pitch: p.kode, jawab: p.jawab })).catch(fail);
+        kirim("vote", auth({ pitch: p.kode, jawab: p.jawab })).catch(fail);
       };
     });
   }
@@ -155,11 +227,11 @@
         return '<div class="item ' + (own ? "bought" : "") + '"><div><h3 style="font-size:18px">' + esc(it.name) + '</h3><p style="margin:6px 0 0;font-size:15px">' + esc(it.desc) + '</p></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="p num">' + (own ? "✓ Dimiliki" : "Rp" + p + " jt") + "</span>" + (own || !s.isLead ? "" : '<button class="btn ghost" data-buy="' + it.id + '"' + (s.kas < p ? " disabled" : "") + ">Beli</button>") + "</div></div>";
       }).join("") + "</div>" + (s.isLead ? "" : '<p class="mut">Hanya account lead (' + esc(s.lead) + ") yang membeli. Diskusikan bersama.</p>") + A.researchPanels(b, s.riset) +
       '<p class="mut">Tunggu dosen membuka tahap menulis.</p>';
-    app.querySelectorAll("[data-buy]").forEach(function (el) { el.onclick = function () { el.disabled = true; call("buy", auth({ item: el.dataset.buy })).then(function () { refresh(false); }).catch(fail); }; });
+    app.querySelectorAll("[data-buy]").forEach(function (el) { el.onclick = function () { el.disabled = true; kirim("buy", auth({ item: el.dataset.buy })).then(function () { refresh(false); }).catch(fail); }; });
   }
 
   function vWrite() {
-    var s = T.st, b = brief(s.alokasi.client), dkey = "ak-draft-" + s.kelas + "-" + s.ronde, local = null;
+    var s = T.st, b = brief(s.alokasi.client), dkey = "ak-draft-" + s.kelas + "-" + s.ronde + "-" + s.nama.toLowerCase(), local = null;
     try { local = JSON.parse(localStorage.getItem(dkey)); } catch (e) {}
     var serverWords = (s.post.body || "").length, p = T.draft || (T.draft = JSON.parse(JSON.stringify(local && (local.body || "").length > serverWords ? local : s.post))), ai = { v: s.ai || "" };
     var mail = s.ronde === 3 && s.email ? '<div class="mail" style="margin-bottom:16px"><div class="h"><b>Dari: ' + esc(b.brand) + "</b> · " + esc(s.email.subj) + '</div><div class="b">' + esc(s.email.body) + '<p class="mut" style="margin:8px 0 0;font-size:14px">Yang perlu diperbaiki: ' + esc(s.email.fix) + "</p></div></div>" : "";
@@ -169,11 +241,21 @@
       '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" id="done">' + (s.kirim ? "Simpan perubahan" : "Tandai selesai") + '</button><button class="btn ghost" id="ex" type="button" style="min-height:44px;font-size:14px">Lihat contoh skor SEO 100</button><span class="mut" id="sv" style="font-size:14px"></span></div><div id="exbox"></div></div>' +
       '<aside class="check card"><h3 style="font-size:19px">Cek SEO</h3><div id="chk"></div><div class="serp" id="prev"></div>' + A.researchPanels(b, s.riset).replace('class="shop"', 'style="display:grid;gap:10px;margin-top:12px"') + "</aside></div>";
     var upd = A.liveCheck(p, b, s.riset);
-    var queue = function (kirim) {
-      clearTimeout(T.saveT); document.getElementById("sv").textContent = "Menyimpan…";
-      T.saveT = setTimeout(function () { call("save", auth({ post: p, ai: ai.v, kirim: !!kirim || s.kirim })).then(function () { var el = document.getElementById("sv"); if (el) el.textContent = "Tersimpan " + new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }); if (kirim) { s.kirim = true; toast("Artikel ditandai selesai. Kamu masih bisa mengubahnya sampai dosen menutup tahap ini."); } }).catch(function (e) { var el = document.getElementById("sv"); if (el) el.textContent = "Belum tersimpan: " + e.message; }); }, kirim ? 0 : (s.sampai && Date.parse(s.sampai) - (Date.now() + T.offset) < 120000 ? 3000 : 12000));
+    var ditunggu = false, tulis = function (t) { var el = document.getElementById("sv"); if (el) el.textContent = t; };
+    var simpan = function (selesai) {
+      ditunggu = false;
+      return kirim("save", auth({ post: p, ai: ai.v, kirim: !!selesai || s.kirim })).then(function () {
+        if (!ditunggu) tulis("Tersimpan " + new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }));
+        if (selesai) { s.kirim = true; toast("Artikel ditandai selesai. Kamu masih bisa mengubahnya sampai dosen menutup tahap ini."); }
+      }).catch(function (e) {
+        if (e.jenis) return refresh(true);
+        tulis("Belum tersimpan di server. Mencoba lagi, tulisanmu aman di perangkat ini."); if (!ditunggu) { ditunggu = true; T.saveT = setTimeout(function () { simpan(selesai); }, 5000); }
+      });
     };
-    app.querySelectorAll("[data-k]").forEach(function (el) { el.oninput = function () { p[el.dataset.k] = el.value; try { localStorage.setItem(dkey, JSON.stringify(p)); } catch (e) {} upd(); queue(false); }; el.onblur = function () { queue(true && s.kirim); }; });
+    var queue = function (selesai) { clearTimeout(T.saveT); ditunggu = true; tulis("Menyimpan\u2026"); T.saveT = setTimeout(function () { simpan(selesai); }, selesai ? 0 : 2500); };
+    // Leaving the page with something unsaved: send it on the way out.
+    T.flush = function () { if (!ditunggu || !T.sess) return; clearTimeout(T.saveT); ditunggu = false; call("save", auth({ post: p, ai: ai.v, kirim: s.kirim }), { keepalive: true }).catch(function () { ditunggu = true; }); };
+    app.querySelectorAll("[data-k]").forEach(function (el) { el.oninput = function () { p[el.dataset.k] = el.value; try { localStorage.setItem(dkey, JSON.stringify(p)); } catch (e) {} upd(); queue(false); }; el.onblur = function () { if (ditunggu) queue(false); }; });
     document.getElementById("f-ai").oninput = function (e) { ai.v = e.target.value; queue(false); };
     var ed = app.querySelector(".editor");
     ["paste", "drop"].forEach(function (ev) { ed.addEventListener(ev, function (e) { if (e.target && e.target.id === "f-ai") return; e.preventDefault(); toast("Menempel teks dinonaktifkan. Tulis sendiri, ya."); }); });
@@ -203,7 +285,7 @@
       el.onclick = function () {
         var t = s.tugas[+el.dataset.i]; t.nilai[el.dataset.c] = +el.dataset.v;
         el.parentElement.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === el); });
-        call("rate", auth({ tulisan: t.kode, nilai: t.nilai })).catch(fail);
+        kirim("rate", auth({ tulisan: t.kode, nilai: t.nilai })).catch(fail);
       };
     });
   }
@@ -238,8 +320,12 @@
     document.getElementById("out").onclick = leave;
   }
 
+  document.addEventListener("visibilitychange", function () { if (!window.TEAM_ON || !T.sess) return; if (document.hidden) { if (T.flush) T.flush(); } else refresh(false); });
+  window.addEventListener("pagehide", function () { if (window.TEAM_ON && T.flush) T.flush(); });
+  window.addEventListener("online", function () { if (window.TEAM_ON) refresh(false); });
+
   // Menu button: stop asking the server but keep the session, so the student can come back.
-  function pause() { clearInterval(T.poll); T.st = null; T.key = ""; window.TEAM_ON = false; }
+  function pause() { clearInterval(T.poll); pita(false); if (T.flush) T.flush(); T.flush = null; T.st = null; T.key = ""; window.TEAM_ON = false; }
 
   window.TeamPlay = { open: open, pause: pause, hasServer: function () { return !!SERVER_URL; } };
 
