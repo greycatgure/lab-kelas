@@ -1,0 +1,15 @@
+# Hosting only (GitHub Pages ignores this file).
+# Pages and scripts: ask every time whether there is a new version. When there
+# is none, the hosting answers in a few bytes. Without this, a browser may go on
+# showing an old game for days. Models and sounds hardly ever change.
+<IfModule mod_expires.c>
+ExpiresActive Off
+</IfModule>
+<IfModule mod_headers.c>
+<FilesMatch "\.(html|js)$">
+Header set Cache-Control "no-cache"
+</FilesMatch>
+<FilesMatch "\.(txt|glb|png|wav|woff2)$">
+Header set Cache-Control "public, max-age=2592000"
+</FilesMatch>
+</IfModule>
