@@ -122,8 +122,9 @@
       if (!window.TEAM_ON || T.sess !== sess) return;   // the student opened the menu or left while this was on its way
       if (T.again) { T.again = false; force = true; }
       if (s.now) T.offset = Date.parse(s.now) - Date.now();
-      var key = s.ronde + "|" + s.tahap + "|" + (s.isLead ? 1 : 0), changed = key !== T.key, prev = T.st;
+      var key = s.ronde + "|" + s.tahap + "|" + (s.isLead && (s.tahap === "bid" || s.tahap === "shop") ? 1 : 0), changed = key !== T.key, prev = T.st;      // a new lead must not redraw the page of somebody who is writing
       T.st = s; bar(s);
+      if (prev && prev.ronde === s.ronde && s.ronde && prev.lead !== s.lead) toast(s.isLead ? "Kamu ditunjuk dosen menjadi account lead ronde ini." : "Account lead ronde ini sekarang " + s.lead + ".");
       if (changed || (force && s.tahap !== "write")) { T.key = key; T.draft = null; T.flush = null; clearTimeout(T.saveT); render(); if (changed) window.scrollTo(0, 0); lapor(s); }
       else if (s.tahap === "shop" || s.tahap === "join" || (s.tahap === "bid" && !s.isLead) || s.tahap === "report") { var x = function (o) { return JSON.stringify(Object.assign({}, o, { now: 0 })); }; if (x(prev) !== x(s)) render(); }
     }).catch(function (e) {

@@ -45,7 +45,7 @@ Phase times (lecturer can extend any phase):
 - **2 clients per round**, drawn from the 8 (round 2 never repeats round 1).
 - Each client takes **at most 3 agencies**, so every agency always has at
   least one rival on the same keyword.
-- The account lead (rotates each round) sends a sealed bid: fee (within the
+- The account lead (rotates each round; the lecturer can choose, see below) sends a sealed bid: fee (within the
   client's range) and a one-sentence pitch.
 - **Bid strength** = 50% pitch score + 30% price (cheaper is stronger) + 20%
   reputation.
@@ -170,3 +170,17 @@ pitch's 5% added to the copy score (40%).
 ## 9. Later
 
 - Classes that are not 20 students (agencies of 3 or 5).
+
+## Account lead: the rules (added 23 Dec 2026)
+
+1. By itself the lead rotates: the first member who joined leads round 1, the
+   second round 2, the third round 3.
+2. The lecturer can choose another member as lead, for the round that is running
+   or a later one, from the join phase until the game ends. "Otomatis" gives the
+   round back to the rotation. A round that is over cannot be changed.
+3. The change works at once. Only the lead of the round can bid and buy research.
+4. What the former lead already sent stays. The new lead can replace the bid while
+   the pitch phase is open.
+5. The pitch score goes to whoever sent the bid. If no bid was sent, nobody gets it.
+6. A lead who was logged out and joins again with the same name has the same seat,
+   and leads only if the lecturer has not chosen somebody else.

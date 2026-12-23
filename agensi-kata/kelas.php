@@ -12,9 +12,9 @@ final class Kelas {
     const TAHAP = [1 => ['bid', 'pj', 'shop', 'write', 'review', 'report'], 2 => ['bid', 'pj', 'shop', 'write', 'review', 'report'], 3 => ['email', 'shop', 'write', 'review', 'report']];
     const MENIT = ['bid' => 5, 'pj' => 3, 'shop' => 5, 'write' => 25, 'review' => 8, 'report' => 4, 'email' => 2];
     const MENIT3 = ['shop' => 3, 'write' => 15];
-    const TULIS = ['join', 'bid', 'vote', 'buy', 'save', 'rate', 'createClass', 'next', 'extend', 'deleteClass', 'closeClass'];
+    const TULIS = ['join', 'bid', 'vote', 'buy', 'save', 'rate', 'createClass', 'next', 'extend', 'setLead', 'deleteClass', 'closeClass'];
     const SISWA = ['join', 'state', 'bid', 'vote', 'buy', 'save', 'rate', 'classInfo'];
-    const DOSEN = ['createClass', 'next', 'extend', 'dash', 'deleteClass', 'closeClass', 'export'];
+    const DOSEN = ['createClass', 'next', 'extend', 'setLead', 'dash', 'deleteClass', 'closeClass', 'export'];
     const KOSONG = ['kw' => '', 'title' => '', 'meta' => '', 'body' => '', 'faqQ' => '', 'faqA' => '', 'cta' => ''];
 
     static function data(): array { static $d = null; return $d ??= json_decode((string) file_get_contents(__DIR__ . '/data.json'), true); }
@@ -43,7 +43,12 @@ final class Kelas {
     }
     static function anggota($db, $agensi = null): array { $r = self::saring($db->get('Siswa'), fn($s) => $agensi === null || self::sama($s['agensi'], $agensi)); usort($r, fn($a, $b) => $a['urut'] <=> $b['urut']); return $r; }
     static function siswa($db, $token): array { $t = self::txt($token); $s = $t === '' ? null : self::satu($db->get('Siswa'), fn($r) => hash_equals((string) $r['token'], $t)); if (!$s) self::tolak('Sesi tidak dikenali. Masuk lagi dengan kode kelas, nama, dan agensimu.', 'sesi'); return $s; }
-    static function lead($db, $agensi, int $ronde): string { $m = self::anggota($db, $agensi); return $m ? $m[($ronde - 1) % count($m)]['nama'] : ''; }
+    static function lead($db, $agensi, int $ronde): string {
+        // Rotates by itself; a lead the lecturer chose for the round goes first (setLead).
+        $m = self::anggota($db, $agensi); $pick = self::satu($db->get('Agensi'), fn($a) => self::sama($a['agensi'], $agensi))['ketua'][$ronde] ?? null;
+        if ($pick !== null && ($s = self::satu($m, fn($x) => self::sama($x['nama'], $pick)))) return $s['nama'];
+        return $m ? $m[($ronde - 1) % count($m)]['nama'] : '';
+    }
     static function pemimpin($db, array $k, array $s): bool { return self::sama(self::lead($db, $s['agensi'], max(1, $k['ronde'])), $s['nama']); }
     static function harus(array $k, string $t): void { if ($k['tahap'] !== $t) self::tolak('Tahap ini sudah ditutup atau belum dibuka oleh dosen.', 'tahap'); }
     static function buka(array $k): void { if ($k['tutup']) self::tolak('Kelas ini sudah ditutup oleh dosen.', 'tutup'); }
@@ -178,6 +183,7 @@ final class Kelas {
         $k = self::ambil($db, $p['kode']); $R = max(1, $k['ronde']); $S = self::anggota($db); $T = self::baris($db, 'Tulisan', $R); $N = self::baris($db, 'Nilai', $R); $bids = self::baris($db, 'Tawaran', $R); $V = self::baris($db, 'Pitch', $R);
         return ['now' => $env['now'], 'kelas' => ['kode' => $k['kode'], 'ronde' => $k['ronde'], 'tahap' => $k['tahap'], 'sampai' => $k['sampai'], 'klien' => self::obj($k['klien']), 'tutup' => $k['tutup']],
             'agensi' => array_map(fn($a) => ['agensi' => $a['agensi'], 'kas' => $a['kas'], 'rep' => $a['rep'], 'alokasi' => self::obj($a['alokasi']), 'hasil' => self::obj($a['hasil']), 'email' => $a['email'], 'tawaran' => (bool) self::satu($bids, fn($b) => self::sama($b['agensi'], $a['agensi'])), 'lead' => self::lead($db, $a['agensi'], $R),
+                'leads' => array_combine([1, 2, 3], array_map(fn($r) => self::lead($db, $a['agensi'], $r), [1, 2, 3])), 'dipilih' => array_combine([1, 2, 3], array_map(fn($r) => isset($a['ketua'][$r]), [1, 2, 3])),
                 'anggota' => array_map(function ($s) use ($T, $N, $V) {
                     $t = self::satu($T, fn($x) => self::sama($x['nama'], $s['nama'])); $mine = self::saring($N, fn($n) => self::sama($n['juri'], $s['nama']));
                     return ['nama' => $s['nama'], 'kata' => $t ? count(Mesin::kata(Mesin::tubuh($t['post']['body'])['text'] . "\n" . $t['post']['faqA'])) : 0, 'kirim' => (bool) ($t['kirim'] ?? false), 'juri' => count($mine), 'dinilai' => count(array_filter($mine, fn($n) => (bool) $n['nilai'])), 'pitchVote' => count(self::saring($V, fn($v) => self::sama($v['juri'], $s['nama']))), 'ai' => $t['ai'] ?? ''];
@@ -190,6 +196,16 @@ final class Kelas {
             'hasil' => array_map(fn($h) => ['ronde' => (int) $h['ronde'], 'nama' => $h['nama'], 'seo' => $h['data']['S'], 'copy' => $h['data']['Q'], 'posisi' => $h['data']['page']['pos']], $db->get('Hasil'))];
     }
     static function extend($db, array $p, array $env): array { $k = self::ambil($db, $p['kode']); self::buka($k); $m = (int) max(1, min(30, Mesin::bulat(self::num($p['menit'] ?? 0)) ?: 2)); $k['sampai'] = self::tambah($k['sampai'] && $k['sampai'] > $env['now'] ? $k['sampai'] : $env['now'], $m); self::simpanKelas($db, $k); return ['sampai' => $k['sampai']]; }
+    static function setLead($db, array $p, array $env): array {
+        $k = self::ambil($db, $p['kode']); self::buka($k); if ($k['tahap'] === 'final') self::tolak('Permainan sudah selesai.');
+        $a = self::satu($db->get('Agensi'), fn($x) => self::sama($x['agensi'], $p['agensi'] ?? '')); if (!$a) self::tolak('Agensi tidak ditemukan.');
+        $r = (int) Mesin::bulat(self::num($p['ronde'] ?? 0)); if ($r < 1 || $r > 3) self::tolak('Pilih ronde 1, 2, atau 3.'); if ($r < $k['ronde']) self::tolak('Ronde itu sudah lewat.');
+        $a['ketua'] = $a['ketua'] ?? [];
+        if (self::txt($p['nama'] ?? '') === '') unset($a['ketua'][$r]);
+        else { $s = self::satu(self::anggota($db, $a['agensi']), fn($x) => self::sama($x['nama'], $p['nama'])); if (!$s) self::tolak('Mahasiswa itu tidak ada di agensi ini.'); $a['ketua'][$r] = $s['nama']; }
+        self::simpanAgensi($db, $a);
+        return ['agensi' => $a['agensi'], 'ronde' => $r, 'lead' => self::lead($db, $a['agensi'], $r)];
+    }
     static function closeClass($db, array $p, array $env): array { $k = self::ambil($db, $p['kode']); $k['tutup'] = ($p['tutup'] ?? null) === false ? '' : ($k['tutup'] ?: $env['now']); self::simpanKelas($db, $k); return ['kode' => $k['kode'], 'tutup' => $k['tutup']]; }
     static function deleteClass($db, array $p, array $env): array { self::ambil($db, $p['kode']); foreach (self::TAB as $t) $db->put($t, []); return ['ok' => true]; }
 

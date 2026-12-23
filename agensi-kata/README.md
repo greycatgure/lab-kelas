@@ -75,6 +75,8 @@ Kelas lama di Google Sheet dibuka lewat `dosen/?lama=1` dengan kode dosen lama.
 2. Mahasiswa membuka `/lab/agensi-kata/` → **Main tim di kelas** → kode kelas →
    pilih agensi → nama lengkap. Urutan masuk menentukan account lead: orang
    pertama di agensinya memimpin ronde 1, orang kedua ronde 2, dan seterusnya.
+   Kalau lead keluar atau tidak hadir, pilih penggantinya di kartu agensi, bagian
+   **Account lead**. Bisa untuk ronde ini atau ronde berikutnya.
 3. Tekan **Tutup tahap ini** untuk pindah tahap. Penutupan tahap juri pitch
    mengalokasikan klien; penutupan tahap menulis mengirim semua draf dan
    membagikan juri; penutupan tahap juri menghitung laporan.

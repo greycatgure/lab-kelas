@@ -157,6 +157,26 @@ test("close and delete: a closed class locks students out, can reopen, and delet
   ok(db.raw.Siswa.filter(function (r) { return r.kelas === K; }).length === before && before === 20, "the other class is untouched");
 });
 
+test("lead: the lecturer can choose who leads this round or a later one; it works at once and only inside the agency", function () {
+  var D2 = "dosen123", K3 = H("createClass", { kodeDosen: D2, kode: "UAS3", agensi: ["Satu", "Dua"] }).kode, tk = {};
+  ["Ani", "Budi", "Cici"].forEach(function (n) { tk[n] = H("join", { kode: K3, nama: n, agensi: "Satu" }).token; }); tk.Dedi = H("join", { kode: K3, nama: "Dedi", agensi: "Dua" }).token;
+  var S = function (n) { return H("state", { kode: K3, token: tk[n] }); }, set = function (p) { return H("setLead", Object.assign({ kodeDosen: D2, kode: K3, agensi: "Satu" }, p)); }, mk = function (n) { var s = S(n), b = D.briefs.filter(function (x) { return x.id === s.klien[0]; })[0]; return H("bid", { kode: K3, token: tk[n], klien: b.id, fee: b.fee[0], pitch: b.brand + " kami bantu dengan artikel yang jelas dan rapi" }); };
+  refused(function () { H("setLead", { kodeDosen: "salah", kode: K3, agensi: "Satu", ronde: 1, nama: "Budi" }); }, "a student choosing the lead");
+  refused(function () { set({ ronde: 1, nama: "Dedi" }); }, "a lead from another agency"); refused(function () { set({ ronde: 4, nama: "Budi" }); }, "round 4"); refused(function () { set({ agensi: "Tiga", ronde: 1, nama: "Budi" }); }, "an unknown agency");
+  set({ ronde: 2, nama: "Cici" });
+  H("next", { kodeDosen: D2, kode: K3 }); ok(S("Ani").isLead, "round 1 follows the order of joining"); mk("Ani");
+  ok(set({ ronde: 1, nama: "budi" }).lead === "Budi" && S("Budi").isLead && !S("Ani").isLead && S("Cici").lead === "Budi", "the new lead does not lead at once");
+  ok(S("Budi").tawaran && S("Budi").tawaran.pitch, "the bid of the former lead is gone"); refused(function () { mk("Ani"); }, "a bid from the former lead"); mk("Budi");
+  H("next", { kodeDosen: D2, kode: K3 }); H("next", { kodeDosen: D2, kode: K3 });
+  H("buy", { kode: K3, token: tk.Budi, item: "kw" }); refused(function () { H("buy", { kode: K3, token: tk.Ani, item: "serp" }); }, "research bought by the former lead");
+  ok(JSON.parse(db.raw.Agensi.filter(function (a) { return a.kelas === K3 && a.agensi === "Satu"; })[0].alokasi)[1].lead === "Budi", "the pitch score goes to whoever sent the bid");
+  var d = H("dash", { kodeDosen: D2, kode: K3 }).agensi[0]; ok(d.lead === "Budi" && d.leads[2] === "Cici" && d.leads[3] === "Cici" && d.dipilih[2] && !d.dipilih[3], "the lecturer's page: " + JSON.stringify(d.leads));
+  ok(set({ ronde: 1, nama: "" }).lead === "Ani", "back to the order of joining");
+  for (var i = 0; i < 4; i++) H("next", { kodeDosen: D2, kode: K3 });
+  ok(S("Cici").ronde === 2 && S("Cici").isLead, "the lead chosen ahead for round 2"); refused(function () { set({ ronde: 1, nama: "Budi" }); }, "a round that is over");
+  H("deleteClass", { kodeDosen: D2, kode: K3 });
+});
+
 test("apps script: Bundle.gs is up to date with data.js, engine.js, server.js and Code.gs", function () {
   var fs = require("fs"), path = require("path");
   ok(fs.readFileSync(path.join(__dirname, "apps-script", "Bundle.gs"), "utf8") === require("./apps-script/build.js").bundle(), "run node agensi-kata/apps-script/build.js");

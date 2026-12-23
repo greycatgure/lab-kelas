@@ -21,6 +21,7 @@ function play(n) {
   function txt(b, n, l) { var s = ""; for (var i = 0; i < n; i++) s += (R() < .2 ? "\n" + pick(["## ", "### ", "##", "# "]) + pick([b.kw.main, pick(b.subtopics), "Judul Lain"]) + "\n" : "") + kal(b, 1 + Math.floor(R() * l)) + (R() < .2 ? pick(["\n\n", "\n \n", "\r\n\r\n"]) : ""); return s; }
   function post(b) { return { kw: pick([b.kw.main, b.kw.main.toUpperCase(), b.kw.variants[0][0], b.kw.main + " murah", "lain sekali", "", " " + b.kw.main + " "]), title: pick([b.kw.main + ": " + kal(b, 3).trim(), kal(b, 6).trim(), "", "Panduan " + b.kw.main]), meta: pick([kal(b, 14).trim(), ("Cek " + b.kw.main + " " + kal(b, 20)).slice(0, 150), ""]), body: pick([1, 1, 1, 0]) ? txt(b, 4 + Math.floor(R() * 45), 26) : pick(["", "pendek saja", kal(b, 5)]), faqQ: pick([pick(b.paa), kal(b, 5), ""]), faqA: pick([kal(b, 12) + kal(b, 9), pick(b.paa) + " Ya.", ""]), cta: pick(["Pesan sekarang lewat WhatsApp", "Beli", "", " coba  dulu yuk "]) }; }
   var each = function (f) { names.forEach(function (n) { f(n, H("state", { token: tok[n] })); }); }, next = function () { H("dash", {}); return H("next", {}); };
+  for (var g = 0; g < 6; g++) H("setLead", { agensi: pick(ag), ronde: pick([1, 2, 3]), nama: pick(names) });
   next();
   for (var ro = 1; ro <= 3; ro++) {
     if (ro < 3) {
@@ -29,6 +30,7 @@ function play(n) {
     }
     next(); each(function (n) { if (R() < .7) H("buy", { token: tok[n], item: pick(["kw", "serp", "paa", "aud", "x"]) }); if (R() < .5) H("buy", { token: tok[n], item: pick(["kw", "serp", "paa", "aud"]) }); });
     next(); each(function (n, s) { if (s.alokasi && R() < .85) { var b = D.briefs.filter(function (x) { return x.id === s.alokasi.client; })[0], p = R() < .3 && ro === 3 ? Object.assign({}, s.post, { title: "Baru " + s.post.title, cta: "Pesan lewat WhatsApp kami" }) : post(b); H("save", { token: tok[n], post: p, ai: pick(["", "ChatGPT"]), kirim: R() < .6 }); if (R() < .2) H("save", { token: tok[n], post: p, ai: "", kirim: false }); } });
+    H("setLead", { agensi: pick(ag), ronde: pick([ro, ro, 2, 3, 1, 9]), nama: pick([pick(names), pick(names), "", "bukan siapa"]) }); H("dash", {});
     H("extend", { menit: pick([2, 0, 99]) }); next();
     each(function (n, s) { s.tugas.forEach(function (t) { if (R() < .75) { var v = { clarity: 1 + Math.floor(R() * 5), persuasion: 1 + Math.floor(R() * 5), fit: 1 + Math.floor(R() * 6) }; if (ro === 3 && R() < .8) v.request = 1 + Math.floor(R() * 5); H("rate", { token: tok[n], tulisan: t.kode, nilai: v }); } }); });
     each(function () {}); next(); each(function () {}); next(); each(function () {});

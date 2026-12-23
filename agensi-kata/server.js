@@ -18,7 +18,7 @@ var Server = (function () {
   var TABS = {
     Kelas:   ["kode", "agensi", "ronde", "tahap", "sampai", "klien", "seed", "dibuat", "tutup"],
     Siswa:   ["kelas", "nama", "agensi", "token", "urut", "waktu"],
-    Agensi:  ["kelas", "agensi", "kas", "rep", "riset", "alokasi", "hasil", "email"],
+    Agensi:  ["kelas", "agensi", "kas", "rep", "riset", "alokasi", "hasil", "email", "ketua"],
     Tawaran: ["kelas", "ronde", "agensi", "klien", "fee", "pitch", "oleh", "waktu"],
     Pitch:   ["kelas", "ronde", "juri", "agensi", "jawab"],
     Tulisan: ["kelas", "ronde", "nama", "agensi", "klien", "post", "sebelum", "ai", "kirim", "waktu"],
@@ -57,11 +57,11 @@ var Server = (function () {
   }
   function agencies(db, kode) {
     return db.get("Agensi").filter(function (r) { return same(r.kelas, kode); }).map(function (r) {
-      return { agensi: r.agensi, kas: num(r.kas), rep: num(r.rep), riset: parse(r.riset, {}), alokasi: parse(r.alokasi, {}), hasil: parse(r.hasil, {}), email: parse(r.email, null) };
+      return { agensi: r.agensi, kas: num(r.kas), rep: num(r.rep), riset: parse(r.riset, {}), alokasi: parse(r.alokasi, {}), hasil: parse(r.hasil, {}), email: parse(r.email, null), ketua: parse(r.ketua, {}) };
     });
   }
   function saveAgency(db, kode, a) {
-    var row = { kelas: kode, agensi: a.agensi, kas: +a.kas.toFixed(1), rep: Math.round(a.rep), riset: js(a.riset), alokasi: js(a.alokasi), hasil: js(a.hasil), email: a.email ? js(a.email) : "" };
+    var row = { kelas: kode, agensi: a.agensi, kas: +a.kas.toFixed(1), rep: Math.round(a.rep), riset: js(a.riset), alokasi: js(a.alokasi), hasil: js(a.hasil), email: a.email ? js(a.email) : "", ketua: js(a.ketua || {}) };
     var rows = db.get("Agensi"), found = false;
     rows = rows.map(function (r) { if (same(r.kelas, kode) && same(r.agensi, a.agensi)) { found = true; return row; } return r; });
     if (!found) rows.push(row);
@@ -75,9 +75,12 @@ var Server = (function () {
     if (!s) refuse("Sesi tidak dikenali. Masuk lagi dengan kode kelas, nama, dan agensimu.");
     return s;
   }
-  // Account lead rotates: round 1 the first member who joined, round 2 the second, and so on.
+  /* Account lead. By itself it rotates: round 1 the first member who joined,
+     round 2 the second, and so on. A lead the lecturer chose for a round
+     (setLead) goes first, as long as that student is in the agency. */
   function lead(db, kode, agensi, ronde) {
-    var m = members(db, kode, agensi);
+    var m = members(db, kode, agensi), a = agencies(db, kode).filter(function (x) { return same(x.agensi, agensi); })[0], pick = a && a.ketua[ronde];
+    if (pick) { var chosen = m.filter(function (s) { return same(s.nama, pick); })[0]; if (chosen) return chosen.nama; }
     return m.length ? m[(ronde - 1) % m.length].nama : "";
   }
   function isLead(db, k, s) { return same(lead(db, k.kode, s.agensi, Math.max(1, k.ronde)), s.nama); }
@@ -291,6 +294,7 @@ var Server = (function () {
       kelas: { kode: k.kode, ronde: k.ronde, tahap: k.tahap, sampai: k.sampai, klien: k.klien, tutup: k.tutup },
       agensi: A.map(function (a) {
         return { agensi: a.agensi, kas: a.kas, rep: a.rep, alokasi: a.alokasi, hasil: a.hasil, email: a.email, tawaran: !!bids.filter(function (b) { return same(b.agensi, a.agensi); })[0], lead: lead(db, k.kode, a.agensi, R),
+          leads: { 1: lead(db, k.kode, a.agensi, 1), 2: lead(db, k.kode, a.agensi, 2), 3: lead(db, k.kode, a.agensi, 3) }, dipilih: { 1: !!a.ketua[1], 2: !!a.ketua[2], 3: !!a.ketua[3] },
           anggota: S.filter(function (s) { return same(s.agensi, a.agensi); }).map(function (s) {
             var t = T.filter(function (x) { return same(x.nama, s.nama); })[0], pp = t ? parse(t.post, blankPost()) : null;
             var mine = N.filter(function (n) { return same(n.juri, s.nama); });
@@ -444,6 +448,25 @@ var Server = (function () {
     k.sampai = addMin(k.sampai && k.sampai > env.now ? k.sampai : env.now, m); saveClass(db, k);
     return { sampai: k.sampai };
   }
+  /* The lecturer chooses who leads an agency in a round: this one or a later one.
+     An empty name gives the round back to the rotation. It works at once; a bid
+     or research the former lead already sent stays. */
+  function setLead(db, p, env) {
+    needDosen(env, p);
+    var k = getClass(db, p.kode); needOpen(k);
+    if (k.tahap === "final") refuse("Permainan sudah selesai.");
+    var a = agencies(db, k.kode).filter(function (x) { return same(x.agensi, p.agensi); })[0]; if (!a) refuse("Agensi tidak ditemukan.");
+    var r = Math.round(num(p.ronde)); if (r < 1 || r > 3) refuse("Pilih ronde 1, 2, atau 3.");
+    if (r < k.ronde) refuse("Ronde itu sudah lewat.");
+    if (!txt(p.nama)) delete a.ketua[r];
+    else {
+      var s = members(db, k.kode, a.agensi).filter(function (x) { return same(x.nama, p.nama); })[0];
+      if (!s) refuse("Mahasiswa itu tidak ada di agensi ini.");
+      a.ketua[r] = s.nama;
+    }
+    saveAgency(db, k.kode, a);
+    return { agensi: a.agensi, ronde: r, lead: lead(db, k.kode, a.agensi, r) };
+  }
   function classes(db, p, env) {
     needDosen(env, p);
     return db.get("Kelas").map(function (r) { return { kode: r.kode, ronde: num(r.ronde), tahap: r.tahap, dibuat: r.dibuat, tutup: txt(r.tutup), siswa: members(db, r.kode).length }; });
@@ -463,12 +486,12 @@ var Server = (function () {
 
   var STUDENT = { join: 1, state: 1, bid: 1, vote: 1, buy: 1, save: 1, rate: 1, classInfo: 1 };
   var ACTIONS = { join: join, state: state, bid: bid, vote: vote, buy: buy, save: save, rate: rate, classInfo: classInfo,
-                  createClass: createClass, next: next, extend: extend, dash: dash, classes: classes, deleteClass: deleteClass, closeClass: closeClass, "export": exportAll };
+                  createClass: createClass, next: next, extend: extend, setLead: setLead, dash: dash, classes: classes, deleteClass: deleteClass, closeClass: closeClass, "export": exportAll };
   function handle(db, action, params, env) {
     var f = ACTIONS[action]; if (!f) refuse("Permintaan tidak dikenal.");
     if (STUDENT[action]) needOpen(getClass(db, (params || {}).kode));
     return f(db, params || {}, env || {});
   }
-  return { TABS: TABS, PHASES: PHASES, handle: handle, writes: ["join", "bid", "vote", "buy", "save", "rate", "createClass", "next", "extend", "deleteClass", "closeClass"], _: { code: code, grades: grades } };
+  return { TABS: TABS, PHASES: PHASES, handle: handle, writes: ["join", "bid", "vote", "buy", "save", "rate", "createClass", "next", "extend", "setLead", "deleteClass", "closeClass"], _: { code: code, grades: grades } };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = Server;

@@ -42,6 +42,7 @@ td.r,th.r{text-align:right}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:9;max-width:calc(100% - 32px)}
 .confirm{border:2.5px solid var(--ink);border-radius:14px;padding:12px 14px;background:color-mix(in srgb,var(--yel) 30%,var(--paper));margin-top:12px}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.lead{border:0;border-top:2px solid var(--rule);margin:12px 0 0;padding:10px 0 0;display:grid;gap:8px}.lead legend{font-weight:700;padding:0;float:left;width:100%;grid-column:1/-1}.lead label{font-size:14px;margin:0;display:grid;grid-template-columns:88px minmax(0,1fr);gap:8px;align-items:center}.lead select{width:100%;min-height:44px;font:inherit;font-size:16px;font-weight:500;padding:0 8px;border:2px solid var(--ink);border-radius:10px;background:var(--paper);color:inherit}.lead select:disabled{opacity:.5}
 </style>
 </head>
 <body>
@@ -116,7 +117,7 @@ function askDelete(kode, box, done){
 }
 function openClass(kode){ A.cls = kode; A.confirm = false; A.manage = null; A.hold = false; refresh(true); clearInterval(A.poll); A.poll = setInterval(() => { if (!document.hidden) refresh(false); }, 5000); }
 function refresh(force){
-  call("dash", {kode: A.cls}).then(d => { A.gagal = 0; A.offset = d.now ? Date.parse(d.now) - Date.now() : 0; const changed = !A.d || A.d.kelas.tahap !== d.kelas.tahap || A.d.kelas.ronde !== d.kelas.ronde; A.d = d; if (force || changed || (!A.confirm && !A.manage && !A.hold)) render(); }).catch(e => { A.gagal = (A.gagal || 0) + 1; if (force || !e.putus || A.gagal === 3) fail(e); if (e.masuk) { clearInterval(A.poll); vMasuk(e); } });
+  call("dash", {kode: A.cls}).then(d => { A.gagal = 0; A.offset = d.now ? Date.parse(d.now) - Date.now() : 0; const changed = !A.d || A.d.kelas.tahap !== d.kelas.tahap || A.d.kelas.ronde !== d.kelas.ronde; A.d = d; if (force || changed || (!A.confirm && !A.manage && !A.hold && !(document.activeElement && document.activeElement.matches("[data-lead]")))) render(); }).catch(e => { A.gagal = (A.gagal || 0) + 1; if (force || !e.putus || A.gagal === 3) fail(e); if (e.masuk) { clearInterval(A.poll); vMasuk(e); } });
 }
 setInterval(() => { const el = document.getElementById("tmr"); if (!el || !A.d) return; const s = A.d.kelas.sampai; if (!s) { el.textContent = "–"; return; } const left = Math.floor((Date.parse(s) - Date.now() - A.offset) / 1000); el.textContent = left < 0 ? "Waktu habis" : String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0"); el.style.color = left < 0 ? "#d9381e" : ""; }, 1000);
 
@@ -148,6 +149,10 @@ function render(){
     <div style="display:flex;gap:8px;flex-wrap:wrap">${k.tutup ? '<button class="btn ghost" id="reopen">Buka lagi kelas</button><button class="btn ghost" id="del">Hapus kelas</button>' : '<button class="btn ghost" id="close">Tutup kelas</button>'}</div>
     ${A.manage === "close" ? `<div class="confirm" style="margin-top:12px"><b>Tutup kelas ${esc(k.kode)}?</b> ${k.tahap === "final" ? "" : "Permainan belum selesai (" + (k.ronde ? "Ronde " + k.ronde + " · " : "") + esc(NAMES[k.tahap]) + "). "}Mahasiswa langsung keluar dari kelas dan tidak bisa masuk lagi. Semua data tetap tersimpan, dan kelas bisa dibuka lagi.<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="closeyes">Ya, tutup kelas</button><button class="btn ghost" id="closeno">Batal</button></div></div>` : ""}
     <div id="delbox"></div></div>`;
+  app.querySelectorAll("[data-lead]").forEach(s => s.onchange = () => {
+    const agensi = s.dataset.lead, ronde = +s.dataset.ronde; s.disabled = true;
+    call("setLead", {kode: k.kode, agensi, ronde, nama: s.value}).then(r => { toast("Account lead " + agensi + " ronde " + ronde + ": " + r.lead + "."); refresh(true); }).catch(e => { fail(e); refresh(true); });
+  });
   document.getElementById("proj").onclick = () => { A.proj = true; render(); };
   document.getElementById("back").onclick = () => call("classes").then(vClasses).catch(fail);
   const nx = document.getElementById("nx"); if (nx) nx.onclick = () => { A.confirm = true; render(); };
@@ -161,12 +166,18 @@ function render(){
   const del = document.getElementById("del"); if (del) del.onclick = () => askDelete(k.kode, document.getElementById("delbox"), () => call("classes").then(vClasses));
   const exp = document.getElementById("exp"); if (exp) exp.onclick = () => call("export", {kode: k.kode}).then(showExport).catch(fail);
 }
+/* Who leads each round. By itself it follows the order of joining; the lecturer can choose somebody else for this round or a later one. */
+function leadPicker(a, k){
+  if (!a.leads || !a.anggota.length || k.tutup || k.tahap === "final") return "";
+  const kini = Math.max(1, k.ronde);
+  return `<fieldset class="lead"><legend>Account lead</legend>${[1,2,3].map(r => { const lalu = r < kini; return `<label>Ronde ${r}${k.ronde && r === kini ? " (sekarang)" : ""}<select data-lead="${esc(a.agensi)}" data-ronde="${r}" ${lalu ? "disabled" : ""}><option value="">${a.dipilih[r] ? "Otomatis, urutan masuk" : "Otomatis: " + esc(a.leads[r])}</option>${a.anggota.map(m => `<option${a.dipilih[r] && a.leads[r] === m.nama ? " selected" : ""}>${esc(m.nama)}</option>`).join("")}</select></label>`; }).join("")}</fieldset>`;
+}
 function agencyCard(a, k, ro){
   const al = a.alokasi[ro >= 3 ? 2 : ro], h = a.hasil[ro];
   const col = k.tahap === "pj" ? "Juri pitch" : k.tahap === "write" ? "Kata" : k.tahap === "review" ? "Dinilai" : "";
   return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><h3 style="font-size:20px">${esc(a.agensi)}</h3><span class="num" style="font-weight:700">Rp${a.kas.toFixed(1).replace(".", ",")} jt · rep ${a.rep}</span></div>
    <p class="mut" style="margin:4px 0 8px;font-size:14px">${k.tahap === "bid" ? (a.tawaran ? '<span class="tag" style="background:var(--lime)">Penawaran masuk</span>' : '<span class="tag" style="background:var(--yel)">Belum menawar</span>') + " · lead: " + esc(a.lead) : al ? "Klien: <b>" + esc(brief(al.client).brand) + "</b>" + (al.lost ? " · kalah tender" : al.none ? " · tidak menawar" : "") + (al.pitch ? " · pitch " + al.pitch : "") : "lead: " + esc(a.lead)}${h ? " · KPI " + Math.round(h.att * 100) + "% · kepuasan " + h.sat + "%" : ""}${a.email && ro === 3 ? " · email: " + esc(a.email.subj) : ""}</p>
-   <table><tr><th>Anggota</th>${col ? `<th class="r">${col}</th>` : ""}${k.tahap === "write" ? '<th class="r">Selesai</th><th>AI</th>' : ""}</tr>${a.anggota.map(m => `<tr><td>${esc(m.nama)}</td>${k.tahap === "pj" ? `<td class="r num">${m.pitchVote}</td>` : k.tahap === "write" ? `<td class="r num" style="color:${m.kata >= 300 ? "inherit" : "#c2410c"}">${m.kata}</td><td class="r">${m.kirim ? "✓" : ""}</td><td style="font-size:12px">${esc(m.ai)}</td>` : k.tahap === "review" ? `<td class="r num">${m.dinilai}/${m.juri}</td>` : ""}</tr>`).join("") || `<tr><td class="mut">Belum ada anggota</td></tr>`}</table></div>`;
+   <table><tr><th>Anggota</th>${col ? `<th class="r">${col}</th>` : ""}${k.tahap === "write" ? '<th class="r">Selesai</th><th>AI</th>' : ""}</tr>${a.anggota.map(m => `<tr><td>${esc(m.nama)}</td>${k.tahap === "pj" ? `<td class="r num">${m.pitchVote}</td>` : k.tahap === "write" ? `<td class="r num" style="color:${m.kata >= 300 ? "inherit" : "#c2410c"}">${m.kata}</td><td class="r">${m.kirim ? "✓" : ""}</td><td style="font-size:12px">${esc(m.ai)}</td>` : k.tahap === "review" ? `<td class="r num">${m.dinilai}/${m.juri}</td>` : ""}</tr>`).join("") || `<tr><td class="mut">Belum ada anggota</td></tr>`}</table>${leadPicker(a, k)}</div>`;
 }
 function gradesTable(g){
   return `<div class="card" style="margin-top:16px"><h2 style="font-size:22px">Nilai akhir</h2><div class="scroll"><table><tr><th>Nama</th><th>Agensi</th><th class="r">SEO</th><th class="r">Juri</th><th class="r">Pitch</th><th class="r">Perbaikan</th><th class="r">Kredibilitas</th><th class="r">Individu</th><th class="r">Tim</th><th class="r">Akhir</th></tr>
