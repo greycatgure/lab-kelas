@@ -1,0 +1,1421 @@
+{
+    "description": "DO NOT DELETE THIS FILE. This file is used to keep track of which files have been synced in the most recent deployment. If you delete this file a resync will need to be done (which can take a while) - read more: https://github.com/SamKirkland/FTP-Deploy-Action",
+    "version": "1.0.0",
+    "generatedTime": 1797984410098,
+    "data": [
+        {
+            "type": "folder",
+            "name": "agensi-kata"
+        },
+        {
+            "type": "folder",
+            "name": "agensi-pemasaran"
+        },
+        {
+            "type": "folder",
+            "name": "analitik-prepost"
+        },
+        {
+            "type": "folder",
+            "name": "copywriting-seo"
+        },
+        {
+            "type": "folder",
+            "name": "detektif-deploy"
+        },
+        {
+            "type": "folder",
+            "name": "hitung-kios"
+        },
+        {
+            "type": "file",
+            "name": "index.html",
+            "size": 20229,
+            "hash": "edaf65ab557123b209f923fd2f835e52979d4723563ba770860a85c063be7292"
+        },
+        {
+            "type": "folder",
+            "name": "kantor"
+        },
+        {
+            "type": "folder",
+            "name": "kas-kecil"
+        },
+        {
+            "type": "folder",
+            "name": "kesekretariatan"
+        },
+        {
+            "type": "folder",
+            "name": "kewirausahaan"
+        },
+        {
+            "type": "folder",
+            "name": "lab-kit"
+        },
+        {
+            "type": "folder",
+            "name": "lintas-platform"
+        },
+        {
+            "type": "folder",
+            "name": "mesin-kantor"
+        },
+        {
+            "type": "folder",
+            "name": "misi-terindeks"
+        },
+        {
+            "type": "folder",
+            "name": "papan-skor"
+        },
+        {
+            "type": "folder",
+            "name": "pemasaran-digital"
+        },
+        {
+            "type": "folder",
+            "name": "perancangan-web"
+        },
+        {
+            "type": "folder",
+            "name": "perancangan-web-lanjutan"
+        },
+        {
+            "type": "folder",
+            "name": "revisi-wix"
+        },
+        {
+            "type": "file",
+            "name": "sitemap.xml",
+            "size": 1945,
+            "hash": "d97a4b6178babb810a87619822511215ebede8d732ea86c2210e0f45a3f9ce55"
+        },
+        {
+            "type": "folder",
+            "name": "website-claude"
+        },
+        {
+            "type": "folder",
+            "name": "website-ke-google"
+        },
+        {
+            "type": "file",
+            "name": "agensi-kata/data.js",
+            "size": 13097,
+            "hash": "53e5666dc30c3fddc6c9f44e8601ad49cdb47b80e9988bea56f01d7dd1484c2f"
+        },
+        {
+            "type": "folder",
+            "name": "agensi-kata/dosen"
+        },
+        {
+            "type": "file",
+            "name": "agensi-kata/engine.js",
+            "size": 14179,
+            "hash": "0518e43ca20a29adaa527edaed165773ae84181389429407390dd4bb8bc6f585"
+        },
+        {
+            "type": "file",
+            "name": "agensi-kata/example100.js",
+            "size": 2740,
+            "hash": "ce3d24b67f6a31d9ea28a31f0dc6f9c3549cbe62a40e7f34b9f2f9d9af94a512"
+        },
+        {
+            "type": "file",
+            "name": "agensi-kata/index.html",
+            "size": 51167,
+            "hash": "7f74cbce768a6d8de6bf88807fc44d83d28293fe5728326fcb08a22ebbf934b3"
+        },
+        {
+            "type": "file",
+            "name": "agensi-kata/server.js",
+            "size": 34576,
+            "hash": "fef76f9a1ccca0534f982a251e21298d6a71e061a0deea21a30445fd04c3ce95"
+        },
+        {
+            "type": "file",
+            "name": "agensi-kata/team.js",
+            "size": 28943,
+            "hash": "6a332eea23d314b34323d2307e92689798fe84afd09ffe48b2f8b3af4ef452ab"
+        },
+        {
+            "type": "folder",
+            "name": "agensi-pemasaran/assets"
+        },
+        {
+            "type": "folder",
+            "name": "agensi-pemasaran/dosen"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/engine.js",
+            "size": 24532,
+            "hash": "1c019f37d93cffc8478e320a3ec6771edb0db0aacd07e0d0e5fe3a28f8c76028"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/index.html",
+            "size": 155000,
+            "hash": "dc13b20022eeb7709d7abed31f5b834d7036f19d8f8ecc1807cc199a7d6cd6ac"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/playtest.html",
+            "size": 28472,
+            "hash": "e36a92f9c7d4944703c0832d2da8defc96db97ca73ebce51141b27eacdf5a39e"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/server.js",
+            "size": 27201,
+            "hash": "af1b9c87a6bdd35723a36cf97371091bc2cb35a948e867b6c73dc610544c38d6"
+        },
+        {
+            "type": "folder",
+            "name": "agensi-pemasaran/trial"
+        },
+        {
+            "type": "file",
+            "name": "analitik-prepost/index.html",
+            "size": 62088,
+            "hash": "b6456471eda0d629c569542f75a7369a3f474f74c0e60dc45bc87475dca1fc1c"
+        },
+        {
+            "type": "file",
+            "name": "copywriting-seo/index.html",
+            "size": 107426,
+            "hash": "de647ea2b27c252a65208064c908aa6459c430f4de14d84d6b98f33199f5eaa4"
+        },
+        {
+            "type": "file",
+            "name": "detektif-deploy/index.html",
+            "size": 47050,
+            "hash": "4553eafd00a99795714a95f885406b07f2eef4f9ce5938c28efd63f6c29e4750"
+        },
+        {
+            "type": "file",
+            "name": "hitung-kios/index.html",
+            "size": 104566,
+            "hash": "244c34bc0f822943279ded2a1fcdc4d7bbb64a47abfde3a81a1e39ca7145673d"
+        },
+        {
+            "type": "folder",
+            "name": "kantor/assets"
+        },
+        {
+            "type": "file",
+            "name": "kantor/map.js",
+            "size": 69581,
+            "hash": "bc9bc9c8428067737d6c06cddf0818113269c1c9479de13ed481ad19cac2601e"
+        },
+        {
+            "type": "file",
+            "name": "kantor/music.js",
+            "size": 8718,
+            "hash": "87e3f24b9d7a49137fd71a30213267e8a3554ba3d7b5adf5f4c12c39918e5577"
+        },
+        {
+            "type": "file",
+            "name": "kantor/office.js",
+            "size": 86298,
+            "hash": "8c6e126b74c322870700929831d2aef690c90100c409da1ed55a8386b5501b1d"
+        },
+        {
+            "type": "file",
+            "name": "kas-kecil/index.html",
+            "size": 106398,
+            "hash": "e5c034f92de68c8448aa46a282bc118f79a557d39cc4986c12421a250e7237dd"
+        },
+        {
+            "type": "file",
+            "name": "kesekretariatan/index.html",
+            "size": 97148,
+            "hash": "881535929db9c6c1b93e4befd07f818a13e91baf79bfcde0dfed77c4265b972f"
+        },
+        {
+            "type": "file",
+            "name": "kewirausahaan/index.html",
+            "size": 102388,
+            "hash": "22c7409352265618fa0131d0d4dc50e18ccd1a8b333fbaec623797aee4ad8d47"
+        },
+        {
+            "type": "file",
+            "name": "lab-kit/contoh.html",
+            "size": 8388,
+            "hash": "6209b9d16bd9a08e515ac6bbacddd3c1aee47ad2f8d62871edebc703a00085a4"
+        },
+        {
+            "type": "file",
+            "name": "lab-kit/kit.js",
+            "size": 24477,
+            "hash": "f58da1698e9ba21eb82a9162ccaab3f94db4b79ca430a93b8d72a5d1fb88d264"
+        },
+        {
+            "type": "file",
+            "name": "lintas-platform/index.html",
+            "size": 114303,
+            "hash": "46338aa6dc11277470f9061e9d56f8503fe49b0cd36b0b9c24c0847243be6bbf"
+        },
+        {
+            "type": "file",
+            "name": "mesin-kantor/index.html",
+            "size": 109208,
+            "hash": "ed2576a59677a41f8abc1ed89877b4aa29d0ae7f8314626cc00de66b4e095671"
+        },
+        {
+            "type": "file",
+            "name": "misi-terindeks/index.html",
+            "size": 68469,
+            "hash": "a4f9ff2ba2f3a133557e0f27d03afd948c56b26dc4e1e22d1ca43da1db5af127"
+        },
+        {
+            "type": "file",
+            "name": "pemasaran-digital/index.html",
+            "size": 99892,
+            "hash": "0f985ff6630adfe7fea5c01beb80cb9f49cc35a33c8e66317261e311ebd191b7"
+        },
+        {
+            "type": "file",
+            "name": "perancangan-web-lanjutan/index.html",
+            "size": 133018,
+            "hash": "759ba4d976e186795c6bc024cdc31aaa5a5d6059155350e4ccb6d3c9d09ef53c"
+        },
+        {
+            "type": "file",
+            "name": "perancangan-web/index.html",
+            "size": 109750,
+            "hash": "aa409cd86c7d563b00e92077dbc794fb8f9c6e5eb1b64fd3d06fcf8fccc35050"
+        },
+        {
+            "type": "file",
+            "name": "revisi-wix/index.html",
+            "size": 1323934,
+            "hash": "769882f203daf5539db6bb2404e89bf601e85ea60d13b61b452592578af03856"
+        },
+        {
+            "type": "file",
+            "name": "website-claude/index.html",
+            "size": 89274,
+            "hash": "84d35000ca4b2b9e072d7ec6a9f34f74f0a9105a26f935f2f366ab49ff5cd02f"
+        },
+        {
+            "type": "file",
+            "name": "website-ke-google/index.html",
+            "size": 14572,
+            "hash": "8fc1385f5af19f1756ee76cacc6e01a06d0917858dab72cead5f437d3b472433"
+        },
+        {
+            "type": "file",
+            "name": "agensi-kata/dosen/index.html",
+            "size": 22039,
+            "hash": "62ddfd81881c8df6a1399d9d5c0e45da0861394d31a1215cb2e78f32ffe3fb84"
+        },
+        {
+            "type": "folder",
+            "name": "agensi-pemasaran/assets/Textures"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/bear.glb",
+            "size": 11884,
+            "hash": "fd87c08f81dcd652b1f7f61afae9d1f040fa1322ac4ddda6f543ed423b954aed"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/bench.glb",
+            "size": 10756,
+            "hash": "ba05a6d23a5a5a44da016757632070e47ff7587ce10e2f6d6d52328b4cf5489b"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/bookcaseClosedWide.glb",
+            "size": 23140,
+            "hash": "55b9903e9646dc407ed5237a1c41c1f0a14f9edc22e3392bdb9a4804d846af6a"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/bookcaseOpen.glb",
+            "size": 18020,
+            "hash": "750702218d68c062b15dfef6ab06a4014d1cfa8bd05f02e57c53b7e13bec157c"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/benchCushion.glb",
+            "size": 12500,
+            "hash": "5186ad938f8b9eff255361fd1fdc48a81f08c318161cde27c93753ab95a2d354"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/bookcaseOpenLow.glb",
+            "size": 11520,
+            "hash": "6d4d625faf977a2dbf155f1313cd32c6310e463114a1cd4c08cb9f80a5fb1d75"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/books.glb",
+            "size": 6864,
+            "hash": "b8dc56e5d29f6fc1f4727fccb1b9642627fee9942c48060a00034e98df02701c"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/cabinetTelevision.glb",
+            "size": 10524,
+            "hash": "811719593d676ff76f7b5904d52c845ce0396af2bc9a6a2636c4818ead320b99"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/cardboardBoxClosed.glb",
+            "size": 5400,
+            "hash": "4af079dca52960912764574950f0549ff2ae1224b3db1528718629473a2d5d81"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/cabinetTelevisionDoors.glb",
+            "size": 16876,
+            "hash": "8959347bfe26b1ac7e44c476f05789466bb84bcd2ad8b0fb40286005399bfcfc"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/cash-register.glb",
+            "size": 20332,
+            "hash": "155f2eb666dea3a931d133a4953379898c8adb4b827ab60b86cae07235b9b598"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/chairCushion.glb",
+            "size": 12588,
+            "hash": "33544228984857f2cb502b58452fed72157335f9b1caf29e96da5c9094c53fdc"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/chairDesk.glb",
+            "size": 39016,
+            "hash": "46406619186034cbe92b19b79a5f1a8e3f442a17a70a7524ef2c0ad0f35095c6"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/chairModernCushion.glb",
+            "size": 7376,
+            "hash": "245132697e633e907e2b48c86d56f6c8543604a3440a055d1c71c06ce11d2858"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/character-employee.glb",
+            "size": 215836,
+            "hash": "8774b93a5ff11af146176505035cc351d37a8a69ad0b1fde612bba9c8ffa84cc"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/character-female-a.glb",
+            "size": 273448,
+            "hash": "8cfcff43460da8b421f2a7fdfb43ec177321cad2746db9497cbf128d5806e2a8"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/character-male-a.glb",
+            "size": 246916,
+            "hash": "77572792bfe2773b715b8cd8e18644b52b3e1f155fe10450254b50f9c364382a"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/character-male-c.glb",
+            "size": 263104,
+            "hash": "672a6506f7475bbd655da1d7ff712c1729a430f134c62385a4e5d3c1378acb40"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/character-male-e.glb",
+            "size": 242704,
+            "hash": "cd76681090ce29861b055b0f8b2bdcf84bfccc4ca816f428df42a9bb76d6e1b6"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/character-female-c.glb",
+            "size": 252040,
+            "hash": "3cd9e1b5d6409fce0ba1af617d9e008c3069493185a4c100f49fb99a2626a055"
+        },
+        {
+            "type": "folder",
+            "name": "agensi-pemasaran/assets/city"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/coatRackStanding.glb",
+            "size": 13288,
+            "hash": "d8231c22dab63ceb9fc8678f6c8ceafc62afa8726b51a73b4ce349043d3cdc91"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/computerKeyboard.glb",
+            "size": 3476,
+            "hash": "9d9135789de2120e9f41ce3f0a56dd1b15f40adcc7888739bb842a2d820da322"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/computerScreen.glb",
+            "size": 6404,
+            "hash": "5942cbad29a2d2b956619569926e81d50a4174403d592fece6556e57632dc643"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/desk.glb",
+            "size": 15048,
+            "hash": "0164fe828f028b321730fb8c74502e353583f751be74da1682d42fff7d3c5a42"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/deskCorner.glb",
+            "size": 17984,
+            "hash": "a6a77ba0083d5ecd34ad50f738867b03ed7b7f469429bb1acc78f423bcc3f034"
+        },
+        {
+            "type": "folder",
+            "name": "agensi-pemasaran/assets/food"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/display-bread.glb",
+            "size": 36640,
+            "hash": "33a57fee0e331e5e40df5f0dc7af302e93266fd978dda810ab9f0ea4a2c205d1"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/freezers-standing.glb",
+            "size": 15340,
+            "hash": "0fe103e694d7b9a733d2c1a8dde3fcb15fd355d63aba376aa8d7aa8e752ed9a1"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/kitchenBar.glb",
+            "size": 6004,
+            "hash": "792c3d31e60c8a8d8c7a28cf7d1efe004c5a601adc1b163a8799dde32c1b559d"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/kitchenCoffeeMachine.glb",
+            "size": 13332,
+            "hash": "063f582c6fa0f00a9f24e3393dac2295491c4becdaf5513c893ab1a2826b6ec3"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/kitchenFridgeSmall.glb",
+            "size": 12988,
+            "hash": "35dab7f63711623be321bfd82072f4ab29fe8006aac9371c6e6b78df2e02f5ed"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/kitchenMicrowave.glb",
+            "size": 11248,
+            "hash": "dd6a6c919f4bebc6e2080fe419262cf97a0d6461ead3f3998aa3c9edf4d2bd27"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/lampRoundFloor.glb",
+            "size": 6600,
+            "hash": "50fe1b5b588edf15bfa9cc880f71a02a4fda6036350b24733d0ef4de5cc5e908"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/lampRoundTable.glb",
+            "size": 6604,
+            "hash": "75bb644caaa3da003b4fcad7a931722dd61cd2858aab70cf660021d5061fa1b2"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/lampSquareFloor.glb",
+            "size": 5624,
+            "hash": "6466993748d8e184de9ec5b6b0af613867c50c0ce320d1898b1db9e4c27c2561"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/lampSquareTable.glb",
+            "size": 5624,
+            "hash": "70ec9211af336b1ef3b4da32590b8737b4facf219348c22e6533a1e898cdb13d"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/laptop.glb",
+            "size": 5540,
+            "hash": "5fa8a1f4a71ab8d82ef64da77a6973ffd350c6d4557516069a4ffd4bb8d808af"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/loungeChair.glb",
+            "size": 9648,
+            "hash": "ddfe6bc4b3451bca61666d7b614552d6ed2a03d82fc76244b72ae3155874dc6c"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/loungeSofa.glb",
+            "size": 9644,
+            "hash": "1886b811c0d3ad0d8525a4fd43adf4112c497c8e0ed906f06877ca3517f4c7dd"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/pillowBlue.glb",
+            "size": 5056,
+            "hash": "8326e018c09cb00c19c2c9b745f521cd7eba1169b755322b04f88440dbfef319"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/plantSmall1.glb",
+            "size": 8224,
+            "hash": "2b9c022feb47be857b2c4fdc29f36522766ba9b70c578c31d7c05d71b4377d15"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/plantSmall2.glb",
+            "size": 12996,
+            "hash": "d7c8ff42c66dd4f9238a73570549813d1ca6c5f6f661d7af9cb764c4fce314b9"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/plantSmall3.glb",
+            "size": 8424,
+            "hash": "1aa38b1b22bd19fa4f9f3abd8c4cbf50da2d6fa721cf1f9aa4d80bb89b1bef94"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/pottedPlant.glb",
+            "size": 7576,
+            "hash": "5b760eda2766f75fda36b2c5df652a1662f82981ef64cd8fa7fe7bcd386b3a15"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/radio.glb",
+            "size": 25020,
+            "hash": "1ba93d6ba6f049750853b4652b92f286f2898e527695a0705b75cc7615897fed"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/rugDoormat.glb",
+            "size": 13812,
+            "hash": "bd888e41853342cdc0d34d3f09b99cedc50a144f47b514943b65cdb9a2cfd802"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/rugRectangle.glb",
+            "size": 3188,
+            "hash": "a989d2d59c04e3071e0c90388b113a9a8f339ce1814ef984c51cb6dcd7c8e0eb"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/rugRound.glb",
+            "size": 10164,
+            "hash": "c4cdc8f51ed2dbfb853b147521ed40e995307392fd3b19045b2203ea50f376db"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/rugRounded.glb",
+            "size": 10876,
+            "hash": "2ef5cc634bb1060a1a5774cfcaf6e11c235791c99d6b59da5fdbc09edfb95a68"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/rugSquare.glb",
+            "size": 3180,
+            "hash": "18a63634e9bbdde0b309c008f4cd41df8455f7f2ffdb8fe8985fdf8c2cd06b3d"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/shopping-cart.glb",
+            "size": 34832,
+            "hash": "8933fdece5c43b619ea6902fa03a5fea9f490486048ae7543cc8b03ee98c98dd"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/sideTableDrawers.glb",
+            "size": 19072,
+            "hash": "911145653c11b103b2c2e84f3d019205d1886186015c3b52aceddc3801ae8fdf"
+        },
+        {
+            "type": "folder",
+            "name": "agensi-pemasaran/assets/sounds"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/speaker.glb",
+            "size": 15744,
+            "hash": "78230b9fb382a937cb19e4bf7556ee9402d33ac80b1baaee2d2eb89493cfa1fc"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/speakerSmall.glb",
+            "size": 15244,
+            "hash": "34db09984703282822f3f57fc9a31bfdfa6a8f6bf8251893d0c907e7ee6601b2"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/stoolBar.glb",
+            "size": 11816,
+            "hash": "a86167a9f92401a61fec7e509ad089ecc552d0f299743add3aeb919acb24e341"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/tableCoffee.glb",
+            "size": 8256,
+            "hash": "e38bea760fbd514efbb75528d09b4752c91af44677bbb97e6d4386c263525179"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/tableRound.glb",
+            "size": 6444,
+            "hash": "f8daea9124a542a00b7bdacfddac82dc468573d43e44d7b54dd6316e9695754b"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/tableCross.glb",
+            "size": 12140,
+            "hash": "f0d83392aff5df82f6c9585cadff694643dbd30a4ff2b8bb01a00a7a161338a3"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/televisionModern.glb",
+            "size": 6368,
+            "hash": "d89519ad0a5f28b5b0dccb0d83209dccf610cda959578238dd21bbf9e219cfc6"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/televisionVintage.glb",
+            "size": 19392,
+            "hash": "eb144cc8fb1e7f761e3665226e4266c8868679421d21d6548f24d2abad7c67cf"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/wall.glb",
+            "size": 3340,
+            "hash": "69273d5d623bddfce41d12d4e5eeb5621ea04f1edcbd8f35c00a60c2fd3258b7"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/trashcan.glb",
+            "size": 6452,
+            "hash": "e0ccc1fe50cbd05386477fdff527171d1cf7c0de2ba7ff3233f8d9561feb2561"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/wallWindow.glb",
+            "size": 10744,
+            "hash": "166a10fddb8a78d942bc2791186913f7015dfee8501d20efd7a7b8f196fc5c3e"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/dosen/index.html",
+            "size": 21083,
+            "hash": "d26e40d39442676754acc4f9723382530a6ae175da13565b700647743e36f185"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/a.html",
+            "size": 8759,
+            "hash": "14f1743c7e2c2384e73bf68b8f25b0e1f8a29678bfdff8de9cc13509997c4865"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/b.html",
+            "size": 9470,
+            "hash": "21d9a51780d60c7e71f5f6d172f1395a241bc87897a4fa0340e88710a75e2dcf"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/c.html",
+            "size": 24968,
+            "hash": "83c14a1389e307bb179e56d349303b84729c32f509a0e86c4fb8cc0e269ecdf7"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/d.html",
+            "size": 42626,
+            "hash": "f8a81eb07d7b1f9346d30a1e12c5ba86fa5ce828f710910bee39e7629ef314ff"
+        },
+        {
+            "type": "folder",
+            "name": "agensi-pemasaran/trial/models"
+        },
+        {
+            "type": "folder",
+            "name": "kantor/assets/avatars"
+        },
+        {
+            "type": "folder",
+            "name": "kantor/assets/car"
+        },
+        {
+            "type": "folder",
+            "name": "kantor/assets/city"
+        },
+        {
+            "type": "folder",
+            "name": "kantor/assets/market"
+        },
+        {
+            "type": "folder",
+            "name": "kantor/assets/nature"
+        },
+        {
+            "type": "folder",
+            "name": "kantor/assets/people"
+        },
+        {
+            "type": "folder",
+            "name": "kantor/assets/sounds"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/Textures/colormap.png",
+            "size": 8706,
+            "hash": "0d4947d34ff32acf4a359c7f22ca784e057e7e72f622170a9a77b6fc88fdb70e"
+        },
+        {
+            "type": "folder",
+            "name": "agensi-pemasaran/assets/city/Textures"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/city/detail-parasol-a.glb",
+            "size": 10320,
+            "hash": "70e636bea8dc67c3bfd19b163333e824356118458c8c401017322ec43c10a7f7"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/city/low-detail-building-d.glb",
+            "size": 8716,
+            "hash": "cca2c05bba22e1e33c5aeb3c4746843b61235cc75cb2c0269e9e0755b276f121"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/city/low-detail-building-e.glb",
+            "size": 8240,
+            "hash": "48c9554b54c6a6089ebf7d8acd0186fe5936dfc1711cabebdd97ad918b340fba"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/city/low-detail-building-f.glb",
+            "size": 6932,
+            "hash": "adc5b93981bb86aca9c7459e35920647039aa217d51705e445d4e699d2c54967"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/city/low-detail-building-k.glb",
+            "size": 7556,
+            "hash": "36215b34b01de7a48a78b9cc344a577ed436e13596b59d2bcb01bab9f50aab5c"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/city/low-detail-building-n.glb",
+            "size": 5904,
+            "hash": "8ab4dc2ed40e3f0c2d82eb9010b6e50a946dc07a3125e28568f0dfd12eae00bd"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/city/low-detail-building-wide-a.glb",
+            "size": 12736,
+            "hash": "4687e3200e1aba16d333a169ca5f7e5489c05ffcaeb06b7159a82c77ea42b42b"
+        },
+        {
+            "type": "folder",
+            "name": "agensi-pemasaran/assets/food/Textures"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/food/bag.glb",
+            "size": 6408,
+            "hash": "17803bb1e467d5cfd5ca9479a206870e60d160548c884b07ea294f1265334a06"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/food/croissant.glb",
+            "size": 14352,
+            "hash": "f2f8ee64d7850b262a6af2492cd042fa8eb6506cde49d439360ad1a3df48fe9e"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/food/cup-coffee.glb",
+            "size": 7872,
+            "hash": "d74652ad1821bc5dedf1b2e1deb4e0ca0c498aa73880e7df5b91e5e729af6f81"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/food/cup-saucer.glb",
+            "size": 7848,
+            "hash": "0e8ff3b8e938739b0800a17a37f9a61ee5314ed74c6cb609a4defb5bd800ce59"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/food/cupcake.glb",
+            "size": 22724,
+            "hash": "84b2681793445607b846023f0314abe74f70a65ee51c999df4322348934fb2ce"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/food/donut-sprinkles.glb",
+            "size": 20008,
+            "hash": "f45946b7e81221e9d45fdfab45ee89eeb095ff0d7fb6a3ad9988919cf587d3b7"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/food/mug.glb",
+            "size": 20236,
+            "hash": "5215ef74dbbc3a1c0ecf8d0937adde745bbcbd65d8facd228d9f3371991da435"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/food/plate.glb",
+            "size": 8480,
+            "hash": "4c1de567b854264b2a9407ec221d33dfd13c7fc18563ea1f33cb8abe3a3d11be"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/sounds/click.wav",
+            "size": 358,
+            "hash": "dc0b7664f3b5d7d08cfb45f6ea647126b2ee1b3826016b95b4e67036c127cea1"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/sounds/kartu.wav",
+            "size": 16796,
+            "hash": "837225885f13da90291a8fa71a60501823c6179363a9685f2bd2d05ea32dd47d"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/sounds/kunci.wav",
+            "size": 21628,
+            "hash": "36f399e776bf0d27ef262a474e51f29262978a469a30760b3e4b54d3a6cf51cb"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/sounds/selesai.wav",
+            "size": 12826,
+            "hash": "23cc867e5fae697407e69b96fc19a5d99566a248318d457940c2f458367c2e91"
+        },
+        {
+            "type": "folder",
+            "name": "agensi-pemasaran/trial/models/Textures"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/bear.glb",
+            "size": 11884,
+            "hash": "fd87c08f81dcd652b1f7f61afae9d1f040fa1322ac4ddda6f543ed423b954aed"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/bench.glb",
+            "size": 10756,
+            "hash": "ba05a6d23a5a5a44da016757632070e47ff7587ce10e2f6d6d52328b4cf5489b"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/benchCushion.glb",
+            "size": 12500,
+            "hash": "5186ad938f8b9eff255361fd1fdc48a81f08c318161cde27c93753ab95a2d354"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/bookcaseClosedWide.glb",
+            "size": 23140,
+            "hash": "55b9903e9646dc407ed5237a1c41c1f0a14f9edc22e3392bdb9a4804d846af6a"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/bookcaseOpen.glb",
+            "size": 18020,
+            "hash": "750702218d68c062b15dfef6ab06a4014d1cfa8bd05f02e57c53b7e13bec157c"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/bookcaseOpenLow.glb",
+            "size": 11520,
+            "hash": "6d4d625faf977a2dbf155f1313cd32c6310e463114a1cd4c08cb9f80a5fb1d75"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/books.glb",
+            "size": 6864,
+            "hash": "b8dc56e5d29f6fc1f4727fccb1b9642627fee9942c48060a00034e98df02701c"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/cabinetTelevision.glb",
+            "size": 10524,
+            "hash": "811719593d676ff76f7b5904d52c845ce0396af2bc9a6a2636c4818ead320b99"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/cabinetTelevisionDoors.glb",
+            "size": 16876,
+            "hash": "8959347bfe26b1ac7e44c476f05789466bb84bcd2ad8b0fb40286005399bfcfc"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/cardboardBoxClosed.glb",
+            "size": 5400,
+            "hash": "4af079dca52960912764574950f0549ff2ae1224b3db1528718629473a2d5d81"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/chairCushion.glb",
+            "size": 12588,
+            "hash": "33544228984857f2cb502b58452fed72157335f9b1caf29e96da5c9094c53fdc"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/chairDesk.glb",
+            "size": 39016,
+            "hash": "46406619186034cbe92b19b79a5f1a8e3f442a17a70a7524ef2c0ad0f35095c6"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/chairModernCushion.glb",
+            "size": 7376,
+            "hash": "245132697e633e907e2b48c86d56f6c8543604a3440a055d1c71c06ce11d2858"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/character-female-a.glb",
+            "size": 273448,
+            "hash": "8cfcff43460da8b421f2a7fdfb43ec177321cad2746db9497cbf128d5806e2a8"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/character-female-c.glb",
+            "size": 252040,
+            "hash": "3cd9e1b5d6409fce0ba1af617d9e008c3069493185a4c100f49fb99a2626a055"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/character-male-a.glb",
+            "size": 246916,
+            "hash": "77572792bfe2773b715b8cd8e18644b52b3e1f155fe10450254b50f9c364382a"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/character-male-c.glb",
+            "size": 263104,
+            "hash": "672a6506f7475bbd655da1d7ff712c1729a430f134c62385a4e5d3c1378acb40"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/character-male-e.glb",
+            "size": 242704,
+            "hash": "cd76681090ce29861b055b0f8b2bdcf84bfccc4ca816f428df42a9bb76d6e1b6"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/coatRackStanding.glb",
+            "size": 13288,
+            "hash": "d8231c22dab63ceb9fc8678f6c8ceafc62afa8726b51a73b4ce349043d3cdc91"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/computerKeyboard.glb",
+            "size": 3476,
+            "hash": "9d9135789de2120e9f41ce3f0a56dd1b15f40adcc7888739bb842a2d820da322"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/computerScreen.glb",
+            "size": 6404,
+            "hash": "5942cbad29a2d2b956619569926e81d50a4174403d592fece6556e57632dc643"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/desk.glb",
+            "size": 15048,
+            "hash": "0164fe828f028b321730fb8c74502e353583f751be74da1682d42fff7d3c5a42"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/deskCorner.glb",
+            "size": 17984,
+            "hash": "a6a77ba0083d5ecd34ad50f738867b03ed7b7f469429bb1acc78f423bcc3f034"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/doorway.glb",
+            "size": 14532,
+            "hash": "08983e299822140d580eb55d4b4e4e4552c37bb6e88571e41d2b7b5d2eef987e"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/kitchenBar.glb",
+            "size": 6004,
+            "hash": "792c3d31e60c8a8d8c7a28cf7d1efe004c5a601adc1b163a8799dde32c1b559d"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/kitchenCoffeeMachine.glb",
+            "size": 13332,
+            "hash": "063f582c6fa0f00a9f24e3393dac2295491c4becdaf5513c893ab1a2826b6ec3"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/kitchenFridgeSmall.glb",
+            "size": 12988,
+            "hash": "35dab7f63711623be321bfd82072f4ab29fe8006aac9371c6e6b78df2e02f5ed"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/kitchenMicrowave.glb",
+            "size": 11248,
+            "hash": "dd6a6c919f4bebc6e2080fe419262cf97a0d6461ead3f3998aa3c9edf4d2bd27"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/lampRoundFloor.glb",
+            "size": 6600,
+            "hash": "50fe1b5b588edf15bfa9cc880f71a02a4fda6036350b24733d0ef4de5cc5e908"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/lampRoundTable.glb",
+            "size": 6604,
+            "hash": "75bb644caaa3da003b4fcad7a931722dd61cd2858aab70cf660021d5061fa1b2"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/lampSquareFloor.glb",
+            "size": 5624,
+            "hash": "6466993748d8e184de9ec5b6b0af613867c50c0ce320d1898b1db9e4c27c2561"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/lampSquareTable.glb",
+            "size": 5624,
+            "hash": "70ec9211af336b1ef3b4da32590b8737b4facf219348c22e6533a1e898cdb13d"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/lampWall.glb",
+            "size": 4828,
+            "hash": "a9679ecd3be05731846f22ade97c37069598ca7a06dd9319f50230e63a1ea83c"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/laptop.glb",
+            "size": 5540,
+            "hash": "5fa8a1f4a71ab8d82ef64da77a6973ffd350c6d4557516069a4ffd4bb8d808af"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/loungeChair.glb",
+            "size": 9648,
+            "hash": "ddfe6bc4b3451bca61666d7b614552d6ed2a03d82fc76244b72ae3155874dc6c"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/loungeSofa.glb",
+            "size": 9644,
+            "hash": "1886b811c0d3ad0d8525a4fd43adf4112c497c8e0ed906f06877ca3517f4c7dd"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/pillowBlue.glb",
+            "size": 5056,
+            "hash": "8326e018c09cb00c19c2c9b745f521cd7eba1169b755322b04f88440dbfef319"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/plantSmall1.glb",
+            "size": 8224,
+            "hash": "2b9c022feb47be857b2c4fdc29f36522766ba9b70c578c31d7c05d71b4377d15"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/plantSmall2.glb",
+            "size": 12996,
+            "hash": "d7c8ff42c66dd4f9238a73570549813d1ca6c5f6f661d7af9cb764c4fce314b9"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/plantSmall3.glb",
+            "size": 8424,
+            "hash": "1aa38b1b22bd19fa4f9f3abd8c4cbf50da2d6fa721cf1f9aa4d80bb89b1bef94"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/pottedPlant.glb",
+            "size": 7576,
+            "hash": "5b760eda2766f75fda36b2c5df652a1662f82981ef64cd8fa7fe7bcd386b3a15"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/radio.glb",
+            "size": 25020,
+            "hash": "1ba93d6ba6f049750853b4652b92f286f2898e527695a0705b75cc7615897fed"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/rugDoormat.glb",
+            "size": 13812,
+            "hash": "bd888e41853342cdc0d34d3f09b99cedc50a144f47b514943b65cdb9a2cfd802"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/rugRectangle.glb",
+            "size": 3188,
+            "hash": "a989d2d59c04e3071e0c90388b113a9a8f339ce1814ef984c51cb6dcd7c8e0eb"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/rugRound.glb",
+            "size": 10164,
+            "hash": "c4cdc8f51ed2dbfb853b147521ed40e995307392fd3b19045b2203ea50f376db"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/rugRounded.glb",
+            "size": 10876,
+            "hash": "2ef5cc634bb1060a1a5774cfcaf6e11c235791c99d6b59da5fdbc09edfb95a68"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/rugSquare.glb",
+            "size": 3180,
+            "hash": "18a63634e9bbdde0b309c008f4cd41df8455f7f2ffdb8fe8985fdf8c2cd06b3d"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/sideTableDrawers.glb",
+            "size": 19072,
+            "hash": "911145653c11b103b2c2e84f3d019205d1886186015c3b52aceddc3801ae8fdf"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/speaker.glb",
+            "size": 15744,
+            "hash": "78230b9fb382a937cb19e4bf7556ee9402d33ac80b1baaee2d2eb89493cfa1fc"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/speakerSmall.glb",
+            "size": 15244,
+            "hash": "34db09984703282822f3f57fc9a31bfdfa6a8f6bf8251893d0c907e7ee6601b2"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/stoolBar.glb",
+            "size": 11816,
+            "hash": "a86167a9f92401a61fec7e509ad089ecc552d0f299743add3aeb919acb24e341"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/tableCoffee.glb",
+            "size": 8256,
+            "hash": "e38bea760fbd514efbb75528d09b4752c91af44677bbb97e6d4386c263525179"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/tableCross.glb",
+            "size": 12140,
+            "hash": "f0d83392aff5df82f6c9585cadff694643dbd30a4ff2b8bb01a00a7a161338a3"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/tableRound.glb",
+            "size": 6444,
+            "hash": "f8daea9124a542a00b7bdacfddac82dc468573d43e44d7b54dd6316e9695754b"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/televisionModern.glb",
+            "size": 6368,
+            "hash": "d89519ad0a5f28b5b0dccb0d83209dccf610cda959578238dd21bbf9e219cfc6"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/televisionVintage.glb",
+            "size": 19392,
+            "hash": "eb144cc8fb1e7f761e3665226e4266c8868679421d21d6548f24d2abad7c67cf"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/trashcan.glb",
+            "size": 6452,
+            "hash": "e0ccc1fe50cbd05386477fdff527171d1cf7c0de2ba7ff3233f8d9561feb2561"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/wall.glb",
+            "size": 3340,
+            "hash": "69273d5d623bddfce41d12d4e5eeb5621ea04f1edcbd8f35c00a60c2fd3258b7"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/wallDoorway.glb",
+            "size": 6444,
+            "hash": "a55be1da05aa80c74749d0c38bd093fa5e2b1eaf21cbc9a7c3a0e6fbcfbe38e2"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/wallWindow.glb",
+            "size": 10744,
+            "hash": "166a10fddb8a78d942bc2791186913f7015dfee8501d20efd7a7b8f196fc5c3e"
+        },
+        {
+            "type": "file",
+            "name": "kantor/assets/avatars/character-female-a.png",
+            "size": 1765,
+            "hash": "53dbf1ed479cd671c1eb989a1f0c79726dc91ce9e90ccb7b1c7a287f8e78bf99"
+        },
+        {
+            "type": "file",
+            "name": "kantor/assets/avatars/character-female-b.png",
+            "size": 1820,
+            "hash": "db299b4ab11a3f038cbd961b62f93cb67677d3e1a9b4cd12577978120f5f9ea6"
+        },
+        {
+            "type": "file",
+            "name": "kantor/assets/avatars/character-female-d.png",
+            "size": 1701,
+            "hash": "2a8084f6bbb4a551acb64013ed4664e487ad8fb7f7834f04791ee1cafdca3f71"
+        },
+        {
+            "type": "file",
+            "name": "kantor/assets/avatars/character-male-b.png",
+            "size": 1871,
+            "hash": "a7f9312030c8c75f803b2166f359a943e1f831c4e3f48244c8896ba121fda63f"
+        },
+        {
+            "type": "file",
+            "name": "kantor/assets/avatars/character-male-d.png",
+            "size": 1759,
+            "hash": "739554711489c2b1996e5d3c377e768476fcb9839a8dfabf6b8a7cb5d9e48d22"
+        },
+        {
+            "type": "file",
+            "name": "kantor/assets/avatars/character-male-f.png",
+            "size": 1806,
+            "hash": "f5b4144c2ba2e623445e9b9f1984d9a6b297543c0cf2c3247723b6cd64d4edc0"
+        },
+        {
+            "type": "folder",
+            "name": "kantor/assets/car/Textures"
+        },
+        {
+            "type": "file",
+            "name": "kantor/assets/car/sedan.glb",
+            "size": 172216,
+            "hash": "b532ea7d2c59f7f6b22b138cf1955218a2c1898f1cea932af4d3fd563c3959b7"
+        },
+        {
+            "type": "file",
+            "name": "kantor/assets/city/building-e.glb",
+            "size": 128208,
+            "hash": "edbe5b49858a3c83e72d3cf496129c06082ef3a3d6005769f8883138e275b456"
+        },
+        {
+            "type": "file",
+            "name": "kantor/assets/city/detail-awning-wide.glb",
+            "size": 5544,
+            "hash": "d37ba34be414cef84db966e548e2c558088aec3fdf68763565b9caf95c11ac5f"
+        },
+        {
+            "type": "file",
+            "name": "kantor/assets/market/fence.glb",
+            "size": 8468,
+            "hash": "6671a0da07f35388759a984d9b4fc6dc3e17307e9a46de115e3a5f7a9896081d"
+        },
+        {
+            "type": "folder",
+            "name": "kantor/assets/nature/Textures"
+        },
+        {
+            "type": "file",
+            "name": "kantor/assets/nature/hedge.glb",
+            "size": 8916,
+            "hash": "7927efad067ca6ff76cc09d5e88de4e7f8e32e464456bfbeac32df106f2c00a8"
+        },
+        {
+            "type": "file",
+            "name": "kantor/assets/nature/tree.glb",
+            "size": 42680,
+            "hash": "632eb83a4359afd110594ea6f69db4db0c9512c79ae2c88741cf68e527253e41"
+        },
+        {
+            "type": "file",
+            "name": "kantor/assets/people/character-female-b.glb",
+            "size": 252140,
+            "hash": "2288438e7baf9acc91a870c82dc00d66710bb486592cfc3474ef8ed93a03863a"
+        },
+        {
+            "type": "file",
+            "name": "kantor/assets/people/character-female-d.glb",
+            "size": 258760,
+            "hash": "67f61708743bd34f91a4c2ba8160b61bf2e7d4ec2ca6647dfe99873422561410"
+        },
+        {
+            "type": "file",
+            "name": "kantor/assets/people/character-male-b.glb",
+            "size": 247332,
+            "hash": "791fc0c203924c175c0a3d5b60d030daf36797b039506689cf7cd01ef5253b3c"
+        },
+        {
+            "type": "file",
+            "name": "kantor/assets/people/character-male-d.glb",
+            "size": 245184,
+            "hash": "dd12b2e75ffb1cdb45aaec3916c3d6e732929ccb4a8b89b946f69baaabfa64da"
+        },
+        {
+            "type": "file",
+            "name": "kantor/assets/people/character-male-f.glb",
+            "size": 249388,
+            "hash": "ed151fc47c5cd6be9693c524e92f045170c965819f4f81b28ed66dcc3c1085bf"
+        },
+        {
+            "type": "file",
+            "name": "kantor/assets/sounds/buka.wav",
+            "size": 6458,
+            "hash": "f558d5bd76ba40e4663c6b3f8ea6a88c3a5633e933c3aea0e5e57f879970fc96"
+        },
+        {
+            "type": "file",
+            "name": "kantor/assets/sounds/pintu.wav",
+            "size": 26854,
+            "hash": "62837c2caad32782df9acacd35acf40a34aeb93f315b097b83acccebd0f695a2"
+        },
+        {
+            "type": "file",
+            "name": "kantor/assets/sounds/salah.wav",
+            "size": 4524,
+            "hash": "b4a4d7e0e24221dcff471a26717ff39d78217949315fe072955fbb64f7eb735f"
+        },
+        {
+            "type": "file",
+            "name": "kantor/assets/sounds/tutup.wav",
+            "size": 6558,
+            "hash": "a648099b4a9b7903d61c34e628aa730d4597bc64134a6ef46bd94e82ef8e1e70"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/city/Textures/colormap.png",
+            "size": 11002,
+            "hash": "191bec3889aaaca5018380038fecc129ebb5c2182879a099b7b538b3fa050b5d"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/assets/food/Textures/colormap.png",
+            "size": 10715,
+            "hash": "75baf74d9483a0fc56ac21ceba346fbe16fc24a2a1bf0524c53e6bbe802e1153"
+        },
+        {
+            "type": "file",
+            "name": "kantor/assets/car/Textures/colormap.png",
+            "size": 12371,
+            "hash": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5"
+        },
+        {
+            "type": "file",
+            "name": "kantor/assets/nature/Textures/colormap.png",
+            "size": 11140,
+            "hash": "439dfcac935cfd75dc16f28333a4c8284fffcc4b24f857c61cfb4c8a964a15bd"
+        },
+        {
+            "type": "file",
+            "name": "agensi-pemasaran/trial/models/Textures/colormap.png",
+            "size": 8706,
+            "hash": "0d4947d34ff32acf4a359c7f22ca784e057e7e72f622170a9a77b6fc88fdb70e"
+        }
+    ]
+}
