@@ -35,6 +35,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 </style>
 </head>
 <body>
+<script src="../lab-kit/tema.js" data-nama="Agensi Kata"></script>
 
 <style>
 .bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg);padding:10px max(4vw,16px)}
@@ -516,12 +517,44 @@ function render(){
 }
 if (!load()) newGame();
 window.AK = {esc, fmt, pct, toast, brief, researchPanels, example100, FIELDS, liveCheck, reasons, home: showMenu};
+window.MENU = [{ teks: "Halaman awal", klik: () => document.getElementById("menu").click() }];   // for the shared menu (lab-kit/tema.js)
 document.getElementById("menu").onclick = () => { if (window.TeamPlay) window.TeamPlay.pause(); showMenu(); };
 if (teamSess()) window.TEAM_ON = true;   // team.js resumes the class game
 render();
 }
 </script>
 <script src="team.js"></script>
+<script src="../lab-kit/kit.js"></script>
+<script>
+/* Cara bermain and Kamus, shown by the shared kit (lab-kit/README.md). */
+(function () {
+  var PANDUAN = {
+    id: "agensikata", nama: "Agensi Kata", warna: "#1a4fd6",
+    langkah: [
+      { judul: "Agensimu", teks: "Kamu bekerja di agensi SEO dan copywriting. Ada tiga ronde, dan lima agensi berebut klien." },
+      { judul: "Pitch", teks: "Account lead mengirim harga dan satu pitch pendek. Agensi yang menang mendapat klien pilihannya." },
+      { judul: "Riset", teks: "Beli riset seperlunya. Uang yang tersisa ikut dihitung di akhir." },
+      { judul: "Tulis dan nilai", teks: "Tulis artikelmu sendiri. Setelah itu, nilai tulisan agensi lain tanpa tahu penulisnya." },
+      { judul: "Baca laporan", teks: "Lihat posisi, klik, dan target klien. Di ronde 3, klien mengirim email dan kamu memperbaiki artikelnya." }
+    ],
+    kamus: [
+      { istilah: "Account lead", arti: "Anggota yang mengirim pitch dan membeli riset di satu ronde. Kalau tidak dipilih dosen, giliran ikut urutan masuk." },
+      { istilah: "Pitch", arti: "Tawaran singkat ke klien: apa masalahnya, apa rencanamu, dan kenapa memilih agensimu." },
+      { istilah: "Kata kunci", arti: "Kata yang diketik orang di Google, dan yang dituju artikelmu." },
+      { istilah: "Judul SEO", arti: "Judul yang tampil di hasil Google. Paling aman di bawah 60 huruf." },
+      { istilah: "Meta description", arti: "Ringkasan di bawah judul pada hasil Google." },
+      { istilah: "CTA", arti: "Call to action: ajakan yang jelas, misalnya memesan lewat WhatsApp." },
+      { istilah: "FAQ", arti: "Pertanyaan yang sering ditanyakan, beserta jawaban singkatnya." },
+      { istilah: "Tayangan", arti: "Berapa kali artikelmu muncul di hasil pencarian." },
+      { istilah: "CTR", arti: "Klik dibagi tayangan, dalam persen." },
+      { istilah: "KPI", arti: "Angka target yang diminta klien." },
+      { istilah: "Reputasi", arti: "Kepercayaan klien kepada agensimu. Kalah tender menurunkannya." }
+    ],
+    refleksi: ["Bagian mana dari artikelmu yang paling membantu pembaca?", "Riset apa yang paling berguna, dan mana yang sebenarnya tidak perlu dibeli?", "Apa yang kamu ubah setelah membaca laporan?"]
+  };
+  if (window.LabKit) LabKit.pasang(PANDUAN);
+})();
+</script>
 <script src="../progres/progres.js"></script>
 </body>
 </html>

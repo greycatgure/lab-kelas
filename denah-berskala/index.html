@@ -121,6 +121,7 @@ details summary{cursor:pointer;font-weight:600}
 <noscript><style>#view .sheet{display:block}</style></noscript>
 </head>
 <body>
+<script src="../lab-kit/tema.js" data-nama="Denah Berskala"></script>
 <div class="wrap">
   <header class="sheet">
     <span class="eyebrow">Kesekretariatan 2 · Pertemuan 5 · Latihan sebelum Tugas 4</span>
@@ -728,6 +729,34 @@ go(ST.s1.i<6?'s1':ST.s2.i<8?'s2':ST.s3.i<4?'s3':'denah');
 })();
 </script>
 
+<script src="../lab-kit/kit.js"></script>
+<script>
+/* Cara bermain and Kamus, shown by the shared kit (lab-kit/README.md). */
+(function () {
+  var PANDUAN = {
+    id: "denahberskala", nama: "Lab Denah Berskala", warna: "#1a4fd6",
+    langkah: [
+      { judul: "Empat stasiun", teks: "Pindah stasiun lewat tombol di atas: Meteran, Skala, Gambar, dan Denah." },
+      { judul: "Baca meteran", teks: "Baca ujung awal dan ujung akhir. Kurangkan kalau awalnya tidak di angka nol." },
+      { judul: "Hitung skala", teks: "Ubah ukuran asli menjadi ukuran di kertas, dan sebaliknya." },
+      { judul: "Gambar", teks: "Gambar benda di kertas berpetak dengan ukuran yang sudah diskalakan." },
+      { judul: "Susun denah", teks: "Ambil perabot, lalu geser ke tempatnya. Buka Hasil untuk melihat nilaimu." }
+    ],
+    kamus: [
+      { istilah: "Skala", arti: "Perbandingan ukuran di gambar dengan ukuran asli. Pada skala 1 : 50, 1 cm di kertas berarti 50 cm di ruangan." },
+      { istilah: "Denah", arti: "Gambar ruangan dilihat dari atas." },
+      { istilah: "Meteran", arti: "Pita ukur. Baca angkanya tepat di garis ujung benda." },
+      { istilah: "Ukuran asli", arti: "Panjang benda yang sebenarnya, biasanya dalam cm atau meter." },
+      { istilah: "Ukuran gambar", arti: "Panjang benda di kertas setelah dibagi angka skala." },
+      { istilah: "Kertas berpetak", arti: "Kertas dengan kotak yang sama besar, supaya ukuran mudah dihitung." },
+      { istilah: "Jalur gerak", arti: "Ruang kosong supaya orang bisa lewat di antara perabot." },
+      { istilah: "Bukaan pintu", arti: "Ruang yang dipakai daun pintu saat dibuka. Jangan ditaruh perabot." }
+    ],
+    refleksi: ["Kesalahan ukur apa yang paling sering kamu buat?", "Kenapa skala harus ditulis di setiap denah?", "Apa yang kamu ubah supaya orang lebih mudah bergerak di ruanganmu?"]
+  };
+  if (window.LabKit) LabKit.pasang(PANDUAN);
+})();
+</script>
 <script src="../progres/progres.js" data-kunci="denah-berskala-v1"></script>
 </body>
 </html>

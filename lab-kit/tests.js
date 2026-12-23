@@ -171,7 +171,7 @@
   function usesKitProperly(page, what) {
     equal((page.match(/<script src="\.\.\/lab-kit\/kit\.js"><\/script>/g) || []).length, 1, what + ": the one line that loads the kit");
     ok(page.indexOf('<script src="../lab-kit/kit.js"></script>') < page.lastIndexOf("<script>"), what + ": the kit is loaded after the lab's own script");
-    ok(!/<script[^>]+src="(?!\.\.\/lab-kit\/kit\.js"|\.\.\/progres\/progres\.js")/.test(page), what + ": another file is loaded");
+    ok(!/<script[^>]+src="(?!\.\.\/lab-kit\/(?:kit|tema)\.js"|\.\.\/progres\/progres\.js")/.test(page), what + ": another file is loaded");
     labScript(page).split("\n").forEach(function (line) {
       if (/^\s*(\/\/|\/\*|\*)/.test(line) || line.indexOf("LabKit.") < 0) return;
       ok(/window\.LabKit/.test(line), what + ": a call of the kit that is not guarded: " + line.trim());
@@ -988,6 +988,29 @@
     ok(/## Lab Kit/.test(r) && r.indexOf("`lab-kit/kit.js`") >= 0 && /node lab-kit\/tests\.js/.test(r) && /PANDUAN\.md/.test(r), "README.md has no part on the kit");
     ok(/## Menambah lab baru[\s\S]*lab-kit\/README\.md/.test(r), "README.md: adding a lab does not say how to load the kit");
     ok(k.indexOf("`lab-kit/kit.js`") >= 0 && /PANDUAN\.md/.test(k), "KANTOR.md does not say that the labs load the kit");
+  });
+
+  /* ---- Tema: one look and one menu for every game ------------------------------- */
+  var GAMES = fs.readdirSync(ROOT).filter(function (d) { return fs.existsSync(path.join(ROOT, d, "index.html")) && ["kantor", "lab-kit", "progres"].indexOf(d) < 0; });
+  test("tema: every game has its one line, first thing in the page, with its name", function () {
+    ok(GAMES.length >= 19, "games found: " + GAMES.length);
+    GAMES.forEach(function (d) {
+      var p = text(d + "/index.html");
+      ok(/\n<body>\n<script src="\.\.\/lab-kit\/tema\.js" data-nama="[^"]{3,24}"( data-beranda="1")?><\/script>\n/.test(p), d + ": the line is missing or not first (lab-kit/README.md, Tema)");
+      equal((p.match(/lab-kit\/tema\.js"/g) || []).length, 1, d + ": lines that load the look");
+      ok(!/D3 (Administrasi|Teknik)|\bSTr [A-Z]|Politeknik|Polsri/.test(p), d + ": a program or the campus is named");
+    });
+  });
+  test("tema: every game but the recap page has Cara bermain and Kamus from the kit", function () {
+    GAMES.filter(function (d) { return d !== "website-ke-google"; }).forEach(function (d) {
+      var p = text(d + "/index.html");
+      ok(p.indexOf('<script src="../lab-kit/kit.js"></script>') > 0 && /window\.LabKit\)[^\n]*LabKit\.pasang\(PANDUAN\)/.test(p) && /kamus: /.test(p), d);
+    });
+  });
+  test("tema: it asks nothing from outside, its fonts are there and light, and it never touches a save", function () {
+    var t = text("lab-kit/tema.js"), kb = ["archivo-black", "inter"].reduce(function (n, f) { ok(t.indexOf("font/" + f + ".woff2") > 0, f); return n + fs.statSync(path.join(ROOT, "lab-kit/font/" + f + ".woff2")).size; }, 0) / 1024;
+    ok(kb < 80, "fonts: " + Math.round(kb) + " KB"); ok(fs.existsSync(path.join(ROOT, "lab-kit/font/LICENSE.txt")), "the fonts' licence");
+    ok(!/https?:|localStorage|sessionStorage|fetch\(|XMLHttpRequest/.test(t), "it reaches outside, or into a save");
   });
 
   /* ---- Report ------------------------------------------------------------ */

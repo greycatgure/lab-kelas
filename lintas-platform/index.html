@@ -184,6 +184,7 @@ pre.kit{white-space:pre-wrap;background:#fbfaf6;border:2px solid var(--ink);bord
 </style>
 </head>
 <body>
+<script src="../lab-kit/tema.js" data-nama="Studio Lintas"></script>
 <div class="bar"><div class="wrap" id="bar"><div class="logo"><i></i>Studio Lintas</div></div></div>
 <main><div class="wrap" id="app"></div></main>
 <div id="layer"></div>
@@ -767,6 +768,11 @@ function menu() {
   document.getElementById("mb").onclick = function () { tutup(); S = null; try { localStorage.removeItem(KUNCI); } catch (e) {} mulai(); };
   document.getElementById("mc").onclick = tutup;
 }
+// The same lines for the shared menu (lab-kit/tema.js), which has Cara bermain itself.
+window.MENU = function () {
+  return !S ? [] : [{ teks: "Export jawaban", klik: eksporJawaban }, { teks: "Import jawaban", klik: imporJawaban },
+    { teks: "Mulai ulang", tanya: "Kalian kembali ke pilihan tim, dan jawaban tim ini dihapus dari perangkat ini. Export dulu kalau masih perlu.", klik: function () { S = null; try { localStorage.removeItem(KUNCI); } catch (e) {} mulai(); } }];
+};
 function eksporJawaban() {
   var teks = JSON.stringify(S);
   modal('<h3>Export jawaban</h3><p class="small">Salin teks ini dan simpan. Untuk melanjutkan di HP lain, buka Menu, pilih Import jawaban, lalu tempel teksnya.</p><textarea id="ekt" readonly style="min-height:140px;font:12px/1.4 var(--mono)">' + esc(teks) + '</textarea><div class="btns" style="margin-top:10px"><button class="btn" id="eks">Copy semua teks</button><button class="btn alt" id="ekx">Tutup</button></div>');
@@ -852,7 +858,7 @@ function mulai() {
   h += '</div><div class="btns" style="margin-top:20px"><button class="btn alt" id="cb" type="button">Cara bermain</button></div>';
   app.innerHTML = h;
   if (lama) document.getElementById("lanj").onclick = function () { S = lama; gambar(); };
-  document.getElementById("cb").onclick = cara;
+  document.getElementById("cb").onclick = function () { if (window.LabKit) LabKit.buka("cara"); else cara(); };
   [].forEach.call(document.querySelectorAll(".team"), function (b) {
     b.onclick = function () {
       var id = b.getAttribute("data-t"), t = TIM[id];
@@ -1333,6 +1339,38 @@ function bekal() {
 
 /* ---------- mulai ---------- */
 S = null; mulai();
+})();
+</script>
+<script src="../lab-kit/kit.js"></script>
+<script>
+/* Cara bermain and Kamus, shown by the shared kit (lab-kit/README.md). */
+(function () {
+  var PANDUAN = {
+    id: "studiolintas", nama: "Studio Lintas", warna: "#1a4fd6",
+    langkah: [
+      { judul: "Pilih tim", teks: "Kalian tim konten yang menyiapkan satu artikel, satu utas Threads, dan tautan afiliasi." },
+      { judul: "Bedah kasus", teks: "Buka paling banyak 4 kartu bukti dari artikel pertama, lalu tetapkan penyebabnya." },
+      { judul: "Susun dan tulis", teks: "Susun peta pilar, rancang artikel, lalu buat utas Threads 5 posting." },
+      { judul: "Baca angka", teks: "Hitung engagement rate dan CTR, pilih satu perbaikan, lalu lihat apakah berhasil." },
+      { judul: "Peta jalan", teks: "Isi rencana 3 bulan. Di akhir kalian mendapat rapor dan bekal proyek." }
+    ],
+    kamus: [
+      { istilah: "Pillar content", arti: "Satu halaman utama yang membahas topik besar." },
+      { istilah: "Artikel klaster", arti: "Artikel yang membahas satu bagian dari topik besar dan menaut ke halaman pilar." },
+      { istilah: "Keyword", arti: "Kata yang diketik orang saat mencari." },
+      { istilah: "Search intent", arti: "Tujuan orang saat mencari: ingin tahu, membandingkan, atau membeli." },
+      { istilah: "Utas", arti: "Beberapa posting Threads yang tersambung." },
+      { istilah: "Hook", arti: "Kalimat pembuka yang membuat orang mau membaca lanjutannya." },
+      { istilah: "Afiliasi", arti: "Tautan produk yang memberi komisi kalau ada pembelian. Harus diberi tahu ke pembaca." },
+      { istilah: "Engagement rate", arti: "Jumlah reaksi dibagi jumlah orang yang melihat, dalam persen." },
+      { istilah: "CTR", arti: "Klik dibagi tayangan, dalam persen." },
+      { istilah: "AEO", arti: "Menulis supaya jawabanmu dikutip mesin jawaban." },
+      { istilah: "GEO", arti: "Menulis supaya isi artikelmu dikutip AI." },
+      { istilah: "KPI", arti: "Angka target yang dipakai untuk menilai hasil." }
+    ],
+    refleksi: ["Bukti mana yang mengubah dugaan awal kalian?", "Klaim apa yang kalian buang, dan kenapa?", "Satu hal apa yang dikerjakan lebih dulu di proyek sungguhan?"]
+  };
+  if (window.LabKit) LabKit.pasang(PANDUAN);
 })();
 </script>
 <script src="../progres/progres.js"></script>

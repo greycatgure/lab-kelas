@@ -93,6 +93,7 @@ pre.log .e{color:#ff8a8a}pre.log .g{color:#9be27a}
 </style>
 </head>
 <body>
+<script src="../lab-kit/tema.js" data-nama="Detektif Deploy"></script>
 <div class="top"><div class="in"><span class="logo" id="logo">Detektif Deploy</span><button class="menu" id="mnu" type="button">Menu</button></div></div>
 <main id="app"></main>
 <div class="bar" id="bar"></div>
@@ -418,20 +419,53 @@ function lembar(isi, terkunci) {
 }
 function tutup() { layer.innerHTML = ""; }
 
+function eksporJawaban() { salin(JSON.stringify({ hasil: G.hasil, main: G.main })); }
+function dariAwal() { tutup(); G = awal(); try { localStorage.removeItem(KUNCI); } catch (e) {} depan(); }
+function imporJawaban() {
+  lembar('<h3>Import jawaban</h3><textarea id="imt" style="width:100%;min-height:110px;border:2px solid var(--ink);border-radius:12px;padding:10px;font:13px var(--mono)" placeholder="Tempel teks hasil Export jawaban"></textarea><div class="btns"><button class="btn" id="imy" type="button">Pakai</button><button class="btn alt" type="button" data-tutup>Batal</button></div>');
+  $("imy").onclick = function () { var x = null; try { x = JSON.parse($("imt").value); } catch (e) {} if (!x || typeof x.hasil !== "object") { toast("Teksnya tidak bisa dibaca."); return; } G = { hasil: x.hasil, main: x.main || null }; tutup(); simpan(); if (G.main) layarKasus(); else depan(); };
+}
+// The same lines for the shared menu (lab-kit/tema.js).
+window.MENU = [{ teks: "Daftar kasus", klik: function () { tutup(); depan(); } }, { teks: "Export jawaban", klik: eksporJawaban }, { teks: "Import jawaban", klik: imporJawaban },
+  { teks: "Mulai ulang", tanya: "Semua bintang dan kasus yang sedang berjalan dihapus dari perangkat ini. Export dulu kalau masih perlu.", klik: dariAwal }];
 $("mnu").onclick = function () {
   lembar('<h3>Menu</h3><div class="btns"><button class="btn alt" id="m1" type="button">Daftar kasus</button><button class="btn alt" id="m4" type="button">Export jawaban</button><button class="btn alt" id="m5" type="button">Import jawaban</button><button class="btn alt" id="m6" type="button">Mulai dari awal</button><button class="btn" id="m3" type="button">Tutup</button></div>');
   $("m1").onclick = function () { tutup(); depan(); };
-  $("m3").onclick = tutup;
-  $("m4").onclick = function () { salin(JSON.stringify({ hasil: G.hasil, main: G.main })); };
-  $("m6").onclick = function () { tutup(); G = awal(); try { localStorage.removeItem(KUNCI); } catch (e) {} depan(); };
-  $("m5").onclick = function () {
-    lembar('<h3>Import jawaban</h3><textarea id="imt" style="width:100%;min-height:110px;border:2px solid var(--ink);border-radius:12px;padding:10px;font:13px var(--mono)" placeholder="Tempel teks hasil Export jawaban"></textarea><div class="btns"><button class="btn" id="imy" type="button">Pakai</button><button class="btn alt" type="button" data-tutup>Batal</button></div>');
-    $("imy").onclick = function () { var x = null; try { x = JSON.parse($("imt").value); } catch (e) {} if (!x || typeof x.hasil !== "object") { toast("Teksnya tidak bisa dibaca."); return; } G = { hasil: x.hasil, main: x.main || null }; tutup(); simpan(); if (G.main) layarKasus(); else depan(); };
-  };
+  $("m3").onclick = tutup; $("m4").onclick = eksporJawaban; $("m5").onclick = imporJawaban; $("m6").onclick = dariAwal;
 };
 
 G = awal(); var m = muat(); if (m && m.hasil) { G.hasil = m.hasil; G.main = m.main && KASUS[m.main.k] ? m.main : null; }
 if (G.main) layarKasus(); else depan();
+})();
+</script>
+<script src="../lab-kit/kit.js"></script>
+<script>
+/* Cara bermain and Kamus, shown by the shared kit (lab-kit/README.md). */
+(function () {
+  var PANDUAN = {
+    id: "detektifdeploy", nama: "Detektif Deploy", warna: "#1a4fd6", bawah: 74,
+    langkah: [
+      { judul: "Pilih kasus", teks: "Situs sudah diperbaiki, tapi pengunjung masih melihat versi lama. Cari tahu kenapa." },
+      { judul: "Periksa jalurnya", teks: "Buka bagian jalur file untuk mencari bukti. Setiap pemeriksaan memakai 2 menit." },
+      { judul: "Pilih tindakan", teks: "Ada tindakan yang memperbaiki, ada yang tidak berguna, dan ada yang memperparah." },
+      { judul: "Cek situs", teks: "Lihat situs seperti pengunjung sebelum kamu yakin." },
+      { judul: "Lapor beres", teks: "Tekan kalau situs sudah benar. Lapor saat belum beres memotong nilai 25." }
+    ],
+    kamus: [
+      { istilah: "Deploy", arti: "Mengirim file situs ke tempat yang dibuka pengunjung." },
+      { istilah: "Commit", arti: "Catatan perubahan yang disimpan di Git." },
+      { istilah: "Push", arti: "Mengirim commit dari laptop ke GitHub." },
+      { istilah: "Repo", arti: "Folder proyek yang disimpan dan dicatat perubahannya di GitHub." },
+      { istilah: "GitHub Actions", arti: "Petugas otomatis di GitHub yang menguji dan mengirim file." },
+      { istilah: "Secret", arti: "Kata sandi yang disimpan aman di GitHub untuk dipakai petugas otomatis." },
+      { istilah: "FTP", arti: "Cara lama mengirim file ke hosting." },
+      { istilah: "Hosting", arti: "Komputer yang menyimpan situs dan melayaninya untuk pengunjung." },
+      { istilah: "Cache", arti: "Salinan yang disimpan supaya halaman cepat terbuka. Bisa membuat versi lama masih tampil." },
+      { istilah: "Log", arti: "Catatan langkah yang sudah dijalankan, termasuk pesan error." }
+    ],
+    refleksi: ["Bukti apa yang paling cepat menunjukkan penyebabnya?", "Tindakan mana yang tidak berguna, dan kenapa?", "Apa yang akan kamu periksa dulu kalau situsmu sendiri belum berubah?"]
+  };
+  if (window.LabKit) LabKit.pasang(PANDUAN);
 })();
 </script>
 <script src="../progres/progres.js"></script>

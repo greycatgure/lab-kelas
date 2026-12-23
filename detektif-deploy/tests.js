@@ -64,7 +64,7 @@ test("every inspect returns text and a log for both states", function () {
 test("page rules: canonical, Indonesian, no outside scripts, export/import, copy text, no em dashes", function () {
   ok(/<link rel="canonical" href="https:\/\/bertliussaza\.me\/lab\/detektif-deploy\/">/.test(page), "canonical");
   ok(/<html lang="id">/.test(page), "lang");
-  ok(!/<script[^>]+src=(?!"\.\.\/progres\/progres\.js")/.test(page) && !/<link[^>]+stylesheet/.test(page), "outside files");
+  ok(!/<script[^>]+src=(?!"\.\.\/(?:progres\/progres|lab-kit\/kit|lab-kit\/tema)\.js")/.test(page) && !/<link[^>]+stylesheet/.test(page), "outside files");
   ["Export jawaban", "Import jawaban", "Salin laporan", "localStorage"].forEach(function (w) { ok(page.indexOf(w) > 0, w); });
   ok(page.indexOf("\u2014") < 0 && page.indexOf("\u2013") < 0, "dash");
 });

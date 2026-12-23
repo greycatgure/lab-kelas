@@ -40,6 +40,13 @@ keep its own save on the device, without it. The database login lives on the
 hosting outside the public folder, never in this repo. `node progres/tests.js`
 checks this.
 
+A fifth exception, for the shared look (decided on 23 Dec 2026): every game loads
+`../lab-kit/tema.js`, by one line right after `<body>`. It gives all games the
+same colours, fonts, buttons, cards, top bar ("← Kantor", the name, Menu) and one
+menu. Do not give a game a look, a bar or a menu of its own; a style only one game
+needs goes in the "one game each" part of `tema.js`. A game must stay fully
+playable without it. `node lab-kit/tests.js` checks this.
+
 ## Structure
 
 - Each lab lives in its own folder with a single `index.html`

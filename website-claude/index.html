@@ -274,6 +274,7 @@ table.cmp td:first-child{font-weight:800;width:28%}
 </style>
 </head>
 <body>
+<script src="../lab-kit/tema.js" data-nama="Website dengan Claude"></script>
 <div class="wrap">
   <div class="top">
     <div>
@@ -926,6 +927,36 @@ function fromHash(){ const m=location.hash.match(/^#langkah-(\d+)$/); if(m) cur=
 window.addEventListener("hashchange",fromHash);
 fromHash();
 
+</script>
+<script src="../lab-kit/kit.js"></script>
+<script>
+/* Cara bermain and Kamus, shown by the shared kit (lab-kit/README.md). */
+(function () {
+  var PANDUAN = {
+    id: "websiteclaude", nama: "Website dengan Claude", warna: "#1a4fd6",
+    langkah: [
+      { judul: "Siapkan bahan", teks: "Kumpulkan brief, foto, dan mockup kelompokmu." },
+      { judul: "Tulis prompt", teks: "Jelaskan siapa pembelinya, isi halaman, dan gaya yang kalian mau." },
+      { judul: "Cek hasilnya", teks: "Nilai hasil pertama dengan 6 prinsip desain." },
+      { judul: "Revisi bertahap", teks: "Minta satu perubahan dalam satu prompt, lalu lihat hasilnya." },
+      { judul: "Terbitkan", teks: "Unduh file, tes di laptop, lalu unggah ke Netlify Drop." }
+    ],
+    kamus: [
+      { istilah: "Prompt", arti: "Perintah yang kalian tulis untuk Claude." },
+      { istilah: "Brief", arti: "Ringkasan kebutuhan: usaha apa, untuk siapa, dan tujuannya." },
+      { istilah: "Mockup", arti: "Gambar rancangan website sebelum dibuat." },
+      { istilah: "Revisi", arti: "Perbaikan kecil terhadap hasil yang sudah ada." },
+      { istilah: "HTML", arti: "Bahasa untuk menulis isi dan susunan halaman web." },
+      { istilah: "CSS", arti: "Bahasa untuk mengatur warna, huruf, dan tata letak." },
+      { istilah: "Aset", arti: "Logo, foto, dan gambar yang dipakai website." },
+      { istilah: "index.html", arti: "Nama file halaman utama. Netlify mencari nama ini." },
+      { istilah: "Netlify Drop", arti: "Cara menerbitkan website dengan menyeret folder ke halaman Netlify." },
+      { istilah: "Domain", arti: "Alamat website, misalnya namausaha.com." }
+    ],
+    refleksi: ["Prompt mana yang hasilnya paling bagus, dan kenapa?", "Apa yang harus kalian periksa sendiri walau dibantu AI?", "Apa beda membuat website di Wix dan dengan Claude?"]
+  };
+  if (window.LabKit) LabKit.pasang(PANDUAN);
+})();
 </script>
 <script src="../progres/progres.js"></script>
 </body>

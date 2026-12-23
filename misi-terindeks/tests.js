@@ -100,7 +100,7 @@ test("score adds up to 100", function () {
 
 test("page rules: canonical, Indonesian, no outside scripts, copy and export/import, no em dashes", function () {
   ok(page.indexOf('<link rel="canonical" href="https://bertliussaza.me/lab/misi-terindeks/">') > 0, "canonical");
-  ok(/<html lang="id">/.test(page) && !/<script[^>]+src=(?!"\.\.\/progres\/progres\.js")/i.test(page), "lang/scripts");
+  ok(/<html lang="id">/.test(page) && !/<script[^>]+src=(?!"\.\.\/(?:progres\/progres|lab-kit\/kit|lab-kit\/tema)\.js")/i.test(page), "lang/scripts");
   ["Export jawaban", "Import jawaban", "Salin teks", "Enable form detection", "Supabase", "GitHub", "Cloudflare Web Analytics", "Google Analytics 4"].forEach(function (t) { ok(page.indexOf(t) > 0, t); });
   ok(page.indexOf("\u2014") < 0, "em dash");
   ok(page.indexOf("Roti Berkah") < 0 && page.indexOf("Bunda") < 0, "old example still in page");

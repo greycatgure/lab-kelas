@@ -90,6 +90,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:#16181d;color:#e9f0e6;b
 </style>
 </head>
 <body>
+<script src="../lab-kit/tema.js" data-nama="Misi Terindeks"></script>
 <div class="top"><div class="in"><span class="logo">Misi Terindeks</span><div class="meter" id="meter"></div><button class="menu" id="mnu" type="button">Menu</button></div></div>
 <main id="app"><p>Memuat…</p></main>
 <div class="nav" id="nav"></div>
@@ -568,21 +569,60 @@ function selesai() {
   };
 }
 
+function eksporJawaban() { salin(JSON.stringify(S)); toast("Jawaban disalin. Tempel di HP lain lewat Import jawaban."); }
+function imporJawaban() {
+  layer.innerHTML = '<div class="modal" id="mdl"><div class="sheet"><h3>Import jawaban</h3><textarea class="code" id="imt" placeholder="Tempel teks hasil Export jawaban"></textarea><div class="btns"><button class="btn" id="imy" type="button">Pakai</button><button class="btn alt" id="imx" type="button">Batal</button></div></div></div>';
+  $("imx").onclick = function () { layer.innerHTML = ""; };
+  $("imy").onclick = function () { var x = null; try { x = JSON.parse($("imt").value); } catch (e) {} if (!x || !x.html) { toast("Teksnya tidak bisa dibaca. Salin ulang dari Export jawaban."); return; } S = x; layer.innerHTML = ""; simpan(); gambar(); };
+}
+function fileLain() { layer.innerHTML = ""; S = awal(); try { localStorage.removeItem(KUNCI); } catch (e) {} gambar(); }
+function langkahSatu() { layer.innerHTML = ""; S.langkah = S.html ? 1 : 0; simpan(); gambar(); }
+// The same lines for the shared menu (lab-kit/tema.js).
+window.MENU = function () {
+  return !S.html ? [{ teks: "Import jawaban", klik: imporJawaban }] : [{ teks: "Ke langkah 1", klik: langkahSatu }, { teks: "Export jawaban", klik: eksporJawaban }, { teks: "Import jawaban", klik: imporJawaban },
+    { teks: "Mulai ulang", tanya: "Kalian mulai lagi dengan file lain, dan isian yang sekarang dihapus dari perangkat ini. Export dulu kalau masih perlu.", klik: fileLain }];
+};
 $("mnu").onclick = function () {
   layer.innerHTML = '<div class="modal" id="mdl"><div class="sheet"><h3>Menu</h3><div class="btns"><button class="btn alt" id="m1" type="button">Ke langkah 1</button><button class="btn alt" id="m2" type="button">Mulai dengan file lain</button><button class="btn alt" id="m4" type="button">Export jawaban</button><button class="btn alt" id="m5" type="button">Import jawaban</button><button class="btn" id="m3" type="button">Tutup</button></div></div></div>';
   $("mdl").onclick = function (e) { if (e.target.id === "mdl") layer.innerHTML = ""; };
-  $("m1").onclick = function () { layer.innerHTML = ""; S.langkah = S.html ? 1 : 0; simpan(); gambar(); };
-  $("m2").onclick = function () { layer.innerHTML = ""; S = awal(); try { localStorage.removeItem(KUNCI); } catch (e) {} gambar(); };
+  $("m1").onclick = langkahSatu;
+  $("m2").onclick = fileLain;
   $("m3").onclick = function () { layer.innerHTML = ""; };
-  $("m4").onclick = function () { salin(JSON.stringify(S)); toast("Jawaban disalin. Tempel di HP lain lewat Import jawaban."); };
-  $("m5").onclick = function () {
-    layer.innerHTML = '<div class="modal" id="mdl"><div class="sheet"><h3>Import jawaban</h3><textarea class="code" id="imt" placeholder="Tempel teks hasil Export jawaban"></textarea><div class="btns"><button class="btn" id="imy" type="button">Pakai</button><button class="btn alt" id="imx" type="button">Batal</button></div></div></div>';
-    $("imx").onclick = function () { layer.innerHTML = ""; };
-    $("imy").onclick = function () { var x = null; try { x = JSON.parse($("imt").value); } catch (e) {} if (!x || !x.html) { toast("Teksnya tidak bisa dibaca. Salin ulang dari Export jawaban."); return; } S = x; layer.innerHTML = ""; simpan(); gambar(); };
-  };
+  $("m4").onclick = eksporJawaban;
+  $("m5").onclick = imporJawaban;
 };
 
 S = awal(); var lama = muat(); if (lama && lama.html && lama.langkah) S = lama; gambar();
+})();
+</script>
+<script src="../lab-kit/kit.js"></script>
+<script>
+/* Cara bermain and Kamus, shown by the shared kit (lab-kit/README.md). */
+(function () {
+  var PANDUAN = {
+    id: "misiterindeks", nama: "Misi Terindeks", warna: "#1a4fd6", bawah: 74,
+    langkah: [
+      { judul: "Pakai website kalian", teks: "Pilih file HTML website kalian. File ini hanya dibaca di perangkatmu." },
+      { judul: "Satu layar, satu langkah", teks: "Kerjakan langkah yang tampil, lalu tekan tombol lanjut." },
+      { judul: "Terbitkan", teks: "Unduh file yang sudah diperbaiki, lalu unggah lagi ke Netlify." },
+      { judul: "Lapor ke Google", teks: "Daftarkan situs di Search Console dan kirim sitemap." },
+      { judul: "Ukur", teks: "Cek PageSpeed, catat hasilnya, lalu salin laporan untuk dosen." }
+    ],
+    kamus: [
+      { istilah: "Terindeks", arti: "Halamanmu sudah disimpan Google dan bisa muncul di hasil pencarian." },
+      { istilah: "Search Console", arti: "Alat gratis Google untuk melihat apakah situsmu terindeks dan kata apa yang membawanya muncul." },
+      { istilah: "Sitemap", arti: "Daftar alamat halaman untuk mesin pencari, biasanya bernama sitemap.xml." },
+      { istilah: "robots.txt", arti: "File yang memberi tahu mesin pencari bagian mana yang boleh dibuka." },
+      { istilah: "Canonical", arti: "Penanda alamat utama sebuah halaman." },
+      { istilah: "Meta description", arti: "Ringkasan halaman yang bisa tampil di bawah judul di Google." },
+      { istilah: "H1", arti: "Judul utama yang tampil di dalam halaman. Cukup satu." },
+      { istilah: "Alt", arti: "Teks pengganti gambar, untuk pembaca layar dan mesin pencari." },
+      { istilah: "PageSpeed", arti: "Alat Google untuk mengukur kecepatan dan mutu halaman." },
+      { istilah: "Netlify", arti: "Tempat menerbitkan website dengan gratis." }
+    ],
+    refleksi: ["Perbaikan mana yang paling mengubah skor kalian?", "Kata apa yang kalian ingin orang ketik untuk menemukan website ini?", "Apa yang akan kalian cek lagi minggu depan?"]
+  };
+  if (window.LabKit) LabKit.pasang(PANDUAN);
 })();
 </script>
 <script src="../progres/progres.js"></script>

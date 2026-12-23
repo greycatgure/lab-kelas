@@ -212,6 +212,7 @@ footer{margin-top:40px;text-align:center;font-size:12.5px;color:var(--ink3);font
 </style>
 </head>
 <body>
+<script src="../lab-kit/tema.js" data-nama="Lab Revisi Wix"></script>
 <div class="wrap">
   <div class="top">
     <div>
@@ -962,6 +963,35 @@ $("resetBtn").onclick=()=>{ done.clear(); save(); render(); };
 function fromHash(){ const m=location.hash.match(/^#langkah-(\d+)$/); if(m) cur=Math.max(0,Math.min(S.length-1,+m[1]-1)); render(); }
 window.addEventListener("hashchange",fromHash);
 fromHash();
+</script>
+<script src="../lab-kit/kit.js"></script>
+<script>
+/* Cara bermain and Kamus, shown by the shared kit (lab-kit/README.md). */
+(function () {
+  var PANDUAN = {
+    id: "revisiwix", nama: "Lab Revisi Wix", warna: "#1a4fd6",
+    langkah: [
+      { judul: "Mulai dari mockup", teks: "Buka Bedah mockup dan baca masukan untuk kelompokmu." },
+      { judul: "Revisi di Canva", teks: "Perbaiki desain memakai 6 prinsip. Bandingkan contoh sebelum dan sesudah." },
+      { judul: "Bangun di Wix", teks: "Ikuti langkahnya satu per satu sambil membuka Wix di tab lain." },
+      { judul: "Tandai selesai", teks: "Centang langkah yang sudah dikerjakan. Bar di atas ikut naik." }
+    ],
+    kamus: [
+      { istilah: "Mockup", arti: "Gambar rancangan website sebelum dibuat." },
+      { istilah: "Hierarki", arti: "Urutan perhatian: yang paling penting dibuat paling menonjol." },
+      { istilah: "Kontras", arti: "Beda terang dan gelap supaya teks mudah dibaca." },
+      { istilah: "White space", arti: "Ruang kosong yang membuat isi tidak sesak." },
+      { istilah: "Konsistensi", arti: "Warna, huruf, dan tombol yang sama di semua bagian." },
+      { istilah: "Alignment", arti: "Isi yang lurus pada garis yang sama." },
+      { istilah: "Section", arti: "Satu blok halaman, misalnya bagian pembuka atau daftar produk." },
+      { istilah: "CTA", arti: "Call to action: tombol ajakan, misalnya Pesan lewat WhatsApp." },
+      { istilah: "Mobile view", arti: "Tampilan website di HP." },
+      { istilah: "Publish", arti: "Menerbitkan website supaya bisa dibuka orang lain." }
+    ],
+    refleksi: ["Prinsip desain mana yang paling mengubah mockup kalian?", "Apa yang berbeda antara tampilan laptop dan HP?", "Apa yang akan ditanyakan pembeli saat membuka website ini?"]
+  };
+  if (window.LabKit) LabKit.pasang(PANDUAN);
+})();
 </script>
 <script src="../progres/progres.js"></script>
 </body>

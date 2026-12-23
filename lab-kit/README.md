@@ -89,6 +89,28 @@ tempat untuk itu: panggilan dengan isian lain, misalnya `jawaban` atau
 `kunci`, ditolak dan tidak menampilkan apa-apa. Tulis `kenapa` dan `saran`
 sebagai alasan dan cara berpikir, tanpa menyebut pilihan yang benar.
 
+## Tema: tampilan dan menu yang sama
+
+Semua permainan memakai satu baris ini, tepat sesudah `<body>`:
+
+```
+<script src="../lab-kit/tema.js" data-nama="Laci Kas Kecil"></script>
+```
+
+- `data-nama` adalah nama di bar atas. Paling panjang 24 huruf.
+- `data-beranda="1"` untuk halaman yang tidak punya ruangan di Kantor.
+- Tombol di dalam `.tools`, `.railtools`, atau `.bar-aksi` otomatis masuk ke
+  Menu. Untuk wadah lain, tulis selektornya di `data-menu`.
+- Permainan tanpa tombol seperti itu memberi daftarnya sendiri:
+  `window.MENU = [{ teks: "Export jawaban", klik: fungsi, tanya: "..." }]`.
+  Dengan `tanya`, mahasiswa ditanya dulu.
+- Cara bermain dan Kamus masuk sendiri ke Menu kalau `LabKit.pasang` dipakai.
+
+Pakai nama kelas yang sudah ada supaya langsung cocok: `.card`, `.btn`
+(`.go` hijau, `.ghost` putih, `.no` merah), `.note`, `.opts button`, `.chip`,
+`.modal > .sheet`, `.toast`. Hurufnya Archivo Black dan Inter (lisensi OFL,
+`font/LICENSE.txt`).
+
 ## Contoh dan tes
 
 - `contoh.html` adalah lab kecil buatan yang memakai semua bagian kit. Salin
