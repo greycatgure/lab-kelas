@@ -22,6 +22,16 @@ var KantorOffice = (function () {
   "use strict";
 
   var M = window.KantorMap, C = window.KantorCerita;
+  /* A browser may still show a menu page from before 23 Dec 2026, kept when pages
+     were not yet asked for anew. That page does not bring all files of the office:
+     it is loaded again, once, which fetches the page of today. */
+  var AGAIN = "kantor-lab-bisnis-segar";
+  if (!C || !M || !M.packFile) {
+    var tried = "1";
+    try { tried = sessionStorage.getItem(AGAIN); sessionStorage.setItem(AGAIN, "1"); } catch (e) { tried = "1"; }
+    if (!tried) { if (!location.hash) history.replaceState(null, "", "#kantor"); location.reload(); }      // #kantor: it opens by itself then
+    return { start: function () { return new Promise(function (go, no) { if (tried) no(new Error("old page")); }); }, close: function () {}, isOpen: function () { return false; } };
+  }
   var opts = null, root = null, view = null, msg = null;
   var whole = false, viewBtn = null, soundBtn = null, retryBtn = null, cover = null, whoName = null, whoLine = null, signBtn = null;
 

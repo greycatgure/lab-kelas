@@ -1341,7 +1341,7 @@
     var office = code("kantor/office.js");
     equal((office.match(/localStorage\.setItem\(([^,]+),/g) || []).map(function (c) { return c.slice(21, -1); }).sort(), ["C.KUNCI", "M.GUEST.key", "M.SOUND.key", "M.TICKS", "M.TICKS"], "what the office saves under");
     equal((office.match(/sessionStorage\.setItem\(([^,]+),/g) || []).map(function (c) { return c.slice(23, -1); }).filter(function (k, i, all) { return all.indexOf(k) === i; }).sort(),
-          ["M.BACK.key", "M.GUEST.later"], "what it notes for the tab");
+          ["AGAIN", "M.BACK.key", "M.GUEST.later"], "what it notes for the tab");
     ok(!/localStorage\.(removeItem|clear)/.test(office), "the office deletes something from the device");
     var keys = Object.keys(KantorMap.PROGRESS).map(function (l) { return KantorMap.PROGRESS[l].key; });
     [KantorMap.GUEST.key, KantorMap.TICKS, KantorMap.SOUND.key].forEach(function (k) { ok(keys.indexOf(k) < 0, k + " is a lab's own key"); });
