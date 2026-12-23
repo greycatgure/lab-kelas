@@ -35,7 +35,26 @@ final class Simpanan {
         $this->isi[$t] = array_values($rows); $this->asal[$t] = $kini;
     }
 }
-function balas(array $d): never { echo json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE); exit; }
+const KODE_JSON = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE;
+function balas(array $d): never { echo json_encode($d, KODE_JSON); exit; }
+
+/* The hosting answers only about three program requests a second for one internet
+   address, and a class on one Wi-Fi is one address. Plain files have no such
+   limit. So after every change the server writes what each student should see to
+   a file, langsung/<hash of the student's key>.json, and the phones read that. */
+const LANGSUNG = __DIR__ . '/langsung';
+function berkas(string $token): string { return LANGSUNG . '/' . hash('sha256', $token) . '.json'; }
+function siarkan(Simpanan $db, array $siswa, string $kode, array $env): void {
+    try {
+        if (!is_dir(LANGSUNG)) { mkdir(LANGSUNG, 0755, true); file_put_contents(LANGSUNG . '/index.html', ''); }
+        foreach ($siswa as $s) {
+            try { $d = Kelas::jalan($db, 'state', ['kode' => $kode, 'token' => $s['token']], $env); unset($d['now']); $d = ['ok' => true, 'data' => $d]; }
+            catch (Tolak $e) { $d = ['ok' => false, 'refused' => true, 'jenis' => $e->jenis, 'error' => $e->getMessage()]; }
+            $f = berkas((string) $s['token']); $j = json_encode($d, KODE_JSON); if (is_file($f) && file_get_contents($f) === $j) continue;
+            $b = $f . '.' . bin2hex(random_bytes(4)); if (file_put_contents($b, $j) === false || !chmod($b, 0644) || !rename($b, $f)) throw new RuntimeException('langsung');
+        }
+    } catch (Throwable $e) { error_log('Agensi Kata, berkas: ' . $e->getMessage()); }   // the phones also ask this page itself once a minute
+}
 function jalankan(string $aksi, array $p): array {
     $now = Kelas::iso(new DateTimeImmutable()); $env = ['now' => $now];
     if ($aksi === 'classes' || in_array($aksi, Kelas::DOSEN, true)) if (!dosenSah($p['kodeDosen'] ?? null)) Kelas::tolak('Masuk dulu sebagai dosen.', 'dosen');
@@ -46,12 +65,20 @@ function jalankan(string $aksi, array $p): array {
     }
     $kode = mb_strtoupper(Kelas::txt($p['kode'] ?? ''), 'UTF-8');
     if ($aksi === 'createClass') { if ($kode === '') $kode = 'AK' . random_int(1000, 9999); if (mb_strlen($kode) > 30) Kelas::tolak('Kode kelas paling panjang 30 huruf.'); $env['kodeBaru'] = $kode; }
-    $p['kode'] = $kode; $db = new Simpanan($kode); $tulis = in_array($aksi, Kelas::TULIS, true); $kunci = 'ak_' . substr(sha1($kode), 0, 40);
+    $token = is_string($p['token'] ?? null) ? $p['token'] : '';
+    if ($aksi === 'createClass') foreach (glob(LANGSUNG . '/*.json') ?: [] as $f) if (filemtime($f) < time() - 200 * 86400) @unlink($f);
+    $p['kode'] = $kode; $db = new Simpanan($kode); $baru = $aksi === 'state' && $token !== '' && !is_file(berkas($token)); $tulis = $baru || in_array($aksi, Kelas::TULIS, true); $kunci = 'ak_' . substr(sha1($kode), 0, 40);
     if ($tulis && (int) q('SELECT GET_LOCK(?, 15)', [$kunci])->fetchColumn() !== 1) throw new RuntimeException('lock');
     try {
         db()->exec('START TRANSACTION WITH CONSISTENT SNAPSHOT');
-        $o = Kelas::jalan($db, $aksi, $p, $env); db()->exec('COMMIT'); return $o;
-    } catch (Throwable $e) { db()->exec('ROLLBACK'); throw $e; } finally { if ($tulis) q('SELECT RELEASE_LOCK(?)', [$kunci])->fetchColumn(); }
+        $dulu = $aksi === 'deleteClass' ? $db->get('Siswa') : [];
+        $o = Kelas::jalan($db, $aksi, $p, $env); db()->exec('COMMIT');
+        if ($tulis && $aksi !== 'createClass') {   // still inside the class's lock, so files never go back in time
+            $S = $dulu ?: $db->get('Siswa'); $milik = in_array($aksi, ['save', 'rate', 'vote', 'state'], true);   // these change only the student's own screen
+            siarkan($db, $milik ? array_filter($S, fn($s) => $s['token'] === $token) : $S, $kode, $env);
+        }
+        return $o;
+    } catch (Throwable $e) { if (db()->inTransaction()) db()->exec('ROLLBACK'); throw $e; } finally { if ($tulis) q('SELECT RELEASE_LOCK(?)', [$kunci])->fetchColumn(); }
 }
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { http_response_code(405); balas(['ok' => false, 'error' => 'Halaman ini hanya untuk permainan.']); }

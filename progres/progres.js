@@ -300,7 +300,7 @@
     panggil("hidup").then(function () {
       hidup = true; pasang(); gambar();
       cekLain().then(function (t) { if (!t) kirim(); });
-      root.setInterval(function () { if (!doc.hidden && !akar.querySelector(".m")) kirim(); }, 8000);
+      root.setInterval(function () { if (!doc.hidden && !akar.querySelector(".m")) kirim(); }, 20000 + Math.random() * 8000);   // slow and spread out: the hosting takes few requests a second from one Wi-Fi
       root.addEventListener("pagehide", function () { if (!tahan && !akar.querySelector(".m")) kirim(true); });
       doc.addEventListener("visibilitychange", function () { if (doc.hidden && !tahan && !akar.querySelector(".m")) kirim(true); });
     }, function () { /* no server here (the GitHub copy, or offline): the game goes on alone */ });

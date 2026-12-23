@@ -49,6 +49,13 @@ Tidak ada yang perlu dipasang. `api.php` memakai login database yang sama
 dengan Progres Lab (`progres/README.md`) dan membuat tabelnya sendiri saat
 pertama dipakai.
 
+Hosting hanya menjawab sekitar 3 permintaan program per detik untuk satu alamat
+internet, dan satu kelas di satu Wi-Fi adalah satu alamat. Karena itu, setiap
+ada perubahan, `api.php` menulis tampilan tiap mahasiswa ke file biasa di
+`langsung/`. HP membaca file itu setiap 5 detik, dan hanya bertanya ke
+`api.php` untuk mengirim pekerjaan atau sekali semenit. Jangan ganti kembali ke
+polling langsung. Aturan yang sama berlaku untuk permainan kelas berikutnya.
+
 Setelah mengubah `data.js`, `engine.js`, atau `server.js`, ubah juga pasangan
 PHP-nya, lalu:
 
