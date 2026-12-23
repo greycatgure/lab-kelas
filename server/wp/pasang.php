@@ -15,7 +15,7 @@ if (!is_file("$d/font.css")) {
         foreach ($b as $x) if (in_array($x[1], ['latin', 'latin-ext'], true)) {
             $css .= preg_replace_callback('~https://fonts\.gstatic\.com/[^)\s]+\.woff2~', function ($u) use ($ambil, $d, &$utuh) {
                 $n = substr(sha1($u[0]), 0, 16) . '.woff2'; if (!is_file("$d/$n")) { $w = $ambil($u[0]); if (substr($w, 0, 4) !== 'wOF2') { $utuh = false; return $u[0]; } file_put_contents("$d/$n", $w); }
-                return content_url("/bl-fonts/$n"); }, $x[2]);
+                return wp_make_link_relative(content_url("/bl-fonts/$n"));   // no address: from the command line it would say http }, $x[2]);
         }
         if ($utuh && $css) file_put_contents("$d/font.css", preg_replace('/\s+/', ' ', $css));
     }
