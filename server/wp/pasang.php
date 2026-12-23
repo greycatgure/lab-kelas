@@ -10,12 +10,12 @@ if (!is_file("$d/font.css")) {
     $h = $ambil(home_url('/?asli=' . time()));
     if (preg_match('~https://fonts\.googleapis\.com/css2[^"\'\s>]+~', $h, $m) && ($c = $ambil(html_entity_decode($m[0]))) && strpos($c, 'woff2')) {
         wp_mkdir_p($d); $utuh = true;
-        // Indonesian needs the latin sets only.
+        // Indonesian needs the latin sets only. Addresses go in without a host: from the command line it would say http.
         preg_match_all('~/\*\s*([a-z-]+)\s*\*/\s*(@font-face\s*\{.*?\})~s', $c, $b, PREG_SET_ORDER); $css = '';
         foreach ($b as $x) if (in_array($x[1], ['latin', 'latin-ext'], true)) {
             $css .= preg_replace_callback('~https://fonts\.gstatic\.com/[^)\s]+\.woff2~', function ($u) use ($ambil, $d, &$utuh) {
                 $n = substr(sha1($u[0]), 0, 16) . '.woff2'; if (!is_file("$d/$n")) { $w = $ambil($u[0]); if (substr($w, 0, 4) !== 'wOF2') { $utuh = false; return $u[0]; } file_put_contents("$d/$n", $w); }
-                return wp_make_link_relative(content_url("/bl-fonts/$n"));   // no address: from the command line it would say http }, $x[2]);
+                return wp_make_link_relative(content_url("/bl-fonts/$n")); }, $x[2]);
         }
         if ($utuh && $css) file_put_contents("$d/font.css", preg_replace('/\s+/', ' ', $css));
     }
