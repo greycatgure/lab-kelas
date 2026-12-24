@@ -40,7 +40,7 @@ var KantorCerita = (function () {
       ["Satu tanda kurang bisa menghabiskan satu sore. Percayalah.", "Aku tidak marah. Wajahku memang begini saat membaca kode.", "Pesan error itu petunjuk, bukan omelan."]],
     seno: ["Mas Seno", "Barista Kopi Senja", "#8A4B12", "sayap",
       ["Satu kopi susu? Sebentar, timmu sudah pasang iklan belum?", "Pelanggan datang karena iklan. Mereka kembali karena rasa.", "Diskon terus-menerus bikin ramai, tapi laci saya sedih."]],
-    dewi: ["Dewi", "Pemegang kas", "#8C5709", "kas-kecil",
+    dewi: ["Laras", "Pemegang kas", "#8C5709", "kas-kecil",
       ["Tidak ada bukti, tidak ada uang. Teman baik pun sama.", "Aku menghitung laci dua kali. Yang ketiga hanya karena senang.", "Selisih seribu itu kecil. Mencarinya bisa sampai malam."]],
     lina: ["Bu Lina", "Bagian sekretariat", "#8C5709", "kesekretariatan",
       ["Surat yang baik selesai dibaca dalam satu menit.", "Saya simpan jadwal semua orang. Termasuk jadwal makan siang Pak Wira.", "Pesan tiketnya setelah surat tugas ada, jangan dibalik."]],

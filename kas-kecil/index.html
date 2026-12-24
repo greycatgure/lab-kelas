@@ -444,7 +444,7 @@ var ORANG = {
   doni:   { nm: "Mas Doni",   peran: "Kurir dan sopir",      baju: "#D9792B", rambut: "pendek", kulit: "#A87249" },
   sari:   { nm: "Mbak Sari",  peran: "Staf pemasaran",       baju: "#C2557A", jilbab: "#7A2E45", kulit: "#D4A37A" },
   rizal:  { nm: "Rizal",      peran: "Staf IT",              baju: "#5B6472", rambut: "pendek", kacamata: 1, kulit: "#C99A6E" },
-  dewi:   { nm: "Dewi",       peran: "Resepsionis",          baju: "#1F8A8A", rambut: "panjang", kulit: "#DDB08A" },
+  dewi:   { nm: "Sinta",      peran: "Resepsionis",          baju: "#1F8A8A", rambut: "panjang", kulit: "#DDB08A" },
   hendra: { nm: "Pak Hendra", peran: "Manajer umum \u2014 atasanmu", baju: "#23395B", rambut: "pendek", kacamata: 1, dasi: "#B23B3B", kulit: "#C08C60" },
   ratna:  { nm: "Bu Ratna",   peran: "Bagian keuangan",      baju: "#2F4F6F", jilbab: "#1F3550", kacamata: 1, kulit: "#D2A276" }
 };
@@ -598,7 +598,7 @@ function susunMinggu(seed) {
   for (var i = 0; i < d1.length; i++) if (d1[i].tipe === "sah") { asal = d1[i]; break; }
   var salinan = JSON.parse(JSON.stringify(asal.nota[0]));
   var ganda = { hari: 5, orang: asal.orang === "dewi" ? "udin" : "dewi",
-    kata: (asal.orang === "dewi" ? "Dewi" : ORANG[asal.orang].nm) + " titip ini, katanya nota ini belum diganti. Dia lagi ke bank.",
+    kata: (asal.orang === "dewi" ? "Sinta" : ORANG[asal.orang].nm) + " titip ini, katanya nota ini belum diganti. Dia lagi ke bank.",
     minta: notaTotal(salinan), nota: [salinan], benar: "cek", refNo: salinan.no, jumlah: notaTotal(salinan), kat: asal.kat, tipe: "ganda",
     pelajaran: "Periksa catatan bukti kas keluarmu: nota nomor " + salinan.no + " tanggal " + salinan.tgl + " berasal dari hari Senin. Kalau sudah dibayar, jangan dibayar lagi. Kalau belum, baru boleh dibayar." };
   var d5 = kocok([ganda, sah(pick(["fotokopi", "meterai", "kurir"]), 5), tidakSah(5, pick(["nama", "lama"])),
