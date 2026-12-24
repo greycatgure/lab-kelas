@@ -249,7 +249,8 @@ var KantorCerita = (function () {
     s = s && typeof s === "object" && s.v === 1 ? s : {};
     var cap = {}, bawa = s.teka && typeof s.teka === "object" && teka(s.teka.jawab) ? { jawab: s.teka.jawab, salah: Number(s.teka.salah) || 0, petunjuk: s.teka.petunjuk ? 1 : 0 } : null;
     if (s.cap && typeof s.cap === "object") TEKA.forEach(function (t) { if (s.cap[t.jawab]) cap[t.jawab] = s.cap[t.jawab] === 2 ? 2 : 1; });
-    return { v: 1, cap: cap, teka: bawa, topi: TOPI.some(function (x) { return x.id === s.topi && jumlahCap({ cap: cap }) >= x.butuh; }) ? s.topi : "", lihat: daftar(s.lihat), lewat: daftar(s.lewat), hari: typeof s.hari === "string" ? s.hari.slice(0, 10) : "", mk: typeof s.mk === "string" ? s.mk : "" };
+    return { v: 1, cap: cap, teka: bawa, topi: TOPI.some(function (x) { return x.id === s.topi && jumlahCap({ cap: cap }) >= x.butuh; }) ? s.topi : "",
+             lengkap: jumlahCap({ cap: cap }) === TEKA.length && /^\d{4}-\d\d-\d\d$/.test(s.lengkap) ? s.lengkap : "", lihat: daftar(s.lihat), lewat: daftar(s.lewat), hari: typeof s.hari === "string" ? s.hari.slice(0, 10) : "", mk: typeof s.mk === "string" ? s.mk : "" };
   }
   // Two devices of one student: everything either of them has seen.
   function gabung(a, b) {
@@ -260,6 +261,8 @@ var KantorCerita = (function () {
     if (!out.teka && b.teka) out.teka = b.teka;
     if (out.teka && out.cap[out.teka.jawab]) out.teka = null;
     if (!out.topi) out.topi = b.topi;
+    // The day the last cap was found, the earlier of the two; two devices together may have them all without either having a day.
+    out.lengkap = [a.lengkap, b.lengkap].filter(Boolean).sort()[0] || "";
     if (b.hari > out.hari) out.hari = b.hari;
     if (!out.mk) out.mk = b.mk;
     return out;

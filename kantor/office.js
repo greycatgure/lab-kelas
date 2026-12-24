@@ -403,6 +403,7 @@ var KantorOffice = (function () {
     if (g && !g.kelas && classes().indexOf(story.mk) >= 0) { g.v = 1; g.kelas = story.mk; saveGuest(g); showWho(); }      // chosen on another device
     else if (g && g.kelas) story.mk = g.kelas;
     story.hari = today();
+    if (!story.lengkap && C.jumlahCap(story) === C.TEKA.length) story.lengkap = story.hari;
     try { localStorage.setItem(C.KUNCI, JSON.stringify(story)); } catch (e) { /* private mode: the story starts over next time */ }
     var k = storyNow();
     if (P && P.lapor) P.lapor({ selesai: k.beres, total: k.total, ringkas: C.ringkas(k, Object.keys(ticks()).length, C.jumlahCap(story)), tuntas: k.tamat });

@@ -45,6 +45,11 @@ di `data-ikut`, dipisah spasi.
 Belum mulai: belum ada permainan yang dibuka. Macet: ada yang belum selesai, dan
 tidak ada kemajuan lebih dari 7 hari (`MACET_HARI` di `dosen.php`).
 
+**Teka-teki kantor** menampilkan siapa yang sudah menemukan semua 21 orang di
+Kantor Lab Bisnis, tanggalnya, dan siapa yang masih mencari. Datanya dibaca dari
+simpanan kantor (`cap` dan `lengkap`, lihat `KANTOR.md` bagian 16). Kalau jumlah
+teka-teki berubah, ubah juga `TEKA_TOTAL` di `dosen.php`.
+
 ## Aturan
 
 - Permainan harus tetap bisa dimainkan penuh tanpa berkas ini.

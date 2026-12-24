@@ -1850,6 +1850,10 @@
     equal(Cerita.buka('{"v":1,"topi":"mahkota"}').topi, "", "a hat that was not earned");
     var b = Cerita.buka('{"v":1,"cap":{"tari":2,"yoga":1},"teka":{"jawab":"rizal"}}'), g = Cerita.gabung(b, s);
     equal([g.cap, g.teka], [{ tari: 2, yoga: 1, rizal: 2, wati: 1 }, null], "two devices");
+    var all = Cerita.buka(null); Cerita.TEKA.forEach(function (t) { all.cap[t.jawab] = 1; }); all.lengkap = "2026-12-25";
+    equal(Cerita.buka(JSON.stringify(all)).lengkap, "2026-12-25", "the day everybody was found");
+    equal(Cerita.buka('{"v":1,"cap":{"tari":1},"lengkap":"2026-12-25"}').lengkap, "", "a day without all the caps");
+    ok(/const TEKA_TOTAL = (\d+);/.exec(text("progres/dosen.php"))[1] === String(Cerita.TEKA.length) && text("progres/dosen.php").indexOf("'" + Cerita.KUNCI + "'") > 0, "the lecturer's page counts other riddles");
     equal(Cerita.TOPI[Cerita.TOPI.length - 1].butuh, Cerita.TEKA.length, "the last hat");
     equal(Cerita.ringkas(Cerita.keadaan(s, function () { return null; }, ""), 0, 3), "Cerita 0 dari 18 pekerjaan, 3 dari 21 teka-teki", "what the lecturer reads");
   });
@@ -2050,9 +2054,9 @@
     equal(Cerita.ringkas(k, 2), "Cerita 18 dari 18 pekerjaan, 5 bab selesai, 2 tugas ditandai", "what the lecturer reads");
   });
   test("story: a damaged note is a fresh start, and two devices add up", function () {
-    [null, "", "{", "[]", "5", "{\"v\":2,\"lihat\":{\"prolog\":1}}", "{\"v\":1,\"lihat\":7}"].forEach(function (x) { equal(Cerita.buka(x), { v: 1, cap: {}, teka: null, topi: "", lihat: {}, lewat: {}, hari: "", mk: "" }, String(x)); });
+    [null, "", "{", "[]", "5", "{\"v\":2,\"lihat\":{\"prolog\":1}}", "{\"v\":1,\"lihat\":7}"].forEach(function (x) { equal(Cerita.buka(x), { v: 1, cap: {}, teka: null, topi: "", lengkap: "", lihat: {}, lewat: {}, hari: "", mk: "" }, String(x)); });
     var a = Cerita.buka('{"v":1,"lihat":{"prolog":1},"hari":"2026-12-20"}'), b = Cerita.buka('{"v":1,"lihat":{"kas-kecil/":1},"lewat":{"x":1},"hari":"2026-12-22","mk":"Desain Website"}');
-    equal(Cerita.gabung(a, b), { v: 1, cap: {}, teka: null, topi: "", lihat: { prolog: 1, "kas-kecil/": 1 }, lewat: { x: 1 }, hari: "2026-12-22", mk: "Desain Website" }, "both");
+    equal(Cerita.gabung(a, b), { v: 1, cap: {}, teka: null, topi: "", lengkap: "", lihat: { prolog: 1, "kas-kecil/": 1 }, lewat: { x: 1 }, hari: "2026-12-22", mk: "Desain Website" }, "both");
   });
   test("story: short sentences in the office's own words", function () {
     var out = [];

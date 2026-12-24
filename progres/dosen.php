@@ -111,14 +111,25 @@ const KATA_ADA = ['belum' => 'Belum mulai', 'macet' => 'Macet', 'jalan' => 'Seda
 foreach ($orang as $m) foreach ($prog[$m['id']] ?? [] as $l => $r) { $lab[$l]['main'] = ($lab[$l]['main'] ?? 0) + 1; $lab[$l]['tuntas'] = ($lab[$l]['tuntas'] ?? 0) + ($r['tuntas'] ? 1 : 0); }
 foreach ($lab as $l => $_) $lab[$l]['nama'] = namaLab($l);
 uksort($lab, fn($a, $b) => [$a !== KANTOR, strtolower($lab[$a]['nama'])] <=> [$b !== KANTOR, strtolower($lab[$b]['nama'])]);
+/* The riddles of Kantor Lab Bisnis (kantor/cerita.js, TEKA): how many people a student has found, how many at once, and the day of the last one. */
+const TEKA_TOTAL = 21;
+function teka(?string $data): ?array {
+    $k = json_decode((string) $data, true)['k']['kantor-lab-bisnis-cerita'] ?? null;
+    $s = is_string($k) ? json_decode($k, true) : null; $cap = is_array($s['cap'] ?? null) ? $s['cap'] : [];
+    if (!$cap) return null;
+    $n = min(TEKA_TOTAL, count($cap)); $hari = is_string($s['lengkap'] ?? null) && preg_match('/^\d{4}-\d\d-\d\d$/', $s['lengkap']) ? $s['lengkap'] : '';
+    return ['n' => $n, 'emas' => count(array_filter($cap, fn($c) => $c === 2)), 'lengkap' => $n === TEKA_TOTAL, 'hari' => $hari !== '' ? date('d/m/Y', strtotime($hari)) : '', 'urut' => $hari];
+}
+$teka = [];
+foreach (q('SELECT mahasiswa_id, data FROM progres WHERE lab = ?', [KANTOR]) as $r) if ($t = teka($r['data'])) $teka[$r['mahasiswa_id']] = $t;
 $semuaKelas = q("SELECT DISTINCT kelas FROM mahasiswa WHERE kelas <> '' ORDER BY kelas")->fetchAll(PDO::FETCH_COLUMN);
 
 if (isset($_GET['excel'])) {
-    $a = [array_merge(['NPM', 'Nama', 'Kelas', 'Website UMKM', 'Website pribadi', 'Keadaan', 'Permainan dimainkan', 'Permainan selesai'], array_column($lab, 'nama'))]; $b = [['NPM', 'Nama', 'Kelas', 'Permainan', 'Sudah pernah selesai', 'Bagian selesai (terbanyak)', 'Dari', 'Skor terakhir', 'Skor terbaik', 'Keterangan terakhir', 'Mulai', 'Terakhir main', 'Selesai pertama kali']];
+    $a = [array_merge(['NPM', 'Nama', 'Kelas', 'Website UMKM', 'Website pribadi', 'Keadaan', 'Permainan dimainkan', 'Permainan selesai', 'Teka-teki (dari ' . TEKA_TOTAL . ')', 'Cap emas', 'Semua teka-teki selesai'], array_column($lab, 'nama'))]; $b = [['NPM', 'Nama', 'Kelas', 'Permainan', 'Sudah pernah selesai', 'Bagian selesai (terbanyak)', 'Dari', 'Skor terakhir', 'Skor terbaik', 'Keterangan terakhir', 'Mulai', 'Terakhir main', 'Selesai pertama kali']];
     $int = fn($x) => $x === null ? '' : (int) $x;
     foreach ($orang as $m) {
         $p = $prog[$m['id']] ?? [];
-        $a[] = array_merge([$m['npm'], $m['nama'], $m['kelas'], $m['web_umkm'], $m['web_pribadi'], KATA_ADA[$ada[$m['id']]], count(array_diff_key($p, [KANTOR => 1])), count(array_filter(array_diff_key($p, [KANTOR => 1]), fn($r) => $r['tuntas']))], array_map(fn($l) => isset($p[$l]) ? $p[$l]['ringkas'] : '', array_keys($lab)));
+        $a[] = array_merge([$m['npm'], $m['nama'], $m['kelas'], $m['web_umkm'], $m['web_pribadi'], KATA_ADA[$ada[$m['id']]], count(array_diff_key($p, [KANTOR => 1])), count(array_filter(array_diff_key($p, [KANTOR => 1]), fn($r) => $r['tuntas'])), $teka[$m['id']]['n'] ?? 0, $teka[$m['id']]['emas'] ?? 0, empty($teka[$m['id']]['lengkap']) ? '' : ($teka[$m['id']]['hari'] ?: 'Ya')], array_map(fn($l) => isset($p[$l]) ? $p[$l]['ringkas'] : '', array_keys($lab)));
         foreach (array_keys($lab) as $l) if (isset($p[$l])) { $r = $p[$l]; $b[] = [$m['npm'], $m['nama'], $m['kelas'], $lab[$l]['nama'], $r['tuntas'] ? 'Ya' : 'Belum', (int) $r['terbaik_selesai'], (int) $r['total'], $int($r['skor']), $int($r['terbaik_skor']), $r['ringkas'], tgl($r['mulai']), tgl($r['diperbarui']), tgl($r['tuntas'])]; }
     }
     $isi = xlsx(['Mahasiswa' => $a, 'Rincian' => $b]);
@@ -150,6 +161,7 @@ if ($satu && ($m = q('SELECT * FROM mahasiswa WHERE id = ?', [$satu])->fetch()))
 <h2>Permainan</h2><div class="gulir"><table><thead><tr><th>Permainan</th><th>Terakhir</th><th>Skor terbaik</th><th>Selesai pertama kali</th><th>Terakhir main</th></tr></thead><tbody>
 <?php foreach ($prog[$satu] ?? [] as $l => $r) echo '<tr><td class="n">' . e(namaLab($l)) . '</td><td>' . e($r['ringkas']) . '</td><td>' . e($r['terbaik_skor'] ?? '') . '</td><td>' . e(tgl($r['tuntas'])) . '</td><td>' . e(tgl($r['diperbarui'])) . '</td></tr>';
 if (empty($prog[$satu])) echo '<tr><td colspan="5">Belum ada permainan yang tercatat.</td></tr>'; ?></tbody></table></div>
+<?php if (isset($teka[$satu])) { $t = $teka[$satu]; echo '<h2>Teka-teki kantor</h2><p>' . ($t['lengkap'] ? '<span class="ok">Semua teka-teki selesai' . ($t['hari'] ? ' ' . e($t['hari']) : '') . '.</span> ' : '') . "$t[n] dari " . TEKA_TOTAL . " orang ditemukan, $t[emas] cap emas.</p>"; } ?>
 <h2>Riwayat</h2><p class="mut">100 perubahan terakhir.</p><div class="gulir"><table><thead><tr><th>Waktu</th><th>Permainan</th><th>Progres</th></tr></thead><tbody>
 <?php foreach (q('SELECT * FROM riwayat WHERE mahasiswa_id = ? ORDER BY id DESC LIMIT 100', [$satu]) as $r) echo '<tr><td>' . e(tgl($r['waktu'])) . '</td><td>' . e(namaLab($r['lab'])) . '</td><td>' . e($r['ringkas']) . '</td></tr>'; ?></tbody></table></div>
 <h2>Kelola</h2><div class="dua"><?= $tombol('pin', $satu, 'Hapus PIN (mahasiswa lupa)', 'Hapus PIN ' . $m['nama'] . '? Progresnya tetap ada.') . $tombol('hapus', $satu, 'Hapus mahasiswa ini', 'Hapus ' . $m['nama'] . ' dan seluruh progresnya? Ini tidak bisa dibatalkan.') ?></div>
@@ -166,6 +178,13 @@ if (empty($prog[$satu])) echo '<tr><td colspan="5">Belum ada permainan yang terc
 foreach ($kel as $k => $c) echo '<tr><td class="n"><a href="' . e($url(['kelas' => $k === 'Tanpa kelas' ? '' : $k])) . '">' . e($k) . "</a></td><td>$c[0]</td><td>$c[1]</td><td>$c[2]</td><td>$c[3]</td><td>" . str_replace('.', ',', (string) round($c[4] / $c[0], 1)) . '</td><td>' . str_replace('.', ',', (string) round($c[5] / $c[0], 1)) . '</td></tr>'; ?></tbody></table></div><?php endif ?>
 <?php if ($lab): ?><h2>Per permainan</h2><div class="gulir"><table><thead><tr><th>Permainan</th><th>Sudah main</th><th>Sudah selesai</th><th>Rata-rata kemajuan</th></tr></thead><tbody><?php foreach ($lab as $kode => $l) { if ($kode === KANTOR) continue; $rata = []; foreach ($orang as $m) if (isset($prog[$m['id']][$kode]) && $prog[$m['id']][$kode]['total']) $rata[] = 100 * $prog[$m['id']][$kode]['terbaik_selesai'] / $prog[$m['id']][$kode]['total'];
   echo '<tr><td class="n">' . e($l['nama']) . "</td><td>{$l['main']}</td><td>{$l['tuntas']}</td><td>" . ($rata ? round(array_sum($rata) / count($rata)) . '%' : '') . '</td></tr>'; } ?></tbody></table></div><?php endif ?>
+<?php $main = array_values(array_filter($orang, fn($m) => isset($teka[$m['id']]))); if ($main):
+  // Those who found everybody first, the earliest on top; then by how many.
+  usort($main, fn($a, $b) => [!$teka[$a['id']]['lengkap'], $teka[$a['id']]['lengkap'] ? ($teka[$a['id']]['urut'] ?: '9') : '', -$teka[$a['id']]['n'], -$teka[$a['id']]['emas'], $a['nama']] <=> [!$teka[$b['id']]['lengkap'], $teka[$b['id']]['lengkap'] ? ($teka[$b['id']]['urut'] ?: '9') : '', -$teka[$b['id']]['n'], -$teka[$b['id']]['emas'], $b['nama']]);
+  $tuntasTeka = count(array_filter($main, fn($m) => $teka[$m['id']]['lengkap'])); ?>
+<h2 id="teka-teki">Teka-teki kantor</h2><p class="mut"><b><?= $tuntasTeka ?></b> mahasiswa sudah menyelesaikan semua <?= TEKA_TOTAL ?> teka-teki. <?= count($main) - $tuntasTeka ?> lagi sedang mencari.</p>
+<div class="gulir"><table><thead><tr><th>Nama</th><th>Kelas</th><th>Ditemukan</th><th>Cap emas</th><th>Selesai semua</th></tr></thead><tbody>
+<?php foreach ($main as $m) { $t = $teka[$m['id']]; echo '<tr><td class="n"><a href="dosen.php?id=' . $m['id'] . '">' . e($m['nama']) . '</a></td><td>' . e($m['kelas']) . "</td><td class=\"g\">$t[n] dari " . TEKA_TOTAL . '<span class="gar"><i style="width:' . (int) round(100 * $t['n'] / TEKA_TOTAL) . "%\"></i></span></td><td>$t[emas]</td><td>" . ($t['lengkap'] ? '<span class="ok">Selesai</span>' . ($t['hari'] ? '<br><span class="mut">' . e($t['hari']) . '</span>' : '') : '') . '</td></tr>'; } ?></tbody></table></div><?php else: ?><h2 id="teka-teki">Teka-teki kantor</h2><p class="mut">Belum ada mahasiswa yang menemukan jawaban teka-teki di Kantor Lab Bisnis.</p><?php endif ?>
 <h2>Per mahasiswa</h2><div class="gulir"><table><thead><tr><th>Nama</th><th>Keadaan</th><th>NPM</th><th>Kelas</th><th>Website UMKM</th><th>Website pribadi</th><?php foreach ($lab as $l) echo '<th>' . e($l['nama']) . '</th>'; ?></tr></thead><tbody>
 <?php foreach ($orang as $m) { echo '<tr><td class="n"><a href="dosen.php?id=' . $m['id'] . '">' . e($m['nama']) . '</a>' . ($m['berpin'] ? '' : '<br><span class="mut">belum masuk</span>') . '</td><td class="' . $ada[$m['id']] . '"><b>' . e(KATA_ADA[$ada[$m['id']]]) . '</b>' . ($terakhir[$m['id']] === null ? '' : '<br><span class="mut">' . e($lama($terakhir[$m['id']])) . '</span>') . '</td><td>' . e($m['npm']) . '</td><td>' . e($m['kelas']) . '</td><td>' . $link($m['web_umkm']) . '</td><td>' . $link($m['web_pribadi']) . '</td>';
   foreach ($lab as $l => $_) { $r = $prog[$m['id']][$l] ?? null; echo '<td class="g">' . ($r ? ($r['tuntas'] ? '<span class="ok">Selesai</span><br>' : '') . e($r['ringkas']) . ($r['total'] ? '<span class="gar"><i style="width:' . min(100, (int) round(100 * $r['selesai'] / $r['total'])) . '%"></i></span>' : '') : '') . '</td>'; } echo '</tr>'; }
