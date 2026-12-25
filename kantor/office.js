@@ -352,7 +352,7 @@ var KantorOffice = (function () {
   function account() { return P && online ? P.akun() : null; }
   function connect() {
     if (asking) return asking;
-    asking = (window.Progres ? Promise.resolve() : ownScript("progres/progres.js", { "data-lab": "kantor", "data-kunci": C.KUNCI, "data-ikut": M.TICKS })).then(function () {
+    asking = (window.Progres ? Promise.resolve() : ownScript("progres/progres.js?v=2", { "data-lab": "kantor", "data-kunci": C.KUNCI, "data-ikut": M.TICKS })).then(function () {
       P = window.Progres || null;
       return P && P.siap ? P.siap() : false;
     }).then(function (ok) { online = !!ok; return online; }, function () { asking = null; return false; });

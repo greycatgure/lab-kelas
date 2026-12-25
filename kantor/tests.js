@@ -2075,7 +2075,7 @@
     Object.keys(Cerita.KIOS).forEach(function (mk) { (Cerita.KIOS[mk].things || []).forEach(function (x) { ok(street.indexOf(x[0]) >= 0, x[0] + " is not in the street's pack"); }); });
   });
   test("sign-in: the office asks progres.js, and plays on without it", function () {
-    ok(/ownScript\("progres\/progres\.js", \{ "data-lab": "kantor", "data-kunci": C\.KUNCI, "data-ikut": M\.TICKS \}\)/.test(OFFICE), "progres.js is not loaded as the office's own");
+    ok(/ownScript\("progres\/progres\.js\?v=2", \{ "data-lab": "kantor", "data-kunci": C\.KUNCI, "data-ikut": M\.TICKS \}\)/.test(OFFICE), "progres.js is not loaded as the office's own");
     ok(/function \(\) \{ asking = null; return false; \}/.test(OFFICE), "without progres.js the office would stop");
     var P = text("progres/progres.js");
     ["siap: function", "akun: function", "baca: function", "lihat: function", "ambil: function", "masuk: masuk, keluar: keluar"].forEach(function (w) { ok(P.indexOf(w) >= 0, "progres.js has no " + w); });

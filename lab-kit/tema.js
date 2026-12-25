@@ -207,5 +207,16 @@
     }
   }
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", siap); else siap();
+  /* On 23 Dec 2026 the hosting told browsers, for some hours, to keep scripts for a
+     year. Whoever played then would never see a newer one. So each game asks once
+     for its scripts afresh, and starts again when Progres Lab was such an old copy. */
+  root.addEventListener("load", function () {
+    var K = "lab-segar." + LAB, asal = root.location.origin;
+    try { if (!root.fetch || !/^https?:$/.test(root.location.protocol) || root.localStorage.getItem(K)) return; root.localStorage.setItem(K, "1"); } catch (e) { return; }
+    var f = [].map.call(doc.querySelectorAll("script[src]"), function (x) { return x.src; }).filter(function (u) { return u.indexOf(asal + "/") === 0; });
+    Promise.all(f.map(function (u) { return root.fetch(u, { cache: "reload" }); })).then(function () {
+      if (root.Progres && !root.Progres.lencana) root.location.reload();
+    }, function () { /* offline: the page works as it is */ });
+  });
   root.Tema = { menu: buka, tutup: tutup };
 })(window);
