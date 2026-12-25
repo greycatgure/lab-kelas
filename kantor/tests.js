@@ -507,7 +507,7 @@
     mks.forEach(function (mk) { labs = labs.concat(semua.filter(function (l) { return l.mk === mk; })); });
     equal((page.labs.match(/<h3 class="grp"/g) || []).length, 5, "one heading per mata kuliah");
     fs.readdirSync(path.join(__dirname, "..")).forEach(function (d) {
-      if (["website-ke-google"].indexOf(d) < 0 && fs.existsSync(path.join(__dirname, "..", d, "index.html"))) ok(semua.some(function (l) { return l.path === d + "/"; }), d + " is not in the menu");
+      if (["website-ke-google", "lencana"].indexOf(d) < 0 && fs.existsSync(path.join(__dirname, "..", d, "index.html"))) ok(semua.some(function (l) { return l.path === d + "/"; }), d + " is not in the menu");
     });
     ok(!/\b\d[A-Z]{2,3}\b|D3 |STr |Politeknik|Polsri|Administrasi Bisnis|Teknik Komputer/.test(MENU), "a class code, a program or the campus is on the menu");
     var links = page.labs.match(/<a class="lab"[^>]*href="[^"]*"/g) || [];

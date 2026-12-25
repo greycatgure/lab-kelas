@@ -81,6 +81,7 @@ function pasangTabel(): void {
         waktu DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         KEY (mahasiswa_id, lab),
         FOREIGN KEY (mahasiswa_id) REFERENCES mahasiswa(id) ON DELETE CASCADE)$e");
+    pasangMutu();
     db()->exec("CREATE TABLE IF NOT EXISTS batas (
         kunci CHAR(64) NOT NULL, jam INT UNSIGNED NOT NULL, n INT UNSIGNED NOT NULL DEFAULT 1,
         PRIMARY KEY (kunci, jam))$e");
@@ -91,6 +92,64 @@ function pasangTabel(): void {
         isi MEDIUMTEXT NOT NULL, waktu TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         UNIQUE KEY satu (kelas, tab, kunci))$e");
     db()->exec("CREATE TABLE IF NOT EXISTS sesi_dosen (token CHAR(64) PRIMARY KEY, sampai DATETIME NOT NULL)$e");
+}
+/* What a game is worth for the badges (lencana.js): the best mark, the best of each skill (JSON), the average number of tries, finished or not. */
+function pasangMutu(): void {
+    db()->exec('CREATE TABLE IF NOT EXISTS mutu (
+        mahasiswa_id INT UNSIGNED NOT NULL, lab VARCHAR(60) NOT NULL,
+        nilai TINYINT UNSIGNED NOT NULL DEFAULT 0, ahli VARCHAR(500) NOT NULL DEFAULT \'{}\', coba DECIMAL(4,1) NOT NULL DEFAULT 0, tuntas TINYINT UNSIGNED NOT NULL DEFAULT 0,
+        PRIMARY KEY (mahasiswa_id, lab),
+        FOREIGN KEY (mahasiswa_id) REFERENCES mahasiswa(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+}
+/* The rules of the badges, from the one place they are written: the JSON at the top of lencana.js. */
+function aturanLencana(): array {
+    static $a = null;
+    if ($a === null) { preg_match('~/\*ATURAN\*/(.*?)/\*AKHIR\*/~s', (string) file_get_contents(__DIR__ . '/lencana.js'), $m); $a = json_decode($m[1] ?? '', true) ?: ['mk' => [], 'lab' => [], 'mahir' => 70, 'master' => 85]; }
+    return $a;
+}
+/* [student][game] => {n, j, c, t}. A missing table means nobody has a badge yet. */
+function mutuSemua(string $di = '', array $v = []): array {
+    $o = [];
+    try {
+        foreach (q("SELECT * FROM mutu $di", $v) as $r) $o[(int) $r['mahasiswa_id']][$r['lab']] = ['n' => (int) $r['nilai'], 'j' => (object) (json_decode($r['ahli'], true) ?: []), 'c' => (float) $r['coba'], 't' => (int) $r['tuntas']];
+    } catch (PDOException $e) { if ($e->getCode() !== '42S02') throw $e; }
+    return $o;
+}
+/* Keeps the best of what is known and what comes in. The game's own progress is already safe; a badge never stands in its way. */
+function simpanMutu(int $id, string $lab, array $m): void {
+    $L = aturanLencana()['lab'][$lab] ?? null;
+    if (!$L) return;
+    try {
+        try { $d = mutuSemua('WHERE mahasiswa_id = ? AND lab = ?', [$id, $lab])[$id][$lab] ?? null; if (!$d) q('SELECT 1 FROM mutu LIMIT 0'); }
+        catch (PDOException $e) { if ($e->getCode() !== '42S02') throw $e; pasangMutu(); $d = null; }
+        $j = []; $lama = (array) ($d['j'] ?? []); $baru = is_array($m['j'] ?? null) ? $m['j'] : [];
+        foreach (array_keys($L['j'] ?? []) as $k) $j[$k] = max((int) ($lama[$k] ?? 0), bulat($baru[$k] ?? null, 0, 100) ?? 0);
+        $c = is_int($m['c'] ?? null) || is_float($m['c'] ?? null) ? max(0, min(99, (float) $m['c'])) : 0;
+        q('REPLACE INTO mutu (mahasiswa_id, lab, nilai, ahli, coba, tuntas) VALUES (?, ?, ?, ?, ?, ?)',
+          [$id, $lab, isset($L['j']) ? max($d['n'] ?? 0, bulat($m['n'] ?? null, 0, 100) ?? 0) : 0, json_encode((object) $j), $c ?: ($d['c'] ?? 0), empty($m['t']) && empty($d['t']) ? 0 : 1]);
+    } catch (Throwable $e) { error_log('Lencana: ' . get_class($e) . ' ' . $e->getMessage()); }
+}
+/* One student's badges, the same sums as lencanaMk() in lencana.js: [mk => {t, nilai, beres, total, kuat, jalur, utama, labs}]. */
+function lencana(array $semua): array {
+    $A = aturanLencana(); $o = [];
+    $tingkat = fn(bool $s, $v): int => !$s ? 0 : ($v >= $A['master'] ? 3 : ($v >= $A['mahir'] ? 2 : 1));
+    $puncak = function (array $x): ?string { $a = null; foreach ($x as $k => $v) if ($a === null || $v > $x[$a]) $a = $k; return $a; };
+    foreach ($A['mk'] as $mk => $M) {
+        $labs = []; $nilai = []; $beres = 0; $isi = array_fill_keys(array_keys($M['jalur']), []);
+        foreach ($A['lab'] as $l => $L) {
+            if ($L['mk'] !== $mk) continue;
+            $m = $semua[$l] ?? null; $n = $m['n'] ?? 0; $t = !empty($m['t']); $ahli = (array) ($m['j'] ?? []);
+            if (!isset($L['j'])) { $labs[$l] = ['nm' => $L['nm'], 't' => $t ? 1 : 0, 'nilai' => null, 'judul' => '', 'main' => $t]; continue; }
+            $j = []; foreach ($L['j'] as $k => $_) $j[$k] = (int) ($ahli[$k] ?? 0);
+            $k = $puncak($j); $ada = $j[$k] > 0; $main = $t || $n > 0 || $ada;
+            if ($main) foreach ($j as $x => $v) $isi[$L['j'][$x][1]][] = $v;
+            $nilai[] = $n; $beres += $t ? 1 : 0; $labs[$l] = ['nm' => $L['nm'], 't' => $tingkat($t, $n), 'nilai' => $n, 'judul' => $ada ? $L['j'][$k][0] : '', 'main' => $main];
+        }
+        $jalur = array_map(fn($x) => $x ? intdiv(array_sum($x), count($x)) : 0, $isi); $k = $puncak($jalur); $r = $nilai ? intdiv(array_sum($nilai), count($nilai)) : 0;
+        $t = $tingkat($beres === count($nilai), $r); $utama = $t === 3 && min($jalur) >= $A['master'];
+        $o[$mk] = ['t' => $t, 'nilai' => $r, 'beres' => $beres, 'total' => count($nilai), 'kuat' => $jalur[$k] > 0 ? $M['jalur'][$k][0] : '', 'jalur' => array_combine(array_map(fn($x) => $x[0], $M['jalur']), $jalur), 'utama' => $utama, 'labs' => $labs];
+    }
+    return $o;
 }
 /* A key that masuk-dosen.php gave out. */
 function dosenSah($t): bool { return is_string($t) && preg_match('/^[0-9a-f]{64}$/', $t) && (bool) q('SELECT 1 FROM sesi_dosen WHERE token = ? AND sampai > NOW()', [hash('sha256', $t)])->fetchColumn(); }

@@ -58,6 +58,7 @@ function daftarVersi(int $id, string $alat): array {
     $o = [];
     foreach (q('SELECT lab, versi, alat, ringkas, status, selesai, total, skor, data IS NOT NULL AS ada FROM progres WHERE mahasiswa_id = ?', [$id]) as $r)
         $o[$r['lab']] = ['versi' => (int) $r['versi'], 'ringkas' => $r['ringkas'], 'status' => $r['status'], 'selesai' => (int) $r['selesai'], 'total' => (int) $r['total'], 'skor' => $r['skor'] === null ? null : (int) $r['skor'], 'ada' => (bool) $r['ada'], 'lain' => $r['alat'] !== $alat];
+    foreach (mutuSemua('WHERE mahasiswa_id = ?', [$id])[$id] ?? [] as $l => $m) if (isset($o[$l])) $o[$l]['mutu'] = $m;
     return $o;
 }
 function simpan(int $id, array $in): void {
@@ -83,6 +84,7 @@ function simpan(int $id, array $in): void {
         q('INSERT INTO riwayat (mahasiswa_id, lab, status, selesai, total, skor, ringkas) VALUES (?, ?, ?, ?, ?, ?, ?)', [$id, $lab, $status, $selesai, $total, $skor, $ringkas]);
     $v = (int) q('SELECT versi FROM progres WHERE mahasiswa_id = ? AND lab = ?', [$id, $lab])->fetchColumn();
     $p->commit();
+    if (is_array($in['mutu'] ?? null)) simpanMutu($id, $lab, $in['mutu']);
     jawab(['ok' => true, 'versi' => $v, 'data' => $data !== null]);
 }
 

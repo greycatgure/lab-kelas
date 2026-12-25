@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lencana: gelar Master dari permainanmu · Bertliussaza</title>
+<meta name="description" content="Lihat lencana dan gelar Master dari semua lab. Gelarmu mengikuti nilai yang paling kuat, jadi bisa berbeda dari temanmu.">
+<link rel="canonical" href="https://bertliussaza.me/lab/lencana/">
+<style>
+body{margin:0;background:#f6f4ee;color:#121212}
+main{max-width:760px;margin:0 auto;padding:20px 14px 60px;font:16px/1.5 Inter,"Segoe UI",system-ui,Roboto,Arial,sans-serif}
+main>h1{font-size:clamp(1.8rem,8vw,2.4rem);line-height:1.1;margin:0 0 8px}
+main>p{margin:0 0 16px;max-width:62ch}
+.cara{border:2px solid #121212;border-radius:14px;background:#fff;padding:12px 16px;margin:0 0 16px}
+.cara summary{font-weight:800;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.cara dl{margin:0;display:grid;gap:10px}.cara dt{font-weight:800}.cara dd{margin:0}
+.kabar{font-weight:700}
+</style>
+</head>
+<body>
+<script src="../lab-kit/tema.js" data-nama="Lencana" data-beranda="1"></script>
+<main>
+  <h1>Lencanamu</h1>
+  <p>Gelar Master mengikuti nilai yang paling kuat di permainanmu. Temanmu bisa jadi Master di mata kuliah yang sama dengan gelar yang berbeda.</p>
+  <details class="cara"><summary>Cara mendapat lencana</summary><dl>
+    <div><dt>Tuntas</dt><dd>Lab sudah kamu selesaikan.</dd></div>
+    <div><dt>Mahir</dt><dd>Lab selesai dan nilaimu 70 atau lebih.</dd></div>
+    <div><dt>Master lab</dt><dd>Lab selesai dan nilaimu 85 atau lebih. Gelarnya diambil dari keahlian yang nilainya paling tinggi di lab itu.</dd></div>
+    <div><dt>Master mata kuliah</dt><dd>Semua lab yang bernilai di mata kuliah itu selesai, dan rata-ratanya 85 atau lebih. Jalurmu diambil dari kelompok keahlian yang paling kuat.</dd></div>
+    <div><dt>Master Utama</dt><dd>Kamu sudah Master, dan semua jalur di mata kuliah itu mencapai 85.</dd></div>
+    <div><dt>Main lagi</dt><dd>Nilai terbaik yang dihitung, jadi mengulang tidak pernah mengurangi lencanamu. Kalau keahlian lain jadi lebih kuat, gelarmu ikut berubah.</dd></div>
+  </dl></details>
+  <p class="kabar" id="kabar" role="status">Menghitung lencanamu…</p>
+  <div id="isi"></div>
+</main>
+<script src="../progres/progres.js"></script>
+<script>
+(function () {
+  "use strict";
+  var isi = document.getElementById("isi"), kabar = document.getElementById("kabar"), P = window.Progres, terakhir = "";
+  if (!P || !P.lencana) { kabar.textContent = "Lencana belum bisa dimuat. Periksa internetmu, lalu buka lagi halaman ini."; return; }
+  function gambar(L) {
+    var kini = JSON.stringify(L.jumlah());
+    if (kini === terakhir) return;
+    terakhir = kini; L.gambar(isi, { dasar: "../" });
+    kabar.textContent = P.akun() ? "" : "Yang tampil hanya permainan di perangkat ini. Tekan Masuk supaya lencanamu juga tercatat untuk dosen.";
+  }
+  function hitung() {
+    P.lencana().then(function (L) {
+      if (!L) { kabar.textContent = "Lencana belum bisa dimuat. Periksa internetmu, lalu buka lagi halaman ini."; return; }
+      gambar(L); L.umumkan(L.kabar(), null);
+      return P.siap().then(function (ada) { return ada && P.akun() ? P.lihat() : null; }).then(function () { gambar(L); L.umumkan(L.kabar(), null); }, function () { /* offline: this device only */ });
+    });
+  }
+  hitung();
+  window.addEventListener("pageshow", function (e) { if (e.persisted) hitung(); });
+  // Somebody signed in or out on this page: the badges are those of the new account.
+  var siapa = JSON.stringify(P.akun());
+  setInterval(function () { var s = JSON.stringify(P.akun()); if (s !== siapa) { siapa = s; terakhir = ""; hitung(); } }, 2000);
+})();
+</script>
+</body>
+</html>

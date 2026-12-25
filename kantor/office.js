@@ -198,6 +198,7 @@ var KantorOffice = (function () {
     showSound();
     side.appendChild(button("Cerita", function () { if (!talking) storyBook(); }));
     side.appendChild(button("Teka-teki", function () { if (!talking) capBook(); }));
+    side.appendChild(button("Lencana", function () { if (!talking) badgeBook(); }));
     // On a phone these wait behind one button, so that they do not cover the people.
     var more = button("Lainnya", function () { more.textContent = side.classList.toggle("buka") ? "Lebih sedikit" : "Lainnya"; });
     more.className += " kt-lain";
@@ -614,6 +615,16 @@ var KantorOffice = (function () {
     popup({ kicker: "Kantor Lab Bisnis", title: K.buku, text: n + " dari " + C.TEKA.length + " orang sudah kamu temukan. Cap emas: " + gold + ".",
             small: n === C.TEKA.length ? K.habis : story.teka ? "" : next ? K.isi : K.kosong, body: body,
             action: story.teka ? { label: K.baca, run: readRiddle } : next ? { label: K.terdekat, run: function () { popup(null); if (whole) setWhole(false); if (there(next)) meet(next); else goTo(next.room); } } : null });
+  }
+  // What the student is good at, from the marks of every game (progres/lencana.js draws it).
+  function badgeBook() {
+    var body = el("div", "kt-body", "Menghitung lencanamu\u2026");
+    popup({ kicker: "Kantor Lab Bisnis", title: "Lencana", body: body, top: true });
+    connect().then(function () { return P ? P.lencana() : null; }).then(function (L) {
+      if (!L) { body.textContent = "Lencana belum bisa dimuat. Coba lagi saat ada internet."; return; }
+      L.gambar(body, { dasar: "", buka: function (lab) { popup(null); if (whole) setWhole(false); goThere(lab); } });
+      L.kabar();       // seen here, so no game announces them again
+    });
   }
   function nearest() {
     if (!avatar || !now) return null;

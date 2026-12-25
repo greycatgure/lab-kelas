@@ -10,6 +10,7 @@ mengembalikannya kalau mereka pindah perangkat.
 | `dosen.php` | Halaman dosen (memakai login admin WordPress) dan unduh Excel |
 | `masuk-dosen.php` | Memberi kunci 14 jam ke admin WordPress, dipakai halaman dosen Agensi Kata |
 | `lib.php`, `tabel.php` | Kode bersama dan pembuat tabel |
+| `lencana.js` | Lencana dan gelar Master: aturan, pengukuran, dan gambarnya |
 | `tests.js` | `node progres/tests.js` |
 
 Login database ada di `~/lab-data/config.php` di hosting, di luar folder publik.
@@ -49,6 +50,30 @@ tidak ada kemajuan lebih dari 7 hari (`MACET_HARI` di `dosen.php`).
 Kantor Lab Bisnis, tanggalnya, dan siapa yang masih mencari. Datanya dibaca dari
 simpanan kantor (`cap` dan `lengkap`, lihat `KANTOR.md` bagian 16). Kalau jumlah
 teka-teki berubah, ubah juga `TEKA_TOTAL` di `dosen.php`.
+
+## Lencana
+
+Lencana dihitung dari simpanan permainan, jadi permainannya tidak perlu diubah.
+
+- **Lab**: Tuntas (selesai), Mahir (nilai 70), Master (nilai 85). Gelarnya diambil
+  dari keahlian yang paling kuat, misalnya Juru Bujuk atau Juru Audit.
+- **Mata kuliah**: semua lab bernilai selesai dan rata-ratanya 70 atau 85.
+  Jalurnya diambil dari kelompok keahlian yang paling kuat.
+- **Master Utama**: Master, dan semua jalur mencapai 85.
+- Yang dihitung nilai terbaik per keahlian, jadi mengulang tidak pernah mengurangi.
+- Lab tanpa nilai (Analitik, Revisi Wix, Website bareng Claude, Misi Terindeks)
+  berhenti di Tuntas dan tidak menghalangi gelar Master.
+- Main bersama kelas di Agensi Kata tidak ikut dihitung. Main sendiri dihitung.
+
+Nama, jalur, dan batas nilai ada di blok `ATURAN` di awal `lencana.js`. Halaman
+dosen membaca blok yang sama, jadi isinya harus tetap JSON. Hitungannya ada dua
+kali, `lencanaMk()` di `lencana.js` dan `lencana()` di `lib.php`; `tests.js`
+membandingkan keduanya. Server menyimpannya di tabel `mutu`, yang dibuat sendiri
+saat pertama dipakai.
+
+Permainan baru perlu satu baris di `lab` (nama dan mata kuliah sama dengan menu)
+dan satu pengukur di `UKUR`, atau kirim sendiri lewat
+`Progres.lapor({ ..., mutu: { n: 80, j: { keahlian: 90 } } })`.
 
 ## Aturan
 

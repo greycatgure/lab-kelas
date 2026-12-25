@@ -11,7 +11,7 @@ function teks(f) { return fs.readFileSync(path.join(akar, f), "utf8"); }
 function r(lab, s) { return P.ringkasan(lab, JSON.stringify(s)); }
 var LAB = Object.keys(P.BACA), BARIS = '<script src="../progres/progres.js"';
 // Pages that keep nothing to record: a reading page, and the kit's made-up example.
-var TANPA = ["website-ke-google", "lab-kit", "kantor", "papan-skor", "progres"];
+var TANPA = ["website-ke-google", "lencana", "lab-kit", "kantor", "papan-skor", "progres"];
 
 test("every game folder loads Progres Lab once, by the one line just before </body>", function () {
   fs.readdirSync(akar).filter(function (d) { return d[0] !== "." && fs.existsSync(path.join(akar, d, "index.html")) && TANPA.indexOf(d) < 0; }).forEach(function (d) {
@@ -67,6 +67,42 @@ test("no database login in the repo; the config is read from outside the public 
   });
   ok(/dirname\(__DIR__, 3\) \. '\/lab-data\/config\.php'/.test(teks("progres/lib.php")), "config place"); ok(!fs.existsSync(path.join(__dirname, "config.php")), "config.php in the repo");
   var d = teks("progres/dosen.php"); ok(d.indexOf("current_user_can('manage_options')") > 0 && d.indexOf("current_user_can") < d.indexOf("$_SERVER['REQUEST_METHOD']"), "the sign-in check comes first"); ok(d.indexOf("check_admin_referer") > 0, "form check");
+});
+/* ---- Badges (lencana.js) ---- */
+var L = require("./lencana.js"), U = L.ATURAN.lab, MK = L.ATURAN.mk;
+function menu() { var h = teks("index.html"), a = []; h.replace(/path: "([a-z0-9-]+)\/", ?\s*nm: "([^"]+)",\s*mk: "([^"]+)"/g, function (_, p, nm, mk) { a.push([p, nm.replace(/&amp;/g, "&"), mk]); }); return a; }
+function penuh(v) { var o = {}; Object.keys(U).forEach(function (l) { var j = {}; Object.keys(U[l].j || {}).forEach(function (k) { j[k] = v; }); o[l] = { n: v, j: j, c: 1, t: 1 }; }); return o; }
+test("lencana: every game of the menu has one, under its own name and mata kuliah, and every jalur can be reached", function () {
+  var m = menu(); ok(m.length >= 18, "menu read: " + m.length); sama(Object.keys(U).sort(), m.map(function (x) { return x[0]; }).sort(), "games");
+  m.forEach(function (x) { sama([U[x[0]].nm, U[x[0]].mk], [x[1], x[2]], x[0]); });
+  Object.keys(MK).forEach(function (k) { Object.keys(MK[k].jalur).forEach(function (j) { ok(Object.keys(U).some(function (l) { return U[l].mk === k && Object.keys(U[l].j || {}).some(function (a) { return U[l].j[a][1] === j; }); }), k + " " + j); }); });
+  Object.keys(U).forEach(function (l) { Object.keys(U[l].j || {}).forEach(function (a) { ok(MK[U[l].mk].jalur[U[l].j[a][1]], l + " " + a + ": unknown jalur"); }); sama(!!L.UKUR[l], !!U[l].j && l !== "agensi-pemasaran", l + " measured"); });
+});
+test("lencana: two students with the same average get different titles", function () {
+  function dari(a, b, c) { var s = {}; [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].forEach(function (i) { s["m" + i] = { score: [3, 8].indexOf(i) >= 0 ? b : i > 8 ? c : a, attempts: 1 }; }); var t = JSON.stringify({ v: 1, m: s }); return L.lencanaLab("copywriting-seo", L.ukur("copywriting-seo", t, P.ringkasan("copywriting-seo", t))); }
+  var x = dari(90, 100, 80), y = dari(90, 80, 100); sama([x.t, y.t, x.nilai, y.nilai], [3, 3, 90, 90]); sama([x.judul, y.judul], ["Juru Bujuk", "Juru Audit"]); sama(x.gaya, "Sekali coba langsung bisa.");
+});
+test("lencana: levels at 70 and 85, only when everything with a mark is finished; the best is kept", function () {
+  var mk = "Kesekretariatan 2", a = penuh(85); sama(L.lencanaMk(mk, a).t, 3); ok(L.lencanaMk(mk, a).utama, "utama"); sama(L.lencanaMk(mk, penuh(84)).t, 2); sama(L.lencanaMk(mk, penuh(69)).t, 1);
+  a["kas-kecil"].t = 0; sama(L.lencanaMk(mk, a).t, 0); a = penuh(90); a["denah-berskala"].j.ukur = 10; a["denah-berskala"].j.gambar = 10; ok(!L.lencanaMk(mk, a).utama && L.lencanaMk(mk, a).t === 3, "not every jalur");
+  sama(L.terbaik("hitung-kios", { n: 80, j: { harga: 100, biaya: 20 }, t: 1, c: 0 }, { n: 10, j: { biaya: 50 }, t: 0 }), { n: 80, j: { harga: 100, biaya: 50, modal: 0 }, c: 0, t: 1 });
+  sama(L.terbaik("hitung-kios", undefined, { n: 80, j: { harga: 90 }, t: 1 }).j.harga, 90, "the first time");
+  sama(L.ringkas(penuh(100)).masterMk, 5); sama(L.ringkas({}).lencana, 0); Object.keys(MK).forEach(function (k) { [{}, penuh(50), penuh(75), penuh(86)].forEach(function (s) { var z = L.lanjut(L.lencanaMk(k, s)); ok(z === null || (U[z.lab] && !/undefined|null/.test(z.teks)), k + ": " + (z && z.teks)); }); });
+});
+test("lencana: Laci Kas Kecil gets the mark its own report shows", function () {
+  var h = teks("kas-kecil/index.html"), f = /function skor\(\) \{[\s\S]*?\n\}/.exec(h)[0];
+  var S = { v: 2, tahap: "selesai", plan: new Array(20).fill(0), ev: 20, log: new Array(20).fill({ poin: 9 }), sp: 0, rep: 88, ditanggung: 50000, tutup: { senin: { ok: [1, 1] }, selasa: { ok: [1, 0] }, rabu: { ok: [1, 1] }, kamis: { ok: [1, 1] } }, audit: { rabu: { ok: [1, 1, 1, 1] }, jumat: { ok: [1, 1, 1], qok: [1, 0] } } };
+  var asli = new Function("S", "function poinTotal(){var t=0;S.log.forEach(function(x){t+=x.poin});return t;}" + f + "return skor().total;")(S), t = JSON.stringify(S); sama(L.ukur("kas-kecil", t, P.ringkasan("kas-kecil", t)).n, asli);
+});
+test("lencana: a broken or empty save measures nothing and breaks nothing", function () {
+  Object.keys(L.UKUR).forEach(function (l) { [null, "", "{", "{}", "[]", "5", "null", '{"m":5,"skor":3,"log":1,"hasil":2,"ST":1,"poin":null}'].forEach(function (m) { var u = L.ukur(l, m, { status: "jalan", skor: null }); sama(u.n, 0, l + " " + m); }); });
+});
+test("lencana: the lecturer's page reads the same rules, and counts the same", function () {
+  var cp = require("child_process"); if (cp.spawnSync("php", ["-v"]).status !== 0) return;
+  var acak = [1, 2, 3, 4, 5, 6].map(function (b) { var s = penuh(0), x = b * 7919; function r(m) { x = (x * 16807) % 2147483647; return x % m; } Object.keys(s).forEach(function (l) { if (r(5) === 0 && b < 4) { delete s[l]; return; } s[l].n = 60 + r(41); s[l].t = b > 3 || r(4) ? 1 : 0; Object.keys(s[l].j).forEach(function (k) { s[l].j[k] = 60 + r(41); }); }); return s; }).concat([{}, penuh(100), penuh(85), penuh(84)]);
+  var j = cp.spawnSync("php", ["-r", "require $argv[1]; echo json_encode(array_map('lencana', json_decode(stream_get_contents(STDIN), true)));", path.join(__dirname, "lib.php")], { input: JSON.stringify(acak) }), php = JSON.parse(String(j.stdout));
+  acak.forEach(function (s, i) { Object.keys(MK).forEach(function (k) { var a = L.lencanaMk(k, s), b = php[i][k]; sama([b.t, b.nilai, b.beres, b.total, b.kuat, b.utama], [a.t, a.nilai, a.beres, a.total, a.kuat ? MK[k].jalur[a.kuat][0] : "", a.utama], k + " " + i);
+    a.labs.forEach(function (l) { var y = b.labs[l.lab]; sama([y.t, y.nilai, y.judul], [l.t, l.nilai, l.judul], l.lab); }); }); });
 });
 var buruk = hasil.filter(function (x) { return x.length > 1; });
 hasil.forEach(function (x) { console.log((x.length > 1 ? "FAIL " : "ok   ") + x[0] + (x.length > 1 ? "\n     " + x[1] : "")); });

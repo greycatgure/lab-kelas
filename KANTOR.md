@@ -1201,6 +1201,9 @@ take turns on one button.
 | ← Website | Leaves for the lecturer's website | Top bar |
 | Kembali ke website Bertliussaza | Read out for ← Website | Top bar |
 | Teka-teki | Heading; the button that opens the Buku cap | Cara bermain, button over the picture |
+| Lencana | Heading; the button that opens the badges | Button over the picture |
+| Menghitung lencanamu… | While the badges are being counted | Lencana |
+| Lencana belum bisa dimuat. Coba lagi saat ada internet. | The badges could not be fetched | Lencana |
 | Lainnya / Lebih sedikit | On a phone, the other buttons wait behind this one | Button over the picture |
 | Ketuk orang untuk mengobrol dan minta teka-teki. Cari siapa yang dimaksud, lalu kumpulkan capnya. | Under Teka-teki | Cara bermain |
 | (n) dari (jumlah) orang sudah kamu temukan. Cap emas: (n). | How far the student is | Buku cap |
@@ -1472,3 +1475,11 @@ jawabannya!". There is no list to choose from.
 Kept in the story's own note (`cap`, `teka`, `topi`), so it travels with the
 account. The words of the riddles and their buttons are in `cerita.js` (`KATA`).
 A new game needs a person in `ORANG` and `FIGURES`, and a riddle in `TEKA`.
+
+## 17. Lencana (added 26 Dec 2026, asked for by the lecturer)
+
+The button Lencana opens the badges over the picture. They are not caps: they
+come from the marks in the games, and the title depends on what the student is
+best at. The rules and the drawing are in `progres/lencana.js`; the same badges
+are on the page `lencana/`. A button there walks to the room of the game.
+Guide: `progres/README.md`, "Lencana".

@@ -1923,6 +1923,12 @@ nav .dot.plain{border-style:dashed}
     var o = { selesai: Math.min(w.length, s.kelas.mingguTotal), total: s.kelas.mingguTotal, skor: s.tim.kepuasan, tuntas: selesai,
               ringkas: (solo() ? "Main sendiri, lawan " + s.solo.level : (/^tim\b/i.test(s.tim.nama) ? "" : "Tim ") + s.tim.nama) + ", " + (w.length ? "minggu " + w.length + " dari " + s.kelas.mingguTotal : "belum ada minggu yang ditutup") +
                        (end ? ", peringkat akhir " + end.rank : mine ? ", peringkat " + mine.rank + " dari " + last.ranking.length : "") + ", kepuasan klien " + s.tim.kepuasan + (solo() && s.solo.ulang ? ", " + s.solo.ulang + " minggu diulang" : "") };
+    // For the badges (progres/lencana.js): the place in the market and what the client thinks, over the weeks played.
+    var tempat = end ? end.rank : mine ? mine.rank : 0, banyak = last && last.ranking ? last.ranking.length : 0, bagian = o.total ? o.selesai / o.total : 0;
+    if (tempat && banyak > 1) {
+      var pasar = 100 - 60 * (tempat - 1) / (banyak - 1);
+      o.mutu = { n: (pasar + s.tim.kepuasan) / 2 * bagian, j: { pasar: pasar * bagian, klien: s.tim.kepuasan * bagian }, c: 0 };
+    }
     var kini = JSON.stringify(o);
     if (kini === dilapor) return;
     dilapor = kini;

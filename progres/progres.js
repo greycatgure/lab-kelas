@@ -148,6 +148,8 @@
   function keadaan(lab, c) {
     var b = tempat(lab, c), m = b ? baca(b.kunci) : null, r = (c.lapor && c.lapor[lab]) || ringkasan(lab, m), data = null;
     if (!r || (!b && lab !== LAB)) return null;
+    // What it is worth for the badges (lencana.js): the best so far goes along, also when the game was started over.
+    if (root.Lencana && root.Lencana.ATURAN.lab[lab]) { root.Lencana.catat(lab, root.Lencana.ukur(lab, m, r)); r = Object.assign({}, r, { mutu: root.Lencana.mutu(lab) }); }
     if (b && m !== null && !b.tanpaData) { var k = {}; kunciDari(b).forEach(function (x) { var v = baca(x); if (v !== null) k[x] = v; }); data = JSON.stringify({ v: 1, k: k }); }
     return { r: r, data: data, sidik: sidik(JSON.stringify(r) + "|" + (data || "")) };
   }
@@ -155,6 +157,7 @@
   function kosongkan() {
     var c = catatan();
     semuaLab(c).forEach(function (l) { var b = tempat(l, c); if (b) kunciDari(b).forEach(function (x) { tulis(x, null); }); });
+    tulis("lencana-lab.v1", null);
     ubah(function (x) { x.lapor = {}; x.kunci = {}; });
   }
 
@@ -170,7 +173,7 @@
       return p.then(function () {
         var c2 = catatan(), k = keadaan(l, c2), token = c2.akun && c2.akun.token;
         if (!k || !token) return;
-        return panggil("simpan", { token: token, lab: l, status: k.r.status, selesai: k.r.selesai, total: k.r.total, skor: k.r.skor, ringkas: k.r.ringkas, data: k.data, alat: c2.alat, dasar: c2.kirim[l] ? c2.kirim[l].v : 0 }, cepat)
+        return panggil("simpan", { token: token, lab: l, status: k.r.status, selesai: k.r.selesai, total: k.r.total, skor: k.r.skor, ringkas: k.r.ringkas, mutu: k.r.mutu || null, data: k.data, alat: c2.alat, dasar: c2.kirim[l] ? c2.kirim[l].v : 0 }, cepat)
           .then(function (j) { ubah(function (x) { if (x.akun && x.akun.token === token) x.kirim[l] = { s: k.sidik, v: j.versi }; }); });
       }).catch(function (e) { if (!e.dariServer || e.jenis === "masuk") throw e; if (e.jenis === "bentrok" && l === LAB) root.setTimeout(cekLain, 50); });
     }, Promise.resolve()).then(function () { sibuk = false; pesan = ""; gambar(); }, function (e) {
@@ -185,6 +188,7 @@
     var c = catatan();
     if (!c.akun) return Promise.resolve();
     return panggil("lihat", { token: c.akun.token, alat: c.alat }).then(function (j) {
+      ingat(j.lab);
       var s = j.lab[LAB], k = keadaan(LAB, catatan()), d = c.kirim[LAB];
       if (!s || !s.ada || !s.lain || !BACA[LAB] || BACA[LAB].tanpaData) return;
       var diam = !k || (d && d.s === k.sidik);                    // nothing here that the server lacks
@@ -323,6 +327,25 @@
     ]);
   }
 
+  /* ---- Badges (lencana.js): told as soon as they are earned, also without a server. */
+  var lencana = null;
+  function muatLencana() {
+    return lencana = lencana || new Promise(function (jadi) {
+      if (root.Lencana) return jadi(root.Lencana);
+      var s = doc.createElement("script"); s.src = API.replace(/api\.php$/, "lencana.js");
+      s.onload = function () { jadi(root.Lencana || null); }; s.onerror = function () { jadi(null); };
+      doc.head.appendChild(s);
+    });
+  }
+  function ingat(lab) { if (root.Lencana) Object.keys(lab || {}).forEach(function (l) { root.Lencana.catat(l, lab[l].mutu); }); }
+  var tadi = null;
+  function cekLencana() {
+    var L = root.Lencana, b = tempat(LAB, catatan()), kini = (b ? baca(b.kunci) : "") + "|" + JSON.stringify(catatan().lapor[LAB] || "");
+    if (!L || kini === tadi) return;
+    var awal = tadi === null; tadi = kini;
+    if (awal) root.Progres.lencana().then(function () { L.umumkan(L.kabar()); }); else { keadaan(LAB, catatan()); L.umumkan(L.kabar()); }
+  }
+
   /* For new games: Progres.lapor({ selesai: 2, total: 5, skor: 40, ringkas: "2 dari 5 level", tuntas: false }) */
   var siap = null;
   root.Progres = {
@@ -331,6 +354,7 @@
       var t = Math.max(0, n(o.total)), a = batas(n(o.selesai), 0, t);
       ubah(function (c) {
         c.lapor[LAB] = hasil(a, t, typeof o.skor === "number" ? o.skor : null, String(o.ringkas || a + " dari " + t), o.tuntas === undefined ? t > 0 && a >= t : !!o.tuntas);
+        if (o.mutu) c.lapor[LAB].mutu = o.mutu;       // { n, j }: the mark and the skills, when the game measures them itself
         if (BACA[LAB] && skrip.getAttribute("data-kunci")) c.kunci[LAB] = [BACA[LAB].kunci].concat(BACA[LAB].ikut || []);
       });
       kirim();
@@ -345,7 +369,9 @@
     akun: function () { var a = catatan().akun; return a ? { npm: a.npm, nama: a.nama, kelas: a.kelas || "" } : null; },
     masuk: masuk, keluar: keluar, kirim: function () { return kirim(); },
     baca: function (lab) { var k = keadaan(lab, catatan()); return k ? k.r : null; },
-    lihat: function () { var c = catatan(); return c.akun ? panggil("lihat", { token: c.akun.token, alat: c.alat }).then(function (j) { return j.lab; }) : Promise.resolve({}); },
+    lihat: function () { var c = catatan(); return c.akun ? panggil("lihat", { token: c.akun.token, alat: c.alat }).then(function (j) { ingat(j.lab); return j.lab; }) : Promise.resolve({}); },
+    // Everything this device knows, measured for the badges. Resolves with Lencana, or null when it could not be loaded.
+    lencana: function () { return muatLencana().then(function (L) { if (L) { var c = catatan(); semuaLab(c).forEach(function (l) { keadaan(l, c); }); } return L; }); },
     ambil: function () {
       var c = catatan();
       return c.akun ? panggil("ambil", { token: c.akun.token, lab: LAB }).then(function (j) {
@@ -356,7 +382,9 @@
   };
 
   function mulai() {
-    siap = panggil("hidup").then(function () {
+    var L = muatLencana();
+    if (!diKantor && LAB !== "lencana") L.then(function (ada) { if (ada) { cekLencana(); root.setInterval(function () { if (!doc.hidden) cekLencana(); }, 3000); } });
+    siap = Promise.all([panggil("hidup"), L]).then(function () {
       hidup = true;
       function terbuka() { return !!akar && !!akar.querySelector(".m"); }
       if (diKantor) kirim();

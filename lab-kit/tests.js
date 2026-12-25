@@ -1002,7 +1002,7 @@
     });
   });
   test("tema: every game but the recap page has Cara bermain and Kamus from the kit", function () {
-    GAMES.filter(function (d) { return d !== "website-ke-google"; }).forEach(function (d) {
+    GAMES.filter(function (d) { return ["website-ke-google", "lencana"].indexOf(d) < 0; }).forEach(function (d) {
       var p = text(d + "/index.html");
       ok(p.indexOf('<script src="../lab-kit/kit.js"></script>') > 0 && /window\.LabKit\)[^\n]*LabKit\.pasang\(PANDUAN\)/.test(p) && /kamus: /.test(p), d);
     });

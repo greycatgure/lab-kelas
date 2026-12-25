@@ -40,6 +40,11 @@ keep its own save on the device, without it. The database login lives on the
 hosting outside the public folder, never in this repo. `node progres/tests.js`
 checks this.
 
+`progres.js` itself loads `progres/lencana.js`, the badges (26 Dec 2026): a Master
+title per lab and per mata kuliah that follows the student's strongest skill. A new
+game needs a row in its `ATURAN` and a measure in `UKUR` (`progres/README.md`,
+"Lencana"). Badges are shown on `lencana/` and in the office.
+
 A fifth exception, for the shared look (decided on 23 Dec 2026): every game loads
 `../lab-kit/tema.js`, by one line right after `<body>`. It gives all games the
 same colours, fonts, buttons, cards, top bar ("← Kantor", the name, Menu) and one
