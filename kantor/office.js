@@ -463,7 +463,7 @@ var KantorOffice = (function () {
       b.kerja.forEach(function (x) {
         var now1 = !!k.kini && k.kini.kerja === x.kerja, lab = labAt(x.kerja.lab), r = el("div", "kt-row"), t = el("div", "kt-rt");
         t.appendChild(el("b", "", (x.beres ? "\u2713 " + x.kerja.dapat : lab ? plain(lab.nm) : x.kerja.dapat)));
-        t.appendChild(el("span", "", x.beres ? (lab ? plain(lab.nm) : "") : x.lewat ? "Dilewati dulu" : person(x.kerja.siapa).nama + (now1 ? " menunggumu" : "") + (x.kerja.kelas ? " \u00b7 dimainkan bersama kelas" : "")));
+        t.appendChild(el("span", "", x.beres ? (lab ? plain(lab.nm) : "") : x.lewat ? "Dilewati dulu" : person(x.kerja.siapa).nama + (now1 ? " menunggumu" : "") + (x.kerja.kelas ? " \u00b7 sendiri atau bersama kelas" : "")));
         r.appendChild(t);
         if (now1) r.appendChild(button("Lewati dulu", function () { story.lewat[x.kerja.lab] = 1; keepStory(); storyBook(); }));
         r.appendChild(button("Ke sana", function () { if (story.lewat[x.kerja.lab]) { delete story.lewat[x.kerja.lab]; keepStory(); } goThere(x.kerja.lab); }));

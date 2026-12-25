@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agensi Pemasaran — Pemasaran Digital</title>
-<meta name="description" content="Simulasi kelas: timmu menjadi agensi pemasaran digital untuk Kopi Senja selama 8 minggu.">
+<meta name="description" content="Jadi agensi pemasaran digital untuk Kopi Senja selama 8 minggu.">
 <style>
 :root{
   --paper:#F1F2EC; --card:#FBFBF7; --ink:#17202B; --ink-soft:#4A5563; --rule:#CDD1C2;
@@ -180,6 +180,10 @@ nav .dot.plain{border-style:dashed}
 .field label{display:block; font-family:var(--sans); font-weight:700; margin-bottom:4px}
 .field input{width:100%; font:inherit; font-family:var(--sans); font-size:1.1rem; padding:12px 12px; min-height:50px; border:2px solid #8E9685; border-radius:5px; background:#fff; color:var(--ink)}
 .field .tip{font-size:.86rem; color:var(--ink-soft); margin-top:3px}
+.modes{display:flex; gap:8px; margin:0 0 16px}
+.modes button{flex:1 1 0; min-height:52px; padding:8px 10px; border:2px solid #8E9685; border-radius:12px; background:var(--card); font-weight:700}
+.modes button[aria-pressed="true"]{background:var(--c); border-color:var(--ink); color:#fff}
+.levels .choice{min-height:0}
 .loading{text-align:center; padding:60px 20px; font-family:var(--sans); color:var(--ink-soft)}
 @media (min-width:560px){ .three{grid-template-columns:repeat(3,1fr)} }
 </style>
@@ -214,7 +218,8 @@ nav .dot.plain{border-style:dashed}
 /* Agensi Pemasaran — the student game. Rules: GDD.md. Build order: PLAN.md.
 
    This page never holds the rules engine or the hidden numbers. It shows what
-   the data layer gives it. For the 3D office it loads Three.js, its GLTF
+   the data layer gives it. Only when a student chooses Main sendiri are
+   engine.js, server.js and solo.js fetched, to work out the weeks on the device. For the 3D office it loads Three.js, its GLTF
    loader and the models in assets/; the game works without them. Until the Google Sheet is connected (PLAN task 43)
    the data layer is a stand-in with made-up numbers kept on this device. */
 
@@ -682,6 +687,70 @@ nav .dot.plain{border-style:dashed}
       readAll: function () {
         return post("sync", mine()).then(function (both) { return [both.state, both.results]; });
       }
+    };
+  }
+
+  /* ---- Main sendiri ------------------------------------------------------
+     The same calls as SheetStore, answered on this device: solo.js runs the
+     class rules with five computer agencies as the other teams. The game is
+     kept under its own key, so a class joined on the same phone stays as it is. */
+  var KEY_SOLO = "agensi-pemasaran-solo-v1", KEY_MODE = "agensi-pemasaran-mode", soloLoad = null;
+  function readKey(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function writeKey(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode: the game lasts as long as the page */ } }
+  function soloSaved() {
+    var g = readKey(KEY_SOLO);
+    return g && g.v === 1 && g.tabs && g.tabs.Kelas && g.tabs.Kelas[0] ? g : null;
+  }
+  function loadSolo() {
+    if (!soloLoad) {
+      soloLoad = ["engine.js", "server.js", "solo.js"].reduce(function (p, file) {
+        return p.then(function () {
+          return new Promise(function (resolve, reject) {
+            var s = document.createElement("script");
+            s.src = file; s.onload = resolve;
+            s.onerror = function () { s.parentNode.removeChild(s); reject(new Error("Main sendiri belum bisa dimuat. Periksa internetmu, lalu coba lagi.")); };
+            document.head.appendChild(s);
+          });
+        });
+      }, Promise.resolve()).then(function () { return window.Solo; });
+      soloLoad.catch(function () { soloLoad = null; });
+    }
+    return soloLoad;
+  }
+  function SoloStore() {
+    var g = soloSaved();
+    function use(fn) {
+      return loadSolo().then(function (Solo) {
+        if (!g) throw new Error("Permainanmu belum dimulai.");
+        var out = fn(Solo);
+        writeKey(KEY_SOLO, g);
+        return out;
+      });
+    }
+    function state(Solo) {
+      var s = Solo.ask(g, "state");
+      s.solo = { level: Solo.level(g.level).name, ulang: g.ulang, sisa: Solo.ULANG - g.ulang, bisaUlang: Solo.canRedo(g) };
+      return s;
+    }
+    return {
+      demo: false, solo: true,
+      joined: function () { return !!g; },
+      begin: function (nama, tim, level) {
+        return loadSolo().then(function (Solo) {
+          g = Solo.start({ nama: nama, tim: tim, level: level });
+          writeKey(KEY_SOLO, g);
+        });
+      },
+      // Back to the first screen. The game stays, to go on with later.
+      leave: function () { return Promise.resolve(); },
+      readState: function () { return use(state); },
+      readResults: function () { return use(function (Solo) { return Solo.ask(g, "results"); }); },
+      saveDecision: function (field, value) { return use(function (Solo) { return Solo.ask(g, "save", { field: field, value: value }); }); },
+      buyResearch: function (type, segment) { return use(function (Solo) { return Solo.ask(g, "buy", { type: type, segment: segment }); }); },
+      lock: function (on) { return use(function (Solo) { return Solo.ask(g, "lock", { on: !!on }); }); },
+      closeWeek: function () { return use(function (Solo) { Solo.close(g); }); },
+      nextWeek: function () { return use(function (Solo) { Solo.next(g); }); },
+      redoWeek: function () { return use(function (Solo) { Solo.redo(g); }); }
     };
   }
 
@@ -1733,14 +1802,15 @@ nav .dot.plain{border-style:dashed}
 
   /* ---- App -------------------------------------------------------------- */
 
-  var store = SERVER_URL ? SheetStore(SERVER_URL) : DemoStore();
+  function classStore() { return SERVER_URL ? SheetStore(SERVER_URL) : DemoStore(); }
+  var store = readKey(KEY_MODE) === "sendiri" && soloSaved() ? SoloStore() : classStore();
   var app = document.getElementById("app");
   // room: one of ROOMS, or "koridor" (3D only). screenOpen: is the room's screen
   // showing, or is the student still walking to the thing to tap?
   // d3: "off", "loading" or "on".
   var A = { state: null, results: null, room: "lobi", screenOpen: true, d3: "off", d3failed: false,
             notice: "", busy: false, retry: null, seen: "", phase: "", heard: null, cardHeard: "",
-            pick: { research: "", segment: "" }, resultWeek: 0, join: { kode: "", tim: "", nama: "" } };
+            pick: { research: "", segment: "" }, resultWeek: 0, join: { kode: "", tim: "", nama: "", mode: "sendiri", level: "santai", baru: false } };
   var spendTimer = null, spendVersion = 0;
   var officeEl = null;
 
@@ -1851,13 +1921,15 @@ nav .dot.plain{border-style:dashed}
     if (!window.Progres || !s || store.demo) return;
     var last = w[w.length - 1], mine = last && last.ranking ? last.ranking.filter(function (r) { return r.own; })[0] : null, selesai = s.kelas.status === "selesai";
     var o = { selesai: Math.min(w.length, s.kelas.mingguTotal), total: s.kelas.mingguTotal, skor: s.tim.kepuasan, tuntas: selesai,
-              ringkas: (/^tim\b/i.test(s.tim.nama) ? "" : "Tim ") + s.tim.nama + ", " + (w.length ? "minggu " + w.length + " dari " + s.kelas.mingguTotal : "belum ada minggu yang ditutup") +
-                       (end ? ", peringkat akhir " + end.rank : mine ? ", peringkat " + mine.rank + " dari " + last.ranking.length : "") + ", kepuasan klien " + s.tim.kepuasan };
+              ringkas: (solo() ? "Main sendiri, lawan " + s.solo.level : (/^tim\b/i.test(s.tim.nama) ? "" : "Tim ") + s.tim.nama) + ", " + (w.length ? "minggu " + w.length + " dari " + s.kelas.mingguTotal : "belum ada minggu yang ditutup") +
+                       (end ? ", peringkat akhir " + end.rank : mine ? ", peringkat " + mine.rank + " dari " + last.ranking.length : "") + ", kepuasan klien " + s.tim.kepuasan + (solo() && s.solo.ulang ? ", " + s.solo.ulang + " minggu diulang" : "") };
     var kini = JSON.stringify(o);
     if (kini === dilapor) return;
     dilapor = kini;
     window.Progres.lapor(o);
   }
+  // Main sendiri: the student closes the weeks, and there is no lecturer to wait for.
+  function solo() { return !!(A.state && A.state.solo); }
   // Send one change, then read everything again. If the server cannot be
   // reached, what the student chose stays on screen with a button to try again.
   function send(fn) {
@@ -1883,31 +1955,77 @@ nav .dot.plain{border-style:dashed}
 
   /* ---- Join screen ------------------------------------------------------ */
 
+  // The levels of rivals, as in solo.js (tests.js checks that they are the same).
+  var LEVELS = /*LEVELS*/[
+    {"id": "santai", "name": "Santai", "note": "Lawan sering asal pilih. Cocok untuk main pertama."},
+    {"id": "seimbang", "name": "Seimbang", "note": "Dua lawan belajar dari hasilnya. Sisanya masih coba-coba."},
+    {"id": "ketat", "name": "Ketat", "note": "Lawan membaca pasar dengan cermat. Sulit menjadi yang pertama."}
+  ]/*END-LEVELS*/;
+
+  function field(id, label, value, tip, more) {
+    return '<div class="field"><label for="' + id + '">' + label + '</label><input id="' + id + '" value="' + esc(value) + '" ' + more + ">" +
+      (tip ? '<div class="tip">' + tip + "</div>" : "") + "</div>";
+  }
+  function joinSolo() {
+    var J = A.join, old = soloSaved(), busy = A.busy ? " disabled" : "";
+    if (old && !J.baru) {
+      var k = old.tabs.Kelas[0], done = k.status === "selesai";
+      return '<div class="panel"><div class="lbl">Permainanmu</div><h3 style="margin:3px 0 6px">' + esc(old.tim) + "</h3><p>" +
+        (done ? "Permainan ini sudah selesai." : "Minggu " + Number(k.minggu) + " dari " + OPTIONS.weeks + ".") + " Lawan " + esc((byId(LEVELS, old.level) || LEVELS[0]).name) + ".</p>" +
+        '<button class="btn" data-act="solo-lanjut"' + busy + ">" + (A.busy ? "Membuka…" : done ? "Lihat hasilnya" : "Lanjutkan") + "</button>" +
+        '<button class="btn ghost" style="margin-top:10px" data-act="solo-baru"' + busy + ">Mulai permainan baru</button></div>";
+    }
+    return '<p>Kamu memimpin satu agensi. Lawanmu lima agensi komputer. Kamu sendiri yang menutup minggu, jadi mainlah secepat atau selambat yang kamu mau.</p>' +
+      '<form id="solo-form" novalidate>' + field("nama", "Namamu", J.nama, "", 'autocomplete="name" maxlength="30"') +
+      field("tim", "Nama agensimu", J.tim, "Bebas, misalnya Agensi Pagi.", 'autocomplete="off" maxlength="24"') +
+      '<div class="field"><label id="lv">Lawan</label><div class="choices levels" role="group" aria-labelledby="lv">' + LEVELS.map(function (l) {
+        return '<button type="button" class="choice" data-act="level" data-arg="' + l.id + '" aria-pressed="' + (J.level === l.id) + '"><b>' + esc(l.name) + "</b><span>" + esc(l.note) + "</span></button>";
+      }).join("") + "</div></div>" +
+      (old ? '<div class="info">Permainan lamamu (' + esc(old.tim) + ") diganti dengan yang baru.</div>" : "") +
+      '<button class="btn" type="submit"' + busy + ">" + (A.busy ? "Menyiapkan…" : "Mulai main") + "</button></form>";
+  }
+  function joinClass() {
+    var J = A.join;
+    return "<p>Timmu bermain bersama tim lain di kelas, di pasar yang sama. Dosen yang menutup tiap minggu.</p>" +
+      '<form id="join-form" novalidate>' +
+      field("kode", "Kode kelas", J.kode, "Kode dari dosen." + (!SERVER_URL ? " Untuk mencoba, pakai kode <b>CONTOH</b>." : ""), 'autocomplete="off" autocapitalize="characters"') +
+      field("tim", "Nama tim", J.tim, "Semua anggota tim menulis nama tim yang sama.", 'autocomplete="off" maxlength="24"') +
+      field("nama", "Namamu", J.nama, "", 'autocomplete="name" maxlength="30"') +
+      '<button class="btn" type="submit"' + (A.busy ? " disabled" : "") + ">" + (A.busy ? "Masuk…" : "Masuk ke kantor") + "</button></form>";
+  }
+  function keepJoin() {
+    ["kode", "tim", "nama"].forEach(function (k) { var i = document.getElementById(k); if (i) A.join[k] = i.value; });
+  }
   function renderJoin() {
+    keepJoin();
+    var akun = readKey("progres-lab.v1");      // signed in to Progres Lab: the name is known
+    if (!A.join.nama && akun && akun.akun && akun.akun.nama) A.join.nama = String(akun.akun.nama).slice(0, 30);
+    var J = A.join, kelas = J.mode === "kelas";
+    function mode(id, label) { return '<button type="button" data-act="mode" data-arg="' + id + '" aria-pressed="' + (J.mode === id) + '">' + label + "</button>"; }
     app.innerHTML =
       '<div class="join">' + pulang() + '<h1 style="margin-top:14px">Agensi Pemasaran</h1>' +
       '<div class="sub">pemasaran digital &middot; simulasi 8 minggu</div>' +
-      "<p>Timmu adalah agensi pemasaran digital. Klienmu <b>Kopi Senja</b>. Setiap minggu timmu membuat lima keputusan, lalu melihat hasilnya di pasar yang sama dengan tim lain.</p>" +
-      (A.notice ? '<div class="alert" role="alert">' + esc(A.notice) + "</div>" : "") +
-      '<form id="join-form" novalidate>' +
-      '<div class="field"><label for="kode">Kode kelas</label><input id="kode" autocomplete="off" autocapitalize="characters" value="' + esc(A.join.kode) + '">' +
-      '<div class="tip">Kode dari dosen.' + (store.demo ? " Untuk mencoba, pakai kode <b>CONTOH</b>." : "") + "</div></div>" +
-      '<div class="field"><label for="tim">Nama tim</label><input id="tim" autocomplete="off" maxlength="24" value="' + esc(A.join.tim) + '">' +
-      '<div class="tip">Semua anggota tim menulis nama tim yang sama.</div></div>' +
-      '<div class="field"><label for="nama">Namamu</label><input id="nama" autocomplete="name" maxlength="30" value="' + esc(A.join.nama) + '"></div>' +
-      '<button class="btn" type="submit"' + (A.busy ? " disabled" : "") + ">" + (A.busy ? "Masuk…" : "Masuk ke kantor") + "</button></form>" +
-      '<div class="info" style="margin-top:16px">Pakai tab biasa, jangan Private atau Incognito, supaya kamu tetap masuk saat halaman dibuka lagi.</div></div>';
+      "<p>Jadi agensi pemasaran digital untuk <b>Kopi Senja</b>. Setiap minggu ada lima keputusan, lalu hasilnya terlihat di pasar yang diperebutkan semua agensi.</p>" +
+      '<div class="modes" role="group" aria-label="Cara main">' + mode("sendiri", "Main sendiri") + mode("kelas", "Main tim di kelas") + "</div>" +
+      (A.notice ? '<div class="alert" role="alert">' + esc(A.notice) + "</div>" : "") + (kelas ? joinClass() : joinSolo()) +
+      '<div class="info" style="margin-top:16px">Pakai tab biasa, jangan Private atau Incognito, supaya permainanmu tetap ada saat halaman dibuka lagi.</div></div>';
 
-    document.getElementById("join-form").onsubmit = function (e) {
+    var form = document.getElementById(kelas ? "join-form" : "solo-form");
+    if (form) form.onsubmit = function (e) {
       e.preventDefault();
-      A.join = { kode: document.getElementById("kode").value, tim: document.getElementById("tim").value, nama: document.getElementById("nama").value };
+      keepJoin();
+      var next = kelas ? classStore() : SoloStore();
       A.busy = true; A.notice = "";
       renderJoin();
-      store.join(A.join.kode, A.join.tim, A.join.nama).then(function () {
-        A.room = "lobi"; A.screenOpen = true;
-        return refresh();
-      }).catch(function (err) { A.busy = false; A.notice = err.message; renderJoin(); });
+      (kelas ? next.join(J.kode, J.tim, J.nama) : next.begin(J.nama, J.tim, J.level)).then(function () { J.baru = false; return enter(next); })
+        .catch(function (err) { A.busy = false; A.notice = err.message; renderJoin(); });
     };
+  }
+  function enter(next) {
+    store = next;
+    writeKey(KEY_MODE, store.solo ? "sendiri" : "kelas");
+    A.room = "lobi"; A.screenOpen = true; A.phase = ""; A.seen = ""; A.heard = null; A.resultWeek = 0; A.pick = { research: "", segment: "" }; dilapor = "";
+    return refresh();
   }
 
   /* ---- Frame: top bar, room, bottom list -------------------------------- */
@@ -1923,7 +2041,7 @@ nav .dot.plain{border-style:dashed}
   function pulang() { return '<a class="pulang" href="../#kantor=agensi-pemasaran">\u2190 Kantor</a>'; }
   function topBar() {
     var s = A.state;
-    return '<header class="top"><div class="row1">' + pulang() + '<div class="who">' + esc(s.tim.nama) + " &middot; " + esc(s.saya) + " &middot; kelas " + esc(s.kelas.kode) + "</div></div>" +
+    return '<header class="top"><div class="row1">' + pulang() + '<div class="who">' + esc(s.tim.nama) + " &middot; " + esc(s.saya) + " &middot; " + (solo() ? "main sendiri" : "kelas " + esc(s.kelas.kode)) + "</div></div>" +
       '<div class="stats">' +
       '<div class="stat"><div class="l">Minggu</div><div class="v" id="stat-week">' +
         (s.kelas.status === "selesai" ? "Selesai" : s.kelas.minggu + " dari " + s.kelas.mingguTotal) + "</div></div>" +
@@ -1951,7 +2069,7 @@ nav .dot.plain{border-style:dashed}
 
   function lockedNote() {
     var d = A.state.keputusan;
-    if (A.state.kelas.status === "tutup") return '<div class="info">Minggu ' + A.state.kelas.minggu + " sudah ditutup. Tunggu dosen membuka minggu berikutnya.</div>";
+    if (A.state.kelas.status === "tutup") return '<div class="info">Minggu ' + A.state.kelas.minggu + (solo() ? " sudah ditutup. Mulai minggu berikutnya dari Aula Pasar.</div>" : " sudah ditutup. Tunggu dosen membuka minggu berikutnya.</div>");
     if (A.state.kelas.status !== "buka") return '<div class="info">Permainan sudah selesai. Keputusan tidak bisa diubah lagi.</div>';
     if (!d.locked) return "";
     return '<div class="info">Keputusan sudah dikunci oleh <b>' + esc(d.lockedBy) + "</b>. Buka kunci di Ruang Tim kalau mau mengubah.</div>";
@@ -2073,7 +2191,7 @@ nav .dot.plain{border-style:dashed}
 
     h += "<h2>Hasil timmu sejauh ini</h2>";
     if (!A.results.weeks.length) {
-      h += '<p class="help">Belum ada hasil. Hasil minggu 1 muncul setelah dosen menutup minggu ini.</p>';
+      h += '<p class="help">Belum ada hasil. Hasil minggu 1 muncul setelah ' + (solo() ? "kamu" : "dosen") + " menutup minggu ini.</p>";
     } else {
       h += '<div class="wrap"><table><tr><th>Minggu</th><th>Biaya pemasaran</th><th>ROAS</th><th>Profit</th></tr>' + A.results.weeks.map(function (w) {
         return "<tr><td>" + w.week + "</td><td>" + rp(w.cost) + "</td><td>" + (w.roas === null ? "–" : dec(w.roas, 2)) + '</td><td class="' +
@@ -2139,14 +2257,17 @@ nav .dot.plain{border-style:dashed}
     var s = A.state, d = s.keputusan;
     var h = '<p class="help">Iklan minggu ini ditujukan kepada siapa? Pilih satu segmen.</p>' + choices("segment", OPTIONS.segments, d.segment) +
       "<h2>Ringkasan keputusan minggu " + s.kelas.minggu + '</h2><div class="panel">' + summary() + "</div>";
-    if (s.kelas.status === "buka") {
+    if (s.kelas.status === "buka" && solo()) {
+      h += '<button class="btn" data-act="solo-close">Tutup minggu ' + s.kelas.minggu + ' dan lihat hasil</button>' +
+          '<p class="help" style="margin-top:8px">Lima agensi lain juga sudah memilih. Mereka tidak bisa melihat pilihanmu minggu ini.</p>';
+    } else if (s.kelas.status === "buka") {
       h += d.locked
         ? '<div class="info">✓ Keputusan sudah dikunci oleh <b>' + esc(d.lockedBy) + "</b>. Hasil muncul di Aula Pasar setelah dosen menutup minggu ini.</div>" +
           '<button class="btn ghost" data-act="unlock">Buka kunci</button>'
         : '<button class="btn" data-act="lock">Kunci keputusan</button>' +
           '<p class="help" style="margin-top:8px">Satu anggota mengunci untuk seluruh tim. Kunci bisa dibuka lagi selama minggu belum ditutup dosen.</p>';
     }
-    return h + '<p style="margin-top:22px;text-align:center"><button class="link" data-act="leave">Keluar dari kelas ini</button></p>';
+    return h + '<p style="margin-top:22px;text-align:center"><button class="link" data-act="leave">' + (solo() ? "Kembali ke halaman awal" : "Keluar dari kelas ini") + '</button></p>';
   }
 
   /* ---- Room 6: Aula Pasar ----------------------------------------------- */
@@ -2206,7 +2327,7 @@ nav .dot.plain{border-style:dashed}
   }
 
   function classResults(w) {
-    var h = '<h2>Peringkat kelas</h2><div class="panel"><div class="wrap"><table><tr><th>#</th><th style="text-align:left">Tim</th><th>Total profit</th></tr>' +
+    var h = '<h2>' + (solo() ? "Peringkat agensi" : "Peringkat kelas") + '</h2><div class="panel"><div class="wrap"><table><tr><th>#</th><th style="text-align:left">Tim</th><th>Total profit</th></tr>' +
       w.ranking.map(function (t) {
         return '<tr' + (t.own ? ' class="me"' : "") + "><td>" + t.rank + '</td><td style="text-align:left">' + esc(t.nama) + '</td><td class="' +
           (t.totalProfit < 0 ? "neg" : "pos") + '">' + rp(t.totalProfit) + "</td></tr>";
@@ -2230,7 +2351,18 @@ nav .dot.plain{border-style:dashed}
       (window.LabKit ? '<div id="rapor-akhir"></div>' : '<button class="btn" data-act="copy">Copy semua teks</button>') +
       '<button class="btn ghost" data-act="export">Export jawaban</button>' +
       '<p class="help" style="margin-top:8px">Untuk mengumpulkan: tekan Copy semua teks, lalu tempel ke WhatsApp, email, atau kolom tugas. Di iPhone, tombol Export sering tidak berfungsi.</p>' +
-      '<div id="copybox"></div>';
+      '<div id="copybox"></div>' + (solo() ? '<button class="btn" style="margin-top:14px" data-act="solo-lagi">Main lagi dengan pasar baru</button>' : "");
+  }
+
+  // Main sendiri, after a week: go on, or play the same week again to see what one other choice does.
+  function soloPanel() {
+    var s = A.state;
+    if (!solo() || s.kelas.status !== "tutup") return "";
+    return '<div class="panel"><p>Minggu ' + s.kelas.minggu + " selesai. Baca hasilnya di bawah, lalu lanjut.</p>" +
+      '<button class="btn" data-act="solo-next">Mulai minggu ' + (s.kelas.minggu + 1) + "</button>" +
+      (s.solo.bisaUlang ? '<button class="btn ghost" style="margin-top:10px" data-act="solo-redo">Ulangi minggu ini (sisa ' + s.solo.sisa + "×)</button>" +
+        '<p class="help" style="margin:8px 0 0">Pilihan lawan tetap sama. Ubah satu keputusan, dan kamu tahu persis apa pengaruhnya.</p>'
+        : '<p class="help" style="margin:8px 0 0">Kesempatan mengulang sudah habis di permainan ini.</p>') + "</div>";
   }
 
   function demoBox() {
@@ -2247,13 +2379,14 @@ nav .dot.plain{border-style:dashed}
 
     if (!weeks.length) {
       h += '<div class="panel" style="text-align:center;padding:26px 16px"><h2 style="margin:0 0 6px">Belum ada hasil</h2>' +
-        "<p>Hasil minggu " + s.kelas.minggu + " muncul di sini setelah dosen menutup minggu ini.</p>" +
-        '<p class="help" style="margin:0">' + (s.keputusan.locked ? "Keputusan timmu sudah dikunci. Tinggal menunggu." :
+        "<p>Hasil minggu " + s.kelas.minggu + " muncul di sini setelah " + (solo() ? "kamu" : "dosen") + " menutup minggu ini.</p>" +
+        '<p class="help" style="margin:0">' + (solo() ? "Selesaikan lima keputusan, lalu tutup minggu di Ruang Tim." : s.keputusan.locked ? "Keputusan timmu sudah dikunci. Tinggal menunggu." :
           "Keputusan timmu belum dikunci. Selesaikan lima keputusan, lalu kunci di Ruang Tim.") + "</p></div>";
       return h + demoBox();
     }
 
-    if (s.kelas.status === "buka") {
+    if (solo()) h += soloPanel();
+    else if (s.kelas.status === "buka") {
       h += '<div class="info">Hasil minggu ' + s.kelas.minggu + " muncul setelah dosen menutup minggu ini. " +
         (s.keputusan.locked ? "Keputusan timmu sudah dikunci." : "Keputusan timmu belum dikunci.") + "</div>";
     } else if (s.kelas.status === "tutup") {
@@ -2277,7 +2410,7 @@ nav .dot.plain{border-style:dashed}
   function allText() {
     var s = A.state, e = A.results.end, lines = [];
     lines.push("AGENSI PEMASARAN — " + s.tim.nama);
-    lines.push("Kelas " + s.kelas.kode + " · ditulis oleh " + s.saya);
+    lines.push((solo() ? "Main sendiri, lawan " + s.solo.level + ", " + s.solo.ulang + " minggu diulang" : "Kelas " + s.kelas.kode) + " · ditulis oleh " + s.saya);
     lines.push("");
     A.results.weeks.forEach(function (w) {
       var d = w.decision;
@@ -2353,13 +2486,14 @@ nav .dot.plain{border-style:dashed}
   function quest() {
     var s = A.state, k = s.kelas;
     if (k.status === "selesai") return { text: "Permainan selesai. Lihat hasil akhir di Aula Pasar.", go: "pasar", btn: "Lihat hasil" };
+    if (k.status === "tutup" && solo()) return { label: "Minggu " + k.minggu + " selesai", text: "Baca hasilnya di Aula Pasar, lalu mulai minggu berikutnya.", go: "pasar", btn: "Lihat hasil" };
     if (k.status === "tutup") return { text: "Minggu " + k.minggu + " sudah ditutup. Lihat hasilnya di Aula Pasar.", go: "pasar", btn: "Lihat hasil" };
-    if (s.keputusan.locked) return { label: "Keputusan dikunci", text: "Tunggu dosen menutup minggu. Hasil muncul di Aula Pasar.", go: "pasar", btn: "Ke Aula Pasar" };
+    if (s.keputusan.locked && !solo()) return { label: "Keputusan dikunci", text: "Tunggu dosen menutup minggu. Hasil muncul di Aula Pasar.", go: "pasar", btn: "Ke Aula Pasar" };
     var todo = ROOMS.filter(function (r) { return r.field && !done(r.field); });
     if (todo.length) {
       return { label: "Tugas " + (6 - todo.length) + " dari 5", text: todo[0].decision + " di " + todo[0].name, go: todo[0].id, btn: "Ke sana" };
     }
-    return { label: "Lima keputusan sudah dipilih", text: "Kunci keputusan di Ruang Tim.", go: "tim", btn: "Ke sana" };
+    return { label: "Lima keputusan sudah dipilih", text: solo() ? "Tutup minggu di Ruang Tim dan lihat hasilnya." : "Kunci keputusan di Ruang Tim.", go: "tim", btn: "Ke sana" };
   }
 
   function questBar() {
@@ -2389,6 +2523,13 @@ nav .dot.plain{border-style:dashed}
   function langkahAgensi() {
     // With 3D on or still loading: the kit opens Cara bermain before the office has finished loading.
     var L = A.d3 !== "off" ? [{ judul: "Berjalan di kantor", teks: "Ketuk lantai untuk berjalan. Ketuk benda bertanda biru untuk membuka keputusan." }] : [];
+    if (A.state && A.state.solo) return L.concat([
+      { judul: "Agensimu", teks: "Kamu memimpin satu agensi. Klienmu Kopi Senja. Lima agensi komputer menjadi lawanmu." },
+      { judul: "Lima keputusan", teks: "Tiap minggu, buat lima keputusan: penawaran, riset, sudut pesan, budget iklan, dan segmen sasaran." },
+      { judul: "Tutup minggu", teks: "Tutup minggu di Ruang Tim. Hasilnya langsung muncul di Aula Pasar." },
+      { judul: "Ulangi kalau penasaran", teks: "Kamu boleh mengulang minggu yang baru ditutup, tiga kali. Pilihan lawan tetap sama." },
+      { judul: "Cara menang", teks: "Jaga Kepuasan klien. Agensi dengan total profit tertinggi menang." }
+    ]);
     return L.concat([
       { judul: "Agensimu", teks: "Timmu adalah agensi pemasaran. Klienmu Kopi Senja. Permainan berjalan " + OPTIONS.weeks + " minggu." },
       { judul: "Lima keputusan", teks: "Tiap minggu, buat lima keputusan: penawaran, riset, sudut pesan, budget iklan, dan segmen sasaran." },
@@ -2401,7 +2542,9 @@ nav .dot.plain{border-style:dashed}
     var k = OPTIONS.rules.kepuasan, b = OPTIONS.rules.budget, R = OPTIONS.results;
     function step(n) { return (n > 0 ? "+" : "−") + Math.abs(n); }
     return [
-      { judul: "Tiap minggu", teks: "Permainan berjalan " + OPTIONS.weeks + " minggu. Tiap minggu timmu membuat lima keputusan, lalu menguncinya di Ruang Tim. Hasilnya muncul di Aula Pasar setelah dosen menutup minggu itu." },
+      { judul: "Tiap minggu", teks: "Permainan berjalan " + OPTIONS.weeks + " minggu. " + (A.state && A.state.solo
+        ? "Tiap minggu kamu membuat lima keputusan, lalu menutup minggu di Ruang Tim. Hasilnya langsung muncul di Aula Pasar."
+        : "Tiap minggu timmu membuat lima keputusan, lalu menguncinya di Ruang Tim. Hasilnya muncul di Aula Pasar setelah dosen menutup minggu itu.") },
       { judul: "Budget", teks: "Kopi Senja memberi " + rp(b.normal) + " tiap minggu. Budget iklan dan riset dibayar dari sana. Sisa budget terbawa ke minggu berikutnya." },
       { judul: "Kepuasan klien", teks: "Mulai dari " + k.start + ". Berubah sekali tiap minggu, mengikuti profit minggu itu:", isi: [
         "Profit " + rp(k.bigProfit) + " atau lebih: " + step(k.bigProfitStep),
@@ -2500,7 +2643,7 @@ nav .dot.plain{border-style:dashed}
     if (prev && prev.locked && w.profit < 0 && prev.profit < 0 && noReport(w) && noReport(prev)) return "Lab Riset menjual alasan di balik angka ini.";
     return "Ubah satu keputusan saja minggu depan, supaya kamu tahu mana yang berpengaruh.";
   }
-  function idMinggu(w) { return A.state.kelas.kode + ":" + A.state.tim.nama + ":" + w.week; }
+  function idMinggu(w) { return A.state.kelas.kode + ":" + A.state.tim.nama + ":" + w.week + (A.state.solo ? ":" + A.state.solo.ulang : ""); }
   // Draws the card where Aula Pasar left its place. Drawn again on every change; recorded once.
   function kartuMinggu() {
     var a = document.getElementById("kartu-minggu"), w = a && byWeek(Number(a.getAttribute("data-week")));
@@ -2576,7 +2719,7 @@ nav .dot.plain{border-style:dashed}
     var s = A.state, c = s.kartu;
     return '<div class="modal"><div class="panel kartu"><div class="lbl">Minggu ' + s.kelas.minggu + " dari " + s.kelas.mingguTotal +
       " &middot; kartu kejadian</div><h3>" + esc(c.name) + "</h3><p>" + esc(c.story) + '</p><p class="hint" style="margin-bottom:12px">' + esc(c.hint) + "</p>" +
-      '<p class="help">Budget minggu ini <b>' + rp(s.tim.budget) + "</b>. Buat lima keputusan, lalu kunci di Ruang Tim.</p>" +
+      '<p class="help">Budget minggu ini <b>' + rp(s.tim.budget) + "</b>. Buat lima keputusan, lalu " + (solo() ? "tutup minggu" : "kunci") + " di Ruang Tim.</p>" +
       '<button class="btn" data-act="card-ok">Mulai minggu ' + s.kelas.minggu + "</button></div></div>";
   }
 
@@ -2721,10 +2864,30 @@ nav .dot.plain{border-style:dashed}
         window.scrollTo(0, 0);
       });
     },
+    // The first screen, and Main sendiri.
+    mode: function (id) { keepJoin(); A.join.mode = id; A.notice = ""; render(); },
+    level: function (id) { keepJoin(); A.join.level = id; render(); },
+    "solo-baru": function () { A.join.baru = true; A.notice = ""; render(); },
+    "solo-lanjut": function () {
+      A.busy = true; A.notice = ""; render();
+      enter(SoloStore()).catch(function (e) { A.busy = false; A.notice = e.message; render(); });
+    },
+    "solo-close": function () {
+      A.resultWeek = 0;
+      send(function () { return flushSpend().then(function () { return store.lock(true); }).then(function () { return store.closeWeek(); }); })
+        .then(function () { window.scrollTo(0, 0); });
+    },
+    "solo-next": function () { A.resultWeek = 0; send(function () { return store.nextWeek(); }).then(function () { window.scrollTo(0, 0); }); },
+    "solo-redo": function () { A.resultWeek = 0; send(function () { return store.redoWeek(); }).then(function () { window.scrollTo(0, 0); }); },
+    "solo-lagi": function () {
+      A.join.nama = A.state.saya; A.join.tim = A.state.tim.nama; A.join.mode = "sendiri"; A.join.baru = true;
+      ACTIONS.leave();
+    },
     copy: copyAll,
     "export": exportAll,
     leave: function () {
-      if (!confirm("Keluar dari kelas ini di HP ini?")) return;
+      if (!solo() && !confirm("Keluar dari kelas ini di HP ini?")) return;
+      if (!solo()) A.join.mode = "kelas";
       store.leave().then(function () {
         A.state = null; A.results = null; A.notice = ""; A.phase = ""; A.seen = ""; A.room = "lobi"; A.screenOpen = true;
         render();
@@ -2753,11 +2916,11 @@ nav .dot.plain{border-style:dashed}
     pollTimer = setTimeout(poll, pollWait + Math.random() * Math.min(5000, POLL_MS / 2));
   }
   function poll() {
-    if (document.hidden || !A.state || A.busy || spendTimer || A.retry) { planPoll(); return; }
+    if (document.hidden || !A.state || store.demo || store.solo || A.busy || spendTimer || A.retry) { planPoll(); return; }
     refresh(true).then(function () { pollWait = POLL_MS; planPoll(); },
                        function () { pollWait = Math.min(pollWait * 2, 240000); planPoll(); });
   }
-  if (!store.demo) {
+  if (SERVER_URL) {
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden) { pollWait = POLL_MS; clearTimeout(pollTimer); poll(); }
     });

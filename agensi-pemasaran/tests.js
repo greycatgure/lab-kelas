@@ -1439,7 +1439,7 @@
       var own = pagePart(/  function ownResults\(w\) \{[\s\S]*?\n  \}/, "ownResults"), end = pagePart(/  function endPanel\(\) \{[\s\S]*?\n  \}/, "endPanel");
       truthy(/if \(window\.LabKit\) h \+= '<div id="kartu-minggu" data-week="' \+ w\.week \+ '"><\/div>';/.test(own) && /var why = whyLines\(w, byWeek\(w\.week - 1\)\);/.test(own), "Aula Pasar leaves no place for the card, or no plain lines without the kit");
       truthy(/\(window\.LabKit \? '<div id="rapor-akhir"><\/div>' : '<button class="btn" data-act="copy">Copy semua teks<\/button>'\)/.test(end), "the end screen does not show the kit's report, or shows two Copy semua teks");
-      truthy((PAGE.match(/u\.sekali = idMinggu\(w\);/g) || []).length === 2 && /function idMinggu\(w\) \{ return A\.state\.kelas\.kode \+ ":" \+ A\.state\.tim\.nama \+ ":" \+ w\.week; \}/.test(PAGE), "a week's card would be counted again each time the page is drawn");
+      truthy((PAGE.match(/u\.sekali = idMinggu\(w\);/g) || []).length === 2 && /function idMinggu\(w\) \{ return A\.state\.kelas\.kode \+ ":" \+ A\.state\.tim\.nama \+ ":" \+ w\.week \+ \(A\.state\.solo \? ":" \+ A\.state\.solo\.ulang : ""\); \}/.test(PAGE), "a week's card would be counted again each time the page is drawn");
     });
 
     test("page: the student game never loads the engine or the hidden numbers", function () {
@@ -1455,6 +1455,65 @@
       equal((PAGE.match(/_SRI = "sha384-[A-Za-z0-9+\/=]{64}"/g) || []).length, 2, "both must be loaded with an integrity check");
       truthy(require("fs").statSync(require("path").join(__dirname, "index.html")).size < 300 * 1024, "index.html must stay under 300 KB");
       truthy(!/<img|[\s:,]url\(|\.(png|jpe?g|gif|webp)\b/.test(PAGE), "index.html itself must not use image files");
+    });
+
+    /* Main sendiri (GDD 13): solo.js plays the class rules on the student's device. */
+    var Solo = require("./solo.js");
+    function soloWeek(g, d) {
+      ["offer", "angle", "segment", "spend"].forEach(function (f) { Solo.ask(g, "save", { field: f, value: d[f] }); });
+      if (!Solo.ask(g, "state").keputusan.researchBought) Solo.ask(g, "save", { field: "research", value: "lewati" });
+      Solo.ask(g, "lock", { on: true });
+      Solo.close(g);
+    }
+    var PLAN = { offer: "tanpa", angle: "rasa", segment: "pekerja", spend: { sosial: 1000000, search: 500000, influencer: 500000 } };
+    test("solo: a whole game against each level, every rival within its budget and with choices the rules accept", function () {
+      Solo.LEVELS.forEach(function (L) {
+        [1, 22, 333].forEach(function (seed) {
+          var g = Solo.start({ nama: "Ayu", tim: "Agensi Pagi", level: L.id, seed: seed });
+          for (var w = 1; w <= 8; w++) {
+            var cash = {}; g.tabs.Tim.forEach(function (t) { cash[t.tim] = t.cash; });
+            soloWeek(g, PLAN);
+            g.tabs.Keputusan.filter(function (r) { return r.minggu === w && r.tim !== "Agensi Pagi"; }).forEach(function (r) {
+              var c = Engine.checkDecisions({ offer: r.offer, angle: r.angle, segment: r.segment, research: r.research, spend: { sosial: r.sosial, search: r.search, influencer: r.influencer } }, cash[r.tim]);
+              truthy(c.ok, L.id + ", " + r.tim + ", week " + w + ": " + JSON.stringify(c.errors));
+            });
+            equal(g.tabs.Hasil.filter(function (h) { return h.minggu === w; }).length, 6, "six results in week " + w);
+            if (w < 8) Solo.next(g);
+          }
+          var R = Solo.ask(g, "results");
+          equal([R.weeks.length, Solo.status(g)], [8, "selesai"], "eight weeks"); truthy(R.end && R.end.rank >= 1 && R.end.rank <= 6, "an end result");
+          truthy(JSON.stringify(g).length < 200000, "the saved game is too big for the device: " + JSON.stringify(g).length);
+        });
+      });
+    });
+    test("solo: the rivals do not see the student's choices of the open week, and a week played again keeps theirs", function () {
+      function rivals(g, w) { return g.tabs.Keputusan.filter(function (r) { return r.minggu === w && r.tim !== g.tim; }); }
+      var other = { offer: "diskon25", angle: "harga", segment: "mahasiswa", spend: { sosial: 3000000, search: 0, influencer: 0 } };
+      var a = Solo.start({ nama: "A", tim: "X", level: "ketat", seed: 5 }), b = Solo.start({ nama: "A", tim: "X", level: "ketat", seed: 5 });
+      soloWeek(a, PLAN); soloWeek(b, other);
+      equal(rivals(a, 1), rivals(b, 1), "week 1");
+      var before = JSON.stringify(rivals(a, 1)), cash = a.tabs.Tim.map(function (t) { return t.cash; });
+      Solo.redo(a);
+      equal([Solo.status(a), a.ulang, Solo.ask(a, "state").keputusan.locked, Solo.ask(a, "state").keputusan.offer], ["buka", 1, false, "tanpa"], "open again, with the student's choices kept");
+      soloWeek(a, PLAN);
+      equal([JSON.stringify(rivals(a, 1)), a.tabs.Tim.map(function (t) { return t.cash; })], [before, cash], "the same choices give the same week");
+      Solo.redo(a); soloWeek(a, other);
+      equal(a.tabs.Hasil, b.tabs.Hasil.map(function (h) { h.kelas = a.kode; return h; }), "the other choices give the week of the other game");
+      Solo.redo(a); soloWeek(a, PLAN);
+      truthy(!Solo.canRedo(a), "three times at most");
+      var refused = false; try { Solo.redo(a); } catch (e) { refused = e.refused === true; } truthy(refused, "a fourth time is refused");
+    });
+    test("solo: names", function () {
+      var g = Solo.start({ nama: "A", tim: "agensi robusta", level: "santai", seed: 9 });
+      equal(g.tabs.Tim.length, 6, "a student may take a rival's name");
+      ["nama", "tim"].forEach(function (k) { var o = { nama: "A", tim: "B", level: "santai", seed: 1 }, no = false; o[k] = " "; try { Solo.start(o); } catch (e) { no = e.refused === true; } truthy(no, "an empty " + k); });
+    });
+    test("page: Main sendiri fetches the rules only when it is played, and shows the levels of solo.js", function () {
+      equal(JSON.parse(/\/\*LEVELS\*\/([\s\S]*?)\/\*END-LEVELS\*\//.exec(PAGE)[1]), Solo.LEVELS.map(function (l) { return { id: l.id, name: l.name, note: l.note }; }), "levels");
+      equal((PAGE.match(/"(engine|server|solo)\.js"/g) || []).length, 3, "the three files are named once, in loadSolo");
+      equal((PAGE.match(/loadSolo\(\)/g) || []).length, 3, "loadSolo is called by SoloStore only (and defined once)");
+      truthy(PAGE.indexOf('"solo.js"') > PAGE.indexOf("function loadSolo()") && PAGE.indexOf("loadSolo()") < PAGE.indexOf("/* ---- The 3D office (PLAN"), "where they are");
+      truthy(/Pilihan lawan tetap sama/.test(PAGE) && /setelah " \+ \(solo\(\) \? "kamu" : "dosen"\)/.test(PAGE), "the words for playing alone");
     });
 
     test("page: the 3D office loads exactly the model files in assets/", function () {

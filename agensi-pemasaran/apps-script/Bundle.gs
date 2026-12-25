@@ -17,7 +17,8 @@
      - a browser page  <script src="engine.js"></script>, then use Engine
      - Apps Script     pasted in as it is, then use Engine
 
-   It must never be loaded by the student game: it holds the hidden numbers. */
+   It holds the hidden numbers, so in class play it is never loaded on a
+   student's phone. Main sendiri (solo.js) loads it when a student plays alone. */
 var Engine = (function () {
   "use strict";
 

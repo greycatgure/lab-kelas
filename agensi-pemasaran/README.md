@@ -16,16 +16,32 @@ di Google Sheet sungguhan**.
 | `assets/` | Yang dipakai permainan: 77 model 3D (GLB), tiga tekstur kecil, dan empat suara pendek (WAV), sekitar 2,3 MB. Harus ikut diterbitkan bersama `index.html`. |
 | `dosen/index.html` | Halaman dosen: membuat kelas, menutup dan membuka minggu, melihat hasil. |
 | `playtest.html` | Uji kelas dengan proyektor: dosen mengetik keputusan tiap tim. Tidak perlu Google Sheet. |
-| `engine.js` | Rumus dan aturan permainan. Tidak pernah dimuat di HP mahasiswa. |
+| `engine.js` | Rumus dan aturan permainan. Di permainan kelas tidak pernah dimuat di HP mahasiswa. |
+| `solo.js` | Main sendiri: lima agensi komputer, memakai `engine.js` dan `server.js` di HP mahasiswa. Dimuat hanya kalau mahasiswa memilih Main sendiri. |
 | `server.js` | Aturan kelas: siapa boleh melakukan apa. Dipakai di Apps Script. |
 | `apps-script/Code.gs` | Penghubung ke Google Sheet. |
 | `apps-script/Bundle.gs` | Satu berkas untuk ditempel ke Apps Script: gabungan `engine.js`, `server.js`, dan `Code.gs`. Dibuat oleh `node apps-script/build.js`. |
 | `tests.js`, `tests.html`, `fixtures.js` | Tes. Jalankan `node tests.js`. |
 | `balance.js`, `balance.py` | Simulasi untuk memeriksa keseimbangan angka. |
+| `balance-solo.js` | Simulasi seberapa sulit tiap tingkat lawan di Main sendiri. |
 | `dev-server.js` | Server percobaan di komputer sendiri. |
 | `trial/` | Empat percobaan tampilan 3D: A (CSS), B (Three.js dengan kotak-kotak, yang dipakai permainan sekarang), C (model jadi dari Kenney, pindah dari ruangan ke ruangan), D (model Kenney, seluruh kantor dalam satu peta). |
 | `trial/models/` | Hanya model yang dipakai percobaan C dan D: 60 berkas GLB dan satu tekstur, sekitar 1,9 MB. |
 | `models/` | Paket Kenney yang lengkap (sekitar 90 MB), sebagai sumber. Tidak dipakai langsung oleh halaman mana pun dan tidak perlu ikut diterbitkan. |
+
+## Main sendiri
+
+Mahasiswa bisa bermain tanpa kode kelas dan tanpa dosen: buka `index.html`, pilih
+**Main sendiri**, isi nama dan nama agensi, lalu pilih lawan (Santai, Seimbang,
+Ketat). Aturan dan kartunya sama dengan di kelas. Bedanya:
+
+- Mahasiswa sendiri yang menutup minggu, di Ruang Tim.
+- **Ulangi minggu ini**: minggu yang baru ditutup boleh diulang, tiga kali dalam
+  satu permainan. Pilihan lawan tetap sama, jadi terlihat apa pengaruh keputusannya.
+- Permainannya tersimpan di HP itu. Ringkasannya (minggu, peringkat, tingkat lawan,
+  berapa kali mengulang) masuk ke Progres Lab kalau mahasiswa sudah masuk.
+
+Kelas di HP yang sama tidak terganggu: simpanannya terpisah.
 
 ## Mencoba tanpa Google Sheet
 

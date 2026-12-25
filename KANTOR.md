@@ -1292,8 +1292,8 @@ take turns on one button.
 | Pintu Agensi | The thing to tap | The wing's hall |
 | Agensi Pemasaran | The name of the wing's hall and of its card | The wing's hall |
 | Pemasaran Digital | The course, on the card | The wing's hall |
-| Simulasi kelas: timmu menjadi agensi pemasaran digital untuk Kopi Senja selama 8 minggu. Semua tim berebut pasar yang sama. | The card's text | The wing's hall |
-| 8 minggu · lima keputusan tiap minggu · dimainkan per tim | The card's small line | The wing's hall |
+| Jadi agensi pemasaran digital untuk Kopi Senja selama 8 minggu. Semua agensi berebut pasar yang sama. | The card's text | The wing's hall |
+| 8 minggu · lima keputusan tiap minggu · sendiri atau per tim | The card's small line | The wing's hall |
 | KANTOR LAB BISNIS | Sign on the building | Street |
 | BEP? | Board over the kiosk | Street |
 | KOPI SENJA | The client's sign | The wing's hall |
@@ -1338,7 +1338,7 @@ take turns on one button.
 | (n) dari (jumlah) pekerjaan selesai. Semua lab boleh dibuka kapan saja. | How far the story is | Buku cerita |
 | Semua pekerjaan selesai. Kios Bu Wati tetap di tempatnya. | The story has ended | Buku cerita |
 | Dilewati dulu / Lewati dulu | A job that was put off, and the button for it | Buku cerita |
-| · dimainkan bersama kelas | A job that needs the lecturer's class | Buku cerita |
+| · sendiri atau bersama kelas | A job that can also be played in the lecturer's class | Buku cerita |
 | Pekerjaan berikutnya | Walks to the next job | Buku cerita |
 | Kemajuanmu di semua perangkat, untuk (kelas). | Signed in | Papan kemajuan |
 | · di perangkat lain | After a lab's line that comes from another device | Papan kemajuan |

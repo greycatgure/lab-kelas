@@ -629,3 +629,37 @@ and 8, and `tests.js` checks that the page uses exactly those names.
 4. **Repeat customers.** The model counts only new orders. Returning customers
    would add a CAC-versus-lifetime-value lesson but also a sixth thing to
    explain. Left out for now.
+
+---
+
+## 13. Main sendiri (25 Dec 2026)
+
+A student can play alone, any time, against five computer agencies. The market
+is that of a class of six teams. The rules are not written twice: `solo.js` runs
+`server.js` and `engine.js` on the student's device.
+
+| | In class | Main sendiri |
+| --- | --- | --- |
+| Rivals | Other teams | Five computer agencies, three levels |
+| Who closes the week | The lecturer | The student, in Ruang Tim (this also locks) |
+| Playing a week again | The lecturer's Buka lagi | **Ulangi minggu ini**, three times in a game, not after week 8 |
+| Where the game is kept | Google Sheet | The device; a summary goes to Progres Lab |
+
+**The rivals are fair.** They decide from the event card, their own past weeks and
+what everybody did last week, never from the student's choices of the open week.
+In a week played again they keep their choices, so the difference is the
+student's own doing. That is the lesson of the button.
+
+**The levels** (`node balance-solo.js`, 150 games each):
+
+| Student | Santai: first place | Seimbang | Ketat |
+| --- | --- | --- | --- |
+| Picks at random | 16% | 1% | 0% |
+| Never reads a report | 41% | 0% | 0% |
+| Buys Riset pelanggan and uses it | 78% | 19% | 0% |
+| Reads the market with care | 95% | 62% | 39% |
+
+**The hidden numbers.** Playing alone, the engine is on the student's device, so a
+student who reads code can find them there. They were already public in this
+repository. In class play the page still never loads the engine.
+

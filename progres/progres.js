@@ -94,7 +94,7 @@
       return hasil(a, 3, a ? (seo + juri) / 2 : null, "Main sendiri, " + a + " dari 3 ronde" + (a ? ", SEO " + seo + ", juri " + juri : ""), s.phase === "final");
     } },
     // The class game: its results are in its own Sheet, and its save holds the team's key, which must stay on the device.
-    "agensi-pemasaran": { kunci: "agensi-pemasaran-v1", tanpaData: true, baca: function (s) {
+    "agensi-pemasaran": { kunci: "agensi-pemasaran-v1", ikut: ["agensi-pemasaran-solo-v1", "agensi-pemasaran-mode"], tanpaData: true, baca: function (s) {
       return s.me && s.me.tim ? hasil(0, 0, null, "Ikut tim " + String(s.me.tim).slice(0, 60), false) : null;
     } },
     "revisi-wix": { kunci: "labrevisi-done", baca: langkah(24) },
