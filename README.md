@@ -122,7 +122,8 @@ kuliah dan bukan tiruan algoritma mesin pencari atau model AI mana pun.
 `server/wp/bertliussaza-aman/` adalah plugin WordPress "Bertliussaza Aman". Isinya:
 batas tebakan kata sandi, daftar nama akun yang ditutup, header keamanan lewat
 `.htaccess` (berlaku juga untuk semua lab), catatan login, dan cache halaman utama
-yang disiapkan sendiri. Hasilnya terlihat di dasbor, Peralatan > Keamanan Situs.
+yang disiapkan sendiri, dan teks pertama yang muncul lebih cepat (font, Analytics,
+kartu contoh di beranda). Hasilnya terlihat di dasbor, Peralatan > Keamanan Situs.
 Plugin ini tidak ikut terbit otomatis. Untuk memperbarui, naikkan nomor versinya,
 jadikan foldernya zip, lalu unggah di Plugin > Tambahkan Plugin.
 

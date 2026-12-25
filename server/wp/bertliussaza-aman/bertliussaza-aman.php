@@ -1,7 +1,7 @@
 <?php
 /* Plugin Name: Bertliussaza Aman
-   Description: Membatasi tebakan kata sandi, menutup daftar nama akun, menambah header keamanan, mencatat login, dan menyiapkan cache halaman utama. Lihat Peralatan > Keamanan Situs. Nonaktifkan plugin ini untuk mematikan semuanya.
-   Version: 1.1.0
+   Description: Membatasi tebakan kata sandi, menutup daftar nama akun, menambah header keamanan, mencatat login, menyiapkan cache halaman utama, dan mempercepat munculnya teks. Lihat Peralatan > Keamanan Situs. Nonaktifkan plugin ini untuk mematikan semuanya.
+   Version: 1.2.1
    Requires PHP: 8.0 */
 if (!defined('ABSPATH')) exit;
 
@@ -118,10 +118,37 @@ function bla_hangat(): void {
     foreach (get_posts(['numberposts' => 10, 'post_status' => 'publish']) as $h) $a[] = get_permalink($h);
     foreach (array_unique($a) as $u) {
         if (microtime(true) - $mulai > 18) break;
-        $r = wp_remote_get($u, ['timeout' => 8, 'sslverify' => false, 'user-agent' => 'BertliussazaCache/1.1', 'headers' => ['Accept-Encoding' => 'gzip, br']]);
+        $r = wp_remote_get($u, ['timeout' => 8, 'sslverify' => false, 'user-agent' => 'BertliussazaCache/1.2', 'headers' => ['Accept-Encoding' => 'gzip, br']]);
         if (is_wp_error($r)) break;
         $n[str_contains((string) wp_remote_retrieve_header($r, 'x-litespeed-cache'), 'hit') ? 1 : 0]++;
     }
     update_option('bla_hangat_akhir', [time(), $n[0], $n[1]], false);
 }
 add_action('bla_hangat', 'bla_hangat'); add_action('bla_hangat_segera', 'bla_hangat');
+
+/* 6. The first text, as early as possible. The two fonts of the page are asked for at once
+   instead of after the styles; the hero moves in but is never invisible; and Google
+   Analytics is fetched when the page is ready, not while the text is waiting. */
+add_action('wp_head', function () {
+    $f = WP_CONTENT_DIR . '/bl-fonts/font.css'; if (!is_file($f)) return;
+    preg_match_all('~url\((/[^)\s]+\.woff2)\)[^}]*unicode-range:\s*U\+0000-00FF~', (string) file_get_contents($f), $m);
+    foreach (array_slice(array_unique($m[1]), 0, 2) as $u) echo '<link rel="preload" as="font" type="font/woff2" crossorigin href="' . esc_url($u) . "\">\n";
+}, 1);
+add_action('wp_head', function () { echo "<style id=\"bla-hero\">@keyframes bl-pop{from{transform:translateY(14px) scale(.97)}to{transform:none}}</style>\n"; }, 200);
+function bla_analytics(string $h): string {
+    return preg_replace_callback('~<script[^>]*\ssrc=(["\'])(https://www\.googletagmanager\.com/gtag/js\?[^"\']+)\1[^>]*></script>~i', function ($m) {
+        $u = wp_json_encode(html_entity_decode($m[2]), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES);
+        // On the first touch or scroll, or 2,5 seconds after the page has loaded. Until then gtag() only queues.
+        return '<script id="bla-analytics">(function(){var d=0,e=["pointerdown","keydown","scroll","touchstart"];function m(){if(d)return;d=1;e.forEach(function(x){removeEventListener(x,m)});var s=document.createElement("script");s.async=true;s.src=' . $u . ';document.head.appendChild(s)}e.forEach(function(x){addEventListener(x,m,{passive:true})});addEventListener("load",function(){setTimeout(m,2500)})})()</script>';
+    }, $h) ?? $h;
+}
+/* The demo card on the home page: its script (aula.js) fills in four rows. The same rows are
+   sent with the page, so the card has its full height at once and nothing below it moves. */
+function bla_aula(string $h): string {
+    $kosong = '<div class="bl-aula__rows"></div>'; if (!str_contains($h, $kosong)) return $h;
+    $b = ''; $no = 0;
+    foreach ([['Tim Kopi Kilat', 48.2, 'repeating-linear-gradient(-45deg,#b9f45c 0 12px,#a6e443 12px 24px)'], ['Tim Senja Media', 41.7, '#ff86c8'], ['Tim Ampera Digital', 33.0, '#ffd23f'], ['Tim Pempek Viral', 12.4, '#7aa2ff']] as [$n, $v, $w])
+        $b .= '<div class="bl-aula__row"><div class="bl-aula__lbl"><span>' . ++$no . ". $n</span><span>Rp" . number_format($v, 1, ',', '') . ' jt</span></div><div class="bl-aula__track"><div class="bl-aula__fill" style="width:' . round($v / 48.2 * 100) . "%;background:$w\"></div></div></div>";
+    return str_replace($kosong, '<div class="bl-aula__rows">' . $b . '</div>', $h);
+}
+add_action('template_redirect', function () { if (!is_feed() && !is_admin()) ob_start(fn($h) => bla_aula(bla_analytics($h))); }, 0);
