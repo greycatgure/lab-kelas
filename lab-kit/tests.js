@@ -1010,7 +1010,10 @@
   test("tema: it asks nothing from outside, its fonts are there and light, and it never touches a save", function () {
     var t = text("lab-kit/tema.js"), kb = ["archivo-black", "inter"].reduce(function (n, f) { ok(t.indexOf("font/" + f + ".woff2") > 0, f); return n + fs.statSync(path.join(ROOT, "lab-kit/font/" + f + ".woff2")).size; }, 0) / 1024;
     ok(kb < 80, "fonts: " + Math.round(kb) + " KB"); ok(fs.existsSync(path.join(ROOT, "lab-kit/font/LICENSE.txt")), "the fonts' licence");
-    ok(!/https?:|localStorage|sessionStorage|fetch\(|XMLHttpRequest/.test(t), "it reaches outside, or into a save");
+    // One part may: it asks once for this page's own scripts afresh, and notes that under a name of its own.
+    var i = t.indexOf("  /* On 23 Dec 2026"), j = t.indexOf("  root.Tema = {"), segar = t.slice(i, j); ok(i > 0 && j > i, "the part that refreshes scripts");
+    ok(/"lab-segar\." \+ LAB/.test(segar) && /u\.indexOf\(asal \+ "\/"\) === 0/.test(segar) && (segar.match(/localStorage/g) || []).length === 2, "it asks for more than its own scripts");
+    ok(!/https?:|localStorage|sessionStorage|fetch\(|XMLHttpRequest/.test(t.slice(0, i) + t.slice(j)), "it reaches outside, or into a save");
   });
 
   /* ---- Report ------------------------------------------------------------ */
