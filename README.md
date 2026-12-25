@@ -116,3 +116,15 @@ langsung dari `agensi-pemasaran/assets/`, supaya HP mengunduhnya satu kali.
 
 Nilai yang diberikan lab ini adalah alat bantu ajar, bukan nilai mata
 kuliah dan bukan tiruan algoritma mesin pencari atau model AI mana pun.
+
+## Keamanan situs
+
+`server/wp/bertliussaza-aman/` adalah plugin WordPress "Bertliussaza Aman". Isinya:
+batas tebakan kata sandi, daftar nama akun yang ditutup, header keamanan lewat
+`.htaccess` (berlaku juga untuk semua lab), catatan login, dan cache halaman utama
+yang disiapkan sendiri. Hasilnya terlihat di dasbor, Peralatan > Keamanan Situs.
+Plugin ini tidak ikut terbit otomatis. Untuk memperbarui, naikkan nomor versinya,
+jadikan foldernya zip, lalu unggah di Plugin > Tambahkan Plugin.
+
+Karena header itu, sebuah lab tidak bisa memakai kamera, mikrofon atau lokasi, dan
+tidak bisa ditampilkan di dalam situs lain.
