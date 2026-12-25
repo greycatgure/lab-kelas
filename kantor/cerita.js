@@ -157,6 +157,15 @@ var KantorCerita = (function () {
     ["wati", "Terima kasih. Minuman pertama tiap pagi, untukmu."]
   ];
 
+  // Every game of the office is finished: the head of the office gives the title (progres/lencana.js). mk: the strongest mata kuliah, or "" when all are Master.
+  function angkat(gelar, mk) {
+    return { id: "gelar:" + gelar, gelar: gelar, baris: [
+      ["hadi", "Semua permainan di kantor ini sudah kamu selesaikan. Saya sudah memeriksa hasilnya."],
+      ["sinta", mk ? "Nilai yang paling kuat ada di " + mk + ". Semua orang di sini setuju." : "Kamu Master di semua mata kuliah. Aku sampai mengecek dua kali."],
+      ["hadi", "Mulai hari ini kamu " + gelar + " di Kantor Lab Bisnis. Selamat!"]
+    ] };
+  }
+
   /* ---- Teka-teki ----------------------------------------------------------------
      A trail through the office. Each person gives a riddle that means somebody else;
      the student walks there and says so. The list is one round: the riddle about
@@ -312,7 +321,7 @@ var KantorCerita = (function () {
     "Desain Website": { signs: [["layar", 4.45, 1.2, -1.36, 1.0, 0.42, 0, { title: "ADA DI GOOGLE", colour: "#0F6070" }]] }
   };
 
-  var api = { TEKA: TEKA, TOPI: TOPI, KATA: KATA, teka: teka, pemberi: pemberi, tekaMilik: tekaMilik, tebak: tebak, jumlahCap: jumlahCap, KUNCI: KUNCI, ORANG: ORANG, PROLOG: PROLOG, BAB: BAB, TAMAT: TAMAT, KIOS: KIOS, semua: semua, kerjaDari: kerjaDari, babDari: babDari, urutan: urutan,
+  var api = { TEKA: TEKA, TOPI: TOPI, KATA: KATA, teka: teka, pemberi: pemberi, tekaMilik: tekaMilik, tebak: tebak, jumlahCap: jumlahCap, KUNCI: KUNCI, ORANG: ORANG, PROLOG: PROLOG, BAB: BAB, TAMAT: TAMAT, angkat: angkat, KIOS: KIOS, semua: semua, kerjaDari: kerjaDari, babDari: babDari, urutan: urutan,
               buka: buka, gabung: gabung, beres: beres, keadaan: keadaan, adegan: adegan, ringkas: ringkas };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   return api;

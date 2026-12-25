@@ -128,6 +128,7 @@ var KantorOffice = (function () {
     "@media (max-width:600px){.kt-lain{display:block} .kt-side:not(.buka) .kt-jarang{display:none}}" +
     ".kt .kt-tag.kt-orang{z-index:2; background:#ffd23f; color:#121212; border:2px solid #121212; border-radius:99px; padding:2px 9px}" +
     ".kt .kt-tag.kt-kenal{background:#b9f45c}" +
+    ".kt .kt-tag.kt-gelar{background:#121212; color:#ffd23f; z-index:3}" +
     ".kt .kt-top a.kt-btn{display:flex; align-items:center; margin-left:-6px; background:#ffd23f; border-color:#ffd23f; color:#121212; text-decoration:none}" +
     "@media (max-width:430px){.kt .kt-top.tamu .kt-who{display:none} .kt .kt-top.tamu{justify-content:space-between}}" +
     ".kt .kt-quest.teka{background:#fff1b8}" +
@@ -293,7 +294,7 @@ var KantorOffice = (function () {
   function showWho() {
     var g = guest();
     whoName.textContent = g ? g.nama : "Kantor Lab Bisnis";
-    whoLine.textContent = g ? g.kelas || "Semua mata kuliah" : "Tamu";
+    whoLine.textContent = rank ? rank.gelar : g ? g.kelas || "Semua mata kuliah" : "Tamu";
     if (signBtn) signBtn.style.display = online && !account() ? "" : "none";
     if (topBar) topBar.classList.toggle("tamu", online && !account());
   }
@@ -436,8 +437,31 @@ var KantorOffice = (function () {
   function playStory() {
     if (!storyReady || talking || labEl || !root || !renderer) return;
     var g = guest(), s = C.adegan(story, forStory, g ? g.kelas : "")[0];
+    // The title for finishing every game comes last, once for each title.
+    if (!s && rank && rank.gelar && !story.lihat["gelar:" + rank.gelar]) { s = C.angkat(rank.gelar, rank.semua ? "" : rank.mk); party(); sound("selesai"); }
     if (!s) { showQuest(); return; }
     talk(s, function () { story.lihat[s.id] = 1; keepStory(); playStory(); });
+  }
+  // The title of whoever has finished every game of the office: on the top bar and over their figure.
+  var rank = null, rankTag = null;
+  function promote() {
+    var mine = root;
+    connect().then(function () { return P ? P.lencana() : null; }).then(function (L) {
+      if (!L || root !== mine) return;
+      var r = L.jumlah();
+      rank = r.kantor.gelar ? { gelar: r.kantor.gelar, mk: r.kantor.mk, semua: r.masterMk === r.mk.length } : null;
+      showWho();
+      if (rank && !story.lihat["gelar:" + rank.gelar]) playStory();
+    });
+  }
+  function placeRank(w, h, v) {
+    if (!rank || whole || !avatar) { if (rankTag) rankTag.style.display = "none"; return; }
+    if (!rankTag) rankTag = el("div", "kt-tag kt-orang kt-gelar");
+    if (rankTag.parentNode !== now.tags) now.tags.appendChild(rankTag);
+    if (rankTag.textContent !== rank.gelar) rankTag.textContent = rank.gelar;
+    v.copy(avatar.group.position); v.y += M.PERSON + 0.42; v.project(camera);
+    rankTag.style.display = "";
+    rankTag.style.left = Math.max(80, Math.min(w - 80, (v.x + 1) / 2 * w)).toFixed(1) + "px"; rankTag.style.top = ((1 - v.y) / 2 * h).toFixed(1) + "px";
   }
   function showQuest() {
     if (!quest) return;
@@ -693,6 +717,7 @@ var KantorOffice = (function () {
         if (at && at.lab) popup(labCard(at), true);         // now that the story is known, somebody may be asking for this
       } else playStory();
       if (arrived && C.adegan(story, forStory, "").some(function (s) { return s.id !== "prolog"; })) { story.lihat.prolog = 1; playStory(); }
+      promote();
     });
   }
 
@@ -1032,7 +1057,7 @@ var KantorOffice = (function () {
     endMusic();
     stop();
     document.body.removeChild(root);
-    root = null; view = null; msg = null; viewBtn = null; soundBtn = null; retryBtn = null; cover = null; sheet = null; whoName = null; whoLine = null; signBtn = null; quest = null; talking = false; storyReady = false; grown = null;
+    root = null; view = null; msg = null; viewBtn = null; soundBtn = null; retryBtn = null; cover = null; sheet = null; whoName = null; whoLine = null; rank = null; rankTag = null; signBtn = null; quest = null; talking = false; storyReady = false; grown = null;
     document.documentElement.className = document.documentElement.className.replace(/ ?\bkt-on\b/g, "");
     if (opts && opts.tutup) opts.tutup(reason);
   }
@@ -1890,7 +1915,7 @@ var KantorOffice = (function () {
     if (go) go.focus();
     // What was done in the lab moves the story on, and somebody may have signed in there.
     sync();
-    if (storyReady) { keepStory(); playStory(); }
+    if (storyReady) { keepStory(); playStory(); promote(); }
   }
   function wentBack() { closeLab(true); }
   /* ---- Leaving for the wing, and coming back ---------------------------------
@@ -2086,6 +2111,7 @@ var KantorOffice = (function () {
       }
       l.el.style.display = show ? "" : "none";
     });
+    placeRank(w, h, v);
   }
 
   // The passing car: across the scene, a wait out of sight, and across again.

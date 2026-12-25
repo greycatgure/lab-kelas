@@ -11,29 +11,30 @@
   /* The rules, as strict JSON: dosen.php reads this block too, so that the
      lecturer's page and the student's page can never disagree.
      mk: each mata kuliah with its jalur: [name, what it says about the student, where it leads, icon].
+     direktur, utama: the title for finishing every game of the office: it follows the strongest mata kuliah, and is utama when all five are Master.
      lab: each game: j lists its skills as [title, jalur]. A game without j has no
      mark of its own; it is only finished or not, and does not count for Master. */
   var ATURAN = JSON.parse(String.raw`/*ATURAN*/
 {
-  "mahir": 70, "master": 85,
+  "utama": "Direktur Utama", "mahir": 70, "master": 85,
   "mk": {
-    "Copywriting dan SEO": { "c": "#7B2D7A", "jalur": {
+    "Copywriting dan SEO": { "c": "#7B2D7A", "direktur": "Direktur Konten", "jalur": {
       "seo":  ["Pemburu Peringkat", "Tulisanmu gampang ditemukan di Google dan dikutip AI.", "SEO specialist", "cari"],
       "kata": ["Peracik Kata", "Kamu tahu kalimat apa yang membuat orang berhenti lalu membaca.", "copywriter atau penulis konten", "pena"],
       "data": ["Pembaca Data", "Kamu mengecek angkanya dulu, baru memutuskan.", "content analyst", "batang"] } },
-    "Pemasaran Digital": { "c": "#2547C8", "jalur": {
+    "Pemasaran Digital": { "c": "#2547C8", "direktur": "Direktur Pemasaran", "jalur": {
       "strategi": ["Perancang Strategi", "Kamu paham siapa pembelinya dan apa yang klien butuhkan.", "brand strategist atau account executive", "kompas"],
       "konten":   ["Pencipta Konten", "Kamu bisa mengubah rencana menjadi konten yang rapi.", "content creator", "putar"],
       "angka":    ["Penguasa Angka", "Kamu tahu budget mana yang menghasilkan dan mana yang terbuang.", "performance marketer", "naik"] } },
-    "Desain Website": { "c": "#0F6070", "jalur": {
+    "Desain Website": { "c": "#0F6070", "direktur": "Direktur Digital", "jalur": {
       "tampilan": ["Arsitek Tampilan", "Halaman buatanmu enak dilihat dan gampang dibaca di HP.", "UI designer", "tata"],
       "kode":     ["Perajin Kode", "HTML buatanmu rapi, jadi orang lain mudah melanjutkannya.", "front-end developer", "kode"],
       "situs":    ["Penjaga Situs", "Kamu bisa mencari penyebab masalah dan membuat situs jalan lagi.", "web administrator atau QA tester", "kunci"] } },
-    "Kesekretariatan 2": { "c": "#B4700E", "jalur": {
+    "Kesekretariatan 2": { "c": "#B4700E", "direktur": "Direktur Operasional", "jalur": {
       "kas":      ["Penjaga Kas", "Hitunganmu pas, dan kamu berani menolak bukti yang cacat.", "staf keuangan atau kasir", "koin"],
       "ruang":    ["Penata Kantor", "Kamu paham ukuran, mesin, dan cara membuat kantor nyaman dipakai.", "staf umum atau general affairs", "siku"],
       "pimpinan": ["Andalan Pimpinan", "Pimpinan bisa menyerahkan agenda dan usulan kepadamu.", "sekretaris atau asisten pimpinan", "bintang"] } },
-    "Manajemen dan Kewirausahaan": { "c": "#8C3A2B", "jalur": {
+    "Manajemen dan Kewirausahaan": { "c": "#8C3A2B", "direktur": "Direktur Usaha", "jalur": {
       "peluang": ["Penemu Peluang", "Kamu melihat ide usaha di masalah yang orang lain lewati.", "pendiri usaha atau pengembang produk", "lampu"],
       "hitung":  ["Ahli Hitung Usaha", "Kamu tahu kapan sebuah usaha mulai untung.", "staf keuangan usaha", "hitung"],
       "rancang": ["Perancang Usaha", "Kamu bisa menyusun rencana usaha yang masuk akal dari awal sampai modalnya.", "business development", "balok"] } }
@@ -182,7 +183,12 @@
   function ringkas(semua) {
     var mk = Object.keys(MK).map(function (m) { return lencanaMk(m, semua); }), lab = [];
     mk.forEach(function (m) { lab = lab.concat(m.labs); });
-    return { mk: mk, masterMk: mk.filter(function (m) { return m.t === 3; }).length, masterLab: lab.filter(function (l) { return l.t === 3; }).length, lencana: lab.filter(function (l) { return l.t > 0; }).length, lab: lab.length };
+    return { kantor: kantor(mk, lab), mk: mk, masterMk: mk.filter(function (m) { return m.t === 3; }).length, masterLab: lab.filter(function (l) { return l.t === 3; }).length, lencana: lab.filter(function (l) { return l.t > 0; }).length, lab: lab.length };
+  }
+  // The title for whoever has finished every game of the office: { n, dari, gelar, mk }. gelar is "" until then.
+  function kantor(mk, lab) {
+    var n1 = lab.filter(function (l) { return l.t > 0; }).length, k = mk.reduce(function (a, m) { return m.nilai > a.nilai ? m : a; });
+    return { n: n1, dari: lab.length, mk: k.mk, c: k.c, gelar: n1 < lab.length ? "" : mk.every(function (m) { return m.t === 3; }) ? ATURAN.utama : MK[k.mk].direktur };
   }
   function namaMaster(m) { return m.utama ? "Master Utama" : m.kuat ? MK[m.mk].jalur[m.kuat][0] : ""; }
   // What to do next for this mata kuliah: { teks, lab }.
@@ -223,6 +229,7 @@
       var tanda = m.t < 2 ? "" : m.t + (m.t === 3 ? ":" + (m.utama ? "utama" : m.kuat) : "");
       if (tanda && tanda !== c.kabar[m.mk]) { out.push({ jenis: "mk", x: m, m: m }); c.kabar[m.mk] = tanda; }
     });
+    if (r.kantor.gelar && c.kabar.kantor !== r.kantor.gelar) { out.push({ jenis: "kantor", x: r.kantor }); c.kabar.kantor = r.kantor.gelar; }
     if (out.length) tulis(c);
     return out;
   }
@@ -244,6 +251,7 @@
     lampu: "M9 17h6M10 20.500h4M12 3a6 6 0 0 0-3.5 10.900c.6.5 1 1.2 1 2V17h5v-1.100c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z",
     hitung: "M6 3.500h12v17H6zM9 7h6M9 11.500h.01M12 11.500h.01M15 11.500h.01M9 14.500h.01M12 14.500h.01M15 14.500h.01M9 17.500h.01M12 17.500h3",
     balok: "M4 4h7v7H4zM13.5 4H20v4.500h-6.500zM13.5 11.500H20V20h-6.500zM4 14h7v6H4z",
+    gedung: "M5 21V4h9v17M14 10h5v11M3 21h18M8 8h3M8 12h3M8 16h3",
     centang: "M5 12.500l4.5 4.500L19 7.5", mahkota: "M4 18h16M4.5 15.5 3.5 7l5 4L12 5l3.5 6 5-4-1 8.500z"
   };
   function sudut(n0, r1, r2) { var p = []; for (var i = 0; i < n0; i++) { var a = i * 2 * Math.PI / n0 - Math.PI / 2, r = i % 2 && r2 ? r2 : r1; p.push((50 + r * Math.cos(a)).toFixed(1) + "," + (50 + r * Math.sin(a)).toFixed(1)); } return p.join(" "); }
@@ -271,7 +279,7 @@
     ".ln-mk{background:#fff;border:2.5px solid #121212;border-radius:18px;padding:16px;margin:0 0 16px}.ln-atas{display:flex;gap:14px;align-items:center}.ln-besar{flex:none;width:92px}.ln-besar svg,.ln-kecil svg{display:block;width:100%}" +
     ".ln .ln-gelar{font-family:inherit;color:#121212;font-size:1.4rem;font-weight:800;line-height:1.15;margin:3px 0 4px!important}.ln-ket{font-size:.95rem}.ln-ke{font-size:.88rem;color:#4d4943;margin-top:4px!important}" +
     ".ln-jalur{display:grid;gap:8px;margin:14px 0}.ln-garis{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:.95rem}.ln-garis.kuat .ln-nama{font-weight:800}.ln-rel{grid-column:1/-1;height:10px;border-radius:6px;background:#ebe7dc;overflow:hidden;position:relative}.ln-rel:after{content:'';position:absolute;left:85%;top:0;bottom:0;width:2px;background:#121212}.ln-rel i{display:block;height:100%}" +
-    ".ln-labs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:0 0 4px}.ln .ln-lab{font:inherit;background:none;border:2px solid transparent;border-radius:14px;padding:8px 4px;min-height:44px;cursor:pointer;text-align:center;color:inherit;box-shadow:none;transform:none}.ln .ln-lab[aria-expanded=true]{border-color:#121212;background:#fff8dc}.ln-kecil{display:block;width:58px;margin:0 auto 4px}.ln-lab b,.ln-lab small{display:block;font-size:.84rem;line-height:1.2}.ln-lab small{color:#4d4943;margin-top:2px}" +
+    ".ln-kantor{background:#fff8dc}.ln-penuh .ln-rel:after{display:none}.ln-labs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:0 0 4px}.ln .ln-lab{font:inherit;background:none;border:2px solid transparent;border-radius:14px;padding:8px 4px;min-height:44px;cursor:pointer;text-align:center;color:inherit;box-shadow:none;transform:none}.ln .ln-lab[aria-expanded=true]{border-color:#121212;background:#fff8dc}.ln-kecil{display:block;width:58px;margin:0 auto 4px}.ln-lab b,.ln-lab small{display:block;font-size:.84rem;line-height:1.2}.ln-lab small{color:#4d4943;margin-top:2px}" +
     ".ln-rinci{border:2px solid #121212;border-radius:14px;background:#fff8dc;padding:12px 14px;margin:8px 0 4px;display:grid;gap:8px}.ln-lanjut{margin-top:12px!important;font-size:.95rem}.ln a.ln-buka{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:2px solid #121212;border-radius:12px;background:#b9f45c;color:#121212;font-weight:800;text-decoration:none;margin-top:8px;justify-self:start}.ln a:focus-visible,.ln button:focus-visible{outline:3px solid #7aa2ff;outline-offset:2px}" +
     ".ln-total{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}.ln-total div{flex:1 1 130px;border:2.5px solid #121212;border-radius:16px;padding:10px 14px;background:#ffd23f;font-size:.92rem;line-height:1.25}.ln-total div+div{background:#b9f45c}.ln-total div+div+div{background:#fff}.ln-total b{display:block;font-size:1.7rem;line-height:1.1}";
   function gaya(ke) { if (!ke.querySelector("style[data-ln]")) { var s = el("style"); s.setAttribute("data-ln", ""); s.textContent = GAYA; ke.appendChild(s); } }
@@ -282,6 +290,16 @@
     var r = ringkas(simpanan().lab), w = el("div", "ln"), t = el("div", "ln-total");
     [[r.masterMk + " dari " + r.mk.length, "Master mata kuliah"], [String(r.masterLab), "Master lab"], [r.lencana + " dari " + r.lab, "lab selesai"]].forEach(function (x) { var d = el("div"); d.appendChild(el("b", "", x[0])); d.appendChild(doc.createTextNode(x[1])); t.appendChild(d); });
     w.appendChild(t);
+    // The title for the whole office, on top; until then, how many games are left and which one is next.
+    var K = r.kantor, s0 = el("section", "ln-mk ln-kantor"), a0 = el("div", "ln-atas"), k0 = el("div");
+    a0.appendChild(gambarMedali("ln-besar", K.gelar ? 3 : 0, "gedung", "#121212", true));
+    k0.appendChild(el("h3", "", "Gelar Kantor Lab Bisnis")); k0.appendChild(el("p", "ln-gelar", K.gelar || K.n + " dari " + K.dari + " permainan"));
+    k0.appendChild(el("p", "ln-ket", K.gelar ? alasan(K) : "Selesaikan semua permainan di kantor untuk diangkat jadi Direktur. Bidangnya mengikuti nilaimu yang paling kuat."));
+    a0.appendChild(k0); s0.appendChild(a0);
+    if (!K.gelar) {
+      var g0 = el("div", "ln-jalur"), baris = garis("Permainan selesai", Math.round(K.n / K.dari * 100), "#121212"); baris.className += " ln-penuh"; baris.querySelector("b").textContent = K.n + "/" + K.dari; g0.appendChild(baris); s0.appendChild(g0);
+    } else if (K.gelar !== ATURAN.utama) s0.appendChild(el("p", "ln-lanjut", "Jadi Master di kelima mata kuliah untuk naik menjadi " + ATURAN.utama + "."));
+    w.appendChild(s0);
     function tombolLab(lab, kata) {
       var a = el("a", "ln-buka", kata); a.href = (o.dasar || "") + lab + "/";
       if (o.buka) a.onclick = function (e) { e.preventDefault(); o.buka(lab + "/"); };
@@ -326,14 +344,17 @@
 
   /* ---- A new badge, told on the spot --------------------------------------- */
   var antre = [], tampil = null;
+  function alasan(k) { return k.gelar === ATURAN.utama ? "Semua permainan selesai, dan kamu Master di semua mata kuliah." : "Semua permainan selesai. Nilaimu paling kuat di " + k.mk + "."; }
   function kata(k) {
+    if (k.jenis === "kantor") return { t: 3, i: "gedung", a: "Gelar Kantor Lab Bisnis", b: k.x.gelar, d: alasan(k.x), c: "#121212", mk: true };
     if (k.jenis === "mk") return { t: k.x.t, i: k.x.utama ? "mahkota" : k.x.kuat && MK[k.x.mk].jalur[k.x.kuat][3], a: TINGKAT[k.x.t] + " " + k.x.mk, b: namaMaster(k.x), d: k.x.utama ? "Semua jalur sudah kamu kuasai. Yang paling kuat: " + MK[k.x.mk].jalur[k.x.kuat][0] + "." : MK[k.x.mk].jalur[k.x.kuat][1], c: k.m.c, mk: true };
     return { t: k.x.t, i: ikonLab(k.x), a: TINGKAT[k.x.t] + " " + k.x.nm, b: k.x.judul || "Lab selesai", d: k.x.gaya || (k.x.nilai === null ? "Satu lab lagi selesai." : "Nilai terbaikmu " + k.x.nilai + "."), c: k.m.c };
   }
   function umumkan(daftar, dasar) {
     if (!daftar.length || !doc.body) return;
     // Many at once, the first time a student with older progress comes by: one card for all of them.
-    antre = antre.concat(daftar.length > 3 ? [{ t: 3, i: "bintang", a: "Lencana baru", b: daftar.length + " lencana sekaligus", d: "Dihitung dari permainan yang sudah kamu mainkan.", c: "#2547C8" }] : daftar.map(kata));
+    var puncaknya = daftar.filter(function (k) { return k.jenis === "kantor"; }); daftar = daftar.filter(function (k) { return k.jenis !== "kantor"; });
+    antre = antre.concat(daftar.length > 3 ? [{ t: 3, i: "bintang", a: "Lencana baru", b: daftar.length + " lencana sekaligus", d: "Dihitung dari permainan yang sudah kamu mainkan.", c: "#2547C8" }] : daftar.map(kata), puncaknya.map(kata));
     if (!tampil) berikut(dasar);
   }
   function berikut(dasar) {

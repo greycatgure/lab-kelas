@@ -2060,7 +2060,7 @@
   });
   test("story: short sentences in the office's own words", function () {
     var out = [];
-    Cerita.PROLOG.concat(Cerita.TAMAT).forEach(function (b) { ok(Cerita.ORANG[b[0]], b[0]); out.push(b[1]); });
+    Cerita.PROLOG.concat(Cerita.TAMAT, Cerita.angkat("Direktur Operasional", "Manajemen dan Kewirausahaan").baris, Cerita.angkat("Direktur Utama", "").baris).forEach(function (b) { ok(Cerita.ORANG[b[0]], b[0]); out.push(b[1]); });
     Cerita.BAB.forEach(function (b) { out.push(b.nama); b.tutup.forEach(function (x) { ok(Cerita.ORANG[x[0]], x[0]); out.push(x[1]); }); b.kerja.forEach(function (k) { out = out.concat(k.minta, k.hasil, [k.dapat]); }); });
     out.forEach(function (x) {
       x.split(/[.?!]\s+/).forEach(function (z) { ok(z.split(/\s+/).length <= 15, "too long: " + z); });

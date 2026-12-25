@@ -1483,3 +1483,9 @@ come from the marks in the games, and the title depends on what the student is
 best at. The rules and the drawing are in `progres/lencana.js`; the same badges
 are on the page `lencana/`. A button there walks to the room of the game.
 Guide: `progres/README.md`, "Lencana".
+
+**The title for the whole office.** Whoever has finished all games becomes
+Direktur: Konten, Pemasaran, Digital, Operasional or Usaha, after the mata kuliah
+with the highest marks, or Direktur Utama when all five are Master. Pak Wira and
+Sinta say so once for each title (`cerita.js`, `angkat`; remembered in the story's
+note as `gelar:…`). The title then stands on the top bar and over the figure.

@@ -151,6 +151,12 @@ function lencana(array $semua): array {
     }
     return $o;
 }
+/* The title for finishing every game of the office, as kantor() in lencana.js: [n, dari, gelar]. $l: what lencana() gave. */
+function gelarKantor(array $l): array {
+    $A = aturanLencana(); $n = 0; $dari = 0; $k = null; $semua = true;
+    foreach ($l as $mk => $m) { $dari += count($m['labs']); $n += count(array_filter($m['labs'], fn($x) => $x['t'] > 0)); $semua = $semua && $m['t'] === 3; if ($k === null || $m['nilai'] > $l[$k]['nilai']) $k = $mk; }
+    return [$n, $dari, $n < $dari || $k === null ? '' : ($semua ? $A['utama'] : $A['mk'][$k]['direktur'])];
+}
 /* A key that masuk-dosen.php gave out. */
 function dosenSah($t): bool { return is_string($t) && preg_match('/^[0-9a-f]{64}$/', $t) && (bool) q('SELECT 1 FROM sesi_dosen WHERE token = ? AND sampai > NOW()', [hash('sha256', $t)])->fetchColumn(); }
 

@@ -94,14 +94,18 @@ test("lencana: Laci Kas Kecil gets the mark its own report shows", function () {
   var S = { v: 2, tahap: "selesai", plan: new Array(20).fill(0), ev: 20, log: new Array(20).fill({ poin: 9 }), sp: 0, rep: 88, ditanggung: 50000, tutup: { senin: { ok: [1, 1] }, selasa: { ok: [1, 0] }, rabu: { ok: [1, 1] }, kamis: { ok: [1, 1] } }, audit: { rabu: { ok: [1, 1, 1, 1] }, jumat: { ok: [1, 1, 1], qok: [1, 0] } } };
   var asli = new Function("S", "function poinTotal(){var t=0;S.log.forEach(function(x){t+=x.poin});return t;}" + f + "return skor().total;")(S), t = JSON.stringify(S); sama(L.ukur("kas-kecil", t, P.ringkasan("kas-kecil", t)).n, asli);
 });
+test("lencana: the title for every game of the office follows the strongest mata kuliah; one game short gives none", function () {
+  var a = penuh(75); sama(L.ringkas(a).kantor.gelar, "Direktur Konten"); Object.keys(MK).forEach(function (k) { var s = penuh(72); Object.keys(s).forEach(function (l) { if (U[l].mk === k) s[l].n = 95; }); sama(L.ringkas(s).kantor.gelar, MK[k].direktur, k); });
+  a["misi-terindeks"].t = 0; sama([L.ringkas(a).kantor.gelar, L.ringkas(a).kantor.n, L.ringkas(a).kantor.dari], ["", 17, 18]); sama(L.ringkas(penuh(90)).kantor.gelar, "Direktur Utama"); sama(L.ringkas({}).kantor.gelar, "");
+});
 test("lencana: a broken or empty save measures nothing and breaks nothing", function () {
   Object.keys(L.UKUR).forEach(function (l) { [null, "", "{", "{}", "[]", "5", "null", '{"m":5,"skor":3,"log":1,"hasil":2,"ST":1,"poin":null}'].forEach(function (m) { var u = L.ukur(l, m, { status: "jalan", skor: null }); sama(u.n, 0, l + " " + m); }); });
 });
 test("lencana: the lecturer's page reads the same rules, and counts the same", function () {
   var cp = require("child_process"); if (cp.spawnSync("php", ["-v"]).status !== 0) return;
   var acak = [1, 2, 3, 4, 5, 6].map(function (b) { var s = penuh(0), x = b * 7919; function r(m) { x = (x * 16807) % 2147483647; return x % m; } Object.keys(s).forEach(function (l) { if (r(5) === 0 && b < 4) { delete s[l]; return; } s[l].n = 60 + r(41); s[l].t = b > 3 || r(4) ? 1 : 0; Object.keys(s[l].j).forEach(function (k) { s[l].j[k] = 60 + r(41); }); }); return s; }).concat([{}, penuh(100), penuh(85), penuh(84)]);
-  var j = cp.spawnSync("php", ["-r", "require $argv[1]; echo json_encode(array_map('lencana', json_decode(stream_get_contents(STDIN), true)));", path.join(__dirname, "lib.php")], { input: JSON.stringify(acak) }), php = JSON.parse(String(j.stdout));
-  acak.forEach(function (s, i) { Object.keys(MK).forEach(function (k) { var a = L.lencanaMk(k, s), b = php[i][k]; sama([b.t, b.nilai, b.beres, b.total, b.kuat, b.utama], [a.t, a.nilai, a.beres, a.total, a.kuat ? MK[k].jalur[a.kuat][0] : "", a.utama], k + " " + i);
+  var j = cp.spawnSync("php", ["-r", "require $argv[1]; echo json_encode(array_map(function ($s) { $l = lencana($s); return $l + ['gelar' => gelarKantor($l)]; }, json_decode(stream_get_contents(STDIN), true)));", path.join(__dirname, "lib.php")], { input: JSON.stringify(acak) }), php = JSON.parse(String(j.stdout));
+  acak.forEach(function (s, i) { var g = L.ringkas(s).kantor; sama(php[i].gelar, [g.n, g.dari, g.gelar], "gelar " + i); Object.keys(MK).forEach(function (k) { var a = L.lencanaMk(k, s), b = php[i][k]; sama([b.t, b.nilai, b.beres, b.total, b.kuat, b.utama], [a.t, a.nilai, a.beres, a.total, a.kuat ? MK[k].jalur[a.kuat][0] : "", a.utama], k + " " + i);
     a.labs.forEach(function (l) { var y = b.labs[l.lab]; sama([y.t, y.nilai, y.judul], [l.t, l.nilai, l.judul], l.lab); }); }); });
 });
 var buruk = hasil.filter(function (x) { return x.length > 1; });

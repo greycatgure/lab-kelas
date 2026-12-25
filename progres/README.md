@@ -60,6 +60,9 @@ Lencana dihitung dari simpanan permainan, jadi permainannya tidak perlu diubah.
 - **Mata kuliah**: semua lab bernilai selesai dan rata-ratanya 70 atau 85.
   Jalurnya diambil dari kelompok keahlian yang paling kuat.
 - **Master Utama**: Master, dan semua jalur mencapai 85.
+- **Direktur**: semua permainan di kantor selesai. Bidangnya mengikuti mata kuliah
+  dengan rata-rata tertinggi (`direktur` di `ATURAN`). Direktur Utama kalau Master
+  di semua mata kuliah.
 - Yang dihitung nilai terbaik per keahlian, jadi mengulang tidak pernah mengurangi.
 - Lab tanpa nilai (Analitik, Revisi Wix, Website bareng Claude, Misi Terindeks)
   berhenti di Tuntas dan tidak menghalangi gelar Master.
