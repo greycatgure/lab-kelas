@@ -1,8 +1,63 @@
 # Lab Kelas
 
-Kumpulan lab dan simulasi kelas berbasis browser untuk mahasiswa. Tiap lab satu berkas HTML, ditambah satu berkas
-bersama, `lab-kit/kit.js`. Semuanya berjalan tanpa internet setelah halaman
-terbuka, dan menyimpan kemajuan di perangkat mahasiswa masing-masing.
+**18 learning games for business students, in one 3D office. They run in a phone's browser, with nothing to install.**
+
+[Play it](https://bertliussaza.me/lab/) · [Website](https://bertliussaza.me/) · A project by **Bertliussaza**, lecturer in digital marketing, copywriting and SEO
+
+![Three phone screens: the 3D office from the street, a room inside it, and a petty cash game](.github/gambar/kantor-dan-permainan.jpg)
+
+## The idea
+
+Students learn more from a decision that goes wrong than from a slide that says
+what is right. So each topic here is a job: run a marketing agency for eight
+weeks, pitch for a client, guard a petty cash drawer, find out why a website will
+not open. The game shows what each choice led to, and students can try again.
+
+The games are in Indonesian and made for the phones and tablets that students
+already own.
+
+## What is inside
+
+| Subject | Games | What students practise |
+| --- | --- | --- |
+| Digital marketing | Agensi Pemasaran, Studio UMKM | Budget, channels, content, reading results against rival agencies |
+| Copywriting and SEO | Agensi Kata, Lab Tiga Engine, Studio Lintas, Analitik & Pre-Post | Writing for people, search engines and AI answers |
+| Web design | Ruang Rancang, Studio Kode, Detektif Deploy, Misi Terindeks and two more | Planning, HTML and CSS, publishing, getting indexed |
+| Office administration | Laci Kas Kecil, Ruang Mesin, Meja Sekretaris, Denah Berskala | Petty cash, office machines, agendas, floor plans |
+| Entrepreneurship | Ruang Usaha, Hitung Kios | Finding an idea, prices, break-even, funding |
+
+- **A 3D office** joins the games with one story, 21 people to meet and a trail of riddles.
+- **Badges that differ per student.** Two students with the same average can earn
+  different titles, because the title follows their strongest skill.
+- **Alone or as a class.** The two agency games can be played solo or live, team against team.
+- **Progress for the lecturer**: one page with every student's results, and an Excel file.
+
+![The badge page: a Master title in Copywriting and SEO, with a score for each path](.github/gambar/lencana.jpg)
+
+## How it is built
+
+- Plain HTML, CSS and JavaScript, with no framework and no build step. Three.js draws the 3D office.
+- A small PHP and MySQL service keeps progress. Every game still works without it, and without the 3D.
+- More than 400 automated checks. An update reaches the website only when all of them pass.
+- Light on purpose: phones on mobile data are the first target, not an afterthought.
+
+Bertliussaza designs the games and the teaching in them, and develops them with
+Claude, an AI model by Anthropic.
+
+## Using this work
+
+© 2026 Bertliussaza. All rights reserved. You are welcome to play the games and
+read the code. To use them in your own class, or to work together, please get in
+touch through [bertliussaza.me](https://bertliussaza.me/). The 3D models and
+sounds by Kenney are CC0 and stay free for everyone (see Kredit).
+
+---
+
+# Catatan teknis
+
+Bagian ini untuk pengembangan, dalam Bahasa Indonesia. Tiap lab satu berkas HTML,
+ditambah berkas bersama di `lab-kit/` dan `progres/`. Lab tetap bisa dimainkan
+tanpa berkas bersama itu, dan menyimpan kemajuan di perangkat mahasiswa.
 
 | Folder | Lab | Mata kuliah |
 | --- | --- | --- |
@@ -74,22 +129,12 @@ menu tetap berfungsi seperti biasa.
 
 ## Terbit otomatis
 
-Setiap push ke `main` terbit di dua tempat:
-
-- GitHub Pages menerbitkan `main` seperti biasa, di
-  <https://greycatgure.github.io/lab-kelas/>.
-- Workflow `.github/workflows/deploy-hosting.yml` menjalankan tiga test suite.
-  Hanya kalau semuanya lulus, situs diunggah lewat FTPS ke
-  <https://bertliussaza.me/lab/> (folder `public_html/lab/`).
-
-Workflow itu membaca tiga secret repo: `FTP_SERVER`, `FTP_USERNAME`, dan
-`FTP_PASSWORD` (Settings > Secrets and variables > Actions). Nilainya tidak
-pernah ditulis di kode. Workflow memeriksa sertifikat server FTP, jadi
-`FTP_SERVER` harus nama yang tertulis di sertifikat itu, yaitu nama server
-hosting, bukan `ftp.` + domain. Catatan (`*.md`), test, skrip balance, alat
-dev, dan `apps-script/` tidak ikut diunggah; daftar lengkapnya ada di bagian
-`exclude` workflow. Semua link di halaman relatif, jadi situs jalan di folder
-mana pun.
+Setiap push ke `main` menjalankan semua test. Kalau semuanya lulus, workflow
+`.github/workflows/deploy-hosting.yml` memindahkan branch `live` ke versi itu.
+Hosting memeriksa `live` tiap lima menit dan mengambil sendiri berkas yang berubah
+ke <https://bertliussaza.me/lab/> (`server/tarik.sh`). Catatan, test, dan alat
+pengembangan tidak ikut terbit. GitHub Pages tetap menerbitkan `main` di
+<https://greycatgure.github.io/lab-kelas/>.
 
 ## Kredit
 

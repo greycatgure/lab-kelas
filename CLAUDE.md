@@ -1,7 +1,6 @@
 # Lab Kelas
 
-Browser-based class labs and simulations for students at Politeknik Negeri
-Sriwijaya. Plain HTML, CSS and JavaScript — no build step, no dependencies.
+Browser-based class labs and simulations for students. Plain HTML, CSS and JavaScript — no build step, no dependencies.
 
 One exception: `agensi-pemasaran/` has a 3D office (chosen on 8 Oct 2026). For
 it, that lab may load two outside scripts, Three.js and its GLTF loader, each
