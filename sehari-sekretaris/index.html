@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sehari Jadi Sekretaris: latihan UAS Kesekretariatan 2</title>
-<meta name="description" content="Latihan UAS Kesekretariatan 2: urus layanan bank, tata ruang kantor, periksa rancangan ruang, pilih mesin fotokopi, dan periksa dokumen pembelian.">
+<title>Sehari Jadi Sekretaris: simulasi kerja Kesekretariatan 2</title>
+<meta name="description" content="Simulasi satu hari kerja sekretaris: urus layanan bank, tata ruang kantor, periksa rancangan ruang, pilih mesin fotokopi, dan periksa dokumen pembelian.">
 <link rel="canonical" href="https://bertliussaza.me/lab/sehari-sekretaris/">
 <style>
 :root{--ink:#121212;--mut:#5c5750;--paper:#f6f4ee;--card:#fff;--line:#c9c3b5;--lime:#b9f45c;--yel:#ffd23f;--pink:#ff86c8;--blue:#7aa2ff;--good:#1f7a45;--bad:#b4232c;--sans:system-ui,sans-serif;--display:"Arial Black",system-ui,sans-serif}
@@ -285,7 +285,7 @@ function periksaAlasan(q, teks) { var t = String(teks).trim(), cukup = t.split(/
 function buatHari(benih) { var r = dadu(benih); return { bank: buatBank(r), ruang: buatRuang(r), gambar: buatGambar(r), mesin: buatMesin(r), dokumen: buatDokumen(r) }; }
 var TELAT = 10;
 function nilaiAkhir(mentah, id, selesai) { return Math.round(jepit(mentah - (selesai > TUGAS[id].batas ? TELAT : 0), 0, 100)); }
-function gelar(n) { return n >= 85 ? ["Siap UAS", "Kamu sudah menguasai kelima materi."] : n >= 70 ? ["Hampir siap", "Pelajari lagi materi dengan nilai paling rendah, lalu coba sekali lagi."] : ["Perlu latihan lagi", "Baca kembali materi dan Kamus, lalu coba lagi. Data soalnya akan berbeda."]; }
+function gelar(n) { return n >= 85 ? ["Sangat baik", "Kamu sudah menguasai kelima materi."] : n >= 70 ? ["Cukup baik", "Pelajari lagi materi dengan nilai paling rendah, lalu coba sekali lagi."] : ["Perlu latihan lagi", "Baca kembali materi dan Kamus, lalu coba lagi. Data soalnya akan berbeda."]; }
 /* ==END-JAM-ENGINE== */
 var KUNCI = "sehari-sekretaris-v1", G, app = document.getElementById("app"), JAM = document.getElementById("jam"), putar = 0;
 var NAMA = { dokumen: "Dokumen bisnis", bank: "Perbankan", mesin: "Mesin kantor", ruang: "Tata ruang", gambar: "Menilai rancangan" };
@@ -347,7 +347,7 @@ function gambarMeja() {
 }
 LAYAR.depan = function () {
   var lanjut = G.benih && URUT.some(function (i) { return !G.hasil[i]; }) && G.menit > MULAI, ada = URUT.filter(function (i) { return typeof G.best[i] === "number"; });
-  app.innerHTML = '<p class="kecil">Latihan UAS Kesekretariatan 2</p><h1>Selesaikan lima tugas sekretaris dalam satu hari</h1><p>Kamu adalah sekretaris di PT Ampera Cipta Boga, perusahaan katering di Palembang. Ada lima tugas yang harus selesai hari ini. Setiap tugas punya batas waktu, dan setiap kesalahan mengurangi waktumu.</p>' + gambarMeja().replace(/data-a="buka:\w+" role="button" tabindex="0"/g, "") +
+  app.innerHTML = '<p class="kecil">Kesekretariatan 2</p><h1>Selesaikan lima tugas sekretaris dalam satu hari</h1><p>Kamu adalah sekretaris di PT Ampera Cipta Boga, perusahaan katering di Palembang. Ada lima tugas yang harus selesai hari ini. Setiap tugas punya batas waktu, dan setiap kesalahan mengurangi waktumu.</p>' + gambarMeja().replace(/data-a="buka:\w+" role="button" tabindex="0"/g, "") +
     '<div class="btns">' + (lanjut ? tb("lanjut", "Lanjutkan, pukul " + jam(G.menit), "go") : "") + tb("baru", lanjut ? "Mulai dari awal" : "Mulai", lanjut ? "ghost" : "go") + "</div>" +
     (ada.length ? '<div class="card daftar"><h3>Nilai terbaikmu</h3>' + batang(G.best) + "</div>" : '<p class="kecil">Lama bermain sekitar 30 menit. Kamu boleh berhenti kapan saja karena hasilnya tersimpan. Siapkan kalkulator dan kertas.</p>');
 };
@@ -584,7 +584,7 @@ LAYAR.akhir = function () {
   app.innerHTML = '<p class="kecil">Semua tugas selesai pukul ' + jam(G.menit) + (G.menit > PULANG ? ", melewati jam kerja" : "") + "</p><h1>" + g[0] + '</h1><div class="ukur"><span>Nilai akhir</span><b>' + n + "</b></div><p>" + g[1] + '</p><div class="card daftar">' + batang(o) + "</div><p>Kelengkapan alasan: <b>" + jumlahAlasan() + " dari 15 bagian</b>.</p><p>Materi yang paling perlu dipelajari lagi: <b>" + NAMA[lemah] + '</b>.</p><div class="btns">' + tb("baru", "Main lagi dengan data baru", "go") + tb("depan", "Ke halaman awal", "ghost") + '</div><div id="rapor"></div>';
   if (window.LabKit) LabKit.rapor({ di: $("rapor") });
 };
-function teksRapor() { return "SEHARI JADI SEKRETARIS, latihan UAS Kesekretariatan 2\nJumlah bermain: " + G.hari + "\nNilai terbaik:\n" + URUT.map(function (i) { return "- " + NAMA[i] + ": " + (typeof G.best[i] === "number" ? G.best[i] : "belum"); }).join("\n") +
+function teksRapor() { return "SEHARI JADI SEKRETARIS, Kesekretariatan 2\nJumlah bermain: " + G.hari + "\nNilai terbaik:\n" + URUT.map(function (i) { return "- " + NAMA[i] + ": " + (typeof G.best[i] === "number" ? G.best[i] : "belum"); }).join("\n") +
   (URUT.some(function (i) { return (G.alasan || {})[i] && G.alasan[i].teks; }) ? "\n\nAlasan yang ditulis (kelengkapan " + jumlahAlasan() + " dari 15):\n" + URUT.filter(function (i) { return (G.alasan || {})[i] && G.alasan[i].teks; }).map(function (i) { return "- " + NAMA[i] + ": " + G.alasan[i].teks.trim(); }).join("\n") : ""); }
 
 /* ---- Yang ditekan ---- */
@@ -660,7 +660,7 @@ window.JAM = { teks: teksRapor, aturan: function () { return [{ judul: "Waktu", 
       { istilah: "Faktur", arti: "Tagihan dari penjual." },
       { istilah: "Kuitansi", arti: "Bukti bahwa uang sudah diterima." }
     ],
-    refleksi: ["Tugas mana yang paling sulit bagimu, dan mengapa?", "Data apa yang terlewat saat kamu memeriksa?", "Jika soal ujian memakai data yang berbeda, apa langkah pertamamu?"],
+    refleksi: ["Tugas mana yang paling sulit bagimu, dan mengapa?", "Data apa yang terlewat saat kamu memeriksa?", "Jika datanya berbeda, apa langkah pertamamu?"],
     teksRapor: function () { return window.JAM.teks(); }
   };
   if (window.LabKit) LabKit.pasang(PANDUAN);

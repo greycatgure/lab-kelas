@@ -79,7 +79,7 @@ tanpa berkas bersama itu, dan menyimpan kemajuan di perangkat mahasiswa.
 | `detektif-deploy/` | Detektif Deploy | Desain Website |
 | `denah-berskala/` | Lab Denah Berskala | Kesekretariatan 2 |
 | `mesin-kantor/` | Ruang Mesin | Kesekretariatan 2 |
-| `sehari-sekretaris/` | Sehari Jadi Sekretaris (latihan UAS, tanpa ruangan di kantor dan tanpa lencana) | Kesekretariatan 2 |
+| `sehari-sekretaris/` | Sehari Jadi Sekretaris (tanpa ruangan di kantor dan tanpa lencana) | Kesekretariatan 2 |
 
 Halaman `index.html` di akar adalah menu yang menautkan seluruh lab.
 

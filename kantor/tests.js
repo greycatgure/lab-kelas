@@ -507,7 +507,7 @@
     mks.forEach(function (mk) { labs = labs.concat(semua.filter(function (l) { return l.mk === mk; })); });
     equal((page.labs.match(/<h3 class="grp"/g) || []).length, 5, "one heading per mata kuliah");
     fs.readdirSync(path.join(__dirname, "..")).forEach(function (d) {
-      if (d === "sehari-sekretaris") { ok(MENU.indexOf('href="sehari-sekretaris/"') > 0, "the exam practice has no link on the menu"); return; }   // a practice for one exam: a link of its own, no room and no badge
+      if (d === "sehari-sekretaris") { ok(MENU.indexOf('href="sehari-sekretaris/"') > 0, "Sehari Jadi Sekretaris has no link on the menu"); return; }   // a link of its own, no room and no badge
       if (["website-ke-google", "lencana"].indexOf(d) < 0 && fs.existsSync(path.join(__dirname, "..", d, "index.html"))) ok(semua.some(function (l) { return l.path === d + "/"; }), d + " is not in the menu");
     });
     ok(!/\b\d[A-Z]{2,3}\b|D3 |STr |Politeknik|Polsri|Administrasi Bisnis|Teknik Komputer/.test(MENU), "a class code, a program or the campus is on the menu");

@@ -50,7 +50,7 @@ test("reasons: the sample is complete on every day, a bare claim or a number alo
     var L = h.mesin.mesin.kecil.nm, G = h.gambar.unggul === "A" ? "B" : "A"; ok(!E.periksaAlasan(E.soalTulis("mesin", h, {}), "Saya memilih " + L + " karena harganya paling murah yaitu 6 juta")[0], "small machine accepted"); ok(!E.periksaAlasan(E.soalTulis("gambar", h, {}), "Rancangan " + G + " lebih baik karena jalurnya 80 cm saja")[0], "wrong plan accepted"); });
   var q = E.soalTulis("bank", HARI[3], {}); ok(E.periksaAlasan(q, "Sebaiknya memakai " + E.LOKET[HARI[3].bank.perlu.filter(function (x) { return x.id !== "garansi"; })[0].id][0] + " sebab lebih mudah dan cepat").join() === "true,false,true", "no data");
 });
-test("nothing of the exam is in the game, and no campus or class", function () { ok(!/Selaras Karya|Tiga Pilar|Lestari|Rini|Dimas|Polsri|Politeknik|\b\d[A-Z]{2}\b/.test(page), "found"); });
+test("no campus, class or exam is named", function () { ok(!/\bUAS\b|[Uu]jian|Polsri|Politeknik|\b\d[A-Z]{2}\b/.test(page), "found"); });
 
 var g = hasil.filter(function (x) { return x[1]; }).length; hasil.forEach(function (x) { console.log((x[1] ? "FAIL  " : "ok    ") + x[0] + (x[1] ? "\n      " + x[1] : "")); });
 console.log("\n" + (hasil.length - g) + " of " + hasil.length + " passed"); process.exitCode = g ? 1 : 0;
