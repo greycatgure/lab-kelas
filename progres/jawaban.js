@@ -113,6 +113,8 @@
       if (lab === "kas-kecil" && larik(s.log).length) o.langkah.push(["Permintaan uang kas", larik(s.log).map(function (L, i) { L = obj(L); return b("Permintaan " + (i + 1), ({ lewat: "Tidak dilayani", bayar: "Dibayar", tolak: "Ditolak", cek: "Diperiksa dulu" }[L.aksi] || L.aksi) + (L.alasan ? ", " + nama(ALASAN, L.alasan) : ""), "", !!L.benar, "Poin " + (angka(L.poin) || 0) + "."); })]);
       var m = obj(s.m), nl = Object.keys(m).filter(function (x) { return angka(obj(m[x]).score) !== null && (m[x].score || m[x].attempts); });
       if (nl.length) o.langkah.push(["Nilai per bagian", nl.map(function (x) { var a = angka(m[x].attempts); return b("Bagian " + (x.replace(/\D/g, "") || x), "Nilai " + Math.round(m[x].score), "", null, a ? a + " kali mencoba." : ""); })]);
+      // Ruang Mesin keeps its own event messages in the save too; the student writes only the letter.
+      if (lab === "mesin-kantor") { var surat = obj(s.tulis).teks; if (typeof surat === "string" && surat.trim()) o.surat = surat.trim().slice(0, 6000); return; }
       var ada = {}; (function cari(v, d) {
         if (d > 9 || o.teks.length >= 60) return;
         if (typeof v === "string") { var t = v.trim(); if (t.length >= 25 && t.split(/\s+/).length >= 4 && !/^[<{[]|https?:\/\//.test(t) && !ada[t] && !milikGame(t)) { ada[t] = 1; o.teks.push(t.slice(0, 3000)); } }
@@ -144,6 +146,7 @@
     var h = o.langkah.map(function (x) { return "<h3>" + am(x[0]) + "</h3>" + tabel(x[1]); }).join("");
     if (o.salah.length) h += "<h3>Yang masih salah</h3>" + dft(o.salah.sort(function (a, c) { return c.n - a.n; }), function (e) { return '<div class="tdk"><b><i aria-hidden="true">✗</i>' + am(e.apa) + "</b><p class=\"mut\">" + (e.judul ? am(e.judul) + ", " : "") + "salah " + e.n + " kali</p></div>"; });
     if (o.benar.length) h += "<h3>Yang sudah benar</h3>" + dft(o.benar, function (e) { return '<div class="ya"><b><i aria-hidden="true">✓</i>' + am(e.apa) + '</b><p class="mut">benar ' + e.n + " kali</p></div>"; });
+    if (o.surat) h = "<h3>Surat rekomendasi untuk pimpinan</h3><blockquote>" + am(o.surat) + "</blockquote>" + h;
     if (o.teks.length) h += '<h3>Teks yang tersimpan</h3><p class="mut">Diambil dari simpanan mahasiswa. Sebagian bisa berupa teks yang disusun dari pilihan di permainan.</p>' + o.teks.map(function (t) { return "<blockquote>" + am(t) + "</blockquote>"; }).join("");
     return h || '<p>Permainan ini tidak menyimpan pilihan satu per satu. Yang tercatat hanya progres di atas.</p>';
   }
