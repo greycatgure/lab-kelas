@@ -9,8 +9,8 @@ $nilaiDari = fn(int $id) => $pn[$id][$game] ?? ['b' => [], 'n' => 0, 'rata' => n
 $ke = fn(int $id) => $url(['tab' => 'jawaban', 'lab' => $game, 'kelas' => $kelas, 'id' => $id]);
 $m = $satu ? q('SELECT id, npm, nama, kelas FROM mahasiswa WHERE id = ?', [$satu])->fetch() : null;
 if (!$m): ?>
-<h1>Jawaban dan penilaian</h1><p class="mut">Pilih permainan, lalu tekan nama mahasiswa untuk membaca pilihan dan jawabannya. Nilai dan catatanmu tidak terlihat oleh mahasiswa.</p>
-<form class="bar" method="get"><input type="hidden" name="tab" value="jawaban"><label>Permainan<select name="lab"><?php foreach ($semuaLab as $k => $nm) if ($k !== KANTOR) echo '<option value="' . e($k) . '"' . ($k === $game ? ' selected' : '') . '>' . e($nm) . '</option>'; ?></select></label>
+<h1>Jawaban dan penilaian</h1><p class="mut">Pilih permainan, lalu tekan nama mahasiswa untuk membaca pilihan dan jawabannya. Angka di belakang nama permainan adalah jumlah mahasiswa yang sudah main. Nilai dan catatanmu tidak terlihat oleh mahasiswa.</p>
+<form class="bar" method="get"><input type="hidden" name="tab" value="jawaban"><label>Permainan<select name="lab"><?= $pilihGame($game) ?></select></label>
 <label>Kelas<select name="kelas"><option value="">Semua</option><?php foreach ($semuaKelas as $k) echo '<option' . ($k === $kelas ? ' selected' : '') . '>' . e($k) . '</option>'; ?></select></label><button>Tampilkan</button><a class="btn l" href="<?= e($url(['kelas' => $kelas, 'excel' => 1])) ?>">Unduh Excel</a></form>
 <?php $sudah = count(array_filter($main, fn($x) => $nilaiDari($x['id'])['n'] === count($bagian))); ?>
 <h2><?= e($semuaLab[$game] ?? namaLab($game)) ?></h2><p><b><?= count($main) ?></b> mahasiswa punya jawaban, <b><?= $sudah ?></b> sudah selesai dinilai.</p>

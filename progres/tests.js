@@ -114,6 +114,12 @@ test("the lecturer's page: one way of writing a class, the names on the menu, an
   var j = cp.spawnSync("php", ["-r", "require $argv[1]; echo json_encode([array_map('kelas', ['5 nb', '5-NB', '5NB', 'Kelas Malam', 'Kelas 5-nb']), namaLab('website-claude'), namaLab('sehari-sekretaris'), sehari(stream_get_contents(STDIN)), sehari('rusak')['n']]);", path.join(__dirname, "lib.php")], { input: simpan });
   sama(JSON.parse(String(j.stdout)), [["5NB", "5NB", "5NB", "KELAS MALAM", "5NB"], U["website-claude"].nm, "Sehari Jadi Sekretaris", { nilai: { bank: 88 }, alasan: { bank: { teks: "Karena aman", n: 2 }, mesin: { teks: "Mesin C", n: 3 } }, n: 5 }, 0]);
 });
+test("the lecturer's lists hold every game, played or not", function () {
+  var cp = require("child_process"); if (cp.spawnSync("php", ["-v"]).status !== 0) return;
+  var fs = require("fs"), akar = path.join(__dirname, ".."), j = JSON.parse(String(cp.spawnSync("php", ["-r", "require $argv[1]; echo json_encode(semuaGame());", path.join(__dirname, "lib.php")]).stdout));
+  Object.keys(U).concat(["sehari-sekretaris"]).forEach(function (l) { if (fs.existsSync(path.join(akar, l, "index.html"))) ok(j[l], l + " is listed"); });
+  ok(!j.lencana && !j.kantor && !j["website-ke-google"], "only games");
+});
 var J = require("./jawaban.js");
 function mesin() { var h = teks("sehari-sekretaris/index.html"), a = h.indexOf("/* ==JAM-ENGINE=="), z = h.indexOf("/* ==END-JAM-ENGINE=="), p = /window\.MESIN=(\{[^}]*\})/.exec(teks("progres/jawaban.php"))[1]; return new Function(h.slice(a, z) + "return " + p + ";")(); }
 test("jawaban: a perfect day reads as all right, and what was wrong shows", function () {

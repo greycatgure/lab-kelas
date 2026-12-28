@@ -202,6 +202,12 @@ function labAda(string $lab): bool {
     return (bool) preg_match('/^[a-z0-9][a-z0-9-]{1,58}$/', $lab) && !in_array($lab, ['progres', 'lab-kit', 'papan-skor'], true)
         && is_file(dirname(__DIR__) . "/$lab/index.html");
 }
+/* Every game that saves progress, played or not, by name: [folder => name]. A page that only holds reading, or the badges, is not one. */
+function semuaGame(): array {
+    $o = [];
+    foreach (glob(dirname(__DIR__) . '/*/index.html') ?: [] as $f) { $l = basename(dirname($f)); if ($l !== 'lencana' && $l !== KANTOR && labAda($l) && str_contains((string) file_get_contents($f), 'progres/progres.js')) $o[$l] = namaLab($l); }
+    natcasesort($o); return $o;
+}
 /* The game's name, from its own page title: "Studio Lintas: ..." gives "Studio Lintas". */
 function namaLab(string $lab): string {
     static $m = [];
