@@ -82,6 +82,7 @@ function pasangTabel(): void {
         KEY (mahasiswa_id, lab),
         FOREIGN KEY (mahasiswa_id) REFERENCES mahasiswa(id) ON DELETE CASCADE)$e");
     pasangMutu();
+    pasangNilai();
     db()->exec("CREATE TABLE IF NOT EXISTS batas (
         kunci CHAR(64) NOT NULL, jam INT UNSIGNED NOT NULL, n INT UNSIGNED NOT NULL DEFAULT 1,
         PRIMARY KEY (kunci, jam))$e");
@@ -100,6 +101,23 @@ function pasangMutu(): void {
         nilai TINYINT UNSIGNED NOT NULL DEFAULT 0, ahli VARCHAR(500) NOT NULL DEFAULT \'{}\', coba DECIMAL(4,1) NOT NULL DEFAULT 0, tuntas TINYINT UNSIGNED NOT NULL DEFAULT 0,
         PRIMARY KEY (mahasiswa_id, lab),
         FOREIGN KEY (mahasiswa_id) REFERENCES mahasiswa(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+}
+/* The lecturer's own marks and notes, one row per student, game and part. Students never get to see them. */
+function pasangNilai(): void {
+    db()->exec('CREATE TABLE IF NOT EXISTS penilaian (
+        mahasiswa_id INT UNSIGNED NOT NULL, lab VARCHAR(60) NOT NULL, bagian VARCHAR(20) NOT NULL DEFAULT \'\',
+        nilai TINYINT UNSIGNED NULL, catatan TEXT NOT NULL, diperbarui DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (mahasiswa_id, lab, bagian),
+        FOREIGN KEY (mahasiswa_id) REFERENCES mahasiswa(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+}
+/* The parts of a game that get a mark each. Any other game gets one mark. */
+function bagianNilai(string $lab): array { return $lab === SEHARI ? SEHARI_TUGAS : ['' => 'Nilai']; }
+/* All marks: [student][game] => ['b' => [part => ['nilai', 'catatan']], 'rata' => average or null, 'n' => parts marked]. */
+function penilaian(): array {
+    $o = [];
+    foreach (q('SELECT mahasiswa_id, lab, bagian, nilai, catatan FROM penilaian') as $r) $o[$r['mahasiswa_id']][$r['lab']]['b'][$r['bagian']] = ['nilai' => $r['nilai'] === null ? null : (int) $r['nilai'], 'catatan' => $r['catatan']];
+    foreach ($o as $id => $L) foreach ($L as $l => $x) { $n = array_filter(array_column($x['b'], 'nilai'), fn($v) => $v !== null); $o[$id][$l]['n'] = count($n); $o[$id][$l]['rata'] = $n ? (int) round(array_sum($n) / count($n)) : null; }
+    return $o;
 }
 /* The rules of the badges, from the one place they are written: the JSON at the top of lencana.js. */
 function aturanLencana(): array {
@@ -170,7 +188,7 @@ function teks($v, int $maks): string {
 }
 function npm($v): string { $v = strtoupper((string) preg_replace('/[\s.\-]+/', '', teks($v, 60))); return preg_match('/^[0-9A-Z]{4,30}$/', $v) ? $v : ''; }
 /* One way of writing a class: "5 nb", "5-NB" and "5NB" are the same class. A name in words keeps its spaces. */
-function kelas($v): string { $v = mb_strtoupper(teks($v, 30)); return preg_match('/^(\d{1,2})[\s.\-]*([A-Z][A-Z\s.\-]{0,5})$/', $v, $m) ? $m[1] . preg_replace('/[\s.\-]+/', '', $m[2]) : $v; }
+function kelas($v): string { $v = (string) preg_replace('/^(KELAS|KLS)[\s.:\-]*(?=\d)/u', '', mb_strtoupper(teks($v, 30))); return preg_match('/^(\d{1,2})[\s.\-]*([A-Z][A-Z\s.\-]{0,5})$/', $v, $m) ? $m[1] . preg_replace('/[\s.\-]+/', '', $m[2]) : $v; }
 function tautan($v): string {
     $v = teks($v, 300);
     if ($v !== '' && !preg_match('~^[a-z][a-z0-9+.\-]*:~i', $v)) $v = 'https://' . $v;

@@ -74,24 +74,41 @@ function xlsx(array $lembar): string {
 
 /* ---- What is asked for ---- */
 $kabar = '';
+try { q('SELECT 1 FROM penilaian LIMIT 0'); } catch (PDOException $x) { pasangNilai(); }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_admin_referer('progres-lab');
     $id = (int) ($_POST['id'] ?? 0);
     switch ($_POST['aksi'] ?? '') {
         case 'pin': q('UPDATE mahasiswa SET pin = NULL, gagal = 0, jeda_sampai = NULL WHERE id = ?', [$id]); q('DELETE FROM sesi WHERE mahasiswa_id = ?', [$id]); $kabar = 'PIN dihapus. Mahasiswa bisa memilih Daftar lagi dengan NPM yang sama. Progresnya tetap ada.'; break;
         case 'hapus': q('DELETE FROM mahasiswa WHERE id = ?', [$id]); $kabar = 'Mahasiswa dan seluruh progresnya dihapus.'; break;
+        case 'kelas': q('UPDATE mahasiswa SET kelas = ? WHERE id = ?', [kelas(wp_unslash($_POST['kelas'] ?? '')), $id]); $kabar = 'Kelas mahasiswa diperbarui.'; break;
+        case 'gantikelas':
+            $dari = kelas(wp_unslash($_POST['dari'] ?? '')); $jadi = kelas(wp_unslash($_POST['jadi'] ?? ''));
+            if ($dari === '' || $jadi === '') { $kabar = 'Pilih kelas yang diganti dan tulis nama barunya.'; break; }
+            $kabar = q('UPDATE mahasiswa SET kelas = ? WHERE kelas = ?', [$jadi, $dari])->rowCount() . " mahasiswa pindah dari $dari ke $jadi."; break;
+        case 'nilai':
+            $l = is_string($_POST['lab'] ?? null) ? $_POST['lab'] : '';
+            if (!labAda($l) || !q('SELECT 1 FROM mahasiswa WHERE id = ?', [$id])->fetchColumn()) { $kabar = 'Mahasiswa atau permainan tidak ditemukan.'; break; }
+            foreach (bagianNilai($l) as $k => $_) {
+                $n = trim((string) ($_POST['nilai'][$k ?: '_'] ?? '')); $n = preg_match('/^\d{1,3}$/', $n) ? min(100, (int) $n) : null;
+                $t = str_replace("\r", '', trim((string) wp_unslash((string) ($_POST['catatan'][$k ?: '_'] ?? '')))); $t = mb_substr(mb_check_encoding($t, 'UTF-8') ? $t : '', 0, 2000);
+                if ($n === null && $t === '') q('DELETE FROM penilaian WHERE mahasiswa_id = ? AND lab = ? AND bagian = ?', [$id, $l, $k]);
+                else q('INSERT INTO penilaian (mahasiswa_id, lab, bagian, nilai, catatan) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE nilai = VALUES(nilai), catatan = VALUES(catatan), diperbarui = NOW()', [$id, $l, $k, $n, $t]);
+            }
+            if (($lanjut = (int) ($_POST['lanjut'] ?? 0)) > 0) { header('Location: dosen.php?' . http_build_query(['tab' => 'jawaban', 'lab' => $l, 'kelas' => teks(wp_unslash($_GET['kelas'] ?? ''), 30), 'id' => $lanjut])); exit; }
+            $kabar = 'Penilaian disimpan.'; break;
         case 'impor':
             // WordPress adds slashes to every posted value.
             $isi = is_uploaded_file($_FILES['csv']['tmp_name'] ?? '') ? (string) file_get_contents($_FILES['csv']['tmp_name']) : wp_unslash((string) ($_POST['teks'] ?? ''));
             $kabar = trim($isi) === '' ? 'Pilih file CSV atau tempel isinya dulu.' : imporCSV($isi)[0];
     }
 }
-$kelas = kelas(wp_unslash($_GET['kelas'] ?? '')); $cari = teks(wp_unslash($_GET['cari'] ?? ''), 60); $satu = (int) ($_GET['id'] ?? 0);
+$kelas = kelas(wp_unslash($_GET['kelas'] ?? '')); $cari = teks(wp_unslash($_GET['cari'] ?? ''), 60); $satu = (int) ($_GET['id'] ?? 0); $tab = ($_GET['tab'] ?? '') === 'jawaban' ? 'jawaban' : '';
 $di = []; $v = [];
 if ($cari !== '') { $di[] = '(nama LIKE ? OR npm LIKE ?)'; $s = '%' . addcslashes($cari, '%_\\') . '%'; array_push($v, $s, $s); }
 $orang = q('SELECT id, npm, nama, kelas, web_umkm, web_pribadi, pin IS NOT NULL AS berpin, dibuat FROM mahasiswa' . ($di ? ' WHERE ' . implode(' AND ', $di) : '') . ' ORDER BY kelas, nama', $v)->fetchAll();
-// Students type their class themselves, so it is read in one way of writing, also for those who signed up before that rule.
-foreach ($orang as $i => $m) $orang[$i]['kelas'] = kelas($m['kelas']);
+// Students type their class themselves: whoever signed up before there was one way of writing is put right here, for good.
+foreach ($orang as $i => $m) if (($k = kelas($m['kelas'])) !== $m['kelas']) { q('UPDATE mahasiswa SET kelas = ? WHERE id = ?', [$k, $m['id']]); $orang[$i]['kelas'] = $k; }
 if ($kelas !== '') $orang = array_values(array_filter($orang, fn($m) => $m['kelas'] === $kelas));
 usort($orang, fn($a, $b) => [$a['kelas'], mb_strtolower($a['nama'])] <=> [$b['kelas'], mb_strtolower($b['nama'])]);
 /* Where a student stands: "belum" (no game touched), "macet" (a game begun, nothing for MACET_HARI days), "jalan", "tuntas" (every game begun is finished). */
@@ -134,6 +151,7 @@ $semuaKelas = array_values(array_unique(array_filter(array_map('kelas', q('SELEC
 /* One game at a time: who has played it, how far, and who has not. */
 $semuaLab = []; foreach (q('SELECT DISTINCT lab FROM progres')->fetchAll(PDO::FETCH_COLUMN) as $l) $semuaLab[$l] = namaLab($l); if (labAda(SEHARI)) $semuaLab[SEHARI] ??= namaLab(SEHARI); natcasesort($semuaLab);
 $game = is_string($_GET['lab'] ?? null) && isset($semuaLab[$_GET['lab']]) ? $_GET['lab'] : '';
+$pn = penilaian();
 $hr = []; foreach (q('SELECT mahasiswa_id, data FROM progres WHERE lab = ?', [SEHARI]) as $r) $hr[$r['mahasiswa_id']] = sehari($r['data']);
 
 if (isset($_GET['excel'])) {
@@ -146,7 +164,9 @@ if (isset($_GET['excel'])) {
     }
     $c = [array_merge(['NPM', 'Nama', 'Kelas'], array_map(fn($x) => 'Nilai ' . $x, array_values(SEHARI_TUGAS)), ['Kelengkapan alasan (dari 15)'], array_map(fn($x) => 'Alasan ' . $x, array_values(SEHARI_TUGAS)))];
     foreach ($orang as $m) if ($h = $hr[$m['id']] ?? null) $c[] = array_merge([$m['npm'], $m['nama'], $m['kelas']], array_map(fn($x) => $h['nilai'][$x] ?? '', array_keys(SEHARI_TUGAS)), [$h['n']], array_map(fn($x) => $h['alasan'][$x]['teks'] ?? '', array_keys(SEHARI_TUGAS)));
-    $isi = xlsx(['Mahasiswa' => $a, 'Rincian' => $b] + (count($c) > 1 ? ['Sehari Jadi Sekretaris' => $c] : []));
+    $d = [['NPM', 'Nama', 'Kelas', 'Permainan', 'Bagian', 'Nilai dosen', 'Catatan dosen']];
+    foreach ($orang as $m) foreach ($pn[$m['id']] ?? [] as $l => $x) foreach (bagianNilai($l) as $k => $nm) if (isset($x['b'][$k])) $d[] = [$m['npm'], $m['nama'], $m['kelas'], namaLab($l), $k === '' ? '' : $nm, $int($x['b'][$k]['nilai']), $x['b'][$k]['catatan']];
+    $isi = xlsx(['Mahasiswa' => $a, 'Rincian' => $b] + (count($c) > 1 ? ['Sehari Jadi Sekretaris' => $c] : []) + (count($d) > 1 ? ['Penilaian dosen' => $d] : []));
     header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     header('Content-Disposition: attachment; filename="progres-lab-' . q('SELECT DATE(NOW())')->fetchColumn() . '.xlsx"');
     header('Content-Length: ' . strlen($isi)); echo $isi; exit;
@@ -165,16 +185,18 @@ button,.btn{font:700 15px/1.2 inherit;font-family:inherit;font-weight:700;min-he
 .gulir{overflow-x:auto;background:#fff;border:2px solid var(--ink);border-radius:14px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:9px 10px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}th{background:#faf8f2;font-size:13px;white-space:nowrap}
 tbody tr:last-child td{border-bottom:0}.n{min-width:170px;font-weight:700}.g{min-width:150px}.tulisan{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:0 14px}.tulisan div{padding:12px 0;border-bottom:1px solid var(--rule)}.tulisan div:last-child{border-bottom:0}.tulisan p{margin:4px 0 0}td.belum,td.macet,td.jalan,td.tuntas{min-width:120px}.kartu{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.kartu a{flex:1 1 150px;background:#fff;border:2px solid var(--ink);border-left-width:10px;border-radius:14px;padding:10px 14px;color:var(--ink);text-decoration:none;font-size:14px;line-height:1.3}.kartu b{display:block;font-size:28px;line-height:1.1}.kartu .pilih{background:#fff3c4}
 .kartu .belum{border-left-color:#8a8579}.kartu .macet{border-left-color:#c2410c}.kartu .jalan{border-left-color:#1a4fd6}.kartu .tuntas{border-left-color:#1f7a45}td.macet b{color:#c2410c}td.belum b{color:#5f5a52}td.jalan b{color:#1a4fd6}td.tuntas b{color:#1f7a45}
-.gar{display:block;height:6px;margin-top:5px;background:#e9e5da;border-radius:3px;overflow:hidden}.gar i{display:block;height:100%;background:#1f7a45}.ok{color:#1f7a45;font-weight:700}form{margin:0}.dua{display:flex;gap:10px;flex-wrap:wrap}details{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:12px 16px;margin-top:20px}summary{font-weight:700;cursor:pointer;min-height:28px}
+.gar{display:block;height:6px;margin-top:5px;background:#e9e5da;border-radius:3px;overflow:hidden}.gar i{display:block;height:100%;background:#1f7a45}.ok{color:#1f7a45;font-weight:700}form{margin:0}.tabs{display:flex;gap:8px;margin:0 0 16px;border-bottom:2px solid var(--ink)}.tabs a{padding:11px 16px;border:2px solid var(--ink);border-bottom:0;border-radius:12px 12px 0 0;background:#fff;color:var(--ink);font-weight:700;text-decoration:none}.tabs a[aria-current]{background:var(--ink);color:#fff}.dua{display:flex;gap:10px;flex-wrap:wrap}details{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:12px 16px;margin-top:20px}summary{font-weight:700;cursor:pointer;min-height:28px}
 </style></head><body><main>
+<nav class="tabs" aria-label="Bagian halaman"><a href="<?= e($url(['kelas' => $kelas, 'lab' => $game])) ?>"<?= $tab === '' ? ' aria-current="page"' : '' ?>>Progres</a><a href="<?= e($url(['tab' => 'jawaban', 'kelas' => $kelas, 'lab' => $game])) ?>"<?= $tab !== '' ? ' aria-current="page"' : '' ?>>Jawaban dan penilaian</a></nav>
 <?php if ($kabar !== '') echo '<div class="kabar" role="status">' . e($kabar) . '</div>';
-if ($satu && ($m = q('SELECT * FROM mahasiswa WHERE id = ?', [$satu])->fetch())): ?>
+if ($tab === 'jawaban'): require __DIR__ . '/jawaban.php';
+elseif ($satu && ($m = q('SELECT * FROM mahasiswa WHERE id = ?', [$satu])->fetch())): ?>
 <p><a href="dosen.php">← Semua mahasiswa</a></p><h1><?= e($m['nama']) ?></h1>
 <p>NPM <?= e($m['npm']) ?><?= $m['kelas'] !== '' ? ', kelas ' . e(kelas($m['kelas'])) : '' ?>. <?= $m['pin'] === null ? 'Belum pernah masuk dari permainan.' : 'Mendaftar ' . e(tgl($m['dibuat'])) . '.' ?></p>
 <?php if ($m['web_umkm'] . $m['web_pribadi'] !== ''): ?><p>Website UMKM: <?= $link($m['web_umkm']) ?: 'belum ada' ?>. Website pribadi: <?= $link($m['web_pribadi']) ?: 'belum ada' ?></p><?php endif ?>
-<h2>Permainan</h2><div class="gulir"><table><thead><tr><th>Permainan</th><th>Terakhir</th><th>Skor terbaik</th><th>Selesai pertama kali</th><th>Terakhir main</th></tr></thead><tbody>
-<?php foreach ($prog[$satu] ?? [] as $l => $r) echo '<tr><td class="n">' . e(namaLab($l)) . '</td><td>' . e($r['ringkas']) . '</td><td>' . e($r['terbaik_skor'] ?? '') . '</td><td>' . e(tgl($r['tuntas'])) . '</td><td>' . e(tgl($r['diperbarui'])) . '</td></tr>';
-if (empty($prog[$satu])) echo '<tr><td colspan="5">Belum ada permainan yang tercatat.</td></tr>'; ?></tbody></table></div>
+<h2>Permainan</h2><div class="gulir"><table><thead><tr><th>Permainan</th><th>Terakhir</th><th>Skor terbaik</th><th>Nilai dosen</th><th>Selesai pertama kali</th><th>Terakhir main</th></tr></thead><tbody>
+<?php foreach ($prog[$satu] ?? [] as $l => $r) echo '<tr><td class="n">' . e(namaLab($l)) . ($l === KANTOR ? '' : '<br><a href="' . e($url(['tab' => 'jawaban', 'lab' => $l, 'id' => $satu])) . '">Lihat jawaban</a>') . '</td><td class="g">' . e($r['ringkas']) . '</td><td>' . e($r['terbaik_skor'] ?? '') . '</td><td>' . e($pn[$satu][$l]['rata'] ?? '') . '</td><td>' . e(tgl($r['tuntas'])) . '</td><td>' . e(tgl($r['diperbarui'])) . '</td></tr>';
+if (empty($prog[$satu])) echo '<tr><td colspan="6">Belum ada permainan yang tercatat.</td></tr>'; ?></tbody></table></div>
 <?php if ($h = $hr[$satu] ?? null) { echo '<h2>Sehari Jadi Sekretaris</h2><p class="mut">Nilai terbaik tiap tugas, dan alasan yang terakhir ditulis. Kelengkapan alasan ' . $h['n'] . ' dari 15. Pemeriksaannya hanya melihat kelengkapan, jadi isinya perlu dibaca.</p><div class="tulisan">';
 foreach (SEHARI_TUGAS as $k => $nm) echo '<div><b>' . e($nm) . '</b> <span class="mut">' . (isset($h['nilai'][$k]) ? 'nilai ' . $h['nilai'][$k] : 'belum dikerjakan') . (isset($h['alasan'][$k]) ? ', alasan ' . $h['alasan'][$k]['n'] . ' dari 3' : '') . '</span><p>' . (isset($h['alasan'][$k]) ? e($h['alasan'][$k]['teks']) : '<span class="mut">Belum menulis alasan.</span>') . '</p></div>'; echo '</div>'; } ?>
 <?php $isi = array_filter($lcn[$satu] ?? [], fn($m) => array_filter($m['labs'], fn($x) => $x['main'])); if ($isi) { $g = gelarKantor($lcn[$satu]); echo '<h2>Lencana</h2><p>' . ($g[2] !== '' ? '<span class="ok">' . e($g[2]) . '</span>: semua permainan di kantor selesai.' : "$g[0] dari $g[1] permainan di kantor selesai.") . '</p><div class="gulir"><table><thead><tr><th>Mata kuliah</th><th>Lencana</th><th>Nilai per jalur</th><th>Per lab</th></tr></thead><tbody>';
@@ -183,7 +205,7 @@ echo '</tbody></table></div>'; } ?>
 <?php if (isset($teka[$satu])) { $t = $teka[$satu]; echo '<h2>Teka-teki kantor</h2><p>' . ($t['lengkap'] ? '<span class="ok">Semua teka-teki selesai' . ($t['hari'] ? ' ' . e($t['hari']) : '') . '.</span> ' : '') . "$t[n] dari " . TEKA_TOTAL . " orang ditemukan, $t[emas] cap emas.</p>"; } ?>
 <h2>Riwayat</h2><p class="mut">100 perubahan terakhir.</p><div class="gulir"><table><thead><tr><th>Waktu</th><th>Permainan</th><th>Progres</th></tr></thead><tbody>
 <?php foreach (q('SELECT * FROM riwayat WHERE mahasiswa_id = ? ORDER BY id DESC LIMIT 100', [$satu]) as $r) echo '<tr><td>' . e(tgl($r['waktu'])) . '</td><td>' . e(namaLab($r['lab'])) . '</td><td>' . e($r['ringkas']) . '</td></tr>'; ?></tbody></table></div>
-<h2>Kelola</h2><div class="dua"><?= $tombol('pin', $satu, 'Hapus PIN (mahasiswa lupa)', 'Hapus PIN ' . $m['nama'] . '? Progresnya tetap ada.') . $tombol('hapus', $satu, 'Hapus mahasiswa ini', 'Hapus ' . $m['nama'] . ' dan seluruh progresnya? Ini tidak bisa dibatalkan.') ?></div>
+<h2>Kelola</h2><form class="bar" method="post" action="dosen.php?id=<?= $satu ?>"><?php wp_nonce_field('progres-lab') ?><input type="hidden" name="aksi" value="kelas"><input type="hidden" name="id" value="<?= $satu ?>"><label>Kelas<input name="kelas" maxlength="30" value="<?= e(kelas($m['kelas'])) ?>" list="dk" autocomplete="off"></label><datalist id="dk"><?php foreach ($semuaKelas as $k) echo '<option value="' . e($k) . '">'; ?></datalist><button class="k">Simpan kelas</button></form><div class="dua"><?= $tombol('pin', $satu, 'Hapus PIN (mahasiswa lupa)', 'Hapus PIN ' . $m['nama'] . '? Progresnya tetap ada.') . $tombol('hapus', $satu, 'Hapus mahasiswa ini', 'Hapus ' . $m['nama'] . ' dan seluruh progresnya? Ini tidak bisa dibatalkan.') ?></div>
 <?php else: ?>
 <h1>Progres mahasiswa</h1><p class="mut"><?= count($orang) ?> mahasiswa. Skor dihitung di perangkat mahasiswa, jadi pakai untuk melihat partisipasi dan latihan.</p>
 <form class="bar" method="get"><label>Kelas<select name="kelas"><option value="">Semua</option><?php foreach ($semuaKelas as $k) echo '<option' . ($k === $kelas ? ' selected' : '') . '>' . e($k) . '</option>'; ?></select></label>
@@ -201,6 +223,7 @@ usort($sudah, fn($a, $b) => strcmp((string) $prog[$b['id']][$game]['diperbarui']
   if ($sk) { foreach (SEHARI_TUGAS as $k => $_) echo '<td>' . ($hr[$m['id']]['nilai'][$k] ?? '') . '</td>'; echo '<td>' . ($hr[$m['id']]['n'] ?? 0) . ' dari 15</td>'; } echo '<td>' . e($lama($hariLalu($r['diperbarui']))) . '<br><span class="mut">' . e(tgl($r['diperbarui'])) . '</span></td></tr>'; }
 if (!$sudah) echo '<tr><td colspan="' . ($sk ? 12 : 6) . '">Belum ada mahasiswa yang memainkan permainan ini.</td></tr>'; ?></tbody></table></div>
 <?php if ($belum): ?><h2>Belum main</h2><p><?= implode(', ', array_map(fn($m) => '<a href="dosen.php?id=' . $m['id'] . '">' . e($m['nama']) . '</a>' . ($m['kelas'] !== '' ? ' (' . e($m['kelas']) . ')' : ''), $belum)) ?></p><?php endif ?>
+<p><a href="<?= e($url(['tab' => 'jawaban', 'kelas' => $kelas, 'lab' => $game])) ?>">Baca jawaban dan beri nilai</a></p>
 <p><a href="<?= e($url(['kelas' => $kelas, 'cari' => $cari, 'ada' => $saring])) ?>">Lihat semua permainan</a></p>
 <?php else: ?>
 <h2>Per mahasiswa</h2><div class="gulir"><table><thead><tr><th>Nama</th><th>Keadaan</th><th>NPM</th><th>Kelas</th><?php foreach ($lab as $l) echo '<th>' . e($l['nama']) . '</th>'; ?><th>Website UMKM</th><th>Website pribadi</th></tr></thead><tbody>
@@ -228,6 +251,8 @@ foreach ($kel as $k => $c) echo '<tr><td class="n"><a href="' . e($url(['kelas' 
 <div class="gulir"><table><thead><tr><th>Nama</th><th>Kelas</th><th>Ditemukan</th><th>Cap emas</th><th>Selesai semua</th></tr></thead><tbody>
 <?php foreach ($main as $m) { $t = $teka[$m['id']]; echo '<tr><td class="n"><a href="dosen.php?id=' . $m['id'] . '">' . e($m['nama']) . '</a></td><td>' . e($m['kelas']) . "</td><td class=\"g\">$t[n] dari " . TEKA_TOTAL . '<span class="gar"><i style="width:' . (int) round(100 * $t['n'] / TEKA_TOTAL) . "%\"></i></span></td><td>$t[emas]</td><td>" . ($t['lengkap'] ? '<span class="ok">Selesai</span>' . ($t['hari'] ? '<br><span class="mut">' . e($t['hari']) . '</span>' : '') : '') . '</td></tr>'; } ?></tbody></table></div><?php else: ?><h2 id="teka-teki">Teka-teki kantor</h2><p class="mut">Belum ada mahasiswa yang menemukan jawaban teka-teki di Kantor Lab Bisnis.</p><?php endif ?>
 <?php endif ?>
+<details><summary>Rapikan kelas</summary><p style="margin-top:8px">Kelas ditulis sendiri oleh mahasiswa. Penulisan seperti "5 nb" dan "Kelas 5-NB" otomatis menjadi 5NB. Kalau ada yang salah ketik, ganti di sini. Menulis nama kelas yang sudah ada akan menggabungkan keduanya.</p>
+<form class="bar" method="post" action="dosen.php"><?php wp_nonce_field('progres-lab') ?><input type="hidden" name="aksi" value="gantikelas"><label>Kelas sekarang<select name="dari"><?php foreach ($semuaKelas as $k) echo '<option>' . e($k) . '</option>'; ?></select></label><label>Diganti menjadi<input name="jadi" maxlength="30" autocomplete="off" required></label><button>Ganti</button></form></details>
 <details><summary>Impor jawaban Google Form</summary><p style="margin-top:8px">Di Google Form buka <b>Responses</b>, lalu <b>Download responses (.csv)</b>. File .zip dibuka dulu. Data yang sudah ada tidak dihapus.</p>
 <form method="post" enctype="multipart/form-data" action="dosen.php"><?php wp_nonce_field('progres-lab') ?><input type="hidden" name="aksi" value="impor"><p><input type="file" name="csv" accept=".csv,text/csv" aria-label="File CSV"></p><p class="mut">Atau tempel dari Google Sheet, termasuk baris judul:</p><textarea name="teks" aria-label="Isi tabel"></textarea><p><button>Impor</button></p></form></details>
 <?php endif ?></main><script>document.querySelectorAll("[data-tanya]").forEach(function(f){f.onsubmit=function(){return confirm(f.dataset.tanya)}})</script></body></html>

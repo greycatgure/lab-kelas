@@ -51,7 +51,17 @@ Pilihan **Permainan** menampilkan satu permainan saja: siapa yang sudah main,
 sejauh apa, dan siapa yang belum. Untuk Sehari Jadi Sekretaris ada nilai tiap
 tugas dan alasan yang ditulis mahasiswa (`sehari()` di `lib.php`).
 
-Kelas dibaca dengan satu cara tulis: "5 nb" dan "5-NB" menjadi "5NB".
+Kelas disimpan dengan satu cara tulis: "5 nb" dan "Kelas 5-NB" menjadi "5NB".
+Salah ketik diganti lewat **Rapikan kelas** (sekaligus menggabungkan kelas) atau
+di halaman mahasiswa.
+
+**Jawaban dan penilaian** (`jawaban.php`, `jawaban.js`) menampilkan pilihan dan
+jawaban satu mahasiswa, dan tempat dosen memberi nilai serta catatan (tabel
+`penilaian`, tidak pernah dikirim ke mahasiswa). Sehari Jadi Sekretaris dibaca
+lengkap memakai mesin permainan itu sendiri (bagian `JAM-ENGINE`), termasuk
+percobaan yang salah, perbaikan tulisan, dan permainan sebelumnya (`arsip`).
+Permainan lain menampilkan apa yang ada di simpanannya: catatan kit, nilai per
+bagian, dan teks yang ditulis.
 
 **Teka-teki kantor** menampilkan siapa yang sudah menemukan semua 21 orang di
 Kantor Lab Bisnis, tanggalnya, dan siapa yang masih mencari. Datanya dibaca dari

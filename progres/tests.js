@@ -111,8 +111,29 @@ test("lencana: the lecturer's page reads the same rules, and counts the same", f
 test("the lecturer's page: one way of writing a class, the names on the menu, and what was written in Sehari Jadi Sekretaris", function () {
   var cp = require("child_process"); if (cp.spawnSync("php", ["-v"]).status !== 0) return;
   var simpan = JSON.stringify({ v: 1, k: { "sehari-sekretaris-v1": JSON.stringify({ best: { bank: 88.4, ruang: "x" }, alasan: { bank: { n: 1, teks: "" }, mesin: { n: 9, teks: "Mesin C" } }, tulisan: { bank: { n: 2, teks: "Karena aman" } } }) } });
-  var j = cp.spawnSync("php", ["-r", "require $argv[1]; echo json_encode([array_map('kelas', ['5 nb', '5-NB', '5NB', 'Kelas Malam']), namaLab('website-claude'), namaLab('sehari-sekretaris'), sehari(stream_get_contents(STDIN)), sehari('rusak')['n']]);", path.join(__dirname, "lib.php")], { input: simpan });
-  sama(JSON.parse(String(j.stdout)), [["5NB", "5NB", "5NB", "KELAS MALAM"], U["website-claude"].nm, "Sehari Jadi Sekretaris", { nilai: { bank: 88 }, alasan: { bank: { teks: "Karena aman", n: 2 }, mesin: { teks: "Mesin C", n: 3 } }, n: 5 }, 0]);
+  var j = cp.spawnSync("php", ["-r", "require $argv[1]; echo json_encode([array_map('kelas', ['5 nb', '5-NB', '5NB', 'Kelas Malam', 'Kelas 5-nb']), namaLab('website-claude'), namaLab('sehari-sekretaris'), sehari(stream_get_contents(STDIN)), sehari('rusak')['n']]);", path.join(__dirname, "lib.php")], { input: simpan });
+  sama(JSON.parse(String(j.stdout)), [["5NB", "5NB", "5NB", "KELAS MALAM", "5NB"], U["website-claude"].nm, "Sehari Jadi Sekretaris", { nilai: { bank: 88 }, alasan: { bank: { teks: "Karena aman", n: 2 }, mesin: { teks: "Mesin C", n: 3 } }, n: 5 }, 0]);
+});
+var J = require("./jawaban.js");
+function mesin() { var h = teks("sehari-sekretaris/index.html"), a = h.indexOf("/* ==JAM-ENGINE=="), z = h.indexOf("/* ==END-JAM-ENGINE=="), p = /window\.MESIN=(\{[^}]*\})/.exec(teks("progres/jawaban.php"))[1]; return new Function(h.slice(a, z) + "return " + p + ";")(); }
+test("jawaban: a perfect day reads as all right, and what was wrong shows", function () {
+  var E = mesin(); for (var benih = 1; benih < 60; benih++) {
+    var H = E.buatHari(benih), d = H.dokumen, L = {}; H.bank.perlu.forEach(function (p) { L[p.id] = 1; });
+    var cap = {}; ["A", "B"].forEach(function (x) { Object.keys(E.TITIK).forEach(function (t) { cap[x + t] = E.lolos(H.gambar, x, t) ? "ok" : "no"; }); });
+    var j = { dokumen: { runut: true, urutan: [E.ALUR], temu: d.salah, uang: [E.harusBayar(d)], bayar: E.harusBayar(d), lingkar: E.CACAT, ganti: "kontrak" }, bank: { beres: L, salah: {}, loket: H.bank.perlu.map(function (p) { return [p.id, p.id]; }), kirim1: ["akta", "ktp", "ttd", "nib", "mohon"], pesan: "telepon" },
+      mesin: { pilih: "sedang", bendera: E.balik(H.mesin, "sedang"), bekal: H.mesin.masalah }, gambar: { cap: cap, pilih: H.gambar.unggul, pindah: E.perluPindah(H.gambar) }, ruang: { ltk: H.ruang.awal, uji: [["laci"]] } };
+    var M = J.sehari(E, { hari: 2, benih: benih, j: {}, arsip: Object.keys(j).map(function (id) { return { h: 1, b: benih, id: id, n: 90, jam: 600, j: j[id] }; }) });
+    sama([M.length, M[0].h], [1, 1]); ["dokumen", "bank", "mesin", "gambar"].forEach(function (id) { var t = M[0].tugas[id]; ok(!t.rusak && t.baris.length >= 3, id); t.baris.forEach(function (x) { ok(x.ok === true, benih + " " + id + ": " + x.apa); }); });
+    ok(M[0].tugas.ruang.denah && M[0].tugas.ruang.baris.some(function (x) { return x.ok === false; }), "ruang");
+  }
+  var P = J.sehari(E, { hari: 3, benih: 4, hasil: {}, j: { bank: { loket: [["garansi", "tabungan"]], beres: {}, salah: { garansi: 1 }, tulis: { versi: [{ t: "satu", b: [false, false, false] }, { t: "dua", b: [true, true, true] }] } } }, arsip: [{ h: 1, b: 9, id: "bank", n: 50, jam: 1, j: {} }] });
+  sama(P.map(function (m) { return m.h; }), [3, 1], "newest first"); var h = J.htmlTugas(E, P[0].tugas.bank); ok(/Tabungan/.test(h) && /Salah loket 1 kali/.test(h) && /Percobaan 1/.test(h) && /Jawaban terakhir/.test(h), "attempts and drafts");
+});
+test("jawaban: nothing from a student's save becomes HTML, and a broken save breaks nothing", function () {
+  var E = mesin(), X = "<img src=x onerror=alert(1)> dan beberapa kata lagi", isi = [X, [X], { a: X }, null, 5, -1, "__proto__", "constructor"], ids = Object.keys(E.TUGAS);
+  isi.forEach(function (v) { ids.forEach(function (id) { var j = { tali: v, urutan: v, cocok: [[v, v, 0]], temu: v, uang: [v], bayar: v, lingkar: v, ganti: v, beres: v, salah: v, loket: [[v, v]], kirim1: v, serahan: v, pesan: v, pilih: v, bendera: v, bekal: v, ltk: v, uji: [v], cap: v, pindah: v, tulis: { versi: [{ t: X, b: v }], teks: X, bagian: v } };
+    [{ j: {}, arsip: [{ h: v, b: 3, id: id, n: v, jam: v, j: j }] }, { hari: v, benih: 3, hasil: v, j: { [id]: j } }].forEach(function (s) { J.sehari(E, s).forEach(function (m) { ok(!/<img/.test(J.htmlTugas(E, m.tugas[id])), id); }); }); }); J.sehari(E, v); });
+  isi.forEach(function (v) { ["mesin-kantor", "kas-kecil", "x"].forEach(function (l) { var k = { a: JSON.stringify({ log: [v, { judul: v, nm: v, aksi: v, alasan: v }], m: { m1: { score: 5, attempts: v } }, t: v }), "labkit.a": JSON.stringify({ benar: { x: { apa: v } }, salah: { x: { apa: v, judul: v } } }), b: "{" }; ok(!/<img/.test(J.htmlUmum(J.umum(l, k, function () { return false; }))), l); }); });
 });
 var buruk = hasil.filter(function (x) { return x.length > 1; });
 hasil.forEach(function (x) { console.log((x.length > 1 ? "FAIL " : "ok   ") + x[0] + (x.length > 1 ? "\n     " + x[1] : "")); });
