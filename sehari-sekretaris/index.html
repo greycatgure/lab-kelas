@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sehari Jadi Sekretaris: latihan UAS Kesekretariatan 2</title>
+<meta name="description" content="Latihan UAS Kesekretariatan 2: urus layanan bank, tata ruang kantor, periksa rancangan ruang, pilih mesin fotokopi, dan periksa dokumen pembelian.">
+<link rel="canonical" href="https://bertliussaza.me/lab/sehari-sekretaris/">
+<style>
+:root{--ink:#121212;--mut:#5c5750;--paper:#f6f4ee;--card:#fff;--line:#c9c3b5;--lime:#b9f45c;--yel:#ffd23f;--pink:#ff86c8;--blue:#7aa2ff;--good:#1f7a45;--bad:#b4232c;--sans:system-ui,sans-serif;--display:"Arial Black",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans)}
+main{max-width:760px;margin:0 auto;padding:14px 14px 110px;display:flex;flex-direction:column;gap:14px}
+h1,h2,h3,p{margin:0}h1:focus,h2:focus{outline:none}.kecil{font-size:14px;color:var(--mut)}
+.jam{position:sticky;top:54px;z-index:20;background:var(--paper);border-bottom:2px solid var(--ink)}.jam div{max-width:760px;margin:0 auto;padding:7px 14px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}.jam b{font:400 22px/1 var(--display)}.jam i{flex:1;height:12px;border:2px solid var(--ink);border-radius:9px;background:#fff;overflow:hidden;position:relative}.jam i u{position:absolute;inset:0 auto 0 0;background:var(--yel);transition:width .6s}.jam.merah i u{background:#ff8a8a}
+.btns{display:flex;flex-wrap:wrap;gap:10px}.btns .btn{flex:1 1 auto}
+.meja{display:block;width:100%;height:auto;border:2px solid var(--ink);border-radius:18px;background:#ffe9b8}.meja g[data-a]{cursor:pointer}.meja g[data-a]:focus-visible{outline:3px solid var(--blue)}.meja .beres{opacity:.38}
+.tugas{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:#fff;border:2px solid var(--ink);border-radius:16px;box-shadow:0 2px 0 var(--ink);padding:12px;cursor:pointer}.tugas b{font:400 17px/1.2 var(--display)}.tugas .batas{font-weight:800;background:var(--yel);border:2px solid var(--ink);border-radius:9px;padding:2px 8px;font-size:14px;white-space:nowrap}.tugas p{grid-column:1/-1;font-size:15px}.tugas.sudah{background:#eaffd6}.tugas .no{width:30px;height:30px;border:2px solid var(--ink);border-radius:50%;display:grid;place-items:center;font-weight:800;background:#fff}
+.daftar{display:grid;gap:10px}
+.kata{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:10px 12px;position:relative}.kata b{display:block;font-size:13px;color:var(--mut)}.kata.no{background:#ffe3e3}.kata.ok{background:#eaffd6}
+.goyang{animation:goyang .35s}@keyframes goyang{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}.muncul{animation:muncul .3s}@keyframes muncul{from{opacity:0;transform:translateY(10px)}}
+/* bank */
+.loket{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.loket button{font:inherit;color:inherit;text-align:center;border:2px solid var(--ink);border-radius:14px 14px 6px 6px;background:#fff;padding:0 6px 10px;min-height:76px;cursor:pointer;font-weight:800;overflow:hidden}.loket button:before{content:"";display:block;height:14px;margin:0 -6px 10px;background:repeating-linear-gradient(90deg,#e84a4a 0 14px,#fff 14px 28px);border-bottom:2px solid var(--ink)}.loket button.tutup{opacity:.45}@media(min-width:560px){.loket{grid-template-columns:repeat(4,1fr)}}
+.karcis{background:#fff8dc;border:2px dashed var(--ink);border-radius:14px;padding:14px;font-size:18px;font-weight:600}.karcis small{display:block;font-size:13px;color:var(--mut);font-weight:700}
+.rak{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.lembar{font:inherit;color:inherit;text-align:left;background:#fff;border:2px solid var(--ink);border-radius:6px;padding:10px;cursor:pointer;min-height:104px;font-size:14px;line-height:1.35;box-shadow:3px 3px 0 #d8d3c6}.lembar b{display:block;margin-bottom:4px;font-size:15px}.lembar[aria-pressed=true]{background:#fff1b8;box-shadow:inset 0 0 0 2px var(--ink)}
+/* ruang */
+.denah{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:8px}.denah .pb{cursor:grab}.denah text{font-family:var(--sans);pointer-events:none}
+.ukur{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--ink);color:#fff;border-radius:12px;padding:9px 14px;font-weight:700}.ukur b{font:400 22px/1 var(--display);color:var(--lime)}
+table.kc{width:100%;border-collapse:collapse;font-size:15px}table.kc td,table.kc th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}table.kc td:nth-child(n+2),table.kc th:nth-child(n+2){text-align:right;white-space:nowrap}
+/* gambar */
+.tab2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tab2 button,.cap button,.pil button{font:inherit;font-weight:800;min-height:46px;border:2px solid var(--ink);border-radius:12px;background:#fff;color:inherit;cursor:pointer}.tab2 button[aria-pressed=true],.pil button[aria-pressed=true]{background:var(--yel)}
+.cap{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:7px 0}.cap button{padding:0 12px;font-size:14px}.cap button.y[aria-pressed=true]{background:#1f7a45;color:#fff}.cap button.t[aria-pressed=true]{background:#b4232c;color:#fff}
+.pil{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+/* mesin */
+.mes{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.mes button{font:inherit;color:inherit;text-align:left;background:#fff;border:2px solid var(--ink);border-radius:16px;padding:12px;cursor:pointer;line-height:1.5}.mes button[aria-pressed=true]{background:#fff1b8;box-shadow:inset 0 0 0 2px var(--ink)}.mes b{font:400 19px/1.2 var(--display)}
+input[type=range]{width:100%;height:44px;accent-color:#121212}.kalk{display:flex;gap:8px;align-items:center}.kalk input{flex:1}.kalk output{font-weight:800;min-width:92px;text-align:right}
+/* alasan */
+#alasan{width:100%;font:16px/1.5 Inter,system-ui,sans-serif;min-height:150px;padding:12px;line-height:1.5;resize:vertical}.contoh{line-height:1.9}mark{color:inherit;border-radius:5px;padding:2px 4px;-webkit-box-decoration-break:clone;box-decoration-break:clone}mark.k{background:#ffe07a}mark.d{background:#cfe0ff}mark.s{background:#ffc6e4}
+.bagian{display:flex;flex-wrap:wrap;gap:8px}.bagian span{border:2px solid var(--ink);border-radius:9px;padding:4px 10px;font-size:14px;font-weight:700;background:#ffe3e3}.bagian span.ada{background:#dff7d0}
+/* kertas */
+.tali{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 10px}.tali div{flex:0 0 104px;min-height:74px;border:2px dashed var(--line);border-radius:8px;padding:8px;font-size:13px;font-weight:700;line-height:1.25;background:#fbf9f3}.tali div.isi{border:2px solid var(--ink);background:#fff}.tali div.putus{background:#ffdcdc;border-color:var(--bad)}.tali div em{display:block;font-style:normal;color:var(--mut);font-size:12px}
+.surat{background:#fff;border:2px solid var(--ink);border-radius:4px;padding:12px;box-shadow:4px 4px 0 #d8d3c6}.surat h3{border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:6px}.surat button{display:flex;justify-content:space-between;gap:12px;width:100%;min-height:46px;align-items:center;font:inherit;color:inherit;background:none;border:0;border-bottom:1px dashed var(--line);text-align:left;cursor:pointer;padding:6px 4px}.surat button[aria-pressed=true]{background:#fff1b8}.surat button.merah{background:#ffdcdc;text-decoration:underline wavy var(--bad)}.surat button.lingkar{outline:3px solid var(--bad);outline-offset:-3px;border-radius:22px}
+.dua{display:grid;gap:14px}@media(min-width:620px){.dua{grid-template-columns:1fr 1fr}}
+.angka{display:flex;gap:8px}.angka input{flex:1;font-size:18px;font-weight:700;min-height:48px;border:2px solid var(--ink);border-radius:12px;padding:8px 12px}
+.batang{display:grid;grid-template-columns:120px 1fr 44px;gap:8px;align-items:center;font-size:14px;font-weight:700}.batang i{height:14px;border:2px solid var(--ink);border-radius:9px;background:#fff;overflow:hidden}.batang i u{display:block;height:100%;background:var(--lime)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:var(--ink);color:#fff;border-radius:12px;padding:12px 16px;font-weight:700;z-index:50;width:max-content;max-width:min(92vw,520px)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<script src="../lab-kit/tema.js" data-nama="Sehari Jadi Sekretaris" data-beranda="1"></script>
+<div class="jam" id="jam" hidden></div>
+<main id="app"></main>
+<script>
+(function () {
+"use strict";
+/* ==JAM-ENGINE== */
+/* Aturan permainan, tanpa halaman, supaya bisa diuji di Node (tests.js).
+   Semua angka dibuat dari satu nomor hari, jadi tiap hari baru angkanya lain. */
+var MULAI = 480, PULANG = 1020;   // 08.00 dan 17.00, dalam menit
+var URUT = ["dokumen", "bank", "mesin", "ruang", "gambar"];
+var TUGAS = {
+  dokumen: { nm: "Dokumen Pembelian", batas: 600, lama: 70, minta: "Susun dokumen pembelian dan periksa fakturnya sebelum pemasok datang pukul 10.00." },
+  bank:    { nm: "Urusan di Bank", batas: 720, lama: 90, minta: "Selesaikan lima keperluan kantor di bank sebelum pukul 12.00." },
+  mesin:   { nm: "Memilih Mesin Fotokopi", batas: 840, lama: 60, minta: "Siapkan usulan pembelian mesin untuk rapat pukul 14.00." },
+  ruang:   { nm: "Menata Ruang Kantor", batas: 960, lama: 90, minta: "Perbaiki letak perabot di ruang sekretariat sebelum pukul 16.00." },
+  gambar:  { nm: "Memeriksa Rancangan", batas: 1020, lama: 60, minta: "Ukur dua rancangan ruang, lalu pilih salah satu sebelum pukul 17.00." }
+};
+function dadu(benih) { var a = benih >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function antara(r, a, b, lipat) { lipat = lipat || 1; return a + Math.floor(r() * (Math.floor((b - a) / lipat) + 1)) * lipat; }
+function pilih(r, d) { return d[Math.floor(r() * d.length)]; }
+function kocok(r, d) { d = d.slice(); for (var i = d.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = d[i]; d[i] = d[j]; d[j] = t; } return d; }
+function rp(n) { return "Rp" + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+function rb(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+function koma(n, d) { return n.toFixed(d === undefined ? 1 : d).replace(".", ","); }
+function jam(m) { var j = Math.floor(m / 60), x = Math.round(m % 60); return (j < 10 ? "0" : "") + j + "." + (x < 10 ? "0" : "") + x; }
+function jepit(x, a, b) { return Math.max(a, Math.min(b, x)); }
+
+/* ---- Bank ---- */
+var LOKET = {
+  payroll: ["Payroll", "membayar gaji ke banyak rekening sekaligus"], va: ["Virtual account", "menyediakan nomor pembayaran khusus untuk setiap pelanggan"],
+  garansi: ["Bank garansi", "menerbitkan jaminan tertulis dari bank"], deposito: ["Deposito", "menerima simpanan yang diambil saat jatuh tempo"],
+  giro: ["Giro", "menerima simpanan yang ditarik dengan cek atau bilyet giro"], sdb: ["Safe deposit box", "menyewakan kotak penyimpanan barang berharga"],
+  tabungan: ["Tabungan", "menerima simpanan yang diambil dengan kartu atau aplikasi"], transfer: ["Transfer", "mengirim uang ke satu rekening tujuan"]
+};
+var PERLU = {
+  payroll: ["Gaji {n} juru masak harus masuk ke rekening masing-masing setiap tanggal 28.", "Bagian HR ingin membayar gaji {n} pegawai sekaligus setiap bulan."],
+  va: ["Ada {n} kantor langganan yang membayar lewat bank, tetapi nama pengirimnya sering tidak jelas.", "Kantor menerima pembayaran dari {n} pelanggan dan sulit mengetahui siapa pengirimnya."],
+  garansi: ["Panitia lelang katering rumah sakit meminta jaminan tertulis dari bank.", "Perusahaan mengikuti lelang katering haji. Salah satu syaratnya adalah surat jaminan dari bank."],
+  deposito: ["Dana Rp{j} juta tidak akan dipakai selama {n} bulan. Perusahaan ingin bunga yang lebih tinggi daripada tabungan.", "Dana Rp{j} juta untuk membeli mobil boks baru dipakai {n} bulan lagi. Perusahaan ingin menyimpannya sampai saat itu."],
+  giro: ["Pemasok beras dan ayam meminta pembayaran dengan cek setiap minggu.", "Bagian pembelian memerlukan simpanan yang dapat ditarik kapan saja dengan bilyet giro."],
+  sdb: ["Sertifikat tanah perusahaan perlu disimpan di tempat yang aman di luar kantor.", "Akta asli perusahaan perlu disimpan di luar kantor karena gudang arsip pernah kebanjiran."],
+  transfer: ["Sewa tenda harus dibayar hari ini ke rekening Pak Darto. Pembayarannya hanya satu kali."]
+};
+var BERKAS = [
+  { id: "akta", nm: "Akta perusahaan", isi: ["Akta perubahan No. 14", "Direktur: {baru}", "Tanggal: 3 November 2026"], ok: true },
+  { id: "aktalama", nm: "Akta perusahaan", isi: ["Akta pendirian No. 5", "Direktur: {lama}", "Tanggal: 12 Mei 2018"], kenapa: "Direktur sudah berganti, sehingga bank memerlukan akta perubahan yang terbaru." },
+  { id: "ktp", nm: "Kartu identitas direktur", isi: ["Nama: {baru}", "Jabatan: direktur sejak November 2026"], ok: true },
+  { id: "ktplama", nm: "Kartu identitas direktur", isi: ["Nama: {lama}", "Jabatan: direktur sampai Oktober 2026"], kenapa: "Orang ini sudah tidak menjabat sehingga tidak berwenang lagi." },
+  { id: "ttd", nm: "Contoh tanda tangan", isi: ["Atas nama: {baru}", "Dibuat: 9 November 2026"], ok: true },
+  { id: "ttdlama", nm: "Contoh tanda tangan", isi: ["Atas nama: {lama}", "Dibuat: 20 Mei 2018"], kenapa: "Contoh tanda tangan harus milik direktur yang sekarang." },
+  { id: "nib", nm: "Izin usaha (NIB)", isi: ["PT Ampera Cipta Boga", "Status: berlaku"], ok: true },
+  { id: "mohon", nm: "Surat permohonan", isi: ["Hal: permohonan bank garansi", "Ditandatangani {baru}"], ok: true },
+  { id: "menu", nm: "Daftar menu katering", isi: ["Paket rapat, paket pesta", "Harga per porsi"], kenapa: "Bank tidak memerlukan daftar menu." }
+];
+function buatBank(r) {
+  var ids = ["garansi"].concat(kocok(r, ["payroll", "va", "deposito", "giro", "sdb", "transfer"]).slice(0, 4));
+  var nama = kocok(r, ["Bu Marlina", "Pak Yusran", "Bu Rosida", "Pak Darmawan"]);
+  return { perlu: kocok(r, ids).map(function (id) { return { id: id, teks: pilih(r, PERLU[id]).replace("{n}", id === "deposito" ? antara(r, 5, 9) : id === "va" ? antara(r, 60, 180, 10) : antara(r, 18, 48)).replace("{j}", antara(r, 80, 240, 20)) }; }),
+    baru: nama[0], lama: nama[1], rak: kocok(r, BERKAS.map(function (b) { return b.id; })) };
+}
+function berkas(id) { return BERKAS.filter(function (b) { return b.id === id; })[0]; }
+function nilaiBank(j) {
+  var a = 0, b = 0; Object.keys(j.salah || {}).forEach(function (k) { a += j.salah[k]; });
+  ((j.kirim1) || []).forEach(function (id) { b += berkas(id).ok ? 7 : -4; });
+  return Math.round(jepit(50 - a * 6, 10, 50) * Object.keys(j.beres || {}).length / 5 + jepit(b, 0, 35) + (j.pesan === "telepon" ? 15 : 0));
+}
+
+/* ---- Tata ruang: kotak 60 cm, ruangan 12 x 8 kotak (7,2 x 4,8 m) ---- */
+var LB = 12, TG = 8, KOTAK = 0.6;
+var PERABOT = {
+  surat: { nm: "Meja Tia", sub: "surat masuk", w: 2, h: 1 }, agenda: { nm: "Meja Nisa", sub: "agenda", w: 2, h: 1 }, telepon: { nm: "Meja Bayu", sub: "telepon", w: 2, h: 1 },
+  komputer: { nm: "Meja Wulan", sub: "komputer", w: 2, h: 1 }, tamu: { nm: "Meja tamu", pdk: "Tamu", w: 2, h: 1 }, arsip: { nm: "Lemari arsip", pdk: "Arsip", w: 2, h: 1 }, atk: { nm: "Rak ATK", pdk: "ATK", w: 2, h: 1 },
+  berkas: { nm: "Rak berkas lama", pdk: "Berkas", w: 2, h: 1 }, printer: { nm: "Printer", pdk: "Print", w: 1, h: 1 }, filing: { nm: "Filing cabinet", pdk: "Filing", w: 1, h: 1, laci: true }
+};
+var RUTE = [["surat", "arsip", "Tia mengambil arsip surat"], ["surat", "printer", "Tia ke printer"], ["surat", "agenda", "Tia mengantar surat ke Nisa"], ["surat", "atk", "Tia mengambil ATK"], ["pintu", "tamu", "Tamu ke meja tamu"]];
+var ARAH = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // ke mana laci filing cabinet terbuka
+var JARAK_PAS = 0.36;                               // bagian dari jarak awal yang bernilai penuh
+function buatRuang(r) {
+  return { awal: { arsip: [0, 0, 0], surat: [8, 7, 0], atk: [11, 5, 1], agenda: [5, 6, 0], telepon: [3, 4, 0], printer: [2, 4, 0], tamu: [5, 1, 0], komputer: [8, 0, 0], berkas: [11, 2, 1], filing: [3, 5, 0] },
+    kali: [antara(r, 22, 34), antara(r, 14, 22), antara(r, 10, 18), antara(r, 2, 5), antara(r, 9, 15)] };
+}
+function sel(id, p) { var d = PERABOT[id], w = p[2] % 2 ? d.h : d.w, h = p[2] % 2 ? d.w : d.h, o = []; for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) o.push([p[0] + x, p[1] + y]); return o; }
+function peta(ltk) { var m = {}; Object.keys(ltk).forEach(function (id) { sel(id, ltk[id]).forEach(function (c) { m[c[0] + "," + c[1]] = id; }); }); return m; }
+function muat(ltk, id, p) { var m = peta(ltk); return sel(id, p).every(function (c) { var k = m[c[0] + "," + c[1]]; return c[0] >= 0 && c[1] >= 0 && c[0] < LB && c[1] < TG && (!k || k === id); }); }
+function tepi(ltk, m, id) {
+  if (id === "pintu") return [[0, TG - 1], [1, TG - 1]].filter(function (c) { return !m[c[0] + "," + c[1]]; });
+  var o = []; sel(id, ltk[id]).forEach(function (c) { ARAH.forEach(function (a) { var x = c[0] + a[0], y = c[1] + a[1]; if (x >= 0 && y >= 0 && x < LB && y < TG && !m[x + "," + y]) o.push([x, y]); }); }); return o;
+}
+function jalan(ltk, a, b) {   // jalur terpendek di lantai kosong: daftar kotak, atau null kalau buntu
+  var m = peta(ltk), q = [], dari = {}, tuju = {}, i = 0;
+  tepi(ltk, m, b).forEach(function (c) { tuju[c[0] + "," + c[1]] = 1; });
+  tepi(ltk, m, a).forEach(function (c) { var k = c[0] + "," + c[1]; if (!(k in dari)) { dari[k] = null; q.push(c); } });
+  while (i < q.length) {
+    var c = q[i++], k = c[0] + "," + c[1];
+    if (tuju[k]) { var jln = [], s = k; while (s) { jln.unshift(s.split(",").map(Number)); s = dari[s]; } return jln; }
+    ARAH.forEach(function (a) { var x = c[0] + a[0], y = c[1] + a[1], n = x + "," + y; if (x < 0 || y < 0 || x >= LB || y >= TG || m[n] || n in dari) return; dari[n] = k; q.push([x, y]); });
+  }
+  return null;
+}
+function hitungJarak(ltk, kali) {
+  var tot = 0, buntu = 0, per = RUTE.map(function (t, i) { var j = jalan(ltk, t[0], t[1]), m = j ? j.length * KOTAK : 12; if (!j) buntu++; tot += m * kali[i]; return { m: m, n: kali[i], jalur: j }; });
+  return { total: tot, per: per, buntu: buntu };
+}
+function keluhan(ltk) {
+  var m = peta(ltk), o = [], f = ltk.filing, a = ARAH[f[2] % 4], dp = [f[0] + a[0], f[1] + a[1]];
+  function kosong(x, y) { return x >= 0 && y >= 0 && x < LB && y < TG && !m[x + "," + y]; }
+  function dekat(p, q) { var d = 99; sel(p, ltk[p]).forEach(function (c) { sel(q, ltk[q]).forEach(function (e) { d = Math.min(d, Math.max(Math.abs(c[0] - e[0]), Math.abs(c[1] - e[1]))); }); }); return d; }
+  if (![[LB - 1, 2], [LB - 1, 3], [LB - 2, 2], [LB - 2, 3]].every(function (c) { return kosong(c[0], c[1]); })) o.push({ id: "darurat", siapa: "Satpam", kata: "Pintu darurat terhalang. Kalau terjadi kebakaran, pegawai sulit keluar.", asas: "Pintu darurat dan jalurnya harus bebas dari perabot." });
+  if (!kosong(dp[0], dp[1])) o.push({ id: "laci", siapa: "Nisa", kata: "Laci filing cabinet tidak bisa dibuka penuh karena terhalang.", asas: "Sisakan ruang di depan laci agar laci dapat dibuka penuh." });
+  if (dekat("printer", "telepon") < 3) o.push({ id: "bising", siapa: "Bayu", kata: "Suara printer mengganggu saat saya menerima telepon.", asas: "Jauhkan mesin yang berisik dari pekerjaan yang memerlukan ketenangan." });
+  if (sel("komputer", ltk.komputer).some(function (c) { return c[1] <= 1 && c[0] >= 7 && c[0] <= 10; })) o.push({ id: "silau", siapa: "Wulan", kata: "Layar komputer saya silau karena dekat jendela.", asas: "Layar komputer jangan terkena cahaya jendela secara langsung." });
+  var t = jalan(ltk, "pintu", "tamu"); if (!t || t.length > 4) o.push({ id: "tamu", siapa: "Tamu", kata: "Saya harus melewati ruang kerja pegawai untuk sampai ke meja tamu.", asas: "Letakkan meja tamu dekat pintu masuk agar tamu tidak melewati ruang kerja." });
+  if (RUTE.some(function (x) { return !jalan(ltk, x[0], x[1]); }) || !["agenda", "telepon", "komputer"].every(function (d) { return jalan(ltk, "pintu", d); })) o.push({ id: "buntu", siapa: "Tia", kata: "Ada meja atau lemari yang tidak bisa saya capai karena jalannya tertutup.", asas: "Setiap meja dan lemari harus dapat dicapai." });
+  return o;
+}
+function nilaiRuang(d, ltk) { var a = hitungJarak(d.awal, d.kali).total, k = hitungJarak(ltk, d.kali).total; return Math.round(60 - keluhan(ltk).length * 10 + 40 * jepit((a - k) / (a * (1 - JARAK_PAS)), 0, 1)); }
+
+/* ---- Dua gambar kontraktor. Ukuran di gambar dalam mm ---- */
+var MIN_JALUR = 90, MIN_LACI = 60;
+var TITIK = { jalur: "Jalur utama", laci: "Depan laci", layar: "Arah layar", darurat: "Pintu darurat" };
+function buatGambar(r) {
+  var S = pilih(r, [40, 50]), jm = MIN_JALUR * 10 / S, lm = MIN_LACI * 10 / S, cacat = pilih(r, ["darurat", "layar"]);
+  function g(ok, min) { return ok ? Math.ceil(min) + antara(r, 1, 4) : Math.floor(min) - antara(r, 2, 4); }
+  var laci = r() < 0.5;
+  var bagus = { jalur: g(true, jm), laci: g(true, lm), layar: cacat !== "layar", darurat: cacat !== "darurat" }, jelek = { jalur: g(false, jm), laci: g(laci, lm), layar: cacat === "layar", darurat: true };
+  if (jelek.layar && laci) jelek.laci = g(false, lm);
+  return { S: S, unggul: r() < 0.5 ? "A" : "B", bagus: bagus, jelek: jelek, cacat: cacat };
+}
+function rancangan(d, x) { return x === d.unggul ? d.bagus : d.jelek; }
+function lolos(d, x, t) { var p = rancangan(d, x); return t === "jalur" ? p.jalur * d.S / 10 >= MIN_JALUR : t === "laci" ? p.laci * d.S / 10 >= MIN_LACI : p[t]; }
+function perluPindah(d) { return d.cacat === "darurat" ? "brosur" : "monitor"; }
+function nilaiGambar(d, j) {
+  var n = 0; ["A", "B"].forEach(function (x) { Object.keys(TITIK).forEach(function (t) { var c = (j.cap || {})[x + t]; if (c && (c === "ok") === !!lolos(d, x, t)) n += 8; }); });
+  return n + (j.pilih === d.unggul ? 18 : 0) + (j.pilih === d.unggul && j.pindah === perluPindah(d) ? 18 : 0);
+}
+
+/* ---- Mesin fotokopi ---- */
+var BULAN = 60;
+var BEKAL = {
+  rawat: ["Servis berkala", "Mesin lama tidak pernah diservis sehingga sering rusak mendadak."], dua: ["Latih dua pegawai", "Hanya Pak Karim yang bisa memakai mesin lama. Saat ia cuti, mesin tidak terpakai."],
+  hapus: ["Hapus memori setiap minggu", "Daftar gaji yang tersimpan di memori mesin lama pernah dicetak dan dibaca orang lain."], catat: ["Catat pemakaian kertas", "Toner dan kertas dibeli tanpa catatan sehingga menumpuk di gudang."],
+  taplak: ["Kain penutup mesin", ""], stiker: ["Stiker logo perusahaan", ""]
+};
+var KEJADIAN = { rawat: ["Mesin rusak karena tidak pernah diservis. Biaya perbaikannya besar.", "Kerusakan kecil ditemukan saat servis berkala dan langsung diperbaiki."], dua: ["Pegawai yang biasa memakai mesin cuti dua minggu. Mesin tidak terpakai.", "Pegawai yang biasa memakai mesin cuti, dan rekannya bisa menggantikan."],
+  hapus: ["Kontrak klien yang tersimpan di memori mesin tercetak dan terbawa orang lain.", "Memori mesin rutin dihapus sehingga tidak ada dokumen yang bocor."], catat: ["Toner dibeli terlalu banyak dan kedaluwarsa di gudang.", "Toner dibeli sesuai catatan pemakaian sehingga tidak ada yang terbuang."] };
+function buatMesin(r) {
+  var n = antara(r, 4000, 5500, 500), luar = pilih(r, [250, 275, 300]);
+  var h = { biasa: n, puncak: n + antara(r, 2500, 3500, 500), luar: luar, urut: kocok(r, ["kecil", "sedang", "besar"]), masalah: kocok(r, ["rawat", "dua", "hapus", "catat"]).slice(0, 2), bekal: kocok(r, Object.keys(BEKAL)),
+    mesin: { kecil: { harga: antara(r, 6000000, 8000000, 500000), muat: n + 1000, lembar: 110, rawat: 75000 }, sedang: { harga: antara(r, 13000000, 18000000, 500000), muat: 15000, lembar: 90, rawat: 150000 }, besar: { harga: antara(r, 38000000, 46000000, 1000000), muat: 50000, lembar: 60, rawat: 450000 } } };
+  h.urut.forEach(function (k, i) { h.mesin[k].nm = "Mesin " + "ABC"[i]; });
+  return h;
+}
+function volume(d, b) { return b % 12 === 6 || b % 12 === 0 ? d.puncak : d.biasa; }   // b mulai 1; Juni dan Desember ramai
+function deret(d, id) {   // uang keluar sampai akhir tiap bulan
+  var m = d.mesin[id], s = m ? m.harga : 0, o = [s];
+  for (var b = 1; b <= BULAN; b++) { var v = volume(d, b); s += m ? Math.min(v, m.muat) * m.lembar + m.rawat + (v > m.muat ? (v - m.muat) * d.luar + 1500000 : 0) : v * d.luar; o.push(s); }
+  return o;
+}
+function balik(d, id) { var a = deret(d, id), l = deret(d, "luar"); for (var b = 1; b <= BULAN; b++) if (a[b] <= l[b]) return b; return 0; }
+function nilaiMesin(d, j) {
+  var s = Math.abs((balik(d, j.pilih) || BULAN + 1) - (j.bendera || 0));
+  return (j.pilih === "sedang" ? 40 : j.pilih ? 12 : 0) + (s <= 1 ? 35 : s <= 3 ? 25 : s <= 6 ? 12 : 0) + (j.bekal || []).filter(function (b) { return d.masalah.indexOf(b) >= 0; }).length * 12.5;
+}
+
+/* ---- Tumpukan pembelian ---- */
+var KERTAS = {
+  minta: ["Permintaan pembelian", "Bagian dapur"], tawar: ["Surat penawaran harga", "CV Bumi Perkakas"], pesan: ["Surat pesanan", "PT Ampera Cipta Boga"], jalan: ["Surat jalan", "CV Bumi Perkakas"],
+  acara: ["Berita acara serah terima", "Kedua pihak"], faktur: ["Faktur", "CV Bumi Perkakas"], transfer: ["Bukti transfer", "Belum diisi"]
+};
+var ALUR = ["minta", "tawar", "pesan", "jalan", "acara", "faktur", "transfer"];
+function buatDokumen(r) {
+  var b = pilih(r, [["kotak pemanas", 640000, 780000], ["troli makanan", 880000, 990000], ["kompor portabel", 420000, 560000], ["termos nasi", 310000, 390000]]);
+  var q = antara(r, 14, 24, 2), rusak = antara(r, 1, 3), p = antara(r, b[1], b[2], 10000), salah = kocok(r, ["harga", "jumlah", "nomor"]).slice(0, 2), no = antara(r, 112, 189), fp = salah.indexOf("harga") >= 0 ? p + pilih(r, [15000, 20000, 35000]) : p, fq = salah.indexOf("jumlah") >= 0 ? q : q - rusak;
+  return { barang: b[0], q: q, rusak: rusak, p: p, no: no, salah: salah, fp: fp, fq: fq, fno: salah.indexOf("nomor") >= 0 ? no + pilih(r, [9, 10, 90]) : no, acak: kocok(r, ALUR), muka: antara(r, 1500000, 3000000, 500000) };
+}
+function isiKertas(d, k) {   // [jenis, label, isi]
+  var s = "SP-" + d.no;
+  return { minta: [["barang", "Barang", d.barang], ["jumlah", "Jumlah", d.q + " unit"]], tawar: [["barang", "Barang", d.barang], ["harga", "Harga per unit", rp(d.p)]],
+    pesan: [["nomor", "Nomor pesanan", s], ["jumlah", "Jumlah", d.q + " unit"], ["harga", "Harga per unit", rp(d.p)]], jalan: [["nomor", "Nomor pesanan", s], ["jumlah", "Dikirim", d.q + " unit"]],
+    acara: [["baik", "Diterima baik", (d.q - d.rusak) + " unit"], ["rusak", "Rusak, dikembalikan", d.rusak + " unit"]],
+    faktur: [["nomor", "Nomor pesanan", "SP-" + d.fno], ["jumlah", "Ditagih", d.fq + " unit"], ["harga", "Harga per unit", rp(d.fp)], ["total", "Total", rp(d.fq * d.fp)]], transfer: [["kosong", "Jumlah", "belum diisi"]] }[k];
+}
+function cocokkan(d, a, b) {   // a dan b: "kertas.jenis". Mengembalikan { temu } atau { kata }
+  var x = a.split("."), y = b.split("."); if (y[0] === "faktur") { var t = x; x = y; y = t; }
+  if (x[0] !== "faktur" || y[0] === "faktur") return { kata: "Pilih satu data pada faktur dan satu data pada dokumen lain." };
+  var j = x[1], pas = { harga: ["pesan.harga", "tawar.harga"], jumlah: ["acara.baik"], nomor: ["pesan.nomor", "jalan.nomor"] }[j] || [];
+  if (pas.indexOf(y.join(".")) >= 0) return d.salah.indexOf(j) >= 0 ? { temu: j } : { kata: "Kedua data ini sudah sesuai." };
+  if (j === "jumlah" && y[1] === "jumlah") return { kata: "Dokumen itu mencatat jumlah yang dipesan atau dikirim. Periksa juga jumlah yang diterima dalam keadaan baik." };
+  return { kata: "Kedua data ini tidak dapat dibandingkan." };
+}
+function harusBayar(d) { return (d.q - d.rusak) * d.p; }
+var CACAT = ["jenis", "tanggal", "ttd"];
+function nilaiDokumen(d, j) {
+  var c = (j.lingkar || []), k = c.filter(function (x) { return CACAT.indexOf(x) >= 0; }).length * 5 - c.filter(function (x) { return CACAT.indexOf(x) < 0; }).length * 3;
+  return Math.round((j.runut ? jepit(30 - (j.salahRunut || 0) * 7, 6, 30) : 0) + jepit((j.temu || []).length * 15 - (j.salahCocok || 0) * 3, 0, 30) + (j.bayar === harusBayar(d) ? (j.salahBayar ? 12 : 20) : 0) + jepit(k, 0, 15) + (j.ganti === "kontrak" ? 5 : 0));
+}
+
+/* ---- Menulis alasan ----
+   Tiap jawaban diperiksa kelengkapannya saja: keputusan, data, dan hubungan sebab.
+   contoh: potongan kalimat dengan tanda k (keputusan), d (data), s (kata penghubung). */
+var SEBAB = /\b(karena|sebab|sehingga|agar|supaya|maka|akibat\w*|oleh karena itu|jadi)\b/i, BAGIAN = ["keputusan", "data", "penghubung"];
+function angkaDari(t) { return (t.match(/\d+/g) || []).map(Number); }
+function soalTulis(id, h, j) {
+  var d = h[id];
+  if (id === "bank") {
+    var p = d.perlu.filter(function (x) { return x.id !== "garansi"; })[0], a = angkaDari(p.teks), nm = LOKET[p.id][0].toLowerCase();
+    var alasan = { payroll: ["gaji " + a[0] + " orang dibayar pada waktu yang sama setiap bulan", "bank dapat mengirimnya ke semua rekening sekaligus", "gaji|orang|pegawai|juru masak"], va: [a[0] + " pelanggan membayar lewat bank dan nama pengirimnya sering tidak jelas", "setiap pembayaran dapat dikenali dari nomornya", "pelanggan|langganan|pengirim"],
+      deposito: ["dana Rp" + a[0] + " juta tidak dipakai selama " + a[1] + " bulan", "dana itu dapat disimpan sampai jatuh tempo dengan bunga yang lebih tinggi daripada tabungan", "dana|bulan|juta"], giro: ["pembayaran dilakukan dengan cek atau bilyet giro", "dananya dapat ditarik kapan saja saat pembayaran diperlukan", "cek|bilyet|pemasok|kapan saja"],
+      sdb: ["akta dan sertifikat asli harus disimpan di luar kantor", "dokumen itu aman di kotak penyimpanan milik bank", "akta|sertifikat|dokumen|luar kantor"], transfer: ["sewa tenda hanya dibayar satu kali ke satu rekening", "uangnya langsung diterima Pak Darto pada hari yang sama", "sewa|tenda|satu kali|darto"] }[p.id];
+    return { tanya: "Layanan bank apa yang sesuai untuk keperluan ini, dan mengapa?", kutip: p.teks, minta: "Sebutkan nama layanan banknya.", k: new RegExp(nm.replace("virtual account", "virtual\\s*account|\\bva\\b"), "i"), d: new RegExp("\\d|" + alasan[2], "i"),
+      contoh: [["Layanan yang sesuai adalah " + nm, "k"], [" karena ", "s"], [alasan[0], "d"], [", "], ["sehingga ", "s"], [alasan[1] + "."]] };
+  }
+  if (id === "dokumen") {
+    var b = { harga: "harga per unit pada faktur " + rp(d.fp) + ", padahal pada surat pesanan " + rp(d.p), jumlah: "faktur menagih " + d.fq + " unit, padahal menurut berita acara hanya " + (d.q - d.rusak) + " unit yang diterima baik", nomor: "nomor pesanan pada faktur SP-" + d.fno + ", padahal nomor yang benar SP-" + d.no };
+    return { tanya: "Jelaskan kepada pemasok mengapa fakturnya harus diperbaiki.", minta: "Sebutkan bahwa faktur harus diperbaiki, dan bagian mana yang salah.", k: /faktur/i, d: /\d/,
+      contoh: [["Faktur ini perlu diperbaiki", "k"], [" karena ", "s"], [b[d.salah[0]], "d"], [". Selain itu, "], [b[d.salah[1]], "d"], [". "], ["Oleh karena itu", "s"], [", kami baru dapat membayar setelah menerima faktur yang benar."]] };
+  }
+  if (id === "mesin") {
+    var m = d.mesin.sedang;
+    return { tanya: "Mesin mana yang paling sesuai untuk kantor, dan mengapa?", minta: "Sebutkan mesin yang memenuhi kebutuhan pada bulan tersibuk dengan biaya paling hemat.", k: new RegExp("\\bmesin\\s*" + m.nm.slice(-1) + "\\b|^\\s*" + m.nm.slice(-1) + "\\b", "i"), d: /\d/,
+      contoh: [[m.nm + " paling sesuai", "k"], [" karena ", "s"], ["kebutuhan tertinggi " + rb(d.puncak) + " lembar per bulan, sedangkan kemampuan mesin ini " + rb(m.muat) + " lembar", "d"], [". Biayanya selama lima tahun juga paling rendah, yaitu "], [rp(deret(d, "sedang")[BULAN]), "d"], [", "], ["sehingga ", "s"], ["lebih hemat daripada tempat fotokopi."]] };
+  }
+  if (id === "ruang") {
+    var t = hitungJarak(d.awal, d.kali).per[0];
+    return { tanya: "Jelaskan satu perabot yang perlu dipindahkan dan alasannya.", minta: "Sebutkan nama perabotnya dan ke mana perabot itu dipindahkan.", k: /(arsip|atk|berkas|printer|filing|meja|komputer|lemari|rak)/i, d: /\d|kali|jarak|terhalang|silau|berisik|suara|darurat|laci|jendela|tamu|pintu/i,
+      contoh: [["Lemari arsip sebaiknya dipindahkan ke dekat meja Tia", "k"], [" karena ", "s"], ["Tia mengambil arsip " + t.n + " kali sehari dan jaraknya " + koma(t.m) + " m sekali jalan", "d"], [". Letak yang lebih dekat mengurangi jarak tempuh "], ["sehingga ", "s"], ["pekerjaan Tia lebih cepat selesai."]] };
+  }
+  var g = d.bagus, cm = function (v) { return Math.round(v * d.S / 10); };
+  return { tanya: "Rancangan mana yang lebih baik, dan mengapa?", minta: "Sebutkan rancangan yang paling sesuai dengan aturan perusahaan.", k: new RegExp("\\brancangan\\s*" + d.unggul + "\\b|^\\s*" + d.unggul + "\\b", "i"), d: /\d|darurat|jendela|layar/i,
+    contoh: [["Rancangan " + d.unggul + " lebih baik", "k"], [" karena ", "s"], ["jalur utamanya " + cm(g.jalur) + " cm dan ruang di depan lacinya " + cm(g.laci) + " cm", "d"], [", "], ["sehingga ", "s"], ["keduanya memenuhi aturan perusahaan."]] };
+}
+function periksaAlasan(q, teks) { var t = String(teks).trim(), cukup = t.split(/\s+/).length >= 6; return [cukup && q.k.test(t), cukup && q.d.test(t), cukup && SEBAB.test(t)]; }
+
+function buatHari(benih) { var r = dadu(benih); return { bank: buatBank(r), ruang: buatRuang(r), gambar: buatGambar(r), mesin: buatMesin(r), dokumen: buatDokumen(r) }; }
+var TELAT = 10;
+function nilaiAkhir(mentah, id, selesai) { return Math.round(jepit(mentah - (selesai > TUGAS[id].batas ? TELAT : 0), 0, 100)); }
+function gelar(n) { return n >= 85 ? ["Siap UAS", "Kamu sudah menguasai kelima materi."] : n >= 70 ? ["Hampir siap", "Pelajari lagi materi dengan nilai paling rendah, lalu coba sekali lagi."] : ["Perlu latihan lagi", "Baca kembali materi dan Kamus, lalu coba lagi. Data soalnya akan berbeda."]; }
+/* ==END-JAM-ENGINE== */
+var KUNCI = "sehari-sekretaris-v1", G, app = document.getElementById("app"), JAM = document.getElementById("jam"), putar = 0;
+var NAMA = { dokumen: "Dokumen bisnis", bank: "Perbankan", mesin: "Mesin kantor", ruang: "Tata ruang", gambar: "Menilai rancangan" };
+function $(id) { return document.getElementById(id); }
+function am(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function kosong() { return { v: 1, benih: 0, menit: MULAI, di: "depan", j: {}, hasil: {}, best: {}, hari: 0 }; }
+function simpan() { try { localStorage.setItem(KUNCI, JSON.stringify(G)); } catch (e) {} }
+function sah(x) { return x && typeof x === "object" && x.v === 1 && x.j && x.hasil && x.best && typeof x.menit === "number" ? x : null; }
+function baca() { try { return sah(JSON.parse(localStorage.getItem(KUNCI))); } catch (e) { return null; } }
+var HARI = null;
+function data(id) { return HARI[id]; }
+function kerja(id) { return G.j[id] || (G.j[id] = { t: 0 }); }
+function lapor() {
+  var ids = URUT.filter(function (i) { return typeof G.best[i] === "number"; }), n = ids.length ? Math.round(ids.reduce(function (a, i) { return a + G.best[i]; }, 0) / 5) : null;
+  if (window.Progres && ids.length) window.Progres.lapor({ selesai: ids.length, total: 5, skor: n, ringkas: ids.length + " dari 5 tugas, nilai terbaik " + n + ", alasan " + jumlahAlasan() + " dari 15, bermain " + G.hari + " kali" });
+}
+var toastT, toastJam = 0;
+function toast(t) { var e = document.querySelector(".toast"); if (e) e.remove(); e = document.createElement("div"); toastJam = Date.now(); e.className = "toast"; e.setAttribute("role", "status"); e.textContent = t; document.body.appendChild(e); clearTimeout(toastT); toastT = setTimeout(function () { e.remove(); }, 3200); }
+function lewat(m, kenapa) { G.menit += m; if (kenapa) toast(kenapa + " +" + m + " menit"); }
+function gambarJam() {
+  var id = TUGAS[G.di] ? G.di : URUT.filter(function (i) { return !G.hasil[i]; })[0]; JAM.hidden = G.di === "depan" || G.di === "akhir" || !id; if (JAM.hidden) return;
+  var sisa = TUGAS[id].batas - G.menit; JAM.className = "jam" + (sisa < 30 ? " merah" : "");
+  JAM.innerHTML = "<div><b>" + jam(G.menit) + "</b><i aria-hidden='true'><u style='width:" + jepit((G.menit - MULAI) / (PULANG - MULAI) * 100, 3, 100) + "%'></u></i><span>" + (sisa >= 0 ? "batas " + jam(TUGAS[id].batas) : "terlambat") + "</span></div>";
+}
+function ke(l) { var lm = document.querySelector('.toast'); if (lm && Date.now() - toastJam > 500) lm.remove(); G.di = l; simpan(); gambar(); window.scrollTo(0, 0); var h = app.querySelector("h1,h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+function gambar() { cancelAnimationFrame(putar); gambarJam(); LAYAR[G.di](); }
+function kata(siapa, t, k) { return '<div class="kata muncul ' + (k || "") + '"><b>' + am(siapa) + "</b>" + am(t) + "</div>"; }
+function tb(a, t, k, lain) { return '<button type="button" class="btn ' + (k || "") + '" data-a="' + a + '"' + (lain || "") + ">" + t + "</button>"; }
+function judul(id, n) { return '<div><p class="kecil">' + am(n) + "</p><h2>" + TUGAS[id].nm + "</h2></div>"; }
+
+/* ---- Menulis alasan ---- */
+var ULANG = 2;   // berapa kali boleh memperbaiki sebelum contoh jawaban dibuka
+function tulis(id, j) {   // menggambar layar menulis; false kalau sudah selesai
+  var w = j.tulis || (j.tulis = { teks: "", kali: 0 }), q = soalTulis(id, HARI, j), b = w.bagian; if (w.usai) return false;
+  var kurang = b && b.indexOf(false) >= 0, buka = b && (!kurang || w.kali > ULANG), tanyaan = [q.minta + " Tulis dalam kalimat yang lengkap.", "Data apa yang mendukung jawabanmu? Tambahkan angka atau keterangan dari tugas ini.", "Hubungkan data itu dengan keputusanmu. Gunakan kata seperti karena atau sehingga."];
+  app.innerHTML = judul(id, "Menulis alasan, waktu tidak berjalan") + kata("Pimpinan", q.tanya) + (q.kutip ? '<div class="karcis"><small>KEPERLUAN KANTOR</small>' + am(q.kutip) + "</div>" : "") +
+    (buka ? '<h3>Jawabanmu</h3><div class="kata">' + am(w.teks) + "</div>" + tandaBagian(b) + (kurang ? "<p>Masih ada bagian yang kurang. Bandingkan jawabanmu dengan contoh berikut.</p>" : "") + '<h3>Contoh jawaban</h3><div class="kata contoh">' + q.contoh.map(function (c) { var t = c[0].trim(), a = c[0].indexOf(t); return c[1] ? c[0].slice(0, a) + '<mark class="' + c[1] + '">' + am(t) + "</mark>" + c[0].slice(a + t.length) : am(c[0]); }).join("") + '</div><p class="kecil"><mark class="k">Keputusan</mark> <mark class="d">Data</mark> <mark class="s">Kata penghubung</mark></p><p class="kecil">Pemeriksaan ini hanya melihat kelengkapan jawaban. Bandingkan sendiri isinya dengan contoh. Jawaban dengan kalimat lain juga bisa benar.</p><div class="btns">' + tb("nilai:" + id, "Lihat nilai", "go") + "</div>"
+      : (kurang ? kata("Pimpinan", tanyaan[b.indexOf(false)], "no") : "<p>Tulis satu sampai tiga kalimat. Jawaban yang baik memuat keputusan, data dari tugas, dan alasannya.</p>") + '<textarea id="alasan" rows="6" maxlength="700" aria-label="Alasanmu" placeholder="Tulis jawabanmu di sini">' + am(w.teks) + "</textarea>" + (b ? tandaBagian(b) : "") + '<div class="btns">' + tb("kirimalasan:" + id, b ? "Kirim perbaikan" : "Kirim jawaban", "go") + tb("lewatialasan:" + id, "Lewati", "ghost") + "</div>");
+  if ($("alasan")) $("alasan").oninput = function () { w.teks = this.value; simpan(); };
+  return true;
+}
+function tandaBagian(b) { return '<div class="bagian">' + BAGIAN.map(function (n, i) { return '<span class="' + (b[i] ? "ada" : "") + '">' + (b[i] ? "✓ " : "✗ ") + n + "</span>"; }).join("") + "</div>"; }
+function jumlahAlasan() { return URUT.reduce(function (a, i) { return a + ((G.alasan || {})[i] ? G.alasan[i].n : 0); }, 0); }
+
+/* ---- Meja ---- */
+var LAYAR = {};
+function gambarMeja() {
+  var m = G.menit, sj = (m / 60 % 12) * 30, sm = m % 60 * 6;
+  function b(id, g) { var s = G.hasil[id]; return '<g data-a="buka:' + id + '" role="button" tabindex="0" aria-label="' + TUGAS[id].nm + (s ? ", sudah selesai" : "") + '"' + (s ? ' class="beres"' : "") + ">" + g + (s ? '<path d="M-14 0 l9 10 l19 -22" transform="translate(' + s2[id] + ')" fill="none" stroke="#1f7a45" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>' : "") + "</g>"; }
+  var s2 = { dokumen: "62 214", bank: "152 222", mesin: "302 150", ruang: "236 226", gambar: "306 240" };
+  return '<svg class="meja" viewBox="0 0 360 290" role="group" aria-label="Meja kerja. Pilih benda untuk membuka tugas."><rect width="360" height="170" fill="#ffe9b8"/><rect y="165" width="360" height="125" fill="#c98b52"/><rect y="165" width="360" height="7" fill="#121212" opacity=".85"/>' +
+    '<rect x="104" y="18" width="120" height="92" rx="6" fill="#bfe3ff" stroke="#121212" stroke-width="3"/><path d="M104 84q30-22 60 0t60 0v23a3 3 0 0 1-3 3H107a3 3 0 0 1-3-3z" fill="#7aa2ff"/><path d="M128 84v-26h72v26M140 58V44M188 58V44M128 66l12-14 24 10 24-10 12 14" fill="none" stroke="#b4232c" stroke-width="4"/><path d="M164 18v92" stroke="#121212" stroke-width="3"/>' +
+    '<g transform="translate(52 62)"><circle r="36" fill="#fff" stroke="#121212" stroke-width="4"/>' + [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map(function (a) { return '<path d="M0-31v' + (a % 90 ? 4 : 8) + '" stroke="#121212" stroke-width="' + (a % 90 ? 2 : 3) + '" transform="rotate(' + a + ')"/>'; }).join("") + '<circle r="5" cx="15.5" cy="26.8" fill="#ff86c8" transform="translate(-1 -2)"/><path d="M0 4V-17" stroke="#121212" stroke-width="5" stroke-linecap="round" transform="rotate(' + sj + ')"/><path d="M0 5V-26" stroke="#121212" stroke-width="3" stroke-linecap="round" transform="rotate(' + sm + ')"/><circle r="3.5" fill="#121212"/></g>' +
+    b("mesin", '<path d="M258 116h88v56h-88z" fill="#e4e1d8" stroke="#121212" stroke-width="3"/><path d="M252 102h100v16H252z" fill="#fff" stroke="#121212" stroke-width="3"/><path d="M270 102l6-18h50l6 18z" fill="#fff" stroke="#121212" stroke-width="3"/><rect x="268" y="128" width="26" height="12" rx="3" fill="#b9f45c" stroke="#121212" stroke-width="2"/><path d="M302 132h34M302 140h34" stroke="#121212" stroke-width="2"/>') +
+    b("dokumen", '<g stroke="#121212" stroke-width="2.5"><path d="M24 226l70 8-4 26-70-8z" fill="#fff"/><path d="M28 214l68-4 2 26-68 4z" fill="#ffd9ee"/><path d="M26 202l70 6-3 26-70-6z" fill="#fff"/><path d="M32 192l66-6 3 26-66 6z" fill="#fff8dc"/></g><path d="M42 200l40-4M43 207l28-3" stroke="#121212" stroke-width="2"/>') +
+    b("bank", '<path d="M116 196h28l6 8h42v52h-76z" fill="#ffd23f" stroke="#121212" stroke-width="3"/><path d="M116 212h76" stroke="#121212" stroke-width="2"/><text x="154" y="240" text-anchor="middle" font-size="16" font-weight="900" fill="#121212">BANK</text>') +
+    b("ruang", '<path d="M206 194h64v64h-64z" fill="#fff" stroke="#121212" stroke-width="3"/><path d="M214 202h20v12h-20zM246 202h16v24h-16zM214 236h24v12h-24z" fill="#7aa2ff" stroke="#121212" stroke-width="2"/>') +
+    b("gambar", '<g stroke="#121212" stroke-width="3"><path d="M284 212l54-14 6 18-54 14z" fill="#fff"/><path d="M282 232l58-14 6 18-58 14z" fill="#cfe0ff"/><path d="M280 252l58-14 6 18-58 14z" fill="#fff"/></g>') + "</svg>";
+}
+LAYAR.depan = function () {
+  var lanjut = G.benih && URUT.some(function (i) { return !G.hasil[i]; }) && G.menit > MULAI, ada = URUT.filter(function (i) { return typeof G.best[i] === "number"; });
+  app.innerHTML = '<p class="kecil">Latihan UAS Kesekretariatan 2</p><h1>Selesaikan lima tugas sekretaris dalam satu hari</h1><p>Kamu adalah sekretaris di PT Ampera Cipta Boga, perusahaan katering di Palembang. Ada lima tugas yang harus selesai hari ini. Setiap tugas punya batas waktu, dan setiap kesalahan mengurangi waktumu.</p>' + gambarMeja().replace(/data-a="buka:\w+" role="button" tabindex="0"/g, "") +
+    '<div class="btns">' + (lanjut ? tb("lanjut", "Lanjutkan, pukul " + jam(G.menit), "go") : "") + tb("baru", lanjut ? "Mulai dari awal" : "Mulai", lanjut ? "ghost" : "go") + "</div>" +
+    (ada.length ? '<div class="card daftar"><h3>Nilai terbaikmu</h3>' + batang(G.best) + "</div>" : '<p class="kecil">Lama bermain sekitar 30 menit. Kamu boleh berhenti kapan saja karena hasilnya tersimpan. Siapkan kalkulator dan kertas.</p>');
+};
+function batang(o) { return URUT.map(function (i) { var n = typeof o[i] === "number" ? o[i] : 0; return '<div class="batang"><span>' + NAMA[i] + '</span><i><u style="width:' + n + '%"></u></i><span>' + (typeof o[i] === "number" ? n : "-") + "</span></div>"; }).join(""); }
+LAYAR.meja = function () {
+  app.innerHTML = "<h2>Daftar tugas, pukul " + jam(G.menit) + "</h2>" + gambarMeja() + "<p>Pilih tugas yang ingin dikerjakan. Urutannya bebas, tetapi perhatikan batas waktunya.</p><div class='daftar'>" + URUT.map(function (i, n) {
+    var h = G.hasil[i], t = TUGAS[i]; return '<button type="button" class="tugas' + (h ? " sudah" : "") + '" data-a="buka:' + i + '"' + (h ? " disabled" : "") + '><span class="no">' + (h ? "✓" : n + 1) + "</span><b>" + t.nm + '</b><span class="batas">' + (h ? h.nilai : "batas " + jam(t.batas)) + "</span>" + (h ? "" : "<p>" + t.minta + "</p>") + "</button>"; }).join("") + "</div>";
+};
+function bereskan(id, mentah, butir, isi) {
+  var n = nilaiAkhir(mentah, id, G.menit), telat = G.menit > TUGAS[id].batas, dulu = G.best[id];
+  if (!G.hasil[id]) { var tl = kerja(id).tulis || {}; G.alasan = G.alasan || {}; G.alasan[id] = { n: (tl.bagian || []).filter(Boolean).length, teks: tl.bagian ? tl.teks : "" }; G.hasil[id] = { nilai: n, jam: G.menit, telat: telat }; G.best[id] = Math.max(n, dulu || 0); simpan(); lapor(); }
+  n = G.hasil[id].nilai; if (telat) butir.push({ ok: false, apa: "Tepat waktu", kenapa: "Tugas ini selesai setelah pukul " + jam(TUGAS[id].batas) + ".", saran: "Periksa jawabanmu dulu karena setiap kesalahan mengurangi waktu." }); else butir.push({ ok: true, apa: "Tepat waktu", kenapa: "Selesai pukul " + jam(G.hasil[id].jam) + "." });
+  var w = kerja(id).tulis || {}, nb = (w.bagian || []).filter(Boolean).length;
+  butir.push({ ok: nb === 3, apa: "Menulis alasan", kenapa: nb === 3 ? "Alasanmu memuat keputusan, data, dan kata penghubung." : w.bagian ? "Alasanmu belum memuat " + BAGIAN.filter(function (x, i) { return !w.bagian[i]; }).join(" dan ") + "." : "Kamu melewati bagian menulis alasan.", bobot: 2, saran: "Tulis keputusanmu, lalu tambahkan kata karena dan data yang mendukungnya." });
+  app.innerHTML = judul(id, "Selesai pukul " + jam(G.hasil[id].jam)) + '<div class="ukur"><span>Nilai tugas ini</span><b>' + n + "</b></div>" + (isi || "") + '<div id="umpan"></div><div class="btns">' + tb("meja", URUT.every(function (i) { return G.hasil[i]; }) ? "Lihat hasil akhir" : "Kembali ke daftar tugas", "go") + "</div>";
+  JAM.hidden = true;
+  var u = window.LabKit && LabKit.umpan({ misi: id, judul: TUGAS[id].nm, nilai: n + " dari 100", butir: butir, sekali: G.benih + ":" + id, di: $("umpan") });
+  if (!u) $("umpan").innerHTML = '<div class="card">' + butir.map(function (b) { return "<p>" + (b.ok ? "✓ " : "✗ ") + am(b.apa) + ". " + am(b.kenapa) + "</p>"; }).join("") + "</div>";
+}
+
+/* ---- Bank ---- */
+LAYAR.bank = function () {
+  var d = data("bank"), j = kerja("bank"); j.beres = j.beres || {}; j.salah = j.salah || {};
+  if (j.usai) return tulis("bank", j) || hasilBank(d, j);
+  var sisa = d.perlu.filter(function (p) { return !j.beres[p.id]; });
+  if (sisa.length) {
+    var p = sisa[0];
+    app.innerHTML = judul("bank", "Keperluan " + (6 - sisa.length) + " dari 5") + '<div class="karcis"><small>NOMOR ANTREAN A-0' + (6 - sisa.length) + "</small>" + am(p.teks) + "</div>" + (j.kata ? kata("Petugas", j.kata, j.kataOk ? "ok" : "no") : "<p>Pilih loket yang sesuai. Jika salah, kamu harus mengantre lagi selama 10 menit.</p>") +
+      '<div class="loket">' + Object.keys(LOKET).map(function (k) { return '<button type="button" data-a="loket:' + k + '"' + ((j.coba || []).indexOf(k) >= 0 ? ' class="tutup" disabled' : "") + ">" + LOKET[k][0] + "</button>"; }).join("") + "</div>";
+    return;
+  }
+  if (!j.lolos) {
+    j.map = j.map || [];
+    app.innerHTML = judul("bank", "Loket bank garansi") + kata("Petugas", j.kata2 || "Untuk mengurus bank garansi, siapkan lima dokumen perusahaan yang masih berlaku.", j.kata2 ? "no" : "") +
+      "<p>Direktur perusahaan baru saja berganti dari " + d.lama + " ke " + d.baru + ". Baca isi setiap dokumen, lalu pilih lima yang akan diserahkan.</p>" + '<div class="rak">' + d.rak.map(function (id) { var b = berkas(id); return '<button type="button" class="lembar" data-a="map:' + id + '" aria-pressed="' + (j.map.indexOf(id) >= 0) + '"><b>' + b.nm + "</b>" + b.isi.map(function (t) { return am(t.replace("{baru}", d.baru).replace("{lama}", d.lama)); }).join("<br>") + "</button>"; }).join("") + "</div>" +
+      '<div class="btns">' + tb("serah", "Serahkan dokumen (" + j.map.length + " dari 5)", "go", j.map.length ? "" : " disabled") + "</div>"; return;
+  }
+  app.innerHTML = judul("bank", "Pesan masuk") + '<div class="kata muncul"><b>Nomor tidak dikenal</b>Selamat siang, saya dari bagian keuangan. Nomor saya baru. Direktur meminta transfer sekarang. Tolong kirim PIN dan kode token internet banking kantor.</div><p>Kamu menerima pesan ini saat keluar dari bank. Apa yang kamu lakukan?</p><div class="pil">' + [["kirim", "Mengirim PIN dan kode token"], ["separuh", "Mengirim PIN saja"], ["telepon", "Menelepon bagian keuangan ke nomor yang lama"], ["abai", "Mengabaikan pesan itu"]].map(function (x) { return '<button type="button" data-a="pesan:' + x[0] + '">' + x[1] + "</button>"; }).join("") + "</div>";
+};
+function hasilBank(d, j) {
+  var s = 0; Object.keys(j.salah).forEach(function (k) { s += j.salah[k]; }); var buruk = j.kirim1.filter(function (i) { return !berkas(i).ok; }), P = { kirim: "Pengirimnya penipu, sehingga rekening kantor harus diblokir.", separuh: "PIN tidak boleh diberikan kepada siapa pun. Rekening kantor harus diblokir.", abai: "Rekening tetap aman, tetapi bagian keuangan tidak tahu ada orang yang memakai namanya.", telepon: "Bagian keuangan memastikan pesan itu bukan dari mereka. Rekening kantor tetap aman." };
+  bereskan("bank", nilaiBank(j), [
+    { ok: s === 0, apa: "Memilih layanan bank", kenapa: s ? "Kamu memilih loket yang salah " + s + " kali. Setiap layanan bank punya kegunaan sendiri." : "Semua keperluan langsung kamu bawa ke loket yang tepat.", bobot: 2, saran: "Tentukan dulu tujuannya: menyimpan uang, membayar, mengenali pengirim, atau meminta jaminan." },
+    { ok: !buruk.length && j.kirim1.length === 5, apa: "Melengkapi dokumen", kenapa: buruk.length ? berkas(buruk[0]).kenapa : j.kirim1.length < 5 ? "Dokumen yang pertama kali kamu serahkan belum lengkap." : "Semua dokumen masih berlaku dan atas nama direktur yang sekarang.", bobot: 2, saran: "Periksa nama dan tanggal pada setiap dokumen." },
+    { ok: j.pesan === "telepon", apa: "Menjaga akses rekening", kenapa: P[j.pesan], saran: "Hubungi orangnya lewat nomor yang sudah dikenal, dan jangan pernah mengirim PIN." }]);
+}
+
+/* ---- Ruang ---- */
+var pilihan = null;
+function svgRuang(ltk, o) {
+  o = o || {}; var u = 40, s = '<svg class="denah" id="den" viewBox="-14 -26 ' + (LB * u + 44) + " " + (TG * u + 52) + '" role="img" aria-label="Denah ruang sekretariat dilihat dari atas"><rect width="' + LB * u + '" height="' + TG * u + '" fill="#fff"/><path d="';
+  for (var i = 1; i < LB; i++) s += "M" + i * u + " 0V" + TG * u; for (i = 1; i < TG; i++) s += "M0 " + i * u + "H" + LB * u;
+  s += '" stroke="#e6e1d4"/><rect x="' + 10 * u + '" y="' + 2 * u + '" width="' + 2 * u + '" height="' + 2 * u + '" fill="#dff7d0"/><rect x="' + 7 * u + '" width="' + 4 * u + '" height="' + 2 * u + '" fill="#fff6c9"/><rect width="' + LB * u + '" height="' + TG * u + '" fill="none" stroke="#121212" stroke-width="6"/><path d="M' + 7 * u + " 0H" + 11 * u + '" stroke="#7aa2ff" stroke-width="8"/><path d="M0 ' + TG * u + "H" + 2 * u + '" stroke="#ffd23f" stroke-width="8"/><path d="M' + LB * u + " " + 2 * u + "V" + 4 * u + '" stroke="#1f9a4f" stroke-width="8"/><g font-size="15" font-weight="700"><text x="' + 9 * u + '" y="-10" text-anchor="middle">jendela</text><text x="' + u + '" y="' + (TG * u + 20) + '" text-anchor="middle">pintu masuk</text><text transform="translate(' + (LB * u + 19) + " " + 3 * u + ') rotate(-90)" text-anchor="middle">darurat</text></g>';
+  Object.keys(ltk).forEach(function (id) {
+    var p = ltk[id], d = PERABOT[id], r = p[2] % 2, w = (r ? d.h : d.w) * u, h = (r ? d.w : d.h) * u, x = p[0] * u, y = p[1] * u, meja = /Meja/.test(d.nm), a = ARAH[p[2] % 4], cx = x + w / 2, cy = y + h / 2, t = d.pdk || d.nm.replace("Meja ", "");
+    s += '<g class="pb" data-p="' + id + '"><rect x="' + (x + 3) + '" y="' + (y + 3) + '" width="' + (w - 6) + '" height="' + (h - 6) + '" rx="6" fill="' + (id === "printer" ? "#ff86c8" : meja ? "#ffd9a0" : "#cfe0ff") + '" stroke="#121212" stroke-width="' + (pilihan === id ? 5 : 2) + '"/>' + (d.laci ? '<path d="M' + (cx + a[0] * 16) + " " + (cy + a[1] * 16) + "l" + a[0] * 14 + " " + a[1] * 14 + '" stroke="#b4232c" stroke-width="5" marker-end="url(#pn)"/>' : "") +
+      '<text ' + (r ? 'transform="translate(' + cx + " " + cy + ') rotate(-90)"' : 'x="' + cx + '" y="' + cy + '"') + ' text-anchor="middle" dominant-baseline="central" font-size="' + (w === h ? 12.5 : 18) + '" font-weight="800">' + t + "</text></g>";
+  });
+  return s + '<defs><marker id="pn" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#b4232c"/></marker></defs><g id="orang"></g><rect id="hantu" fill="none" stroke-width="4" stroke-dasharray="7 5" visibility="hidden"/></svg>';
+}
+LAYAR.ruang = function () {
+  var d = data("ruang"), j = kerja("ruang"); if (!j.ltk) j.ltk = JSON.parse(JSON.stringify(d.awal));
+  if (j.usai) return tulis("ruang", j) || hasilRuang(d, j);
+  var a = hitungJarak(d.awal, d.kali), k = hitungJarak(j.ltk, d.kali);
+  app.innerHTML = judul("ruang", "Ruangan 7,2 × 4,8 m, satu kotak 60 cm") + "<p>Penataan ruang ini belum baik. <b>Geser perabot</b> ke tempat yang lebih sesuai, lalu tekan Uji tata ruang untuk melihat keluhan pegawai.</p>" + svgRuang(j.ltk) +
+    '<div class="ukur"><span>Jarak tempuh per hari<br><small>awalnya ' + rb(a.total) + ' m</small></span><b id="jrk">' + rb(k.total) + " m</b></div>" +
+    '<div class="btns">' + tb("putar", pilihan ? "Putar " + PERABOT[pilihan].nm : "Putar", "ghost", pilihan ? "" : " disabled") + tb("hari", "Uji tata ruang (15 menit)", "yel") + tb("kunci", "Selesai menata", "go", j.coba ? "" : " disabled") + "</div>" +
+    '<div id="keluh" class="daftar">' + (j.keluh ? j.keluh.length ? j.keluh.map(function (x) { return kata(x.siapa, x.kata, "no"); }).join("") : kata("Pegawai", "Tidak ada keluhan. Ruangan sudah nyaman dipakai.", "ok") : "") + "</div>" +
+    '<div class="card"><h3>Perjalanan kerja pegawai</h3><table class="kc"><tr><th>Perjalanan</th><th>Jarak</th><th>Per hari</th></tr>' + RUTE.map(function (t, i) { return "<tr><td>" + t[2] + '</td><td id="r' + i + '">' + (k.per[i].jalur ? koma(k.per[i].m) + " m" : "buntu") + "</td><td>" + d.kali[i] + " kali</td></tr>"; }).join("") + "</table></div>";
+  seret(d, j);
+};
+function seret(d, j) {
+  var svg = $("den"), h = $("hantu"), m = null, u = 40;
+  function titik(e) { var p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; p = p.matrixTransform(svg.getScreenCTM().inverse()); return [p.x / u, p.y / u]; }
+  svg.onpointerdown = function (e) { var g = e.target.closest(".pb"); if (!g) return; e.preventDefault(); var t = titik(e), id = g.dataset.p, p = j.ltk[id]; m = { id: id, dx: t[0] - p[0], dy: t[1] - p[1], g: g, ke: p, gerak: false }; svg.setPointerCapture(e.pointerId); };
+  svg.onpointermove = function (e) {
+    if (!m) return; var t = titik(e), p = j.ltk[m.id], n = [Math.round(t[0] - m.dx), Math.round(t[1] - m.dy), p[2]], w = PERABOT[m.id], r = p[2] % 2;
+    m.gerak = m.gerak || Math.abs(t[0] - m.dx - p[0]) + Math.abs(t[1] - m.dy - p[1]) > 0.3; if (!m.gerak) return;
+    n[0] = jepit(n[0], 0, LB - (r ? w.h : w.w)); n[1] = jepit(n[1], 0, TG - (r ? w.w : w.h)); m.ok = muat(j.ltk, m.id, n); m.ke = n; m.g.setAttribute("transform", "translate(" + (t[0] - m.dx - p[0]) * u + " " + (t[1] - m.dy - p[1]) * u + ")"); m.g.style.opacity = 0.75;
+    h.setAttribute("x", n[0] * u); h.setAttribute("y", n[1] * u); h.setAttribute("width", (r ? w.h : w.w) * u); h.setAttribute("height", (r ? w.w : w.h) * u); h.setAttribute("stroke", m.ok ? "#1f9a4f" : "#b4232c"); h.setAttribute("visibility", "visible");
+    if (m.ok) { var c = JSON.parse(JSON.stringify(j.ltk)); c[m.id] = n; $("jrk").textContent = rb(hitungJarak(c, d.kali).total) + " m"; }
+  };
+  svg.onpointerup = svg.onpointercancel = function () { if (!m) return; pilihan = m.id; if (m.gerak) { if (m.ok) { j.ltk[m.id] = m.ke; j.keluh = null; } else toast("Perabot tidak muat di tempat itu."); } m = null; simpan(); gambar(); };
+}
+function orang(jalur, i, w) { var n = jalur.length, t = Math.abs((w % 2) - 1), f = t * (n - 1), a = jalur[Math.floor(f)], b = jalur[Math.min(n - 1, Math.floor(f) + 1)], s = f % 1; return '<circle r="10" cx="' + (a[0] + (b[0] - a[0]) * s + .5) * 40 + '" cy="' + (a[1] + (b[1] - a[1]) * s + .5) * 40 + '" fill="' + ["#b9f45c", "#ffd23f", "#7aa2ff", "#fff", "#ff86c8"][i] + '" stroke="#121212" stroke-width="3"/>'; }
+function jalankanHari() {
+  var d = data("ruang"), j = kerja("ruang"), k = hitungJarak(j.ltk, d.kali), t0 = 0, L = matchMedia("(prefers-reduced-motion:reduce)").matches ? 1 : 3600; lewat(15); j.coba = (j.coba || 0) + 1; j.keluh = null; gambarJam(); $("keluh").innerHTML = ""; simpan();
+  app.querySelectorAll("button").forEach(function (b) { b.disabled = true; }); $("den").style.pointerEvents = "none"; $("den").scrollIntoView({ block: "center", behavior: "smooth" });
+  (function maju(t) { t0 = t0 || t; var x = Math.min(1, (t - t0) / L), o = $("orang"); if (!o) return; o.innerHTML = k.per.map(function (p, i) { return p.jalur ? orang(p.jalur, i, 1 + x * (2 + p.n / 5)) : ""; }).join(""); if (x < 1) putar = requestAnimationFrame(maju); else { j.keluh = keluhan(j.ltk); simpan(); gambar(); $("keluh").scrollIntoView({ block: "nearest", behavior: "smooth" }); } })(performance.now());
+}
+function hasilRuang(d, j) {
+  var k = keluhan(j.ltk), a = hitungJarak(d.awal, d.kali).total, b = hitungJarak(j.ltk, d.kali), jauh = b.total > a * 0.5;
+  pilihan = null; var id = k.map(function (x) { return x.id; });
+  function s(x) { return k.filter(function (y) { return y.id === x; })[0]; }
+  bereskan("ruang", nilaiRuang(d, j.ltk), [
+    { ok: !jauh, apa: "Mengurangi jarak tempuh", kenapa: "Dari " + rb(a) + " m menjadi " + rb(b.total) + " m per hari. Perabot yang paling sering didatangi sebaiknya berdekatan.", bobot: 3, saran: "Kalikan jarak dengan jumlah perjalanan, lalu perbaiki yang angkanya paling besar." }].concat(
+    [["darurat", "Pintu darurat tidak terhalang"], ["laci", "Laci dapat dibuka penuh"], ["bising", "Printer jauh dari meja telepon"], ["silau", "Layar komputer tidak silau"], ["tamu", "Tamu tidak melewati ruang kerja"], ["buntu", "Semua meja dapat dicapai"]].filter(function (x) { return x[0] !== "buntu" || s("buntu"); }).map(function (x) { var y = s(x[0]); return { ok: !y, apa: x[1], kenapa: y ? "Masih ada keluhan. " + y.asas : "Tidak ada keluhan.", saran: y ? y.asas : "" }; })), svgRuang(j.ltk));
+  $("den").style.pointerEvents = "none";
+}
+
+/* ---- Dua gambar ---- */
+var lihat = "A", garis = null;
+function bentuk(d, x) {   // semua kotak dalam mm di atas kertas 120 x 100
+  var p = rancangan(d, x), yb = 30 + p.jalur, xb = 16 + p.laci, b = { atas: [34, 16, 56, 14, "Meja atas"], filing: [4, yb, 12, 14, "Filing"], bawah: [xb, yb, 54, 14, "Meja bawah"], brosur: p.darurat ? [84, 82, 22, 8, "Rak brosur"] : [108, 52, 8, 20, "Rak brosur"] };
+  return b;
+}
+function svgGambar(d, x, j) {
+  var p = rancangan(d, x), b = bentuk(d, x), s = '<svg class="denah" id="gbr" viewBox="-5 -9 131 118" role="img" aria-label="Rancangan ' + x + ' dengan skala 1 banding ' + d.S + '"><rect x="-5" y="-9" width="131" height="118" fill="#2a5bb0"/><path d="';
+  for (var i = 0; i <= 120; i += 10) s += "M" + i + " 0V100"; for (i = 0; i <= 100; i += 10) s += "M0 " + i + "H120";
+  s += '" stroke="#fff" stroke-width=".2" opacity=".45"/><rect width="120" height="100" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M50 0H80" stroke="#8fd0ff" stroke-width="2.4"/><path d="M4 100H24" stroke="#ffd23f" stroke-width="2.4"/><path d="M120 52V72" stroke="#b9f45c" stroke-width="2.4"/><g fill="#fff" font-size="3.7" font-weight="700"><text x="65" y="-3" text-anchor="middle">jendela</text><text x="14" y="106" text-anchor="middle">pintu masuk</text><text transform="translate(124.6 62) rotate(-90)" text-anchor="middle">darurat</text><text x="106" y="106" text-anchor="middle">skala 1 : ' + d.S + "</text></g>";
+  Object.keys(b).forEach(function (k) { var q = b[k], tg = q[3] > q[2]; s += '<rect x="' + q[0] + '" y="' + q[1] + '" width="' + q[2] + '" height="' + q[3] + '" fill="#fff" fill-opacity=".16" stroke="#fff" stroke-width=".7"/><text fill="#fff" font-size="3.4" text-anchor="middle" dominant-baseline="central" ' + (tg ? 'transform="translate(' + (q[0] + q[2] / 2) + " " + (q[1] + q[3] / 2) + ') rotate(-90)"' : 'x="' + (k === "atas" ? 44 : q[0] + q[2] / 2) + '" y="' + (q[1] + q[3] / 2) + '"') + ">" + q[4] + "</text>"; });
+  // the monitor and the way its screen looks; the runner of the filing drawer
+  s += '<g transform="translate(62 21) rotate(' + (p.layar ? 90 : 0) + ')"><rect x="-6" y="-1.2" width="12" height="2.4" fill="#ffd23f"/><path d="M0-2.5V-7M-1.8-5.2L0-7.4L1.8-5.2" fill="none" stroke="#ffd23f" stroke-width=".9"/></g><text x="' + (p.layar ? 79 : 77) + '" y="' + (p.layar ? 21 : 20) + '" fill="#ffd23f" font-size="3.6" text-anchor="middle">arah layar</text>';
+  s += '<path d="M17 ' + (b.filing[1] + 7) + "h" + (p.laci - 2) + '" stroke="#ff86c8" stroke-width=".7" stroke-dasharray="1.6 1"/><text x="' + (16 + p.laci / 2) + '" y="' + (b.filing[1] + 5) + '" font-size="3.2" fill="#ffc6e4" text-anchor="middle">laci</text><text x="24" y="' + (30.8 + p.jalur / 2) + '" font-size="3.6" fill="#b9f45c" text-anchor="middle">jalur utama</text>';
+  return s + '<g id="pgr"></g></svg>';
+}
+function gambarPenggaris() {
+  var g = $("pgr"); if (!g || !garis) return; var a = garis, dx = a[2] - a[0], dy = a[3] - a[1], l = Math.sqrt(dx * dx + dy * dy), sd = Math.atan2(dy, dx) * 180 / Math.PI, s = '<g transform="translate(' + a[0] + " " + a[1] + ") rotate(" + sd + ')"><rect y="0" width="' + Math.max(l, .1) + '" height="6" fill="#ffd23f" opacity=".85"/><path d="'; for (var i = 0; i <= l + .01; i++) s += "M" + i + " 0V" + (i % 10 === 0 ? 4 : i % 5 === 0 ? 3 : 1.8); g.innerHTML = s + '" stroke="#121212" stroke-width=".25"/></g><circle cx="' + a[0] + '" cy="' + a[1] + '" r="1.6" fill="#fff" stroke="#b4232c" stroke-width=".9"/><circle cx="' + a[2] + '" cy="' + a[3] + '" r="1.6" fill="#fff" stroke="#b4232c" stroke-width=".9"/>';
+  $("baca").textContent = koma(l / 10) + " cm";
+}
+function hasilCap(d, x, t) { return lolos(d, x, t); }
+LAYAR.gambar = function () {
+  var d = data("gambar"), j = kerja("gambar"); j.cap = j.cap || {}; if (j.usai) return tulis("gambar", j) || hasilGambar(d, j);
+  var n = Object.keys(j.cap).length, T = Object.keys(TITIK);
+  if (n < 8 || !j.lanjut) {
+    app.innerHTML = judul("gambar", "Mengukur rancangan") + '<div class="note"><b>Aturan perusahaan.</b> Jalur utama minimal ' + MIN_JALUR + " cm. Ruang di depan laci minimal " + MIN_LACI + " cm. Layar komputer tidak menghadap jendela. Pintu darurat tidak terhalang perabot.</div>" +
+      '<div class="tab2">' + ["A", "B"].map(function (x) { return '<button type="button" data-a="lihat:' + x + '" aria-pressed="' + (lihat === x) + '">Rancangan ' + x + " (" + T.filter(function (t) { return j.cap[x + t]; }).length + "/4)</button>"; }).join("") + "</div>" + svgGambar(d, lihat, j) +
+      '<div class="ukur"><span>Ukuran pada gambar<br><small>skala gambar 1 : ' + d.S + '</small></span><b id="baca">0,0 cm</b></div><p>Tarik garis pada gambar untuk mengukur. Hitung ukuran sebenarnya dengan skala, lalu tentukan apakah setiap bagian sesuai aturan.</p><div class="card">' +
+      T.map(function (t) { var c = j.cap[lihat + t]; return '<div class="cap"><b>' + TITIK[t] + '</b><button type="button" class="y" data-a="cap:' + t + ':ok" aria-pressed="' + (c === "ok") + '">Sesuai</button><button type="button" class="t" data-a="cap:' + t + ':no" aria-pressed="' + (c === "no") + '">Tidak sesuai</button></div>'; }).join("") + "</div>" +
+      '<div class="btns">' + tb("gblanjut", n < 8 ? "Nilai semua bagian dulu (" + n + " dari 8)" : "Lanjut memilih rancangan", "go", n < 8 ? " disabled" : "") + "</div>";
+    penggaris(d); gambarPenggaris(); return;
+  }
+  app.innerHTML = judul("gambar", "Memilih rancangan") + kata("Kontraktor", "Rancangan mana yang dipilih? Apakah ada yang perlu dipindahkan sebelum ruangan dikerjakan?") + '<h3>Rancangan yang dipakai</h3><div class="pil">' + ["A", "B"].map(function (x) { return '<button type="button" data-a="pakai:' + x + '" aria-pressed="' + (j.pilih === x) + '">Rancangan ' + x + "</button>"; }).join("") + "</div>" +
+    (j.pilih ? "<p class='kecil'>Penilaianmu: " + T.map(function (t) { return TITIK[t].toLowerCase() + (j.cap[j.pilih + t] === "ok" ? " sesuai" : " tidak sesuai"); }).join(", ") + '.</p><h3>Yang harus dipindahkan</h3><div class="pil">' + [["brosur", "Rak brosur"], ["monitor", "Monitor komputer"], ["filing", "Filing cabinet"], ["bawah", "Meja bawah"]].map(function (x) { return '<button type="button" data-a="pindah:' + x[0] + '" aria-pressed="' + (j.pindah === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>" : "") +
+    '<div class="btns">' + tb("gbmundur", "Lihat rancangan lagi", "ghost") + tb("gbkirim", "Kirim keputusan", "go", j.pilih && j.pindah ? "" : " disabled") + "</div>";
+};
+function penggaris(d) {
+  var svg = $("gbr"), b = bentuk(d, lihat), on = false, kotak = Object.keys(b).map(function (k) { return b[k]; }).concat([[0, 0, 120, 100]]);
+  // Snaps to the nearest edge, and only to edges of things that are really under the finger.
+  function dkt(v, w, x) { var o = Math.round(v), jr = 2.6; kotak.forEach(function (q) { var a = q[x ? 0 : 1], z = a + q[x ? 2 : 3], c = q[x ? 1 : 0], e = c + q[x ? 3 : 2]; if (w < c - 3 || w > e + 3) return; [a, z].forEach(function (g) { if (Math.abs(g - v) < jr) { jr = Math.abs(g - v); o = g; } }); }); return o; }
+  function titik(e) { var p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; p = p.matrixTransform(svg.getScreenCTM().inverse()); return [jepit(dkt(p.x, p.y, true), 0, 120), jepit(dkt(p.y, p.x, false), 0, 100)]; }
+  svg.onpointerdown = function (e) { e.preventDefault(); var t = titik(e); garis = [t[0], t[1], t[0], t[1]]; on = true; svg.setPointerCapture(e.pointerId); gambarPenggaris(); };
+  svg.onpointermove = function (e) { if (!on) return; var t = titik(e), dx = Math.abs(t[0] - garis[0]), dy = Math.abs(t[1] - garis[1]); garis[2] = dx < dy / 2 ? garis[0] : t[0]; garis[3] = dy < dx / 2 ? garis[1] : t[1]; gambarPenggaris(); };
+  svg.onpointerup = svg.onpointercancel = function () { on = false; };
+}
+function hasilGambar(d, j) {
+  var kurang = { ukur: 0, mata: 0 }; ["A", "B"].forEach(function (x) { Object.keys(TITIK).forEach(function (t) { if ((j.cap[x + t] === "ok") !== !!lolos(d, x, t)) kurang[t === "jalur" || t === "laci" ? "ukur" : "mata"]++; }); });
+  bereskan("gambar", nilaiGambar(d, j), [
+    { ok: !kurang.ukur, apa: "Menghitung skala", kenapa: kurang.ukur ? "Ada " + kurang.ukur + " penilaian ukuran yang salah. Ukuran sebenarnya adalah ukuran pada gambar dikali skala." : "Semua ukuran sudah dihitung dengan benar.", bobot: 3, saran: "Contoh: 2,0 cm pada gambar berskala 1 : " + d.S + " berarti " + 2 * d.S + " cm sebenarnya." },
+    { ok: !kurang.mata, apa: "Membaca gambar rancangan", kenapa: kurang.mata ? "Letak layar atau pintu darurat ada yang salah dinilai." : "Letak layar dan pintu darurat sudah dinilai dengan benar.", bobot: 2, saran: "Perhatikan panah arah layar dan benda di depan pintu darurat." },
+    { ok: j.pilih === d.unggul, apa: "Memilih rancangan", kenapa: j.pilih === d.unggul ? "Rancangan ini paling sesuai dengan aturan dan hanya perlu satu perbaikan." : "Rancangan ini lebih banyak melanggar aturan daripada rancangan yang lain.", bobot: 2, saran: "Hitung jumlah pelanggaran pada setiap rancangan, lalu pilih yang paling mudah diperbaiki." },
+    { ok: j.pilih === d.unggul && j.pindah === perluPindah(d), apa: "Menentukan perbaikan", kenapa: j.pindah === perluPindah(d) && j.pilih === d.unggul ? "Setelah diperbaiki, rancangan ini memenuhi semua aturan." : "Memindahkan benda itu belum menyelesaikan pelanggaran yang ada.", saran: "Cari bagian yang tidak sesuai, lalu pindahkan benda penyebabnya." }], svgGambar(d, d.unggul === j.pilih ? j.pilih : j.pilih, j));
+}
+
+/* ---- Mesin ---- */
+function grafik(d, id, sampai, bendera) {
+  var l = deret(d, "luar"), a = id ? deret(d, id) : null, mx = l[BULAN], W = 340, H = 170; if (a) mx = Math.max(mx, a[BULAN]);
+  function g(o) { var s = ""; for (var b = 0; b <= sampai; b++) s += (b ? "L" : "M") + koma2(30 + b * (W - 40) / BULAN) + " " + koma2(H - 20 - o[b] / mx * (H - 34)); return s; }
+  function koma2(n) { return n.toFixed(1); }
+  var s = '<svg viewBox="0 0 ' + W + " " + H + '" style="width:100%;height:auto;background:#fff;border:2px solid #121212;border-radius:14px" role="img" aria-label="Uang keluar selama lima tahun"><g font-size="10" fill="#5c5750">'; for (var t = 0; t <= 5; t++) { var x = 30 + t * 12 * (W - 40) / BULAN; s += '<path d="M' + x + " 12V" + (H - 20) + '" stroke="#e6e1d4"/><text x="' + x + '" y="' + (H - 7) + '" text-anchor="middle">' + (t ? t + " th" : "0") + "</text>"; }
+  s += "</g>"; if (sampai >= 0) { s += '<path d="' + g(l) + '" fill="none" stroke="#b4232c" stroke-width="3"/>'; if (a) s += '<path d="' + g(a) + '" fill="none" stroke="#1f7a45" stroke-width="3"/>'; }
+  if (bendera) { var fx = 30 + bendera * (W - 40) / BULAN; s += '<path d="M' + fx + " " + (H - 20) + 'V22l18 7l-18 7" fill="#ffd23f" stroke="#121212" stroke-width="2"/>'; }
+  return s + "</svg>";
+}
+LAYAR.mesin = function () {
+  var d = data("mesin"), j = kerja("mesin"); j.bekal = j.bekal || []; if (!j.bendera) j.bendera = 30; if (j.usai) return tulis("mesin", j) || hasilMesin(d, j);
+  app.innerHTML = judul("mesin", "Usulan untuk rapat") + '<div class="note">Kantor menggandakan <b>' + rb(d.biasa) + " lembar</b> per bulan. Pada Juni dan Desember jumlahnya naik menjadi <b>" + rb(d.puncak) + " lembar</b>. Saat ini semuanya dikerjakan di tempat fotokopi dengan biaya <b>" + rp(d.luar) + " per lembar</b>.</div><h3>1. Pilih mesin</h3><div class='mes'>" +
+    d.urut.map(function (k) { var m = d.mesin[k]; return '<button type="button" data-a="mesin:' + k + '" aria-pressed="' + (j.pilih === k) + '"><b>' + m.nm + "</b><br>Harga " + rp(m.harga) + "<br>Kemampuan " + rb(m.muat) + " lembar per bulan<br>" + rp(m.lembar) + " per lembar<br>Perawatan " + rp(m.rawat) + " per bulan</button>"; }).join("") + "</div>" +
+    '<h3>2. Perkirakan balik modal</h3><p>Pada bulan ke berapa harga mesin tertutup oleh penghematan biaya fotokopi? Hitung dulu, lalu geser penanda ke bulan itu.</p><div id="gr">' + grafik(d, null, -1, j.bendera) + '</div><div class="ukur"><span>Perkiraanmu</span><b id="bdr">bulan ke-' + j.bendera + '</b></div><label class="kecil" for="geser">Geser penanda</label><input type="range" id="geser" min="1" max="' + BULAN + '" value="' + j.bendera + '">' +
+    '<div class="kalk card"><label class="kecil" for="hit">Kalkulator</label><input type="text" id="hit" inputmode="text" autocomplete="off" placeholder="4000*300"><output id="hasilhit">0</output></div>' +
+    "<h3>3. Pilih dua tindakan pencegahan</h3><p>" + d.masalah.map(function (m) { return BEKAL[m][1]; }).join(" ") + '</p><div class="pil">' + d.bekal.map(function (b) { return '<button type="button" data-a="bekal:' + b + '" aria-pressed="' + (j.bekal.indexOf(b) >= 0) + '">' + BEKAL[b][0] + "</button>"; }).join("") + "</div>" +
+    '<div class="btns">' + tb("lima", "Lihat hasil lima tahun", "go", j.pilih && j.bekal.length === 2 ? "" : " disabled") + "</div>";
+  $("geser").oninput = function () { j.bendera = +this.value; $("bdr").textContent = "bulan ke-" + j.bendera; $("gr").innerHTML = grafik(d, null, -1, j.bendera); simpan(); };
+  $("hit").oninput = function () { $("hasilhit").textContent = hitung(this.value); };
+};
+function hitung(t) {   // tambah, kurang, kali, bagi, dan kurung
+  var s = t.replace(/[.\s]|Rp/gi, "").replace(/,/g, ".").replace(/[x×]/gi, "*").replace(/[:÷]/g, "/"), i = 0; if (!s) return "0";
+  function f() { if (s[i] === "(") { i++; var v = e(); i++; return v; } if (s[i] === "-") { i++; return -f(); } var m = /^\d+(\.\d+)?/.exec(s.slice(i)); if (!m) return NaN; i += m[0].length; return +m[0]; }
+  function k() { var v = f(); while (s[i] === "*" || s[i] === "/") { var o = s[i++], w = f(); v = o === "*" ? v * w : v / w; } return v; }
+  function e() { var v = k(); while (s[i] === "+" || s[i] === "-") { var o = s[i++], w = k(); v = o === "+" ? v + w : v - w; } return v; }
+  var h = e(); return isFinite(h) && i >= s.length ? (Math.abs(h) < 1000 && h % 1 ? koma(h) : rb(h)) : "...";
+}
+function limaTahun() {
+  var d = data("mesin"), j = kerja("mesin"), b = 0, t0 = 0, L = matchMedia("(prefers-reduced-motion:reduce)").matches ? 1 : 7000, m = [14, 33], kecil = j.pilih === "kecil";
+  app.innerHTML = judul("mesin", "Hasil lima tahun") + '<div id="gr"></div><p class="kecil"><b style="color:#b4232c">Merah</b>: biaya di tempat fotokopi. <b style="color:#1f7a45">Hijau</b>: biaya membeli ' + d.mesin[j.pilih].nm + '.</p><div class="ukur"><span>Bulan</span><b id="bln">0</b></div><div id="kj" class="daftar"></div>';
+  var sudah = {}; (function maju(t) {
+    t0 = t0 || t; b = Math.min(BULAN, Math.floor((t - t0) / L * BULAN)); if (!$("bln")) return; $("bln").textContent = b; $("gr").innerHTML = grafik(d, j.pilih, b, j.bendera);
+    d.masalah.forEach(function (p, i) { if (b >= m[i] && !sudah[p]) { sudah[p] = 1; var ok = j.bekal.indexOf(p) >= 0; $("kj").insertAdjacentHTML("afterbegin", kata("Bulan ke-" + m[i], KEJADIAN[p][ok ? 1 : 0], ok ? "ok" : "no")); } });
+    if (kecil && b >= 6 && !sudah.k) { sudah.k = 1; $("kj").insertAdjacentHTML("afterbegin", kata("Bulan ke-6", "Jumlah fotokopi melebihi kemampuan mesin. Mesin rusak dan sisanya dikerjakan di luar.", "no")); }
+    if (b < BULAN) putar = requestAnimationFrame(maju); else { j.usai = true; simpan(); setTimeout(gambar, 900); }
+  })(performance.now());
+}
+function hasilMesin(d, j) {
+  var b = balik(d, j.pilih), s = Math.abs((b || BULAN + 1) - j.bendera), ok = j.bekal.filter(function (x) { return d.masalah.indexOf(x) >= 0; }).length, a = deret(d, j.pilih)[BULAN], l = deret(d, "luar")[BULAN];
+  bereskan("mesin", nilaiMesin(d, j), [
+    { ok: j.pilih === "sedang", apa: "Memilih mesin sesuai volume", kenapa: j.pilih === "kecil" ? "Mesin ini tidak mampu memenuhi kebutuhan pada Juni dan Desember. Kemampuan mesin harus sesuai dengan bulan tersibuk." : j.pilih === "besar" ? "Kemampuan mesin ini jauh di atas kebutuhan, sehingga harga dan perawatannya terlalu mahal." : "Mesin ini memenuhi kebutuhan pada bulan tersibuk dan paling hemat selama lima tahun.", bobot: 3, saran: "Singkirkan dulu mesin yang tidak memenuhi kebutuhan bulan tersibuk, lalu bandingkan biaya mesin lainnya." },
+    { ok: s <= 3, apa: "Menghitung balik modal", kenapa: b ? "Balik modal terjadi pada bulan ke-" + b + ". Perkiraanmu bulan ke-" + j.bendera + "." : "Dalam lima tahun, mesin ini belum balik modal.", bobot: 2, saran: "Bagi harga mesin dengan penghematan per bulan. Penghematan adalah biaya di tempat fotokopi dikurangi biaya mesin per bulan." },
+    { ok: ok === 2, apa: "Mencegah risiko", kenapa: ok === 2 ? "Kedua tindakan yang kamu pilih sesuai dengan masalah pada mesin lama." : "Ada masalah pada mesin lama yang belum kamu cegah.", bobot: 2, saran: "Baca kembali masalah pada mesin lama, lalu pilih pencegahannya." }],
+    grafik(d, j.pilih, BULAN, j.bendera) + "<p>Dalam lima tahun, biaya " + d.mesin[j.pilih].nm + " " + rp(a) + ", sedangkan biaya di tempat fotokopi " + rp(l) + ". " + (a < l ? "Kantor menghemat " + rp(l - a) + "." : "Kantor membayar lebih mahal " + rp(a - l) + ".") + "</p>");
+}
+
+/* ---- Dokumen ---- */
+var tanda = null, banding = "pesan";
+function lembaran(d, k, j) { return '<div class="surat"><h3>' + KERTAS[k][0] + '</h3><p class="kecil">' + KERTAS[k][1] + "</p>" + isiKertas(d, k).map(function (f) { var id = k + "." + f[0]; return '<button type="button" data-a="tanda:' + id + '" aria-pressed="' + (tanda === id) + '"' + (k === "faktur" && (j.temu || []).indexOf(f[0]) >= 0 ? ' class="merah"' : "") + "><span>" + f[1] + "</span><b>" + f[2] + "</b></button>"; }).join("") + "</div>"; }
+LAYAR.dokumen = function () {
+  var d = data("dokumen"), j = kerja("dokumen"); j.tali = j.tali || []; j.temu = j.temu || []; j.lingkar = j.lingkar || []; if (j.usai) return tulis("dokumen", j) || hasilDokumen(d, j);
+  if (!j.runut) {
+    app.innerHTML = judul("dokumen", "Langkah 1 dari 4: urutan dokumen") + "<p>Bagian dapur membeli " + d.barang + " dari CV Bumi Perkakas. Susun tujuh dokumen pembeliannya, mulai dari yang dibuat paling awal.</p>" + '<div class="tali" id="tali">' + ALUR.map(function (x, i) { var k = j.tali[i]; return '<div class="' + (k ? "isi" : "") + (j.putus === i ? " putus goyang" : "") + '">' + (i + 1) + ". " + (k ? KERTAS[k][0] + "<em>" + KERTAS[k][1] + "</em>" : "") + "</div>"; }).join("") + "</div>" + (j.kata ? kata("Hasil pemeriksaan", j.kata, "no") : "") +
+      '<div class="rak">' + d.acak.filter(function (k) { return j.tali.indexOf(k) < 0; }).map(function (k) { return '<button type="button" class="lembar" data-a="tali:' + k + '"><b>' + KERTAS[k][0] + "</b>" + KERTAS[k][1] + "</button>"; }).join("") + '</div><div class="btns">' + tb("talimundur", "Batalkan yang terakhir", "ghost", j.tali.length ? "" : " disabled") + tb("runut", "Periksa urutan", "go", j.tali.length === 7 ? "" : " disabled") + "</div>";
+    var t = $("tali"); t.scrollLeft = Math.max(0, (j.putus !== undefined && j.putus >= 0 ? j.putus : j.tali.length) * 112 - 180); return;
+  }
+  if (j.temu.length < 2 && !j.lewati) {
+    app.innerHTML = judul("dokumen", "Langkah 2 dari 4: pemeriksaan faktur") + "<p>Ada <b>dua kesalahan</b> pada faktur ini. Pilih data yang salah pada faktur, lalu pilih data pada dokumen lain yang menjadi buktinya. Kesalahan yang ditemukan: " + j.temu.length + " dari 2.</p>" + (j.kata2 ? kata("Hasil pemeriksaan", j.kata2, j.kata2Ok ? "ok" : "no") : "") + '<div class="dua">' + lembaran(d, "faktur", j) + '<div class="daftar"><div class="pil">' + ["tawar", "pesan", "jalan", "acara"].map(function (k) { return '<button type="button" data-a="banding:' + k + '" aria-pressed="' + (banding === k) + '">' + KERTAS[k][0].replace(" harga", "").replace(" serah terima", "") + "</button>"; }).join("") + "</div>" + lembaran(d, banding, j) + "</div></div>"; return;
+  }
+  if (j.bayar === undefined) {
+    app.innerHTML = judul("dokumen", "Langkah 3 dari 4: jumlah pembayaran") + "<p>Berapa jumlah yang seharusnya dibayar untuk barang yang diterima dalam keadaan baik?</p>" + (j.kata3 ? kata("Bagian keuangan", j.kata3, "no") : "") + '<div class="dua">' + lembaran(d, "faktur", j) + '<div class="daftar">' + '<div class="pil">' + ["tawar", "pesan", "jalan", "acara"].map(function (k) { return '<button type="button" data-a="banding:' + k + '" aria-pressed="' + (banding === k) + '">' + KERTAS[k][0].replace(" harga", "").replace(" serah terima", "") + "</button>"; }).join("") + "</div>" + lembaran(d, banding, j) + '</div></div><label for="uang"><b>Jumlah pembayaran (Rp)</b></label><div class="angka"><input id="uang" inputmode="numeric" autocomplete="off" placeholder="0">' + tb("bayar", "Simpan", "go") + "</div>";
+    $("uang").oninput = function () { var n = this.value.replace(/\D/g, "").slice(0, 10); this.value = n ? rb(+n) : ""; }; return;
+  }
+  var K = [["jenis", "Jenis dokumen", "KUITANSI"], ["pihak", "Diterima dari", "PT Ampera Cipta Boga"], ["tanggal", "Tanggal", "........"], ["uang", "Uang muka", rp(d.muka)], ["guna", "Untuk", "perawatan alat dapur, 2 tahun"], ["ttd", "Tanda tangan", "Rudi, staf penjualan"]];
+  app.innerHTML = judul("dokumen", "Langkah 4 dari 4: penilaian dokumen") + kata("Pemasok", "Kami juga akan merawat alat dapur selama dua tahun. Ini kuitansi uang mukanya sebagai bukti kerja sama.") + "<p>Kuitansi ini belum cukup sebagai dasar kerja sama dua tahun. Pilih bagian yang bermasalah, lalu tentukan dokumen yang seharusnya dibuat.</p>" + '<div class="surat">' + K.map(function (k) { return '<button type="button" data-a="lingkar:' + k[0] + '" aria-pressed="' + (j.lingkar.indexOf(k[0]) >= 0) + '" class="' + (j.lingkar.indexOf(k[0]) >= 0 ? "lingkar" : "") + '"><span>' + k[1] + "</span><b>" + k[2] + "</b></button>"; }).join("") + '</div><h3>Dokumen yang seharusnya dibuat</h3><div class="pil">' + [["pesanan", "Surat pesanan"], ["kontrak", "Perjanjian kerja sama"], ["nota", "Nota"], ["kuasa", "Surat kuasa"]].map(function (x) { return '<button type="button" data-a="ganti:' + x[0] + '" aria-pressed="' + (j.ganti === x[0]) + '">' + x[1] + "</button>"; }).join("") + '</div><div class="btns">' + tb("dokbere", "Selesai", "go", j.ganti && j.lingkar.length ? "" : " disabled") + "</div>";
+};
+function hasilDokumen(d, j) {
+  var kr = CACAT.filter(function (c) { return j.lingkar.indexOf(c) < 0; }).length, lb = j.lingkar.filter(function (c) { return CACAT.indexOf(c) < 0; }).length;
+  bereskan("dokumen", nilaiDokumen(d, j), [
+    { ok: !j.salahRunut, apa: "Mengurutkan dokumen", kenapa: j.salahRunut ? "Urutanmu salah " + j.salahRunut + " kali. Setiap dokumen dibuat berdasarkan dokumen sebelumnya." : "Urutan dokumen sudah benar.", bobot: 2, saran: "Ingat proses pembelian: meminta barang, menerima penawaran, memesan, menerima barang, lalu membayar." },
+    { ok: (j.salahCocok || 0) <= 1 && j.temu.length === 2, apa: "Menemukan kesalahan faktur", kenapa: "Harga dan nomor pada faktur dicocokkan dengan surat pesanan. Jumlahnya dicocokkan dengan berita acara serah terima.", bobot: 2, saran: "Periksa setiap baris pada faktur, termasuk nomor pesanan." },
+    { ok: j.bayar === harusBayar(d) && !j.salahBayar, apa: "Menghitung pembayaran", kenapa: j.bayar === harusBayar(d) ? "Pembayaran sesuai dengan jumlah barang yang diterima baik dan harga yang disepakati." : "Jumlah pembayaran belum sesuai dengan barang yang diterima baik.", bobot: 2, saran: "Kalikan jumlah pada berita acara dengan harga pada surat pesanan." },
+    { ok: !kr && !lb && j.ganti === "kontrak", apa: "Menilai kesesuaian dokumen", kenapa: j.ganti !== "kontrak" ? "Dokumen yang kamu pilih tidak mengatur hak, kewajiban, dan jangka waktu kerja sama." : kr ? "Masih ada bagian bermasalah yang belum kamu pilih." : lb ? "Ada bagian yang sudah benar, tetapi kamu pilih sebagai masalah." : "Kamu menemukan semua masalah dan memilih dokumen yang tepat.", bobot: 2, saran: "Periksa jenis dokumen, kelengkapan isi, dan kewenangan penanda tangan." }]);
+}
+
+/* ---- Pulang ---- */
+LAYAR.akhir = function () {
+  var n = Math.round(URUT.reduce(function (a, i) { return a + G.hasil[i].nilai; }, 0) / 5), g = gelar(n), lemah = URUT.slice().sort(function (a, b) { return G.hasil[a].nilai - G.hasil[b].nilai; })[0], o = {}; URUT.forEach(function (i) { o[i] = G.hasil[i].nilai; });
+  app.innerHTML = '<p class="kecil">Semua tugas selesai pukul ' + jam(G.menit) + (G.menit > PULANG ? ", melewati jam kerja" : "") + "</p><h1>" + g[0] + '</h1><div class="ukur"><span>Nilai akhir</span><b>' + n + "</b></div><p>" + g[1] + '</p><div class="card daftar">' + batang(o) + "</div><p>Kelengkapan alasan: <b>" + jumlahAlasan() + " dari 15 bagian</b>.</p><p>Materi yang paling perlu dipelajari lagi: <b>" + NAMA[lemah] + '</b>.</p><div class="btns">' + tb("baru", "Main lagi dengan data baru", "go") + tb("depan", "Ke halaman awal", "ghost") + '</div><div id="rapor"></div>';
+  if (window.LabKit) LabKit.rapor({ di: $("rapor") });
+};
+function teksRapor() { return "SEHARI JADI SEKRETARIS, latihan UAS Kesekretariatan 2\nJumlah bermain: " + G.hari + "\nNilai terbaik:\n" + URUT.map(function (i) { return "- " + NAMA[i] + ": " + (typeof G.best[i] === "number" ? G.best[i] : "belum"); }).join("\n") +
+  (URUT.some(function (i) { return (G.alasan || {})[i] && G.alasan[i].teks; }) ? "\n\nAlasan yang ditulis (kelengkapan " + jumlahAlasan() + " dari 15):\n" + URUT.filter(function (i) { return (G.alasan || {})[i] && G.alasan[i].teks; }).map(function (i) { return "- " + NAMA[i] + ": " + G.alasan[i].teks.trim(); }).join("\n") : ""); }
+
+/* ---- Yang ditekan ---- */
+var AKSI = {
+  baru: function () { G.benih = Math.floor(Math.random() * 1e9) + 1; HARI = buatHari(G.benih); G.menit = MULAI; G.j = {}; G.hasil = {}; G.alasan = {}; G.hari++; pilihan = null; garis = null; tanda = null; lihat = "A"; ke("meja"); },
+  lanjut: function () { ke("meja"); }, depan: function () { ke("depan"); }, meja: function () { ke(URUT.every(function (i) { return G.hasil[i]; }) ? "akhir" : "meja"); },
+  buka: function (id) { if (G.hasil[id]) return; var j = kerja(id); if (!j.t) { j.t = 1; lewat(TUGAS[id].lama); } pilihan = tanda = garis = null; ke(id); },
+  kirimalasan: function (id) { var w = kerja(id).tulis; w.teks = $("alasan").value; if (!w.teks.trim()) { toast("Tulis jawabanmu dulu."); return $("alasan").focus(); } w.kali++; w.bagian = periksaAlasan(soalTulis(id, HARI, kerja(id)), w.teks); ke(id); },
+  lewatialasan: function (id) { var w = kerja(id).tulis; w.usai = true; ke(id); }, nilai: function (id) { kerja(id).tulis.usai = true; ke(id); },
+  loket: function (k) { var j = kerja("bank"), p = data("bank").perlu.filter(function (x) { return !j.beres[x.id]; })[0]; if (p.id === k) { j.beres[p.id] = 1; j.kata = "Benar. Loket ini " + LOKET[k][1] + "."; j.kataOk = true; j.coba = []; } else { j.salah[p.id] = (j.salah[p.id] || 0) + 1; j.coba = (j.coba || []).concat(k); j.kata = "Maaf, loket ini " + LOKET[k][1] + ". Silakan pilih loket lain."; j.kataOk = false; lewat(10, "Mengantre lagi."); } simpan(); gambar(); },
+  map: function (id) { var m = kerja("bank").map, i = m.indexOf(id); if (i >= 0) m.splice(i, 1); else if (m.length < 5) m.push(id); else toast("Paling banyak lima dokumen."); simpan(); gambar(); },
+  serah: function () { var j = kerja("bank"), b = j.map.filter(function (i) { return !berkas(i).ok; }); if (!j.kirim1) j.kirim1 = j.map.slice(); if (!b.length && j.map.length === 5) { j.lolos = true; toast("Dokumen sudah lengkap."); } else { j.kata2 = b.length ? "Dokumen " + berkas(b[0]).nm.toLowerCase() + " belum bisa diterima. " + berkas(b[0]).kenapa : "Dokumen yang diserahkan sudah benar, tetapi belum lengkap."; lewat(15, "Memperbaiki dokumen."); } simpan(); gambar(); window.scrollTo(0, 0); },
+  pesan: function (p) { var j = kerja("bank"); j.pesan = p; j.usai = true; if (p === "kirim" || p === "separuh") lewat(25, "Rekening diblokir."); simpan(); ke("bank"); },
+  putar: function () { var j = kerja("ruang"), p = j.ltk[pilihan].slice(); p[2] = (p[2] + 1) % (PERABOT[pilihan].laci ? 4 : 2); if (PERABOT[pilihan].w === 1 && !PERABOT[pilihan].laci) return; var coba = [[0, 0], [-1, 0], [0, -1], [-1, -1]].map(function (g) { return [p[0] + g[0], p[1] + g[1], p[2]]; }).filter(function (q) { return muat(j.ltk, pilihan, q); })[0]; if (!coba) return toast("Tempatnya tidak cukup untuk memutar perabot."); j.ltk[pilihan] = coba; j.keluh = null; simpan(); gambar(); },
+  hari: jalankanHari, kunci: function () { kerja("ruang").usai = true; simpan(); ke("ruang"); },
+  lihat: function (x) { lihat = x; garis = null; gambar(); }, cap: function (t, v) { kerja("gambar").cap[lihat + t] = v; simpan(); gambar(); }, gblanjut: function () { kerja("gambar").lanjut = true; ke("gambar"); }, gbmundur: function () { kerja("gambar").lanjut = false; ke("gambar"); },
+  pakai: function (x) { kerja("gambar").pilih = x; simpan(); gambar(); }, pindah: function (x) { kerja("gambar").pindah = x; simpan(); gambar(); }, gbkirim: function () { kerja("gambar").usai = true; ke("gambar"); },
+  mesin: function (k) { kerja("mesin").pilih = k; simpan(); gambar(); }, bekal: function (b) { var a = kerja("mesin").bekal, i = a.indexOf(b); if (i >= 0) a.splice(i, 1); else if (a.length < 2) a.push(b); else toast("Pilih dua tindakan saja."); simpan(); gambar(); }, lima: function () { window.scrollTo(0, 0); limaTahun(); },
+  tali: function (k) { var j = kerja("dokumen"); j.tali.push(k); j.putus = -1; j.kata = ""; simpan(); gambar(); }, talimundur: function () { var j = kerja("dokumen"); j.tali.pop(); j.putus = -1; j.kata = ""; simpan(); gambar(); },
+  runut: function () { var j = kerja("dokumen"), i = 0; while (i < 7 && j.tali[i] === ALUR[i]) i++; if (i === 7) { j.runut = true; toast("Urutannya benar."); } else { j.salahRunut = (j.salahRunut || 0) + 1; j.putus = i; j.kata = KERTAS[j.tali[i]][0] + " belum tepat di urutan " + (i + 1) + ". Ada dokumen lain yang harus dibuat lebih dulu."; j.tali = j.tali.slice(0, i + 1); lewat(10, "Menyusun ulang dokumen."); } simpan(); ke("dokumen"); },
+  banding: function (k) { banding = k; if (tanda && tanda.indexOf("faktur.") !== 0) tanda = null; gambar(); },
+  tanda: function (id) { var j = kerja("dokumen"), d = data("dokumen"); if (j.temu.length >= 2) return; if (!tanda || tanda === id || tanda.split(".")[0] === id.split(".")[0]) { tanda = tanda === id ? null : id; return gambar(); } var h = cocokkan(d, tanda, id); tanda = null; if (h.temu) { if (j.temu.indexOf(h.temu) >= 0) { j.kata2 = "Kesalahan itu sudah ditemukan."; j.kata2Ok = false; } else { j.temu.push(h.temu); j.kata2 = "Benar. Data pada faktur tidak sesuai dengan dokumen ini."; j.kata2Ok = true; } } else { j.salahCocok = (j.salahCocok || 0) + 1; j.kata2 = h.kata; j.kata2Ok = false; lewat(5, "Memeriksa ulang faktur."); } simpan(); gambar(); },
+  bayar: function () { var j = kerja("dokumen"), n = +$("uang").value.replace(/\D/g, ""); if (!n) return toast("Tulis jumlahnya dulu."); if (n === harusBayar(data("dokumen")) || j.salahBayar) { j.bayar = n; if (n !== harusBayar(data("dokumen"))) toast("Jumlahnya masih belum tepat."); } else { j.salahBayar = 1; j.kata3 = n === data("dokumen").fq * data("dokumen").fp ? "Angka itu diambil dari faktur yang masih salah. Coba hitung lagi." : "Jumlahnya belum tepat. Periksa jumlah barang yang diterima baik dan harga yang disepakati."; lewat(10, "Menghitung ulang."); } simpan(); ke("dokumen"); },
+  lingkar: function (k) { var a = kerja("dokumen").lingkar, i = a.indexOf(k); if (i >= 0) a.splice(i, 1); else a.push(k); simpan(); gambar(); }, ganti: function (k) { kerja("dokumen").ganti = k; simpan(); gambar(); }, dokbere: function () { kerja("dokumen").usai = true; ke("dokumen"); }
+};
+function tekan(e) { var b = e.target.closest("[data-a]"); if (!b || b.disabled) return; var p = b.dataset.a.split(":"), f = document.activeElement === b ? b.dataset.a : null; if (AKSI[p[0]]) { AKSI[p[0]](p[1], p[2]); gambarJam(); if (f && document.activeElement === document.body) { var x = app.querySelector('[data-a="' + f + '"]'); if (x) x.focus({ preventScroll: true }); } } }
+app.addEventListener("click", tekan);
+app.addEventListener("keydown", function (e) {
+  if ((e.key === "Enter" || e.key === " ") && e.target.closest("g[data-a]")) { e.preventDefault(); tekan(e); }
+  if (e.key === "Enter" && e.target.id === "uang") AKSI.bayar();
+});
+function lembar(j, isi) { var l = document.createElement("div"); l.className = "modal"; l.style.cssText = "position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:14px"; l.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="' + j + '" style="width:100%;max-width:460px"><h3>' + j + "</h3>" + isi + "</div>"; document.body.appendChild(l); l.onclick = function (e) { if (e.target === l || e.target.closest("[data-tutup]")) l.remove(); }; return l; }
+var KOTAK_TEKS = 'style="width:100%;min-height:120px;margin:10px 0;padding:10px"';
+window.MENU = [{ teks: "Ke halaman awal", klik: function () { ke("depan"); } },
+  { teks: "Export jawaban", klik: function () { var l = lembar("Export jawaban", "<textarea readonly " + KOTAK_TEKS + "></textarea><div class='btns'><button class='btn go' type='button' id='exc'>Copy semua teks</button><button class='btn ghost' type='button' data-tutup>Tutup</button></div>"), t = l.querySelector("textarea"); t.value = JSON.stringify(G); l.querySelector("#exc").onclick = function () { t.select(); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { toast("Tersalin."); }, function () { document.execCommand("copy"); toast("Tersalin."); }); }; } },
+  { teks: "Import jawaban", klik: function () { var l = lembar("Import jawaban", "<textarea placeholder='Tempel teks hasil Export jawaban' " + KOTAK_TEKS + "></textarea><div class='btns'><button class='btn go' type='button' id='imp'>Pakai</button><button class='btn ghost' type='button' data-tutup>Tutup</button></div>"); l.querySelector("#imp").onclick = function () { var x = null; try { x = sah(JSON.parse(l.querySelector("textarea").value)); } catch (e) {} if (!x || !LAYAR[x.di]) return toast("Teksnya tidak bisa dibaca."); l.remove(); G = x; HARI = buatHari(G.benih || 1); simpan(); lapor(); gambar(); }; } },
+  { teks: "Mulai ulang", tanya: "Permainan ini dan nilai terbaikmu akan dihapus dari perangkat ini.", klik: function () { G = kosong(); HARI = null; simpan(); ke("depan"); } }];
+
+G = baca() || kosong(); if (!LAYAR[G.di] || !G.benih) G.di = "depan"; if (G.benih) HARI = buatHari(G.benih);
+gambar();
+window.JAM = { teks: teksRapor, aturan: function () { return [{ judul: "Waktu", isi: URUT.map(function (i) { return TUGAS[i].nm + ": " + TUGAS[i].lama + " menit, batas " + jam(TUGAS[i].batas); }).concat("Jika terlambat, nilai tugas itu dikurangi " + TELAT) }, { judul: "Menulis alasan", teks: "Kelengkapan alasan dicatat terpisah dan tidak mengubah nilai tugas. Waktu tidak berjalan saat kamu menulis." }, { judul: "Nilai", teks: "Setiap tugas bernilai 0 sampai 100. Nilai terbaikmu yang disimpan. Nilai ini hanya untuk latihan." }]; } };
+})();
+</script>
+<script src="../lab-kit/kit.js"></script>
+<script>
+/* Cara bermain and Kamus, shown by the shared kit (lab-kit/README.md). */
+(function () {
+  var PANDUAN = {
+    id: "seharisekretaris", nama: "Sehari Jadi Sekretaris", warna: "#B4700E",
+    langkah: [
+      { judul: "Lima tugas dalam satu hari", teks: "Permainan dimulai pukul 08.00. Pilih satu tugas dan perhatikan batas waktunya." },
+      { judul: "Kesalahan mengurangi waktu", teks: "Setiap jawaban yang salah membuat waktu berkurang. Baca datanya dulu sebelum menjawab." },
+      { judul: "Cara mengerjakan", teks: "Ada tugas menggeser perabot, mengukur gambar, menghitung biaya, dan mencocokkan dokumen. Siapkan kalkulator." },
+      { judul: "Tulis alasanmu", teks: "Setelah tiap tugas, tulis alasan singkat untuk pimpinan: keputusan, data yang mendukung, dan hubungannya. Setelah itu kamu bisa membandingkannya dengan contoh." },
+      { judul: "Bisa diulang", teks: "Setiap kali bermain lagi, datanya berbeda. Nilai terbaikmu tetap tersimpan." }
+    ],
+    aturan: function () { return window.JAM.aturan(); },
+    kamus: [
+      { istilah: "Payroll", arti: "Jasa bank untuk membayar gaji banyak orang sekaligus." },
+      { istilah: "Virtual account", arti: "Nomor pembayaran khusus untuk setiap pelanggan sehingga pengirimnya mudah dikenali." },
+      { istilah: "Bank garansi", arti: "Jaminan tertulis dari bank, sering diminta dalam lelang." },
+      { istilah: "Deposito", arti: "Simpanan yang hanya dapat diambil pada waktu yang sudah disepakati." },
+      { istilah: "Giro", arti: "Simpanan yang bisa ditarik kapan saja dengan cek atau bilyet giro." },
+      { istilah: "Safe deposit box", arti: "Kotak sewaan di bank untuk menyimpan barang berharga." },
+      { istilah: "Asas jarak terpendek", arti: "Orang dan barang yang sering berhubungan diletakkan berdekatan." },
+      { istilah: "Asas rangkaian kerja", arti: "Meja disusun mengikuti urutan pekerjaan agar dokumen tidak berpindah bolak-balik." },
+      { istilah: "Skala", arti: "Perbandingan ukuran di gambar dengan ukuran asli.", contoh: "Pada 1 : 100, 1 cm di kertas berarti 100 cm di ruangan." },
+      { istilah: "Volume tertinggi", arti: "Jumlah pekerjaan pada bulan tersibuk." },
+      { istilah: "Balik modal", arti: "Saat penghematan sudah menutup harga beli mesin." },
+      { istilah: "Surat pesanan", arti: "Surat resmi untuk memesan barang, berisi jumlah dan harga yang disepakati." },
+      { istilah: "Surat jalan", arti: "Surat yang menyertai barang saat dikirim." },
+      { istilah: "Berita acara serah terima", arti: "Catatan jumlah dan keadaan barang yang diterima, ditandatangani dua pihak." },
+      { istilah: "Faktur", arti: "Tagihan dari penjual." },
+      { istilah: "Kuitansi", arti: "Bukti bahwa uang sudah diterima." }
+    ],
+    refleksi: ["Tugas mana yang paling sulit bagimu, dan mengapa?", "Data apa yang terlewat saat kamu memeriksa?", "Jika soal ujian memakai data yang berbeda, apa langkah pertamamu?"],
+    teksRapor: function () { return window.JAM.teks(); }
+  };
+  if (window.LabKit) LabKit.pasang(PANDUAN);
+})();
+</script>
+<script src="../progres/progres.js" data-kunci="sehari-sekretaris-v1"></script>
+</body>
+</html>

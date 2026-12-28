@@ -45,6 +45,8 @@ jobs:
         run: node misi-terindeks/tests.js
       - name: Detektif Deploy tests
         run: node detektif-deploy/tests.js
+      - name: Sehari Jadi Sekretaris tests
+        run: node sehari-sekretaris/tests.js
       - name: Agensi Kata tests
         run: for f in agensi-kata/*.php; do php -l "$f" || exit 1; done && node agensi-kata/tests.js && node agensi-kata/tes-php.js 10
       - name: Progres Lab tests
