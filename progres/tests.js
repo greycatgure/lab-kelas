@@ -108,6 +108,12 @@ test("lencana: the lecturer's page reads the same rules, and counts the same", f
   acak.forEach(function (s, i) { var g = L.ringkas(s).kantor; sama(php[i].gelar, [g.n, g.dari, g.gelar], "gelar " + i); Object.keys(MK).forEach(function (k) { var a = L.lencanaMk(k, s), b = php[i][k]; sama([b.t, b.nilai, b.beres, b.total, b.kuat, b.utama], [a.t, a.nilai, a.beres, a.total, a.kuat ? MK[k].jalur[a.kuat][0] : "", a.utama], k + " " + i);
     a.labs.forEach(function (l) { var y = b.labs[l.lab]; sama([y.t, y.nilai, y.judul], [l.t, l.nilai, l.judul], l.lab); }); }); });
 });
+test("the lecturer's page: one way of writing a class, the names on the menu, and what was written in Sehari Jadi Sekretaris", function () {
+  var cp = require("child_process"); if (cp.spawnSync("php", ["-v"]).status !== 0) return;
+  var simpan = JSON.stringify({ v: 1, k: { "sehari-sekretaris-v1": JSON.stringify({ best: { bank: 88.4, ruang: "x" }, alasan: { bank: { n: 1, teks: "" }, mesin: { n: 9, teks: "Mesin C" } }, tulisan: { bank: { n: 2, teks: "Karena aman" } } }) } });
+  var j = cp.spawnSync("php", ["-r", "require $argv[1]; echo json_encode([array_map('kelas', ['5 nb', '5-NB', '5NB', 'Kelas Malam']), namaLab('website-claude'), namaLab('sehari-sekretaris'), sehari(stream_get_contents(STDIN)), sehari('rusak')['n']]);", path.join(__dirname, "lib.php")], { input: simpan });
+  sama(JSON.parse(String(j.stdout)), [["5NB", "5NB", "5NB", "KELAS MALAM"], U["website-claude"].nm, "Sehari Jadi Sekretaris", { nilai: { bank: 88 }, alasan: { bank: { teks: "Karena aman", n: 2 }, mesin: { teks: "Mesin C", n: 3 } }, n: 5 }, 0]);
+});
 var buruk = hasil.filter(function (x) { return x.length > 1; });
 hasil.forEach(function (x) { console.log((x.length > 1 ? "FAIL " : "ok   ") + x[0] + (x.length > 1 ? "\n     " + x[1] : "")); });
 console.log("\n" + (hasil.length - buruk.length) + " of " + hasil.length + " passed"); process.exit(buruk.length ? 1 : 0);

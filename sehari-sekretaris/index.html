@@ -300,7 +300,7 @@ function data(id) { return HARI[id]; }
 function kerja(id) { return G.j[id] || (G.j[id] = { t: 0 }); }
 function lapor() {
   var ids = URUT.filter(function (i) { return typeof G.best[i] === "number"; }), n = ids.length ? Math.round(ids.reduce(function (a, i) { return a + G.best[i]; }, 0) / 5) : null;
-  if (window.Progres && ids.length) window.Progres.lapor({ selesai: ids.length, total: 5, skor: n, ringkas: ids.length + " dari 5 tugas, nilai terbaik " + n + ", alasan " + jumlahAlasan() + " dari 15, bermain " + G.hari + " kali" });
+  if (window.Progres && G.hari) window.Progres.lapor({ selesai: ids.length, total: 5, skor: n, ringkas: !ids.length ? "Baru mulai, belum ada tugas yang selesai" : ids.length + " dari 5 tugas, nilai terbaik " + n + ", alasan " + jumlahAlasan() + " dari 15, bermain " + G.hari + " kali" });
 }
 var toastT, toastJam = 0;
 function toast(t) { var e = document.querySelector(".toast"); if (e) e.remove(); e = document.createElement("div"); toastJam = Date.now(); e.className = "toast"; e.setAttribute("role", "status"); e.textContent = t; document.body.appendChild(e); clearTimeout(toastT); toastT = setTimeout(function () { e.remove(); }, 3200); }
@@ -358,7 +358,7 @@ LAYAR.meja = function () {
 };
 function bereskan(id, mentah, butir, isi) {
   var n = nilaiAkhir(mentah, id, G.menit), telat = G.menit > TUGAS[id].batas, dulu = G.best[id];
-  if (!G.hasil[id]) { var tl = kerja(id).tulis || {}; G.alasan = G.alasan || {}; G.alasan[id] = { n: (tl.bagian || []).filter(Boolean).length, teks: tl.bagian ? tl.teks : "" }; G.hasil[id] = { nilai: n, jam: G.menit, telat: telat }; G.best[id] = Math.max(n, dulu || 0); simpan(); lapor(); }
+  if (!G.hasil[id]) { var tl = kerja(id).tulis || {}; G.alasan = G.alasan || {}; G.alasan[id] = { n: (tl.bagian || []).filter(Boolean).length, teks: tl.bagian ? tl.teks : "" }; if (G.alasan[id].teks) { G.tulisan = G.tulisan || {}; G.tulisan[id] = G.alasan[id]; } G.hasil[id] = { nilai: n, jam: G.menit, telat: telat }; G.best[id] = Math.max(n, dulu || 0); simpan(); lapor(); }
   n = G.hasil[id].nilai; if (telat) butir.push({ ok: false, apa: "Tepat waktu", kenapa: "Tugas ini selesai setelah pukul " + jam(TUGAS[id].batas) + ".", saran: "Periksa jawabanmu dulu karena setiap kesalahan mengurangi waktu." }); else butir.push({ ok: true, apa: "Tepat waktu", kenapa: "Selesai pukul " + jam(G.hasil[id].jam) + "." });
   var w = kerja(id).tulis || {}, nb = (w.bagian || []).filter(Boolean).length;
   butir.push({ ok: nb === 3, apa: "Menulis alasan", kenapa: nb === 3 ? "Alasanmu memuat keputusan, data, dan kata penghubung." : w.bagian ? "Alasanmu belum memuat " + BAGIAN.filter(function (x, i) { return !w.bagian[i]; }).join(" dan ") + "." : "Kamu melewati bagian menulis alasan.", bobot: 2, saran: "Tulis keputusanmu, lalu tambahkan kata karena dan data yang mendukungnya." });
@@ -589,7 +589,7 @@ function teksRapor() { return "SEHARI JADI SEKRETARIS, Kesekretariatan 2\nJumlah
 
 /* ---- Yang ditekan ---- */
 var AKSI = {
-  baru: function () { G.benih = Math.floor(Math.random() * 1e9) + 1; HARI = buatHari(G.benih); G.menit = MULAI; G.j = {}; G.hasil = {}; G.alasan = {}; G.hari++; pilihan = null; garis = null; tanda = null; lihat = "A"; ke("meja"); },
+  baru: function () { G.benih = Math.floor(Math.random() * 1e9) + 1; HARI = buatHari(G.benih); G.menit = MULAI; G.j = {}; G.hasil = {}; G.alasan = {}; G.hari++; pilihan = null; garis = null; tanda = null; lihat = "A"; ke("meja"); lapor(); },
   lanjut: function () { ke("meja"); }, depan: function () { ke("depan"); }, meja: function () { ke(URUT.every(function (i) { return G.hasil[i]; }) ? "akhir" : "meja"); },
   buka: function (id) { if (G.hasil[id]) return; var j = kerja(id); if (!j.t) { j.t = 1; lewat(TUGAS[id].lama); } pilihan = tanda = garis = null; ke(id); },
   kirimalasan: function (id) { var w = kerja(id).tulis; w.teks = $("alasan").value; if (!w.teks.trim()) { toast("Tulis jawabanmu dulu."); return $("alasan").focus(); } w.kali++; w.bagian = periksaAlasan(soalTulis(id, HARI, kerja(id)), w.teks); ke(id); },

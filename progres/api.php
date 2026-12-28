@@ -26,7 +26,7 @@ function masuk(array $in): void {
         q('UPDATE mahasiswa SET gagal = 0, jeda_sampai = NULL WHERE id = ?', [$m['id']]);
         $id = (int) $m['id']; $nama = $m['nama']; $kelas = $m['kelas']; $baru = false;
     } else {
-        $nama = teks($in['nama'] ?? '', 120); $kelas = strtoupper(teks($in['kelas'] ?? '', 30));
+        $nama = teks($in['nama'] ?? '', 120); $kelas = kelas($in['kelas'] ?? '');
         if (mb_strlen($nama) < 3 || $kelas === '') {
             if (empty($in['daftar'])) tolak('NPM ini belum terdaftar. Isi nama dan kelas untuk mendaftar.', 404, 'daftar');
             tolak('Isi nama lengkap dan kelas.');

@@ -169,6 +169,8 @@ function teks($v, int $maks): string {
     return mb_substr($v, 0, $maks);
 }
 function npm($v): string { $v = strtoupper((string) preg_replace('/[\s.\-]+/', '', teks($v, 60))); return preg_match('/^[0-9A-Z]{4,30}$/', $v) ? $v : ''; }
+/* One way of writing a class: "5 nb", "5-NB" and "5NB" are the same class. A name in words keeps its spaces. */
+function kelas($v): string { $v = mb_strtoupper(teks($v, 30)); return preg_match('/^(\d{1,2})[\s.\-]*([A-Z][A-Z\s.\-]{0,5})$/', $v, $m) ? $m[1] . preg_replace('/[\s.\-]+/', '', $m[2]) : $v; }
 function tautan($v): string {
     $v = teks($v, 300);
     if ($v !== '' && !preg_match('~^[a-z][a-z0-9+.\-]*:~i', $v)) $v = 'https://' . $v;
@@ -186,7 +188,7 @@ function labAda(string $lab): bool {
 function namaLab(string $lab): string {
     static $m = [];
     if (isset($m[$lab])) return $m[$lab];
-    $nama = $lab === KANTOR ? 'Kantor Lab Bisnis' : '';
+    $nama = $lab === KANTOR ? 'Kantor Lab Bisnis' : (string) (aturanLencana()['lab'][$lab]['nm'] ?? '');   // the name on the menu; a game without a badge is named by its own title
     if ($nama === '' && labAda($lab)) {
         $h = (string) file_get_contents(dirname(__DIR__) . "/$lab/index.html", false, null, 0, 6000);
         if (preg_match('~<title>(.*?)</title>~is', $h, $t)) $nama = trim((string) preg_split('/\s*(:|\||\x{2014}|\x{2013}|\x{00B7}| - )\s*/u', html_entity_decode($t[1], ENT_QUOTES, 'UTF-8'))[0]);
@@ -200,4 +202,16 @@ function batasi(string $jenis, int $maks): bool {
     q('INSERT INTO batas (kunci, jam) VALUES (?, ?) ON DUPLICATE KEY UPDATE n = n + 1', [$k, $jam]);
     if (random_int(1, 50) === 1) q('DELETE FROM batas WHERE jam < ?', [$jam - 2]);
     return (int) q('SELECT n FROM batas WHERE kunci = ? AND jam = ?', [$k, $jam])->fetchColumn() <= $maks;
+}
+
+/* Sehari Jadi Sekretaris: the best mark of each task and the reasons written last, from the student's own save. */
+const SEHARI = 'sehari-sekretaris', SEHARI_TUGAS = ['dokumen' => 'Dokumen bisnis', 'bank' => 'Perbankan', 'mesin' => 'Mesin kantor', 'ruang' => 'Tata ruang', 'gambar' => 'Menilai rancangan'];
+function sehari(?string $data): array {
+    $k = json_decode((string) $data, true)['k'][SEHARI . '-v1'] ?? null; $s = is_string($k) ? json_decode($k, true) : null; $o = ['nilai' => [], 'alasan' => [], 'n' => 0];
+    foreach (SEHARI_TUGAS as $id => $_) {
+        $v = $s['best'][$id] ?? null; if (is_int($v) || is_float($v)) $o['nilai'][$id] = max(0, min(100, (int) round($v)));
+        $a = $s['tulisan'][$id] ?? $s['alasan'][$id] ?? null; $t = is_array($a) ? teks($a['teks'] ?? '', 700) : '';
+        if ($t !== '') { $o['alasan'][$id] = ['teks' => $t, 'n' => max(0, min(3, (int) ($a['n'] ?? 0)))]; $o['n'] += $o['alasan'][$id]['n']; }
+    }
+    return $o;
 }

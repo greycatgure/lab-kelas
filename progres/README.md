@@ -30,7 +30,8 @@ Setiap kali pemain maju, laporkan progresnya:
 
 `ringkas` adalah kalimat yang dibaca dosen. `tuntas: true` menandai selesai
 kalau tidak sama dengan `selesai` = `total`. Namanya di halaman dosen diambil
-dari `<title>`, sampai tanda titik dua.
+dari `lencana.js`, atau dari `<title>` sampai tanda titik dua kalau permainan itu
+tidak punya lencana.
 
 ## Masuk
 
@@ -45,6 +46,12 @@ di `data-ikut`, dipisah spasi.
 
 Belum mulai: belum ada permainan yang dibuka. Macet: ada yang belum selesai, dan
 tidak ada kemajuan lebih dari 7 hari (`MACET_HARI` di `dosen.php`).
+
+Pilihan **Permainan** menampilkan satu permainan saja: siapa yang sudah main,
+sejauh apa, dan siapa yang belum. Untuk Sehari Jadi Sekretaris ada nilai tiap
+tugas dan alasan yang ditulis mahasiswa (`sehari()` di `lib.php`).
+
+Kelas dibaca dengan satu cara tulis: "5 nb" dan "5-NB" menjadi "5NB".
 
 **Teka-teki kantor** menampilkan siapa yang sudah menemukan semua 21 orang di
 Kantor Lab Bisnis, tanggalnya, dan siapa yang masih mencari. Datanya dibaca dari
